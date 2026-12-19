@@ -1,0 +1,36 @@
+name: OpenTTD 15.3 Web
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  wasm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - name: Verify official source
+        run: |
+          curl -fLsS --retry 4 https://cdn.openttd.org/openttd-releases/15.3/openttd-15.3-source.zip -o source.zip
+          echo 'dcb6813a3ec2064700a52c391e20e2682d9111ce82971d7e4eee1039b0f98e2e  source.zip' | sha256sum -c -
+          unzip -q source.zip
+          mv openttd-15.3 game
+      - name: Build toolchain
+        run: docker build -t ottd-sdk game/os/emscripten
+      - name: Compile WebAssembly
+        run: |
+          docker run --rm -v "$PWD/game:/src/game" -w /src/game ottd-sdk bash -ec '
+            cmake -S . -B build-host -DOPTION_TOOLS_ONLY=ON
+            cmake --build build-host -j 3 --target tools
+            emcmake cmake -S . -B build -DHOST_BINARY_DIR=/src/game/build-host -DCMAKE_BUILD_TYPE=Release -DOPTION_USE_ASSERTS=OFF
+            cmake --build build -j 3 --target openttd
+          '
+          mkdir web
+          cp game/build/openttd.{html,wasm,js,data} game/{COPYING,CREDITS,README}.md source.zip web/
+          cp web/openttd.html web/index.html
+          node -e "new WebAssembly.Module(require('fs').readFileSync('web/openttd.wasm'))"
+          cd web && sha256sum * > ../checksums && mv ../checksums SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openttd-15.3-web
+          path: web/
+          retention-days: 7
+
