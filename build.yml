@@ -13,6 +13,25 @@ jobs:
           echo 'dcb6813a3ec2064700a52c391e20e2682d9111ce82971d7e4eee1039b0f98e2e  source.zip' | sha256sum -c -
           unzip -q source.zip
           mv openttd-15.3 game
+      - name: Enable Korean and FreeType (2026-12-19)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y fonts-nanum
+          cp /usr/share/fonts/truetype/nanum/NanumGothic.ttf game/
+          cp /usr/share/doc/fonts-nanum/copyright Nanum-LICENSE.txt
+          cd game
+          cat > os/emscripten/cmake/FindFreetype.cmake <<'EOF'
+          add_library(Freetype::Freetype INTERFACE IMPORTED)
+          set_target_properties(Freetype::Freetype PROPERTIES INTERFACE_COMPILE_OPTIONS "-sUSE_FREETYPE=1" INTERFACE_LINK_LIBRARIES "-sUSE_FREETYPE=1")
+          set(Freetype_FOUND ON)
+          set(FREETYPE_FOUND ON)
+          EOF
+          sed -i 's|../../os/unix/font_unix.h|../os/unix/font_unix.h|' src/fontcache/freetypefontcache.cpp
+          sed -i '/lang\/english.lng@/a\    target_link_libraries(WASM::WASM INTERFACE "--preload-file ${CMAKE_BINARY_DIR}/lang/korean.lng@/lang/korean.lng" "--preload-file ${CMAKE_SOURCE_DIR}/NanumGothic.ttf@/NanumGothic.ttf")' CMakeLists.txt
+          sed -i '155s/""""/""korean.lng""/;186,214s/""""/""\/NanumGothic.ttf""/' src/table/settings/misc_settings.ini
+          test "$(grep -c NanumGothic src/table/settings/misc_settings.ini)" = 4
+          sed -i "/FS.syncfs(true, function (err) {/a\        const cfg = personal_dir + '/openttd.cfg'; if (!FS.analyzePath(cfg).exists) FS.writeFile(cfg, '[misc]\\\\nlanguage = korean.lng\\\\nsmall_font = /NanumGothic.ttf\\\\nmedium_font = /NanumGothic.ttf\\\\nlarge_font = /NanumGothic.ttf\\\\nmono_font = /NanumGothic.ttf\\\\n');" os/emscripten/pre.js
+          node --check os/emscripten/pre.js
       - name: Build toolchain
         run: docker build -t ottd-sdk game/os/emscripten
       - name: Compile WebAssembly
@@ -25,12 +44,15 @@ jobs:
           '
           mkdir web
           cp game/build/openttd.{html,wasm,js,data} game/{COPYING,CREDITS,README}.md source.zip web/
+          cp Nanum-LICENSE.txt web/
+          grep -q korean.lng web/openttd.js
+          grep -q NanumGothic.ttf web/openttd.js
           cp web/openttd.html web/index.html
           node -e "new WebAssembly.Module(require('fs').readFileSync('web/openttd.wasm'))"
           cd web && sha256sum * > ../checksums && mv ../checksums SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: openttd-15.3-web
+          name: openttd-15.3-ko
           path: web/
           retention-days: 7
 
