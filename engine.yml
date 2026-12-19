@@ -1,0 +1,138 @@
+name: OpenTTD 15.3 Web
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  wasm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - name: Verify official source
+        run: |
+          curl -fLsS --retry 4 https://cdn.openttd.org/openttd-releases/15.3/openttd-15.3-source.zip -o source.zip
+          echo 'dcb6813a3ec2064700a52c391e20e2682d9111ce82971d7e4eee1039b0f98e2e  source.zip' | sha256sum -c -
+          unzip -q source.zip
+          mv openttd-15.3 game
+      - name: Enable Korean and FreeType (2026-12-19)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y fonts-nanum
+          cp /usr/share/fonts/truetype/nanum/NanumGothic.ttf game/
+          cp /usr/share/doc/fonts-nanum/copyright Nanum-LICENSE.txt
+          cd game
+          cat > os/emscripten/cmake/FindFreetype.cmake <<'EOF'
+          add_library(Freetype::Freetype INTERFACE IMPORTED)
+          set_target_properties(Freetype::Freetype PROPERTIES INTERFACE_COMPILE_OPTIONS "-sUSE_FREETYPE=1" INTERFACE_LINK_LIBRARIES "-sUSE_FREETYPE=1")
+          set(Freetype_FOUND ON)
+          set(FREETYPE_FOUND ON)
+          EOF
+          sed -i 's|../../os/unix/font_unix.h|../os/unix/font_unix.h|' src/fontcache/freetypefontcache.cpp
+          sed -i '/lang\/english.lng@/a\    target_link_libraries(WASM::WASM INTERFACE "--preload-file ${CMAKE_BINARY_DIR}/lang/korean.lng@/lang/korean.lng" "--preload-file ${CMAKE_SOURCE_DIR}/NanumGothic.ttf@/NanumGothic.ttf")' CMakeLists.txt
+          sed -i '155s/""""/""korean.lng""/;186,214s/""""/""\/NanumGothic.ttf""/' src/table/settings/misc_settings.ini
+          test "$(grep -c NanumGothic src/table/settings/misc_settings.ini)" = 4
+          sed -i "/FS.syncfs(true, function (err) {/a\        const cfg = personal_dir + '/openttd.cfg'; if (!FS.analyzePath(cfg).exists) FS.writeFile(cfg, '[misc]\\\\nlanguage = korean.lng\\\\nsmall_font = /NanumGothic.ttf\\\\nmedium_font = /NanumGothic.ttf\\\\nlarge_font = /NanumGothic.ttf\\\\nmono_font = /NanumGothic.ttf\\\\n');" os/emscripten/pre.js
+          node --check os/emscripten/pre.js
+          cat > towns.txt <<'EOF'
+          KR|South Korea|대한민국|서울 부산 인천 대구 대전 광주 울산 세종 수원 성남 용인 고양 부천 안산 안양 평택 시흥 파주 김포 화성 광명 포천 오산 구리 양주 의왕 하남 이천 여주 과천 군포 남양주 동두천 의정부 안성 가평 양평 연천 춘천 원주 강릉 동해 태백 속초 삼척 홍천 횡성 영월 평창 정선 철원 화천 양구 인제 고성 양양 청주 충주 제천 보은 옥천 영동 증평 진천 괴산 음성 단양 천안 공주 보령 아산 서산 논산 계룡 당진 금산 부여 서천 청양 홍성 예산 태안 전주 군산 익산 정읍 남원 김제 완주 진안 무주 장수 임실 순창 고창 부안 목포 여수 순천 나주 광양 담양 곡성 구례 고흥 보성 화순 장흥 강진 해남 영암 무안 함평 영광 장성 완도 진도 신안 포항 경주 김천 안동 구미 영주 영천 상주 문경 경산 의성 청송 영양 영덕 청도 성주 칠곡 예천 봉화 울진 울릉 창원 진주 통영 사천 김해 밀양 거제 양산 의령 함안 창녕 남해 하동 산청 함양 거창 합천 제주 서귀포|신 동 서 남 북 상 하 대 소 새 솔 빛 강 산 해 온
+          IN|India|인도|Delhi Mumbai Chennai Kolkata Pune Jaipur Bengaluru Surat Hyderabad Lucknow Patna Kochi Goa Bhopal Indore Nagpur Agra Mysuru Nashik Kanpur Delhi Madurai Rajkot Ranchi Udaipur Gaya Kota|Naya Purva Uttar Shanti Navi Dev Ram Sri
+          CN|China|중국|Beijing Shanghai Tianjin Chongqing Shenzhen Wuhan Guangzhou Nanjing Hangzhou Suzhou Chengdu Dalian Qingdao Xiamen Jinan Harbin Changsha Wuxi Nanning Ningbo Kunming Shenyang Foshan Xian|Xin Dong Xi Nan Bei Da Shang Xia
+          US|United States|미국|Boston Chicago Seattle Austin Dallas Denver Portland Atlanta Miami Phoenix Houston Memphis Detroit Orlando Columbus Oakland Madison Lincoln Buffalo Raleigh Salem Jackson Omaha Tacoma|New North South East West Lake Fort Mount
+          ID|Indonesia|인도네시아|Jakarta Surabaya Bandung Medan Semarang Makassar Malang Bogor Bekasi Depok Padang Denpasar Yogyakarta Batam Tangerang Palembang Manado Balikpapan Surakarta Ambon Mataram Samarinda Kupang Jambi|Kota Bukit Tanjung Teluk Gunung Pulo Muara Desa
+          PK|Pakistan|파키스탄|Karachi Lahore Islamabad Multan Rawalpindi Peshawar Quetta Sialkot Hyderabad Sukkur Faisalabad Abbottabad Gujrat Larkana Kasur Jhelum Bahawalpur Mardan Khanewal Sahiwal|Naya Basti Kot Chak Shahpur Dera Pir Bagh
+          NG|Nigeria|나이지리아|Lagos Abuja Kano Ibadan Kaduna Benin Jos Ilorin Enugu Aba Zaria Onitsha Maiduguri Calabar Ikeja Warri Sokoto Uyo Akure Minna|New Upper Lower East West North South Lake
+          BR|Brazil|브라질|Brasília Salvador Recife Fortaleza Manaus Curitiba Belém Goiânia Natal Campinas Santos Florianópolis Vitória Sorocaba Niterói Maceió Cuiabá Londrina Palmas Macapá|Nova Novo Porto Vila Rio Lago Monte Serra
+          BD|Bangladesh|방글라데시|Dhaka Chattogram Rajshahi Khulna Sylhet Rangpur Barishal Cumilla Gazipur Narayanganj Bogura Mymensingh Jashore Feni Pabna Kushtia Chandpur Tangail Dinajpur Faridpur|Uttar Dakshin Purba Paschim Naya Bara Char Chhota
+          RU|Russia|러시아|Москва Казань Омск Самара Пермь Уфа Тула Иркутск Сочи Томск Орёл Воронеж Курск Сургут Саратов Тверь Псков Калуга Смоленск Рязань|Ново Старо Север Юг Восток Запад Озеро Гора
+          ET|Ethiopia|에티오피아|Addis_Ababa Gondar Mekelle Adama Hawassa Jimma Harar Dire_Dawa Bahir_Dar Dessie Axum Shashamane Debre_Birhan Bishoftu Asella Arba_Minch Nekemte Lalibela Kombolcha Hosaena|Addis Debre Goba Dega Birhan Genet Abay Kela
+          MX|Mexico|멕시코|México Guadalajara Monterrey Puebla Mérida León Tijuana Cancún Oaxaca Toluca Veracruz Acapulco Morelia Hermosillo Chihuahua Querétaro Durango Tepic Mazatlán Saltillo|Nuevo Nueva San Santa Villa Puerto Valle Río
+          JP|Japan|일본|Tokyo Osaka Kyoto Nagoya Sapporo Fukuoka Yokohama Kobe Sendai Hiroshima Nara Chiba Niigata Nagasaki Oita Kumamoto Shizuoka Okayama Kanazawa Toyama Akita Aomori|Shin Kita Minami Higashi Nishi Kami Shimo O
+          EG|Egypt|이집트|Cairo Alexandria Giza Aswan Luxor Suez Mansoura Tanta Faiyum Zagazig Ismailia Damietta Minya Asyut Hurghada Sohag Qena Port_Said Rosetta Damanhur|El Al Abu Kafr Ezbet Bir Ras Tell
+          PH|Philippines|필리핀|Manila Cebu Davao Quezon Baguio Pasig Taguig Iloilo Bacolod Makati Zamboanga Caloocan Antipolo Tacloban Vigan Cagayan Marikina Pasay Butuan Legazpi|San Santa Nueva Nuevo Santo Puerto Villa Lungsod
+          CD|DR Congo|콩고민주공화국|Kinshasa Goma Lubumbashi Kananga Kisangani Bukavu Matadi Mbandaka Boma Kikwit Likasi Kolwezi Uvira Beni Butembo Tshikapa Bunia Kalemie Isiro Kindu|Nouveau Nouvelle Haut Bas Grand Petit Port Mont
+          VN|Vietnam|베트남|Hà_Nội Huế Đà_Nẵng Hải_Phòng Cần_Thơ Nha_Trang Đà_Lạt Vinh Hạ_Long Hội_An Biên_Hòa Bắc_Ninh Pleiku Cà_Mau Long_Xuyên Quy_Nhơn Mỹ_Tho Thanh_Hóa Vũng_Tàu Sa_Pa|Tân Đông Tây Nam Bắc Phú An Bình
+          IR|Iran|이란|Tehran Shiraz Isfahan Tabriz Mashhad Karaj Yazd Qom Kish Kerman Ahvaz Rasht Arak Urmia Sari Hamedan Zanjan Kashan Qazvin Ardabil|Shahr Bandar Dasht Kuh Rud Bagh Now Dar
+          TR|Türkiye|튀르키예|Ankara İstanbul İzmir Bursa Antalya Konya Adana Gaziantep Mersin Kayseri Eskişehir Samsun Trabzon Van Denizli Malatya Bodrum Sivas Edirne Kars|Yeni Eski Büyük Küçük Kuzey Güney Doğu Batı
+          DE|Germany|독일|Berlin Hamburg München Köln Frankfurt Stuttgart Dresden Leipzig Bremen Bonn Hannover Nürnberg Dortmund Mainz Aachen Essen Trier Potsdam Kiel Lübeck|Neu Alt Ober Nieder Groß Klein Bad Nord
+          TZ|Tanzania|탄자니아|Dodoma Arusha Mwanza Zanzibar Mbeya Tanga Morogoro Moshi Kigoma Tabora Dar_es_Salaam Songea Iringa Mtwara Shinyanga Musoma Bukoba Lindi Singida Bagamoyo|Mji Kijiji Mlima Ziwa Bandari Kisiwa Mto Kambi
+          ZA|South Africa|남아프리카공화국|Cape_Town Johannesburg Pretoria Durban Polokwane Soweto Paarl George Kimberley Bloemfontein Gqeberha East_London Rustenburg Knysna Newcastle Welkom|New East West North South Port Mount Lake
+          KE|Kenya|케냐|Nairobi Mombasa Kisumu Nakuru Eldoret Thika Nyeri Malindi Garissa Lamu Kitale Kakamega Machakos Naivasha Kericho Meru|Mji Kijiji Mlima Ziwa Bandari Kisiwa Mto Kambi
+          MM|Myanmar|미얀마|Yangon Mandalay Bagan Naypyidaw Bago Taunggyi Mawlamyine Pathein Monywa Sittwe Dawei Magway Meiktila Pyay Lashio Myitkyina|Taung Myo Hmaw Kyaung Kyauk Hla Shwe Ywa
+          UG|Uganda|우간다|Kampala Jinja Entebbe Mbale Gulu Lira Mbarara Masaka Arua Fort_Portal Soroti Kabale Kasese Hoima Mukono Tororo|New East West North South Port Mount Lake
+          AF|Afghanistan|아프가니스탄|Kabul Herat Kandahar Jalalabad Kunduz Ghazni Bamyan Khost Farah Gardez Charikar Balkh Taloqan Zaranj Lashkar_Gah Maymana|Qala Deh Bagh Koh Rud Shah Dar Band
+          UZ|Uzbekistan|우즈베키스탄|Toshkent Samarqand Buxoro Namangan Andijon Nukus Fargʻona Qarshi Xiva Termiz Jizzax Navoiy Urganch Guliston Bekobod Angren|Yangi Eski Katta Kichik Oq Qora Yuqori Quyi
+          GH|Ghana|가나|Accra Kumasi Tamale Tema Takoradi Cape_Coast Ho Wa Sunyani Koforidua Obuasi Bolgatanga Techiman Yendi Tarkwa Keta|New East West North South Upper Lower Lake
+          EOF
+          cat > world.py <<'EOF'
+          # OpenTTD 15.3 GPL-2.0. Web changes 2026-12-19
+          from pathlib import Path
+          import re,json
+          def patch(p,a,b):
+           p=Path(p); s=p.read_text();assert a in s,a;p.write_text(s.replace(a,b))
+          lines=[s.split('|') for s in Path('towns.txt').read_text().strip().splitlines()]
+          n=len(lines)+21
+          patch('src/strings_type.h','GENERATOR_COUNT = 21;',f'GENERATOR_COUNT = {n};')
+          patch('src/table/settings/old_gameopt_settings.ini','"catalan"sv}', '"catalan"sv'+''.join(', "world_'+c[0].lower()+'"sv' for c in lines)+'}')
+          p=Path('src/table/settings/world_settings.ini')
+          s=p.read_text();i=s.index('def      = 0',s.index('var      = game_creation.town_name'));p.write_text(s[:i]+s[i:].replace('def      = 0','def      = 21',1))
+          for p in Path('src/lang').glob('*.txt'):
+           s=p.read_text()
+           if p.stem=='english':s=s.replace('###length 21\nSTR_MAPGEN_TOWN_NAME_ORIGINAL_ENGLISH',f'###length {n}\nSTR_MAPGEN_TOWN_NAME_ORIGINAL_ENGLISH')
+           block=''.join('STR_MAPGEN_TOWN_NAME_WORLD_'+code+' :'+(ko if p.stem=='korean' else en)+'\n' for code,en,ko,*_ in lines)
+           if p.stem=='english':
+            k=s.index('\n',s.index('STR_MAPGEN_TOWN_NAME_CATALAN'))+1
+            s=s[:k]+block+s[k:]
+           elif p.stem=='korean':s+='\n'+block
+           p.write_text(s)
+          code=''
+          for country,en,ko,bases,mods in lines:
+           def arr(words):return ','.join(json.dumps(s.replace('_',' '),ensure_ascii=False) for s in dict.fromkeys(words.split()))
+           code+='''
+          static void WorldTown%s(StringBuilder &builder, uint32_t seed)
+          {
+           static constexpr const char *names[] = {%s};
+           static constexpr const char *mods[] = {%s};
+           uint32_t i = seed %% std::size(names);
+           uint32_t variant = seed / std::size(names);
+           if (variant %% 10 >= 6) {
+              builder += mods[(variant / 10) %% std::size(mods)];
+              builder += "%s";
+           }
+           builder += names[i];
+           if (variant %% 10 == 9) {
+              builder += "-";
+              builder.PutIntegerBase(1 + ((variant / 1000) %% 999), 10);
+           }
+          }
+          '''%(country,arr(bases),arr(mods),'' if country=='KR' else ' ')
+          patch('src/townname.cpp','/** Town name generators */',code+'\n/** Town name generators */')
+          patch('src/townname.cpp','MakeCatalanTownName,','MakeCatalanTownName,\n'+''.join('    WorldTown'+c[0]+',\n' for c in lines))
+          # Enable packed supplementary-plane glyphs used by the web text shaper.
+          print('Original locales',len(list(Path('src/lang').glob('*.txt'))),'styles',n)
+          EOF
+          python3 world.py
+      - name: Build toolchain
+        run: docker build -t ottd-sdk game/os/emscripten
+      - name: Compile WebAssembly
+        run: |
+          docker run --rm -v "$PWD/game:/src/game" -w /src/game ottd-sdk bash -ec '
+            cmake -S . -B build-host -DOPTION_TOOLS_ONLY=ON
+            cmake --build build-host -j 3 --target tools
+            emcmake cmake -S . -B build -DHOST_BINARY_DIR=/src/game/build-host -DCMAKE_BUILD_TYPE=Release -DOPTION_USE_ASSERTS=OFF
+            cmake --build build -j 4 --target openttd
+          '
+          mkdir web
+          cp game/build/openttd.{html,wasm,js,data} game/{COPYING,CREDITS,README}.md source.zip web/
+          cp Nanum-LICENSE.txt game/world.py game/towns.txt web/
+          mkdir web/lang && cp game/build/lang/english.lng web/lang/
+          cp game/src/lang/english.txt web/
+          ls web/lang/*.lng | wc -l
+          grep -q korean.lng web/openttd.js
+          grep -q NanumGothic.ttf web/openttd.js
+          cp web/openttd.html web/index.html
+          node -e "new WebAssembly.Module(require('fs').readFileSync('web/openttd.wasm'))"
+          cd web && sha256sum *.* lang/*.lng > ../checksums && mv ../checksums SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: world-engine
+          path: web/
+          retention-days: 7

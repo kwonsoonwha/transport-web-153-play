@@ -1,0 +1,320 @@
+name: World language bundle
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  languages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - name: Verify official source
+        run: |
+          curl -fLsS --retry 4 https://cdn.openttd.org/openttd-releases/15.3/openttd-15.3-source.zip -o source.zip
+          echo 'dcb6813a3ec2064700a52c391e20e2682d9111ce82971d7e4eee1039b0f98e2e  source.zip' | sha256sum -c -
+          unzip -q source.zip
+          mv openttd-15.3 game
+      - name: Install font and language tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y fonts-noto-core fonts-noto-cjk
+          python3 -m venv venv
+          venv/bin/pip install fonttools uharfbuzz Babel
+          cp /usr/share/doc/fonts-noto-core/copyright Noto-Core-LICENSE.txt
+          cp /usr/share/doc/fonts-noto-cjk/copyright Noto-CJK-LICENSE.txt
+          cmake -S game -B native -DOPTION_TOOLS_ONLY=ON
+          cmake --build native --target strgen -j 3
+          cp "$(find native -type f -name strgen -print -quit)" strgen
+      - name: Compile locale packs and shape text
+        run: |
+          cat > towns.txt <<'END_FILE'
+          KR|South Korea|대한민국|서울 부산 인천 대구 대전 광주 울산 세종 수원 성남 용인 고양 부천 안산 안양 평택 시흥 파주 김포 화성 광명 포천 오산 구리 양주 의왕 하남 이천 여주 과천 군포 남양주 동두천 의정부 안성 가평 양평 연천 춘천 원주 강릉 동해 태백 속초 삼척 홍천 횡성 영월 평창 정선 철원 화천 양구 인제 고성 양양 청주 충주 제천 보은 옥천 영동 증평 진천 괴산 음성 단양 천안 공주 보령 아산 서산 논산 계룡 당진 금산 부여 서천 청양 홍성 예산 태안 전주 군산 익산 정읍 남원 김제 완주 진안 무주 장수 임실 순창 고창 부안 목포 여수 순천 나주 광양 담양 곡성 구례 고흥 보성 화순 장흥 강진 해남 영암 무안 함평 영광 장성 완도 진도 신안 포항 경주 김천 안동 구미 영주 영천 상주 문경 경산 의성 청송 영양 영덕 청도 성주 칠곡 예천 봉화 울진 울릉 창원 진주 통영 사천 김해 밀양 거제 양산 의령 함안 창녕 남해 하동 산청 함양 거창 합천 제주 서귀포|신 동 서 남 북 상 하 대 소 새 솔 빛 강 산 해 온
+          IN|India|인도|Delhi Mumbai Chennai Kolkata Pune Jaipur Bengaluru Surat Hyderabad Lucknow Patna Kochi Goa Bhopal Indore Nagpur Agra Mysuru Nashik Kanpur Delhi Madurai Rajkot Ranchi Udaipur Gaya Kota|Naya Purva Uttar Shanti Navi Dev Ram Sri
+          CN|China|중국|Beijing Shanghai Tianjin Chongqing Shenzhen Wuhan Guangzhou Nanjing Hangzhou Suzhou Chengdu Dalian Qingdao Xiamen Jinan Harbin Changsha Wuxi Nanning Ningbo Kunming Shenyang Foshan Xian|Xin Dong Xi Nan Bei Da Shang Xia
+          US|United States|미국|Boston Chicago Seattle Austin Dallas Denver Portland Atlanta Miami Phoenix Houston Memphis Detroit Orlando Columbus Oakland Madison Lincoln Buffalo Raleigh Salem Jackson Omaha Tacoma|New North South East West Lake Fort Mount
+          ID|Indonesia|인도네시아|Jakarta Surabaya Bandung Medan Semarang Makassar Malang Bogor Bekasi Depok Padang Denpasar Yogyakarta Batam Tangerang Palembang Manado Balikpapan Surakarta Ambon Mataram Samarinda Kupang Jambi|Kota Bukit Tanjung Teluk Gunung Pulo Muara Desa
+          PK|Pakistan|파키스탄|Karachi Lahore Islamabad Multan Rawalpindi Peshawar Quetta Sialkot Hyderabad Sukkur Faisalabad Abbottabad Gujrat Larkana Kasur Jhelum Bahawalpur Mardan Khanewal Sahiwal|Naya Basti Kot Chak Shahpur Dera Pir Bagh
+          NG|Nigeria|나이지리아|Lagos Abuja Kano Ibadan Kaduna Benin Jos Ilorin Enugu Aba Zaria Onitsha Maiduguri Calabar Ikeja Warri Sokoto Uyo Akure Minna|New Upper Lower East West North South Lake
+          BR|Brazil|브라질|Brasília Salvador Recife Fortaleza Manaus Curitiba Belém Goiânia Natal Campinas Santos Florianópolis Vitória Sorocaba Niterói Maceió Cuiabá Londrina Palmas Macapá|Nova Novo Porto Vila Rio Lago Monte Serra
+          BD|Bangladesh|방글라데시|Dhaka Chattogram Rajshahi Khulna Sylhet Rangpur Barishal Cumilla Gazipur Narayanganj Bogura Mymensingh Jashore Feni Pabna Kushtia Chandpur Tangail Dinajpur Faridpur|Uttar Dakshin Purba Paschim Naya Bara Char Chhota
+          RU|Russia|러시아|Москва Казань Омск Самара Пермь Уфа Тула Иркутск Сочи Томск Орёл Воронеж Курск Сургут Саратов Тверь Псков Калуга Смоленск Рязань|Ново Старо Север Юг Восток Запад Озеро Гора
+          ET|Ethiopia|에티오피아|Addis_Ababa Gondar Mekelle Adama Hawassa Jimma Harar Dire_Dawa Bahir_Dar Dessie Axum Shashamane Debre_Birhan Bishoftu Asella Arba_Minch Nekemte Lalibela Kombolcha Hosaena|Addis Debre Goba Dega Birhan Genet Abay Kela
+          MX|Mexico|멕시코|México Guadalajara Monterrey Puebla Mérida León Tijuana Cancún Oaxaca Toluca Veracruz Acapulco Morelia Hermosillo Chihuahua Querétaro Durango Tepic Mazatlán Saltillo|Nuevo Nueva San Santa Villa Puerto Valle Río
+          JP|Japan|일본|Tokyo Osaka Kyoto Nagoya Sapporo Fukuoka Yokohama Kobe Sendai Hiroshima Nara Chiba Niigata Nagasaki Oita Kumamoto Shizuoka Okayama Kanazawa Toyama Akita Aomori|Shin Kita Minami Higashi Nishi Kami Shimo O
+          EG|Egypt|이집트|Cairo Alexandria Giza Aswan Luxor Suez Mansoura Tanta Faiyum Zagazig Ismailia Damietta Minya Asyut Hurghada Sohag Qena Port_Said Rosetta Damanhur|El Al Abu Kafr Ezbet Bir Ras Tell
+          PH|Philippines|필리핀|Manila Cebu Davao Quezon Baguio Pasig Taguig Iloilo Bacolod Makati Zamboanga Caloocan Antipolo Tacloban Vigan Cagayan Marikina Pasay Butuan Legazpi|San Santa Nueva Nuevo Santo Puerto Villa Lungsod
+          CD|DR Congo|콩고민주공화국|Kinshasa Goma Lubumbashi Kananga Kisangani Bukavu Matadi Mbandaka Boma Kikwit Likasi Kolwezi Uvira Beni Butembo Tshikapa Bunia Kalemie Isiro Kindu|Nouveau Nouvelle Haut Bas Grand Petit Port Mont
+          VN|Vietnam|베트남|Hà_Nội Huế Đà_Nẵng Hải_Phòng Cần_Thơ Nha_Trang Đà_Lạt Vinh Hạ_Long Hội_An Biên_Hòa Bắc_Ninh Pleiku Cà_Mau Long_Xuyên Quy_Nhơn Mỹ_Tho Thanh_Hóa Vũng_Tàu Sa_Pa|Tân Đông Tây Nam Bắc Phú An Bình
+          IR|Iran|이란|Tehran Shiraz Isfahan Tabriz Mashhad Karaj Yazd Qom Kish Kerman Ahvaz Rasht Arak Urmia Sari Hamedan Zanjan Kashan Qazvin Ardabil|Shahr Bandar Dasht Kuh Rud Bagh Now Dar
+          TR|Türkiye|튀르키예|Ankara İstanbul İzmir Bursa Antalya Konya Adana Gaziantep Mersin Kayseri Eskişehir Samsun Trabzon Van Denizli Malatya Bodrum Sivas Edirne Kars|Yeni Eski Büyük Küçük Kuzey Güney Doğu Batı
+          DE|Germany|독일|Berlin Hamburg München Köln Frankfurt Stuttgart Dresden Leipzig Bremen Bonn Hannover Nürnberg Dortmund Mainz Aachen Essen Trier Potsdam Kiel Lübeck|Neu Alt Ober Nieder Groß Klein Bad Nord
+          TZ|Tanzania|탄자니아|Dodoma Arusha Mwanza Zanzibar Mbeya Tanga Morogoro Moshi Kigoma Tabora Dar_es_Salaam Songea Iringa Mtwara Shinyanga Musoma Bukoba Lindi Singida Bagamoyo|Mji Kijiji Mlima Ziwa Bandari Kisiwa Mto Kambi
+          ZA|South Africa|남아프리카공화국|Cape_Town Johannesburg Pretoria Durban Polokwane Soweto Paarl George Kimberley Bloemfontein Gqeberha East_London Rustenburg Knysna Newcastle Welkom|New East West North South Port Mount Lake
+          KE|Kenya|케냐|Nairobi Mombasa Kisumu Nakuru Eldoret Thika Nyeri Malindi Garissa Lamu Kitale Kakamega Machakos Naivasha Kericho Meru|Mji Kijiji Mlima Ziwa Bandari Kisiwa Mto Kambi
+          MM|Myanmar|미얀마|Yangon Mandalay Bagan Naypyidaw Bago Taunggyi Mawlamyine Pathein Monywa Sittwe Dawei Magway Meiktila Pyay Lashio Myitkyina|Taung Myo Hmaw Kyaung Kyauk Hla Shwe Ywa
+          UG|Uganda|우간다|Kampala Jinja Entebbe Mbale Gulu Lira Mbarara Masaka Arua Fort_Portal Soroti Kabale Kasese Hoima Mukono Tororo|New East West North South Port Mount Lake
+          AF|Afghanistan|아프가니스탄|Kabul Herat Kandahar Jalalabad Kunduz Ghazni Bamyan Khost Farah Gardez Charikar Balkh Taloqan Zaranj Lashkar_Gah Maymana|Qala Deh Bagh Koh Rud Shah Dar Band
+          UZ|Uzbekistan|우즈베키스탄|Toshkent Samarqand Buxoro Namangan Andijon Nukus Fargʻona Qarshi Xiva Termiz Jizzax Navoiy Urganch Guliston Bekobod Angren|Yangi Eski Katta Kichik Oq Qora Yuqori Quyi
+          GH|Ghana|가나|Accra Kumasi Tamale Tema Takoradi Cape_Coast Ho Wa Sunyani Koforidua Obuasi Bolgatanga Techiman Yendi Tarkwa Keta|New East West North South Upper Lower Lake
+          END_FILE
+          cat > world.py <<'END_FILE'
+          # OpenTTD 15.3 GPL-2.0. Web changes 2026-12-19
+          from pathlib import Path
+          import re,json
+          def patch(p,a,b):
+           p=Path(p); s=p.read_text();assert a in s,a;p.write_text(s.replace(a,b))
+          lines=[s.split('|') for s in Path('towns.txt').read_text().strip().splitlines()]
+          n=len(lines)+21
+          patch('src/strings_type.h','GENERATOR_COUNT = 21;',f'GENERATOR_COUNT = {n};')
+          patch('src/table/settings/old_gameopt_settings.ini','"catalan"sv}', '"catalan"sv'+''.join(', "world_'+c[0].lower()+'"sv' for c in lines)+'}')
+          p=Path('src/table/settings/world_settings.ini')
+          s=p.read_text();i=s.index('def      = 0',s.index('var      = game_creation.town_name'));p.write_text(s[:i]+s[i:].replace('def      = 0','def      = 21',1))
+          for p in Path('src/lang').glob('[a-z]*.txt'):
+           s=p.read_text()
+           if p.stem=='english':s=s.replace('###length 21\nSTR_MAPGEN_TOWN_NAME_ORIGINAL_ENGLISH',f'###length {n}\nSTR_MAPGEN_TOWN_NAME_ORIGINAL_ENGLISH')
+           block=''.join('STR_MAPGEN_TOWN_NAME_WORLD_'+code+' :'+(ko if p.stem=='korean' else en)+'\n' for code,en,ko,*_ in lines)
+           if p.stem=='english':
+            k=s.index('\n',s.index('STR_MAPGEN_TOWN_NAME_CATALAN'))+1
+            s=s[:k]+block+s[k:]
+           elif p.stem=='korean':s+='\n'+block
+           p.write_text(s)
+          code=''
+          for country,en,ko,bases,mods in lines:
+           def arr(words):return ','.join(json.dumps(s.replace('_',' '),ensure_ascii=False) for s in dict.fromkeys(words.split()))
+           code+='''
+          static void WorldTown%s(StringBuilder &builder, uint32_t seed)
+          {
+           static constexpr const char *names[] = {%s};
+           static constexpr const char *mods[] = {%s};
+           uint32_t i = seed %% std::size(names);
+           uint32_t variant = seed / std::size(names);
+           if (variant %% 10 >= 6) {
+              builder += mods[(variant / 10) %% std::size(mods)];
+              builder += "%s";
+           }
+           builder += names[i];
+           if (variant %% 10 == 9) {
+              builder += "-";
+              builder.PutIntegerBase(1 + ((variant / 1000) %% 999), 10);
+           }
+          }
+          '''%(country,arr(bases),arr(mods),'' if country=='KR' else ' ')
+          patch('src/townname.cpp','/** Town name generators */',code+'\n/** Town name generators */')
+          patch('src/townname.cpp','MakeCatalanTownName,','MakeCatalanTownName,\n'+''.join('    WorldTown'+c[0]+',\n' for c in lines))
+          # Enable packed supplementary-plane glyphs used by the web text shaper.
+          print('Original locales',len(list(Path('src/lang').glob('[a-z]*.txt'))),'styles',n)
+          END_FILE
+          cat > terms.txt <<'END_FILE'
+          passengers|mail|goods|coal|oil|wood|food|water|trains|road vehicles|ships|aircraft|bus|road|railway construction|road construction|company|name|delete|none|low|medium|high|normal|flat|mountainous|small|large|on|off|default|custom|very low|very high
+          te_IN|ప్రయాణికులు|తపాలా|సరుకులు|బొగ్గు|చమురు|కలప|ఆహారం|నీరు|రైళ్లు|రోడ్డు వాహనాలు|నౌకలు|విమానాలు|బస్సు|రోడ్డు|రైల్వే నిర్మాణం|రోడ్డు నిర్మాణం|సంస్థ|పేరు|తొలగించు|ఏదీ లేదు|తక్కువ|మధ్యస్థం|ఎక్కువ|సాధారణం|చదును|పర్వతాలు|చిన్న|పెద్ద|ఆన్|ఆఫ్|అప్రమేయం|అనుకూలం|చాలా తక్కువ|చాలా ఎక్కువ
+          yue_HK|乘客|郵件|貨物|煤|石油|木材|食物|水|火車|道路車輛|船隻|飛機|巴士|道路|起鐵路|起馬路|公司|名|刪除|冇|低|中|高|一般|平地|山區|細|大|開|關|預設|自訂|好低|好高
+          jv_ID|Penumpang|Layang|Barang|Batu bara|Lenga|Kayu|Pangan|Banyu|Sepur|Kendharaan dalan|Kapal|Pesawat|Bis|Dalan|Mbangun ril|Mbangun dalan|Perusahaan|Jeneng|Busak|Ora ana|Cendhèk|Sedheng|Dhuwur|Lumrah|Rata|Pagunungan|Cilik|Gedhé|Urip|Mati|Gawan|Manut pilihan|Cendhèk banget|Dhuwur banget
+          sd_PK|مسافر|ٽپال|سامان|ڪوئلو|تيل|ڪاٺ|کاڌو|پاڻي|ريل گاڏيون|روڊ گاڏيون|ٻيڙيون|هوائي جهاز|بس|روڊ|ريلوي جي اڏاوت|روڊ جي اڏاوت|ڪمپني|نالو|حذف ڪريو|ڪوبه نه|گهٽ|وچولو|وڌيڪ|عام|هموار|جابلو|ننڍو|وڏو|چالو|بند|اصل|پنهنجو|تمام گهٽ|تمام وڌيڪ
+          ha_NG|Fasinjoji|Wasiku|Kayayyaki|Gawayi|Mai|Itace|Abinci|Ruwa|Jiragen ƙasa|Motoci|Jiragen ruwa|Jiragen sama|Bas|Hanya|Gina layin dogo|Gina hanya|Kamfani|Suna|Goge|Babu|Ƙasa|Matsakaici|Sama|Na yau da kullum|Shimfiɗa|Duwatsu|Ƙarami|Babba|Kunna|Kashe|Na asali|Na musamman|Ƙasa sosai|Sama sosai
+          bn_BD|যাত্রী|ডাক|পণ্য|কয়লা|তেল|কাঠ|খাদ্য|পানি|ট্রেন|সড়কযান|জাহাজ|বিমান|বাস|রাস্তা|রেলপথ নির্মাণ|সড়ক নির্মাণ|কোম্পানি|নাম|মুছুন|নেই|কম|মাঝারি|বেশি|স্বাভাবিক|সমতল|পার্বত্য|ছোট|বড়|চালু|বন্ধ|ডিফল্ট|নিজস্ব|খুব কম|খুব বেশি
+          tt_RU|Юлаучылар|Почта|Товарлар|Күмер|Нефть|Агач|Азык|Су|Поездлар|Юл транспорты|Кораблар|Очкычлар|Автобус|Юл|Тимер юл төзү|Юл төзү|Ширкәт|Исем|Бетерү|Юк|Түбән|Уртача|Югары|Гадәти|Тигез|Таулы|Кечкенә|Зур|Кабызылган|Сүндерелгән|Килешү буенча|Махсус|Бик түбән|Бик югары
+          am_ET|ተሳፋሪዎች|ፖስታ|ዕቃዎች|የድንጋይ ከሰል|ነዳጅ|እንጨት|ምግብ|ውሃ|ባቡሮች|ተሽከርካሪዎች|መርከቦች|አውሮፕላኖች|አውቶቡስ|መንገድ|የባቡር መስመር ግንባታ|የመንገድ ግንባታ|ድርጅት|ስም|ሰርዝ|የለም|ዝቅተኛ|መካከለኛ|ከፍተኛ|መደበኛ|ጠፍጣፋ|ተራራማ|ትንሽ|ትልቅ|በርቷል|ጠፍቷል|ነባሪ|ብጁ|በጣም ዝቅተኛ|በጣም ከፍተኛ
+          nah_MX|Yānih|Āmameh|Tlamantli|Tecolli|Chapopotli|Cuahuitl|Tlacualli|Ātl|Tepoztlatilāntin|Tepozcarros|Ācalmeh|Tepozpāpalōmeh|Tepozcarro|Ohtli|Xicchīhua tepozohtli|Xicchīhua ohtli|Tlānechikolli|Tōcāitl|Xicpolo|Ahtle|Tlatzintla|Tlahco|Tlacpac|Zan yuh|Ixtlahuatl|Tepēyoh|Tepitōn|Huēyi|Quēmah|Ahmo|Achtopa|Motlanēquiliz|Cencah tlatzintla|Cencah tlacpac
+          fil_PH|Mga pasahero|Koreo|Mga kalakal|Uling|Langis|Kahoy|Pagkain|Tubig|Mga tren|Sasakyan sa kalsada|Mga barko|Mga eroplano|Bus|Kalsada|Paggawa ng riles|Paggawa ng kalsada|Kompanya|Pangalan|Burahin|Wala|Mababa|Katamtaman|Mataas|Karaniwan|Patag|Mabundok|Maliit|Malaki|Bukas|Patay|Default|Pasadya|Napakababa|Napakataas
+          ln_CD|Bapanzi-nzela|Mikanda|Biloko|Makala|Mafuta|Nzete|Bilei|Mai|Ba engbunduka|Mituka|Masuwa|Bampɛpɔ|Bisi|Nzela|Kotonga nzela ya engbunduka|Kotonga nzela|Kompanyi|Nkombo|Longola|Eloko te|Nse|Katakati|Likoló|Lokola momesano|Patatalu|Bangomba|Moke|Monene|Fungola|Kanga|Ya liboso|Ya kopona|Nse mingi|Likoló mingi
+          ku_TR|Rêwî|Poste|Mal|Komir|Neft|Dar|Xwarin|Av|Trên|Wesayîtên rê|Keştî|Balafir|Otobês|Rê|Avakirina rêya hesinî|Avakirina rê|Şîrket|Nav|Jê bibe|Tune|Nizm|Navîn|Bilind|Asayî|Rast|Çiyayî|Biçûk|Mezin|Vekirî|Girtî|Standard|Taybet|Gelek nizm|Gelek bilind
+          sw_TZ|Abiria|Barua|Bidhaa|Makaa ya mawe|Mafuta|Mbao|Chakula|Maji|Treni|Magari|Meli|Ndege|Basi|Barabara|Ujenzi wa reli|Ujenzi wa barabara|Kampuni|Jina|Futa|Hakuna|Chini|Wastani|Juu|Kawaida|Tambarare|Milima|Ndogo|Kubwa|Washa|Zima|Chaguo-msingi|Maalum|Chini sana|Juu sana
+          zu_ZA|Abagibeli|Iposi|Izimpahla|Amalahle|Uwoyela|Izinkuni|Ukudla|Amanzi|Izitimela|Izimoto|Imikhumbi|Izindiza|Ibhasi|Umgwaqo|Ukwakha ujantshi|Ukwakha umgwaqo|Inkampani|Igama|Susa|Lutho|Phansi|Phakathi|Phezulu|Okuvamile|Ithafa|Izintaba|Okuncane|Okukhulu|Vuliwe|Valiwe|Okuzenzakalelayo|Ngokwezifiso|Phansi kakhulu|Phezulu kakhulu
+          ki_KE|Athii|Marũa|Indo|Makara|Maguta|Mĩtĩ|Irio|Maaĩ|Ngari cia moshi|Ngari|Meri|Ndege|Mbathi|Njĩra|Gũaka njĩra ya ngari ya moshi|Gũaka njĩra|Kambuni|Rĩĩtwa|Eheria|Gũtirĩ|Thĩ|Gatagatĩ|Igũrũ|O ũrĩa|Werũ|Irĩma|Nini|Nene|Igũra|Hinga|Ya mbere|Ya kwĩyera|Thĩ mũno|Igũrũ mũno
+          my_MM|ခရီးသည်များ|စာတိုက်|ကုန်ပစ္စည်း|ကျောက်မီးသွေး|ရေနံ|သစ်သား|အစားအစာ|ရေ|ရထားများ|လမ်းပေါ်ယာဉ်များ|သင်္ဘောများ|လေယာဉ်များ|ဘတ်စ်ကား|လမ်း|ရထားလမ်းဆောက်လုပ်ရေး|လမ်းဆောက်လုပ်ရေး|ကုမ္ပဏီ|အမည်|ဖျက်ရန်|မရှိ|နိမ့်|အလယ်အလတ်|မြင့်|ပုံမှန်|မြေပြန့်|တောင်တန်း|အသေး|အကြီး|ဖွင့်|ပိတ်|မူလ|စိတ်ကြိုက်|အလွန်နိမ့်|အလွန်မြင့်
+          lg_UG|Abasaabaze|Ebbaluwa|Ebintu|Amanda|Amafuta|Embaawo|Emmere|Amazzi|Eggaali y’omukka|Emmotoka|Ebyombo|Ennyonyi|Bbaasi|Oluguudo|Okuzimba oluguudo lw’eggaali|Okuzimba oluguudo|Kkampuni|Erinnya|Sangula|Tewali|Wansi|Wakati|Waggulu|Bulijjo|Museetwe|Ensozi|Ntono|Nnene|Ggulako|Ggalako|Eya bulijjo|Ekirondeddwa|Wansi nnyo|Waggulu nnyo
+          ps_AF|مسافر|پوست|توکي|سکاره|تېل|لرګي|خواړه|اوبه|اورګاډي|موټرونه|بېړۍ|الوتکې|بس|سړک|د اورګاډي پټلۍ جوړول|د سړک جوړول|شرکت|نوم|ړنګول|هېڅ|ټیټ|منځنی|لوړ|عادي|هوار|غرنی|کوچنی|لوی|چالان|بند|اصلي|د خوښې|ډېر ټیټ|ډېر لوړ
+          uz_UZ|Yoʻlovchilar|Pochta|Tovarlar|Koʻmir|Neft|Yogʻoch|Oziq-ovqat|Suv|Poyezdlar|Avtomobillar|Kemalar|Samolyotlar|Avtobus|Yoʻl|Temiryoʻl qurilishi|Yoʻl qurilishi|Kompaniya|Nom|Oʻchirish|Yoʻq|Past|Oʻrta|Yuqori|Oddiy|Tekis|Togʻli|Kichik|Katta|Yoqilgan|Oʻchirilgan|Standart|Maxsus|Juda past|Juda yuqori
+          ak_GH|Akwantufo|Nkrataa|Nneɛma|Gyabiriw|Ngo|Nnua|Aduane|Nsu|Keteke|Mfididie|Ahyɛn|Wimhyɛn|Bɔs|Ɔkwan|Keteke kwan si|Ɔkwan si|Adwumakuw|Din|Pepa|Hwee|Fam|Mfinimfini|Soro|Daa|Tɛtrɛɛ|Mmepɔw|Ketewa|Kɛse|Sɔ|Dum|Daa de|W'ankasa|Fam paa|Soro paa
+          END_FILE
+          cat > extra.txt <<'END_FILE'
+          te_IN|Telugu|తెలుగు|కొత్త ఆట|ఆట తెరువు|సన్నివేశం ఆడు|ఎత్తు పటం|సన్నివేశ ఎడిటర్|బహుళ ఆటగాళ్లు|ఆట ఎంపికలు|అధిక స్కోర్లు|సహాయం|ఆన్‌లైన్ అంశాలు|నిష్క్రమించు|ప్రపంచ సృష్టి|పటం పరిమాణం|పట్టణాల పేర్లు|తేదీ|పట్టణాల సంఖ్య|పరిశ్రమల సంఖ్య|భూభాగం|సముద్ర మట్టం|నదులు|మృదుత్వం|వైవిధ్యం|పటం అంచులు|సృష్టించు|భాష|రద్దు|సరే|అవును|కాదు|ఆటను భద్రపరచు|ఆట వదులు|ఆట ఆపు|యాదృచ్ఛికం|సర్వేలో పాల్గొంటారా?
+          yue_HK|Cantonese|廣東話|開新局|載入遊戲|玩劇本|玩高度圖|劇本編輯器|多人遊戲|遊戲設定|高分榜|幫手同手冊|網上內容|離開|建立世界|地圖大細|城鎮名|日期|城鎮數目|工業數目|地形|海平面|河流|平滑度|變化分佈|地圖邊界|建立|語言|取消|確定|係|唔係|儲存遊戲|放棄呢局|暫停遊戲|隨機|參唔參加自動問卷？
+          jv_ID|Javanese|Basa Jawa|Dolanan anyar|Bukak dolanan|Main skénario|Peta dhuwur|Panyunting skénario|Akeh pemain|Setèlan dolanan|Skor paling dhuwur|Pitulung lan pandhuan|Isi daring|Metu|Gawe jagad|Ukuran peta|Jeneng kutha|Tanggal|Cacah kutha|Cacah industri|Wujud lemah|Lumahing segara|Kali|Kalusan|Variasi|Pinggir peta|Gawe|Basa|Batal|Ya wis|Ya|Ora|Simpen dolanan|Ninggal dolanan|Ngaso dhisik|Acak|Melu survèi otomatis?
+          sd_PK|Sindhi|سنڌي|نئين راند|راند کوليو|منظر کيڏيو|اوچائي جو نقشو|منظر ايڊيٽر|گهڻا رانديگر|راند جون ترجيحون|وڏا اسڪور|مدد ۽ رهنمائي|آن لائن مواد|ٻاهر نڪرو|دنيا ٺاهيو|نقشي جي ماپ|شهرن جا نالا|تاريخ|شهرن جو انگ|صنعتن جو انگ|زمين جو قسم|سمنڊ جي سطح|نديون|همواري|تنوع|نقشي جا ڪنارا|ٺاهيو|ٻولي|رد ڪريو|ٺيڪ|ها|نه|راند محفوظ ڪريو|راند ڇڏيو|راند روڪيو|بي ترتيب|سروي ۾ حصو وٺندا؟
+          ha_NG|Hausa|Hausa|Sabon wasa|Buɗe wasa|Buga labari|Taswirar tsayi|Editan labari|Masu wasa da yawa|Zaɓuɓɓukan wasa|Manyan maki|Taimako da jagora|Abubuwan intanet|Fita|Ƙirƙiri duniya|Girman taswira|Sunayen birane|Kwanan wata|Yawan birane|Yawan masana’antu|Nau’in ƙasa|Matakin teku|Koguna|Santsi|Bambanci|Iyakokin taswira|Ƙirƙira|Harshe|Soke|To|Eh|A’a|Ajiye wasa|Bar wasa|Dakatar da wasa|Bazuwar|Za ka shiga binciken?
+          bn_BD|Bengali|বাংলা|নতুন খেলা|খেলা খুলুন|দৃশ্যপট খেলুন|উচ্চতার মানচিত্র|দৃশ্যপট সম্পাদক|একাধিক খেলোয়াড়|খেলার বিকল্প|সেরা স্কোর|সাহায্য ও নির্দেশিকা|অনলাইন সামগ্রী|প্রস্থান|বিশ্ব তৈরি|মানচিত্রের আকার|শহরের নাম|তারিখ|শহরের সংখ্যা|শিল্পের সংখ্যা|ভূমির ধরন|সমুদ্রপৃষ্ঠ|নদী|মসৃণতা|বৈচিত্র্য|মানচিত্রের সীমানা|তৈরি করুন|ভাষা|বাতিল|ঠিক আছে|হ্যাঁ|না|খেলা সংরক্ষণ|খেলা ছাড়ুন|খেলা থামান|এলোমেলো|স্বয়ংক্রিয় জরিপে অংশ নেবেন?
+          tt_RU|Tatar|Татарча|Яңа уен|Уенны йөкләү|Сценарий уйнау|Биеклек картасы|Сценарий төзәткече|Күп уенчы|Уен көйләүләре|Иң яхшы нәтиҗәләр|Ярдәм һәм кулланма|Онлайн эчтәлек|Чыгу|Дөнья төзү|Карта зурлыгы|Шәһәр исемнәре|Дата|Шәһәрләр саны|Предприятиеләр саны|Җир төре|Диңгез дәрәҗәсе|Елгалар|Шомалык|Төрлелек|Карта чикләре|Төзү|Тел|Баш тарту|Ярар|Әйе|Юк|Уенны саклау|Уеннан чыгу|Уенны туктату|Очраклы|Сораштыруда катнашасызмы?
+          am_ET|Amharic|አማርኛ|አዲስ ጨዋታ|ጨዋታ ክፈት|ትዕይንት ተጫወት|የከፍታ ካርታ|የትዕይንት አርታዒ|ብዙ ተጫዋቾች|የጨዋታ ቅንብሮች|ከፍተኛ ውጤቶች|እገዛ እና መመሪያ|የመስመር ላይ ይዘት|ውጣ|ዓለም ፍጠር|የካርታ መጠን|የከተማ ስሞች|ቀን|የከተሞች ብዛት|የኢንዱስትሪዎች ብዛት|የመሬት ዓይነት|የባሕር ወለል|ወንዞች|ልስላሴ|ልዩነት|የካርታ ዳርቻ|ፍጠር|ቋንቋ|ይቅር|እሺ|አዎ|አይ|ጨዋታ አስቀምጥ|ጨዋታ ተው|ጨዋታ አቁም|በዘፈቀደ|በዳሰሳው ይሳተፋሉ?
+          nah_MX|Nahuatl|Nāhuatl|Yancuic āhuiliztli|Xictlapo āhuiliztli|Ximāhuilti|Tlālpan īxiptla|Tlachīhualoyān|Miyactin|Tlatlālihualli|Huēyi tlapōhualli|Tlapalēhuiliztli|Tlatzītiliztli|Xiquīsa|Xicchīhua tlālticpac|Tlālīxiptla īhuēyica|Āltepēmēh ītōcā|Tōnalli|Āltepēmēh|Tequitilōyān|Tlālli|Huēyātl|Ātoyāmeh|Tlatetzotzontli|Nepapan|Tlālnehnejmiliztli|Xicchīhua|Tlahtōlli|Xicāhua|Cualli|Quēmah|Ahmo|Xicpiya āhuiliztli|Xicāhua āhuiliztli|Ximoquetza|Zan nel|Ticnēqui titlanānquilis?
+          fil_PH|Filipino|Filipino|Bagong laro|Buksan ang laro|Laruin ang senaryo|Mapa ng taas|Editor ng senaryo|Maraming manlalaro|Mga opsyon sa laro|Matataas na puntos|Tulong at gabay|Nilalaman online|Lumabas|Lumikha ng mundo|Laki ng mapa|Pangalan ng bayan|Petsa|Bilang ng bayan|Bilang ng industriya|Uri ng lupa|Antas ng dagat|Mga ilog|Kakinisan|Pagkakaiba|Gilid ng mapa|Lumikha|Wika|Kanselahin|Sige|Oo|Hindi|I-save ang laro|Iwan ang laro|Ihinto muna|Kahit ano|Sasali sa awtomatikong survey?
+          ln_CD|Lingala|Lingála|Lisano ya sika|Fungola lisano|Salá lisano|Karte ya bosanda|Mobongisi ya lisano|Basani mingi|Maponi ya lisano|Bapwɛ ya likoló|Lisalisi mpe buku|Na internet|Bima|Salá mokili|Monene ya karte|Bankombo ya bingumba|Mokolo|Motángo ya bingumba|Motángo ya baizini|Lolenge ya mabele|Nivo ya mbu|Bibale|Bopɛtɔ|Bokeseni|Ndelo ya karte|Salá|Lokótá|Tika|Malamu|Ɛɛ|Te|Bomba lisano|Tika lisano|Pema|Na libaku|Okosangana na boluki?
+          ku_TR|Kurdish (Kurmanji)|Kurmancî|Lîstika nû|Lîstikê veke|Senaryoyê bilîze|Nexşeya bilindahiyê|Edîtorê senaryoyê|Gelek lîstikvan|Vebijêrkên lîstikê|Pûanên herî bilind|Alîkarî û rêber|Naveroka serhêl|Derkeve|Cîhanê biafirîne|Mezinahiya nexşeyê|Navên bajaran|Dîrok|Hejmara bajaran|Hejmara pîşesaziyan|Cureya erdê|Asta deryayê|Çem|Nermî|Cihêrengî|Sînorên nexşeyê|Biafirîne|Ziman|Betal bike|Baş e|Erê|Na|Lîstikê tomar bike|Lîstikê bihêle|Rawestîne|Tesadufî|Beşdarî anketê dibî?
+          sw_TZ|Swahili|Kiswahili|Mchezo mpya|Fungua mchezo|Cheza hali maalum|Ramani ya mwinuko|Kihariri cha hali|Wachezaji wengi|Chaguo za mchezo|Alama za juu|Msaada na miongozo|Maudhui mtandaoni|Toka|Unda dunia|Ukubwa wa ramani|Majina ya miji|Tarehe|Idadi ya miji|Idadi ya viwanda|Aina ya ardhi|Kiwango cha bahari|Mito|Ulaini|Utofauti|Mipaka ya ramani|Unda|Lugha|Ghairi|Sawa|Ndiyo|Hapana|Hifadhi mchezo|Acha mchezo|Sitisha mchezo|Nasibu|Ungependa kushiriki utafiti?
+          zu_ZA|Zulu|IsiZulu|Umdlalo omusha|Vula umdlalo|Dlala isimo|Imephu yokuphakama|Isihleli sesimo|Abadlali abaningi|Izilungiselelo|Amaphuzu aphezulu|Usizo nemihlahlandlela|Okuqukethwe ku-inthanethi|Phuma|Dala umhlaba|Usayizi wemephu|Amagama amadolobha|Usuku|Inani lamadolobha|Inani lezimboni|Uhlobo lomhlaba|Izinga lolwandle|Imifula|Ubushelelezi|Ukuhlukahluka|Imiphetho yemephu|Dala|Ulimi|Khansela|Kulungile|Yebo|Cha|Londoloza umdlalo|Shiya umdlalo|Misa umdlalo|Ngokungahleliwe|Uzobamba iqhaza ocwaningweni?
+          ki_KE|Kikuyu|Gĩkũyũ|Mũthako mwerũ|Hingũra mũthako|Thaka rũgano|Mũbango wa ũraihu|Mũthondeki wa rũgano|Athaki aingĩ|Mĩthondekere|Mĩario ya igũrũ|Ũteithio na ũtongoria|Maũndũ ma intaneti|Uma|Thondeka thĩ|Ũnene wa mũbango|Marĩĩtwa ma matũũra|Mũthenya|Mũigana wa matũũra|Mũigana wa itanda|Mũthemba wa thĩ|Ũraihu wa iria|Mĩtĩ|Ũthaka|Ũtiganu|Mĩhaka|Thondeka|Rũthiomi|Tiga|Nĩ wega|Ĩĩ|Aca|Iga mũthako|Tiga mũthako|Ũhurũka|O na ũrĩa|Nĩ wendete gũcookia ciũria?
+          my_MM|Burmese|မြန်မာ|ဂိမ်းအသစ်|ဂိမ်းဖွင့်ရန်|ဇာတ်လမ်းကစားရန်|အမြင့်မြေပုံ|ဇာတ်လမ်းတည်းဖြတ်ရန်|ကစားသူအများ|ဂိမ်းရွေးချယ်မှု|အမှတ်အများဆုံး|အကူအညီနှင့်လမ်းညွှန်|အွန်လိုင်းအကြောင်းအရာ|ထွက်ရန်|ကမ္ဘာဖန်တီးရန်|မြေပုံအရွယ်အစား|မြို့အမည်များ|ရက်စွဲ|မြို့အရေအတွက်|စက်ရုံအရေအတွက်|မြေမျက်နှာသွင်ပြင်|ပင်လယ်ရေမျက်နှာပြင်|မြစ်များ|ချောမွေ့မှု|ကွဲပြားမှု|မြေပုံနယ်နိမိတ်|ဖန်တီးရန်|ဘာသာစကား|မလုပ်တော့ပါ|အိုကေ|ဟုတ်|မဟုတ်|ဂိမ်းသိမ်းရန်|ဂိမ်းမှထွက်ရန်|ခေတ္တရပ်ရန်|ကျပန်း|စစ်တမ်းတွင် ပါဝင်မလား။
+          lg_UG|Luganda|Luganda|Omuzannyo omuggya|Ggulawo omuzannyo|Zannya emboozi|Maapu y’obuwanvu|Omuteesiteesi|Abazannyi bangi|Enteekateeka|Obubonero obusinga|Obuyambi n’ebiragiro|Eby’oku mutimbagano|Fuluma|Tonda ensi|Obunene bwa maapu|Amannya g’ebibuga|Olunaku|Omuwendo gw’ebibuga|Omuwendo gw’amakolero|Ekika ky’ettaka|Obuwanvu bw’ennyanja|Emigga|Obuseerezi|Enjawulo|Ensalo za maapu|Tonda|Olulimi|Sazaamu|Kale|Yee|Nedda|Tereka omuzannyo|Lekera awo|Wummulamu|Awatali nteekateeka|Oyetaba mu kunoonyereza?
+          ps_AF|Pashto|پښتو|نوې لوبه|لوبه پرانیزئ|سناریو ولوبوئ|د لوړوالي نقشه|د سناریو سمونګر|ګڼ لوبغاړي|د لوبې امستنې|لوړې نمرې|مرسته او لارښود|انلاین منځپانګه|وتل|نړۍ جوړه کړئ|د نقشې کچه|د ښارونو نومونه|نېټه|د ښارونو شمېر|د صنعتونو شمېر|د ځمکې ډول|د سمندر کچه|سیندونه|هواروالی|توپیر|د نقشې څنډې|جوړول|ژبه|لغوه کول|سمه ده|هو|نه|لوبه خوندي کړئ|لوبه پرېږدئ|لوبه ودروئ|تصادفي|په سروې کې ګډون کوئ؟
+          uz_UZ|Uzbek|Oʻzbekcha|Yangi oʻyin|Oʻyinni yuklash|Ssenariy oʻynash|Balandlik xaritasi|Ssenariy muharriri|Koʻp oʻyinchi|Oʻyin sozlamalari|Rekordlar|Yordam va qoʻllanma|Onlayn kontent|Chiqish|Dunyo yaratish|Xarita oʻlchami|Shahar nomlari|Sana|Shaharlar soni|Korxonalar soni|Yer turi|Dengiz sathi|Daryolar|Tekislik|Xilma-xillik|Xarita chegaralari|Yaratish|Til|Bekor qilish|Mayli|Ha|Yoʻq|Oʻyinni saqlash|Oʻyinni tark etish|Pauza|Tasodifiy|Soʻrovnomada qatnashasizmi?
+          ak_GH|Akan|Akan|Agorɔ foforo|Bue agorɔ|Di agorɔ no|Beae tenten mfonini|Nsakrae|Agorɔfo pii|Agorɔ nhyehyɛe|Nkonimdi|Mmoa ne akwankyerɛ|Intanɛt so nsɛm|Pue|Yɛ wiase|Asase mfonini kɛse|Nkurow din|Da|Nkurow dodow|Nnwumakuw dodow|Asase su|Po no sorokɔ|Nsubɔnten|Torotoro|Nsonsonoe|Mfinimfini ne ano|Yɛ|Kasa|Twa mu|Yoo|Aane|Daabi|Sie agorɔ|Gyae agorɔ|Gyina kakra|Kwa|Wopɛ sɛ wubua nsɛmmisa no?
+          END_FILE
+          cat > keys.txt <<'END_FILE'
+          INTRO_NEW_GAME INTRO_LOAD_GAME INTRO_PLAY_SCENARIO INTRO_PLAY_HEIGHTMAP INTRO_SCENARIO_EDITOR INTRO_MULTIPLAYER INTRO_GAME_OPTIONS INTRO_HIGHSCORE INTRO_HELP INTRO_ONLINE_CONTENT INTRO_QUIT MAPGEN_WORLD_GENERATION_CAPTION MAPGEN_MAPSIZE MAPGEN_TOWN_NAME_LABEL MAPGEN_DATE MAPGEN_NUMBER_OF_TOWNS MAPGEN_NUMBER_OF_INDUSTRIES MAPGEN_TERRAIN_TYPE MAPGEN_SEA_LEVEL MAPGEN_QUANTITY_OF_RIVERS MAPGEN_SMOOTHNESS MAPGEN_VARIETY MAPGEN_BORDER_TYPE MAPGEN_GENERATE GAME_OPTIONS_LANGUAGE BUTTON_CANCEL BUTTON_OK NETWORK_ASK_SURVEY_YES NETWORK_ASK_SURVEY_NO FILE_MENU_SAVE_GAME FILE_MENU_QUIT_GAME TOOLBAR_TOOLTIP_PAUSE_GAME MAPGEN_BORDER_RANDOMIZE NETWORK_ASK_SURVEY_CAPTION
+          END_FILE
+          cat > locale_build.py <<'END_FILE'
+          # 2026-12-19. OpenTTD world localization build. GPL-2.0-only
+          from pathlib import Path
+          import re, json, subprocess, unicodedata as ud, gzip, shutil
+          import uharfbuzz as hb
+          from fontTools.ttLib import TTFont
+          from fontTools.fontBuilder import FontBuilder
+          from fontTools.pens.ttGlyphPen import TTGlyphPen
+          from fontTools.pens.transformPen import TransformPen
+          from fontTools.pens.cu2quPen import Cu2QuPen
+          from babel import Locale
+          from functools import lru_cache
+          lang=Path('game/src/lang')
+          out=Path('lang');out.mkdir(exist_ok=True)
+          master=(lang/'english.txt').read_text()
+          keys=Path('keys.txt').read_text().split()
+          gloss=Path('terms.txt').read_text().strip().splitlines()
+          terms={row.split('|')[0]:dict(zip(gloss[0].split('|'),row.split('|')[1:])) for row in gloss[1:]}
+          extra=Path('extra.txt').read_text().strip().splitlines()
+          used={int(re.search(r'##grflangid +(\S+)',p.read_text())[1],0) for p in lang.glob('[a-z]*.txt')}
+          ids=iter(sorted(set(range(1,127))-used,reverse=True))
+          for line in extra:
+           iso,name,own,*words=line.split('|')
+           assert len(words)==len(keys)
+           vals=dict(zip(keys,words))
+           for k,v in dict(GAME_OPTIONS_CAPTION='INTRO_GAME_OPTIONS',SETTINGS_MENU_GAME_OPTIONS='INTRO_GAME_OPTIONS',FILE_MENU_LOAD_GAME='INTRO_LOAD_GAME',FILE_MENU_EXIT='INTRO_QUIT',SAVELOAD_LOAD_BUTTON='INTRO_LOAD_GAME',SAVELOAD_SAVE_BUTTON='FILE_MENU_SAVE_GAME',SAVELOAD_LOAD_CAPTION='INTRO_LOAD_GAME',SAVELOAD_SAVE_CAPTION='FILE_MENU_SAVE_GAME',MAPGEN_BORDER_RANDOM='MAPGEN_BORDER_RANDOMIZE',MAPGEN_HEIGHTMAP_SIZE_LABEL='MAPGEN_MAPSIZE',TOOLBAR_TOOLTIP_SAVE_GAME_ABANDON_GAME='FILE_MENU_SAVE_GAME').items(): vals[k]=vals[v]
+           tr=terms[iso]
+           tr.update({'yes':vals['NETWORK_ASK_SURVEY_YES'],'no':vals['NETWORK_ASK_SURVEY_NO'],'random':vals['MAPGEN_BORDER_RANDOMIZE'],'cancel':vals['BUTTON_CANCEL'],'ok':vals['BUTTON_OK'],'exit':vals['INTRO_QUIT'],'language':vals['GAME_OPTIONS_LANGUAGE'],'load game':vals['INTRO_LOAD_GAME'],'save game':vals['FILE_MENU_SAVE_GAME'],'game options':vals['INTRO_GAME_OPTIONS']})
+           try:loc=Locale.parse(iso)
+           except:loc=Locale('en')
+           for k,s in re.findall(r'^STR_(\w+)\s*:((?:\{[A-Z_]+\})*[^{}\n]+)$',master,re.M):
+            if k in vals:continue
+            plain=re.sub(r'\{[^}]*\}','',s).strip().lower()
+            if plain in tr:vals[k]=tr[plain]
+            if k.startswith('DAY_NUMBER_'):vals[k]=re.search(r'\d+',k)[0]
+            if k.startswith('MONTH_'):
+             names='JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split()
+             m=k.split('_')[-1]
+             if m in names:vals[k]=loc.months['format']['abbreviated' if 'ABBREV' in k else 'wide'][names.index(m)+1]
+           print('Translation rows',iso,len(vals),flush=True)
+           text=f'##name {name}\n##ownname {own}\n##isocode {iso}\n##plural 0\n##textdir ltr\n##digitsep ,\n##digitsepcur ,\n##decimalsep .\n##winlangid 0\n##grflangid {hex(next(ids))}\n'
+           for k,v in vals.items():
+            m=re.search(r'^STR_'+k+r'\s*:((?:\{[A-Z_]+\})*)',master,re.M)
+            assert m,k
+            text+='STR_'+k+' :'+m[1]+v+'\n'
+           (lang/(iso+'.txt')).write_text(text)
+          # Build a single OFL font for all packs. Shape static complex-script clusters offline.
+          fonts={}; glyphs={};metrics={}; cmap={}; nextcp=0xF0000
+          def font(key):
+           if key in fonts:return fonts[key]
+           path='/usr/share/fonts/truetype/noto/NotoSans'+key+'-Regular.ttf'
+           if key=='CJK':path='/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc'
+           idx=1 if key=='CJK' else 0
+           tt=TTFont(path,fontNumber=idx)
+           face=hb.Face(Path(path).read_bytes(),idx)
+           fun=hb.Font(face);fun.scale=(1000,1000)
+           fonts[key]=(tt,tt.getGlyphSet(),tt.getBestCmap(),fun)
+           return fonts[key]
+          seen={}
+          def cluster(key,parts,width):
+           global nextcp
+           signature=(key,tuple(parts),width)
+           if signature not in seen:
+            add(nextcp,key,parts,width);seen[signature]=chr(nextcp);nextcp+=1
+           return seen[signature]
+          def add(cp,key,parts,width):
+           tt,gs,_,_=font(key);sc=1000/tt['head'].unitsPerEm
+           pen=TTGlyphPen(None)
+           from fontTools.pens.recordingPen import DecomposingRecordingPen
+           for name,x,y in parts:
+            rec=DecomposingRecordingPen(gs);gs[name].draw(rec)
+            dest=TransformPen(pen,(sc,0,0,sc,x,y))
+            if key=='CJK':dest=Cu2QuPen(dest,1.1,reverse_direction=True)
+            rec.replay(dest)
+           name='g'+str(cp) if cp else '.notdef'
+           g=pen.glyph()
+           if g.numberOfContours:g.recalcBounds({})
+           glyphs[name]=g;metrics[name]=(max(0,round(width)),getattr(g,'xMin',0))
+           if cp:cmap[cp]=name
+          add(0,'',[('.notdef',0,0)],600)
+          ranges=[('Devanagari',0x900,0x97f),('Bengali',0x980,0x9ff),('Telugu',0xc00,0xc7f),('Myanmar',0x1000,0x109f),('Tamil',0xb80,0xbff),('Thai',0xe00,0xe7f),('Arabic',0x600,0x6ff),('Hebrew',0x590,0x5ff),('Ethiopic',0x1200,0x137f)]
+          @lru_cache(None)
+          def shape(key,word):
+           global nextcp
+           tt,gs,cm,h=font(key)
+           b=hb.Buffer();b.add_str(word);b.guess_segment_properties();hb.shape(h,b)
+           result='';prev=None;parts=[];width=0
+           for i,p in zip(b.glyph_infos,b.glyph_positions):
+            if prev!=i.cluster and parts and p.x_advance>0 and width>0:
+             result+=cluster(key,parts,width);parts=[];width=0
+            prev=i.cluster
+            parts.append((tt.getGlyphName(i.codepoint),width+p.x_offset,p.y_offset));width+=p.x_advance
+           if parts:result+=cluster(key,parts,width)
+           return result
+          patterns=[(k,re.compile('['+chr(a)+'-'+chr(z)+'\u200c\u200d]+')) for k,a,z in ranges if k!='Ethiopic']
+          def convert(s):
+           for k,r in patterns:
+            if k in ('Arabic','Hebrew'):
+             words=re.compile(r.pattern+'(?: +'+r.pattern+')+')
+             s=words.sub(lambda m:' '.join(reversed(m[0].split(' '))),s)
+            s=r.sub(lambda m:shape(k,m[0]) if any(ord(c)<0x200c for c in m[0]) else m[0],s)
+           return s
+          needed=set(Path('towns.txt').read_text()+'©®™ ')
+          catalog=[]
+          for p in sorted(lang.glob('[a-z]*.txt')):
+           t=re.sub(r'[\uFB50-\uFDFF\uFE70-\uFEFC]',lambda m:ud.normalize('NFKC',m[0]),p.read_text())
+           iso=re.search('##isocode +(\\S+)',t)[1]
+           own=re.search('##ownname +(.+)',t)[1].strip()
+           name=re.search('##name +(.+)',t)[1].strip()
+           catalog.append([p.stem,iso,own,name,p.stem==iso])
+           if p.stem!='english':
+            try:loc=Locale.parse(iso)
+            except:loc=Locale('en')
+            t=re.sub('^STR_MAPGEN_TOWN_NAME_WORLD_.*$','',t,flags=re.M)
+            for row in Path('towns.txt').read_text().splitlines():
+             code,en,ko,*_=row.split('|')
+             label=ko if p.stem=='korean' else loc.territories.get(code,en)
+             t+='\nSTR_MAPGEN_TOWN_NAME_WORLD_'+code+' :'+label
+            lines=[]
+            for line in t.splitlines():
+             if line.startswith('STR_') and ':' in line:
+              head,value=line.split(':',1)
+              value=''.join(x if x.startswith('{') else convert(x) for x in re.split(r'(\{[^}]*\})',value))
+              line=head+':'+value
+             elif line.startswith('##textdir'):line='##textdir ltr'
+             elif line.startswith('##ownname'):
+              own2=convert(own);line='##ownname '+(own2 if len(own2.encode())<=31 else name)
+             lines.append(line)
+            t='\n'.join(lines)+'\n';p.write_text(t)
+           needed.update(t)
+           subprocess.run(['./strgen','-s',str(lang),'-d','lang',str(p)],check=True)
+          assert len(catalog)==86,len(catalog)
+          Path('languages.json').write_text(json.dumps(catalog,ensure_ascii=False))
+          print('Locales',len(catalog),'clusters',nextcp-0xF0000,flush=True)
+          missing=[]
+          for cp in sorted(set(map(ord,needed))|set(range(32,127))|set(range(0xAC00,0xD7A4))):
+           if cp<32 or cp in cmap or 0xE000<=cp<=0xF8FF:continue
+           choices=['','CJK','Symbols','Symbols2']+[k for k,a,z in ranges if a<=cp<=z]
+           for key in choices:
+            try:tt,gs,cm,h=font(key)
+            except FileNotFoundError:continue
+            if cp in cm:
+             gn=cm[cp];add(cp,key,[(gn,0,0)],gs[gn].width*1000/tt['head'].unitsPerEm);break
+           else:missing.append(hex(cp))
+          print('Missing',missing[:70],len(missing),flush=True)
+          fb=FontBuilder(1000,isTTF=True);fb.setupGlyphOrder(list(glyphs));fb.setupCharacterMap(cmap)
+          fb.setupGlyf(glyphs);fb.setupHorizontalMetrics(metrics);fb.setupHorizontalHeader(ascent=890,descent=-230)
+          fb.setupNameTable({'familyName':'Rail Atlas','styleName':'Regular','psName':'RailAtlas-Regular','fullName':'Rail Atlas Regular','copyright':'Derived from Noto fonts. Copyright Google LLC and Adobe. See accompanying Noto notices.','licenseDescription':'SIL Open Font License 1.1'})
+          fb.setupOS2(sTypoAscender=890,sTypoDescender=-230,usWinAscent=1000,usWinDescent=300);fb.setupPost();fb.setupMaxp();fb.save('Atlas.ttf')
+          files=[Path('Atlas.ttf')]+sorted(out.glob('*.lng'))
+          data=bytearray();index=[]
+          for file in files:
+           raw=file.read_bytes();index.append(['/'+str(file),len(data),len(raw)]);data.extend(raw)
+          Path('world.gz').write_bytes(gzip.compress(json.dumps(index).encode()+b'\n'+data,compresslevel=7,mtime=0))
+          print('Archive sizes',len(data),Path('world.gz').stat().st_size)
+          END_FILE
+          cp towns.txt game/
+          (cd game && python3 ../world.py)
+          venv/bin/python -u locale_build.py
+          mkdir bundle
+          cp world.gz languages.json Noto-*.txt extra.txt keys.txt locale_build.py bundle/
+          cd bundle && sha256sum * > ../SUMS && mv ../SUMS LANGUAGE-SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: world-expanded
+          path: bundle/
+          retention-days: 14
