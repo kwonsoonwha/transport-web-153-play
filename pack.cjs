@@ -11,6 +11,11 @@ if(!js.includes(marker))throw Error("Unexpected data layout");
 js='/* 2026-12-19: preload the separate OpenGFX 8.0 archive. */\n'+js.replace('],'+marker,',{"filename":"/baseset/opengfx-8.0.tar","start":'+orig.length+',"end":'+data.length+'}],"remote_package_size":'+data.length);
 new Function(js);
 const shell=read('index.html').toString().replace('lang=en-us','lang=ko').replaceAll('Loading ...','불러오는 중…').replaceAll('Preparing game ...','게임 준비 중…');
+// Korean web loader, 2026-12-19. Keep all game saves and preferences intact.
+const online=shell.replace('Module={preRun:', 'Module={locateFile:function(f,p){return p+f+"?v=153ko2"},preRun:')
+ .replace('setStatus:function(e){','setStatus:function(e){e=e.replace("Downloading data...","게임 데이터 다운로드 중…").replace("Please wait...","잠시 기다려 주세요…").replace("Running...","게임 시작 중…");')
+ .replace('e="("+n[2]+" / "+n[4]+") "+n[1]', 'e=n[1]+" "+Math.floor(100*n[2]/n[4])+"%"')
+ .replace('src=openttd.js>', 'src="openttd.js?v=153ko2">');
 const script='<script async src=openttd.js></script>';
 if(!shell.includes(script))throw Error('Missing script');
 const init='function decodeBinary(v){const s=atob(v),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b}Module.wasmBinary=decodeBinary("'+wasm.toString('base64')+'");Module.getPreloadedPackage=()=>decodeBinary("'+data.toString('base64')+'").buffer;';
@@ -24,7 +29,7 @@ for(const path of ['/lang/english.lng','/lang/korean.lng','/NanumGothic.ttf','/b
   if(record.start>=record.end || record.end>data.length)throw Error(path);
   console.log(path,record.end-record.start);
 }
-for(const name of ['index.html','openttd.html'])fs.writeFileSync('site/'+name,shell);
+for(const name of ['index.html','openttd.html'])fs.writeFileSync('site/'+name,online);
 fs.copyFileSync('web/README.md','site/UPSTREAM.md');
 for(const name of ['README.md','pack.cjs','build.yml','OpenGFX-8.0-source.zip','OpenGFX-README.txt','OpenGFX-LICENSE.txt'])fs.copyFileSync(name,'site/'+name);
 fs.writeFileSync('site/openttd.js',js);
