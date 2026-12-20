@@ -86,7 +86,8 @@ function stress(side){
     let pos=x*16+y;
     assert(!locations.has(pos),'overlapping street users');locations.add(pos);
     if(code>=1024){
-     assert(w.stop(tile));
+     // Parked cars remain visible but do not obstruct the traffic lane.
+     if((code-1024)%3!==0)assert(w.stop(tile));
      models.add(Math.floor((code-1024)/24));
     }else types.add(Math.floor(code/128));
    }
@@ -133,3 +134,72 @@ assert.equal(w.inspect().agents.length,0);
 w.reset();
 assert.equal(frame().length,0);
 console.log('PASS lane positions, partial clearance, demolition, reset and empty world');
+
+// Two independently populated towns with one long rural connector.
+function corridor(side,connected=true){
+ w.start(128);
+ for(let x=3;x<=87;x++){
+  if(!connected&&x===42)continue;
+  const town=x<=11?0:x>=79?1:-1;
+  w.street(640+x,10,town,side);
+  if(town>=0)w.door(768+x);
+ }
+ w.finish();
+}
+function cars(){
+ const list=[];
+ for(const [tile,items] of w.inspect().paint)for(let i=0;i<items.length;i+=3){
+  if(items[i+2]>=1024)list.push([tile,items[i],items[i+1],Math.floor((items[i+2]-1024)/24)]);
+ }
+ return w.inspect().agents.filter(a=>a.car).map(a=>{
+  const {x,y}=a.pose;
+  const i=list.findIndex(([tile,bx,by,model])=>model===a.type&&tile===Math.floor(y/16)*128+Math.floor(x/16)&&bx===(x&15)&&by===(y&15));
+  assert(i>=0,'visible vehicle missing from tile');
+  return list.splice(i,1)[0];
+ });
+}
+for(let side of [0,1]){
+ w.reset();corridor(side);
+ let fleet=w.inspect().agents.filter(a=>a.car);
+ assert.equal(fleet.length,6);
+ const first=cars();
+ for(let j=0;j<250;j++){
+  frame(()=>false);
+  assert.deepEqual(cars(),first,'parked cars moved without road clearance');
+ }
+ let previous=first,trips=new Set(),restored=false,departures=0,through=0;
+ for(let j=0;j<9000;j++){
+  if(j%250===0)corridor(side);
+  frame();
+  const now=cars(),snapshot=w.inspect();
+  for(const a of fleet){
+   if(a.route?.via)through++;
+   assert((a.held?.size||0)<=10,'a single vehicle monopolised the intercity road');
+  }
+  assert.equal(now.length,fleet.length,'car disappeared');
+  now.forEach(([tile,x,y,type],i)=>{
+   let [last,lx,ly,model]=previous[i];
+   assert.equal(type,model);
+   assert(Math.hypot((tile-last)*16+x-lx,y-ly)<=4,'vehicle teleported across journey boundaries');
+   let town=snapshot.roads.get(tile).town;
+   if(town>=0&&town!==fleet[i].town)trips.add(fleet[i].seed);
+   if(town===-1)departures++;
+  });
+  previous=now;
+  if(!restored&&departures>70){
+   let saved=JSON.parse(JSON.stringify(w.save()));
+   w.reset();w.load(saved);corridor(side);
+   assert.deepEqual(cars(),now,'load changed traffic position or model');
+   fleet=w.inspect().agents.filter(a=>a.car);
+   restored=true;
+  }
+ }
+ assert(restored&&trips.size>=2,'intercity journeys did not complete');
+ assert(through>100,'intercity traffic stopped at every permit boundary');
+ console.log('PASS persistent traffic,',side?'right':'left','drive,',trips.size,'distinct intercity vehicles, in-transit save/restore');
+ w.reset();corridor(side,false);
+ for(let j=0;j<900;j++){
+  frame();
+  assert(cars().every(([tile])=>tile<=651||tile>=719),'disconnected road used as town link');
+ }
+}

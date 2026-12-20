@@ -16,19 +16,22 @@ function mix(n){
  return (n^(n>>>16))>>>0;
 }
 let bays=new Map();
+let berths=new Set(),restore=null;
 let width=0, tick=0, roads, homes, scan, agents, paint, pending, vehicleLocks, cooldown, entries, changes,footLocks;
 function reset(){
+ berths=new Set();restore=null;
  width=0;tick=0;roads=new Map();homes=new Set();scan=null;
  agents=[];paint=new Map();pending=new Map();vehicleLocks=new Map();cooldown=new Map();
  entries=new Map();bays=new Map();changes=0;footLocks=new Set();
 }
 reset();
 function start(w){
- if(width!==w)reset();
+ if(width&&width!==w)reset();
  width=w;scan={roads:new Map(),homes:new Set()};
 }
 function street(tile,bits,town,side=1){
- if(!scan||tile<=0||!(bits&15)||scan.roads.has(tile))return;
+ if(!scan||tile<=0||!(bits&15))return;
+ if(scan.roads.has(tile)&&(town<0||scan.roads.get(tile).town>=0))return;
  scan.roads.set(tile,{bits:bits&15,town,side:side?1:0});
 }
 function door(tile){if(scan)scan.homes.add(tile)}
@@ -41,8 +44,38 @@ function doorway(tile,d){
 }
 function validTrip(a){
  if(!a.route)return true;
+ if(a.car)return validRoadPath(a.route.path);
  for(const [tile,bits] of a.route.tiles)if(roads.get(tile)?.bits!==bits)return false;
  return true;
+}
+function validRoadPath(path){
+ if(!Array.isArray(path)||path.length<2||path.length>32)return false;
+ const r=roads.get(path[0]);
+ if(!r)return false;
+ for(let i=1;i<path.length;i++){
+  let from=path[i-1],to=path[i],d=dx.findIndex((_,d)=>near(from,d)===to);
+  if(d<0||!connected(from,d)||roads.get(to).side!==r.side)return false;
+ }
+ return true;
+}
+// Multi-source breadth-first search. Retaining the two nearest distinct
+// towns at each junction gives the next hop for both outbound and return
+// journeys, without doing a map-wide search per car or per frame.
+function linkTowns(){
+ const queue=[];
+ function offer(tile,town,next){
+  let r=roads.get(tile),dest=r.dest??=[];
+  if(dest.length===2||dest.some(z=>z.town===town))return;
+  dest.push({town,next});queue.push([tile,town]);
+ }
+ for(const [town,list] of bays)for(const k of list)offer(tileOf(k),town,0);
+ for(let i=0;i<queue.length;i++){
+  const [tile,town]=queue[i];
+  for(let d=0;d<4;d++)if(connected(tile,d)){
+   const v=near(tile,d);
+   if(roads.get(v).side===roads.get(tile).side)offer(v,town,tile);
+  }
+ }
 }
 function finish(){
  if(!scan)return;
@@ -51,11 +84,12 @@ function finish(){
  entries=new Map();bays=new Map();
  const sizes=new Map();
  for(const [tile,r] of roads){
+  if(r.town<0)continue; // Links carry traffic, but never spawn a town fleet.
   sizes.set(r.town,(sizes.get(r.town)||0)+1);
   // Public kerb stops can serve shops across a side street without a private driveway.
   if(r.bits===5||r.bits===10){
    if(!bays.has(r.town))bays.set(r.town,[]);
-   for(let d=0;d<4;d++)if(!bit(r.bits,d)&&connected(tile,(d+(r.side?1:3))&3))
+   for(let d=0;d<4;d++)if(!bit(r.bits,d)&&(connected(tile,(d+1)&3)||connected(tile,(d+3)&3)))
     bays.get(r.town).push(key(tile,8+d));
   }
   for(let d=0;d<4;d++)if(doorway(tile,d)){
@@ -64,6 +98,7 @@ function finish(){
    list.push(key(tile,8+d));
   }
  }
+ linkTowns();
  // Only demolished/changed paths are discarded. Repeated scans do not
  // restart timers, reseed pedestrians, interrupt a crossing or reset a car.
  agents=agents.filter(a=>{
@@ -71,7 +106,17 @@ function finish(){
   if(a.route){release(a);freePath(a);changes++;return false}
   return a.car?parkingDirection(a.at)>=0:doorway(tileOf(a.at),a.at&3);
  });
- const pop=new Map(), cars=new Map(), occupied=new Set();
+ berths.clear();
+ for(const a of agents)if(a.car){
+  berths.add(a.at);
+  if(a.route){
+   a.route.extension=null;
+   berths.add(a.route.target);
+   if(a.route.via)berths.add(a.route.via.at);
+  }
+ }
+ if(restore){restoreCars(restore);restore=null}
+ const pop=new Map(), cars=new Map(), occupied=new Set(berths);
  for(const a of agents){
   const counts=a.car?cars:pop;
   counts.set(a.town,(counts.get(a.town)||0)+1);
@@ -95,11 +140,12 @@ function finish(){
   for(let j=0;j<list.length;j++){
    let k=list[(seed+j)%list.length];
    if(occupied.has(k))continue;
-   if(car&&parkingDirection(k)<0)continue;
+   if(car&&(parkingDirection(k)<0||footLocks.has(k)||footLocks.has(k-4)))continue;
    at=k;break;
   }
   if(at===undefined)continue;
   occupied.add(at);counts.set(town,count+1);
+  if(car)berths.add(at);
   const fleet=[4,12+town%3,20+town%2,mix(town)%12,30,4,12+mix(town)%8,20+mix(town)%12,5,8];
   let type=car?fleet[count]: (mix(town+17)+5*count)%8;
   agents.push({town,car,at,type,seed,serial:0,route:null,age:0,queued:0,
@@ -164,10 +210,45 @@ function parkingDirection(k){
  if(!r||![5,10].includes(r.bits)||bit(r.bits,d))return -1;
  return (d+(r.side?1:3))&3;
 }
+// Street parking is outside the driving lanes. Facing follows the kerb,
+// including while waiting for a route or for native traffic to clear.
+function parked(k){
+ const t=tileOf(k),d=k&3;
+ return {x:t%width*16+(dx[d]?dx[d]>0?12:3:7),y:floor(t/width)*16+(dy[d]?dy[d]>0?12:3:7),
+  dir:(7-2*parkingDirection(k))&7};
+}
+function availableBay(k){
+ return !berths.has(k)&&!footLocks.has(k)&&!footLocks.has(k-4);
+}
+function intercity(a){
+ const t=tileOf(a.at),r=roads.get(t);
+ if(a.to==null&&(r.town<0||a.serial%3===(a.type<12?2:a.type<20?0:1))){
+  a.to=r.dest?.find(z=>z.town!==r.town)?.town;
+ }
+ if(a.to==null)return;
+ const path=[t];let option=null;
+ // Each independent permit covers a short, complete stretch and ends on
+ // a shoulder, never inside a junction. The destination persists across
+ // stretches, even when two towns are hundreds of tiles apart.
+ while(path.length<32){
+  const u=path.at(-1),next=roads.get(u).dest?.find(z=>z.town===a.to)?.next;
+  if(!next)break;
+  const v=roads.get(next),d=dx.findIndex((_,j)=>near(u,j)===next);
+  path.push(next);
+  if(v.bits!==5&&v.bits!==10)continue;
+  const target=key(next,8+((d+(r.side?3:1))&3));
+  if(availableBay(target))option={path:path.slice(),target};
+  if(option&&(v.town===a.to||path.length>=6))break;
+ }
+ if(!option){a.to=null;return}
+ return roadGeometry(a,option.path,option.target);
+}
 function carTrip(a){
  const t=tileOf(a.at),dir=parkingDirection(a.at);
  if(dir<0||footLocks.has(a.at)||footLocks.has(a.at-4))return;
- const candidates=[],todo=[{path:[t],dir}],side=roads.get(t).side;
+ const link=intercity(a);
+ if(link)return link;
+ const candidates=[],todo=[{path:[t],dir},{path:[t],dir:opposite(dir)}],side=roads.get(t).side;
  // Reserve a short complete corridor atomically. Cars never wait inside an
  // intersection for downstream space and cannot hold each other in a cycle.
  for(let j=0;j<todo.length&&j<75;j++){
@@ -175,18 +256,24 @@ function carTrip(a){
   if(!connected(u,d)||tiles.includes(v)||roads.get(v).side!==side)continue;
   let route=tiles.concat(v),r=roads.get(v);
   let drop=(d+(side?3:1))&3;
-  if(route.length>=2&&[5,10].includes(r.bits)&&!vehicleLocks.has(v)&&
-    !footLocks.has(key(v,8+drop))&&!footLocks.has(key(v,4+drop))){
-   candidates.push({path:route,target:key(v,8+drop)});
+  const target=key(v,8+drop);
+  if(r.town>=0&&[5,10].includes(r.bits)&&!vehicleLocks.has(v)&&availableBay(target)){
+   candidates.push({path:route,target,forward:route[1]===near(t,dir)});
   }
   if(route.length>=6)continue;
   for(let b=0;b<4;b++)if(b!==opposite(d)&&connected(v,b))todo.push({path:route,dir:b});
  }
  if(!candidates.length)return;
  // Prefer longer through trips for buses and building deliveries for trucks.
- const preferred=candidates.filter(c=>a.type>=12&&a.type<20?c.path.length>=4:doorway(tileOf(c.target),c.target&3));
- const choices=preferred.length?preferred:candidates;
+ const forward=candidates.filter(c=>c.forward);
+ const pool=forward.length?forward:candidates;
+ const preferred=pool.filter(c=>a.type>=12&&a.type<20?c.path.length>=4:doorway(tileOf(c.target),c.target&3));
+ const choices=preferred.length?preferred:pool;
  const {path,target}=choices[mix(a.seed+17*a.serial)%choices.length];
+ return roadGeometry(a,path,target);
+}
+function roadGeometry(a,path,target){
+ const side=roads.get(path[0]).side,origin=parked(a.at),destination=parked(target);
  let points=[],tiles=new Map();
  const exits=path.slice(1).map((v,i)=>dx.findIndex((x,d)=>near(path[i],d)===v));
  // World X grows to the south-west. For a SW-bound driver, the right
@@ -197,22 +284,28 @@ function carTrip(a){
   tiles.set(u,roads.get(u).bits);
   const enter=exits[max(0,i-1)],leave=exits[min(i,exits.length-1)];
   const P=(d,f)=>[X+(dx[d]?7.5+dx[d]*f:lateral(d)),Y+(dy[d]?7.5+dy[d]*f:lateral(d))];
-  const start=i===0?[X+7.5+dx[a.at&3]*6.5,Y+7.5+dy[a.at&3]*6.5]:P(enter,-8);
-  const end=i===path.length-1?[X+7.5+dx[target&3]*6.5,Y+7.5+dy[target&3]*6.5]:P(leave,8);
-  const mid=enter===leave?P(enter,i===0?3:i===path.length-1?-3:0):
+  const turn=i===0&&leave!==parkingDirection(a.at);
+  const start=i===0?[origin.x,origin.y]:P(enter,-8);
+  const end=i===path.length-1?[destination.x,destination.y]:P(leave,8);
+  const mid=turn?[origin.x-dx[leave]*5,origin.y-dy[leave]*5]:enter===leave?P(enter,i===0?3:i===path.length-1?-3:0):
     [dx[enter]?X+lateral(leave):X+lateral(enter),dy[enter]?Y+lateral(leave):Y+lateral(enter)];
-  const length=i===0||i===path.length-1?8:16;
+  const length=turn?18:i===0||i===path.length-1?9:16;
   for(let j=i===0?0:1;j<=length;j++){
    let f=j/length,r=1-f;
    let x=start[0]*r*r+2*mid[0]*r*f+end[0]*f*f;
    let y=start[1]*r*r+2*mid[1]*r*f+end[1]*f*f;
    let angle=Math.atan2((end[1]-mid[1])*f+(mid[1]-start[1])*r,(end[0]-mid[0])*f+(mid[0]-start[0])*r);
-   points.push({x:round(x),y:round(y),dir:(round(5-angle*4/Math.PI)+8)%8,index:i});
+   let heading=(round(5-angle*4/Math.PI)+8)%8;
+   if(i===0&&j===0)heading=origin.dir;
+   if(i===path.length-1&&j===length)heading=destination.dir;
+   points.push({x:round(x),y:round(y),dir:heading,index:i});
   }
  }
  return {points,target,tiles,path,locks:[a.at,a.at-4,target,target-4]};
 }
 function freePath(a){
+ if(a.car)berths.delete(a.route.target);
+ if(a.route.via)berths.delete(a.route.via.at);
  for(const node of a.route.locks)footLocks.delete(node);
 }
 function release(a){
@@ -223,24 +316,64 @@ function release(a){
  a.held=null;
 }
 function arrive(a){
+ if(a.car)berths.delete(a.at);
  release(a);freePath(a);a.previous=a.at;a.at=a.route.target;a.route=null;a.serial++;
  a.sleep=a.car?12+mix(a.seed+a.serial)%25:52+mix(a.seed+a.serial)%116;a.queued=0;a.age=0;
+ if(a.car){
+  berths.add(a.at);
+  if(roads.get(tileOf(a.at))?.town===a.to)a.to=null;
+  if(a.to!=null)a.sleep=1;
+ }
 }
-function request(a,tiles){
- if(!a.queued)a.queued=tick;
+function request(a,tiles,extension=null){
+ if(!extension&&!a.queued)a.queued=tick;
  if(pending.size+tiles.length>32)return;
  for(const tile of tiles)if(vehicleLocks.has(tile)||pending.has(tile)||(cooldown.get(tile)||0)>tick)return;
- const bundle={a,tiles,left:tiles.length};
+ const bundle={a,tiles,left:tiles.length,extension};
  for(const tile of tiles)pending.set(tile,bundle);
 }
 function permit(tile){
  let bundle=pending.get(tile);if(!bundle)return;
  pending.delete(tile);
  if(--bundle.left)return;
- const {a,tiles}=bundle;
+ const {a,tiles,extension}=bundle;
  if(!a.route)return;
- a.held=new Set(tiles);a.queued=0;
+ if(extension){
+  if(!extendJourney(a,extension))return;
+  for(const t of tiles)a.held.add(t);
+ }else {a.held=new Set(tiles);a.queued=0}
  for(let t of tiles)vehicleLocks.set(t,a);
+}
+// Request a second stretch before reaching the shoulder. If another car
+// or a native truck occupies it, the original deceleration and parking
+// curve is still intact. On success splice in the through lane instead.
+function lookAhead(a,p){
+ const route=a.route,last=route.path.length-1;
+ if(a.to==null||p.index<last-2||p.index<= (route.via?.index||0)||p.index>=last||roads.get(route.path[last]).town===a.to)return;
+ if(!route.extension||!availableBay(route.extension.target)){
+  route.extension=intercity({at:route.target,to:a.to});
+ }
+ const next=route.extension;
+ if(!next||next.path.length+last-(route.via?.index||0)>32)return;
+ request(a,next.path.slice(1),next);
+}
+function extendJourney(a,next){
+ const old=a.route,point=old.points[a.i],cut=old.via?.index||0;
+ if(!availableBay(next.target)||point.index<=cut||point.index>=old.path.length-1)return false;
+ const at=old.via?.at??a.at,path=old.path.slice(cut).concat(next.path.slice(1));
+ const joined=roadGeometry({at},path,next.target);
+ const i=joined.points.findIndex(p=>p.index===point.index-cut)+a.i-old.points.findIndex(p=>p.index===point.index);
+ const same=joined.points[i];
+ if(!same||same.x!==point.x||same.y!==point.y||same.dir!==point.dir)return false;
+ if(cut){
+  berths.delete(a.at);
+  footLocks.delete(a.at);footLocks.delete(a.at-4);
+ }
+ joined.via={at:old.target,index:old.path.length-1-cut};
+ joined.locks.push(old.target,old.target-4);
+ berths.add(next.target);footLocks.add(next.target);footLocks.add(next.target-4);
+ a.at=at;a.route=joined;a.i=i;
+ return true;
 }
 function stop(tile){return vehicleLocks.has(tile)}
 function updateFoot(a){
@@ -272,8 +405,8 @@ function updateFoot(a){
 function updateCar(a){
  const route=a.route;
  if(!a.held){
-  if(a.queued&&tick-a.queued>95){freePath(a);a.route=null;a.queued=0;a.sleep=40;a.serial++;return}
-  request(a,route.path);return;
+  if(!a.i&&a.queued&&tick-a.queued>95){freePath(a);a.route=null;a.queued=0;a.sleep=40;a.serial++;return}
+  request(a,a.i?route.path.slice(max(0,route.points[a.i].index-1)):route.path);return;
  }
  let p=route.points[a.i];
  if(!p){arrive(a);return}
@@ -285,6 +418,7 @@ function updateCar(a){
  a.i+=floor(a.left);a.left-=floor(a.left);
  if(a.i>=route.points.length){arrive(a);return}
  p=route.points[a.i];
+ lookAhead(a,p);
  // Let native traffic back in once the rear of the car has cleared a tile.
  for(let i=0;i<p.index-1;i++){
   const tile=route.path[i];
@@ -294,12 +428,12 @@ function updateCar(a){
 function rebuild(){
  paint.clear();
  for(const a of agents){
-  if(!a.route)continue;
+  if(!a.route&&!a.car)continue;
   let x,y,code;
   if(a.car){
-   if(!a.held)continue;
-   let p=a.route.points[a.i];x=p.x;y=p.y;
-   code=1024+a.type*24+p.dir*3+(a.age<1||a.dwell?0:1+(a.i&1));
+   let p=a.route?.points[a.i]||parked(a.at);x=p.x;y=p.y;
+   a.pose=p;
+   code=1024+a.type*24+p.dir*3+(!a.held||a.age<1||a.dwell?0:1+(a.i&1));
   }else{
    let dir=a.dir||0;
    x=dir===3?Math.ceil(a.x/4):floor(a.x/4);
@@ -326,20 +460,11 @@ function step(ptr,heap){
    if(planned>=4)continue;planned++;
    let r=a.car?carTrip(a):footTrip(a);
    if(!r){
-    // A car parked at the end of a one-way itinerary stays at that address.
-    // A later trip may originate at another driveway with a different driver.
-    if(a.car){
-     const list=bays.get(a.town)||[],seed=mix(a.seed+tick);
-     for(let i=0;i<list.length;i++){
-      let at=list[(seed+i)%list.length];
-      if(at===a.at||parkingDirection(at)<0||footLocks.has(at))continue;
-      if(!carTrip({...a,at}))continue;
-      a.at=at;a.seed=seed;break;
-     }
-    }
+    // No open berth: wait in place, retaining both the model and address.
     a.sleep=a.car?5+mix(a.seed+tick)%12:50+mix(a.seed+tick)%80;continue
    }
    for(const node of r.locks)footLocks.add(node);
+   if(a.car)berths.add(r.target);
    a.route=r;a.dwell=0;a.i=0;a.x=r.points[0].x;a.y=r.points[0].y;a.left=0;a.age=0;
   }
   if(a.car)updateCar(a);else updateFoot(a);
@@ -355,7 +480,39 @@ function draw(tile,ptr,heap){
  for(let i=0;i<n;i++)heap[(ptr>>2)+i]=list[i];
  return n/3;
 }
-const walk={start,street,door,finish,step,permit,stop,draw,reset};
+// Only compact route coordinates are saved. Rebuild geometric samples and
+// request fresh native clearances after the first road survey on load.
+function save(){
+ if(restore)return restore;
+ return agents.filter(a=>a.car).map(a=>[a.town,a.type,a.seed,a.serial,a.at,a.sleep,a.to??-1,
+  a.route?.path||[],a.route?.target||0,a.route?a.i:0,a.age,a.dwell||0,a.left]);
+}
+function load(records){
+ restore=Array.isArray(records)?records.slice(0,512):null;
+}
+function restoreCars(records){
+ for(const record of records){
+  if(!Array.isArray(record)||record.length!==13)continue;
+  const [town,type,seed,serial,at,sleep,to,path,target,i,age,dwell,left]=record;
+  if(![town,type,seed,serial,at,sleep,to,target,i,age,dwell].every(Number.isSafeInteger)||
+   !Number.isFinite(left)||left<0||left>=1||type<0||type>=32||town<0||!bays.has(town)||
+   serial<0||age<0||sleep<0||sleep>100||parkingDirection(at)<0||!availableBay(at))continue;
+  const a={town,type,seed,serial,at,sleep,to:to<0?null:to,i,age,dwell,left,
+   car:true,pace:type>=12?1.05:1.25,queued:0,route:null};
+  berths.add(at);
+  if(validRoadPath(path)&&path[0]===tileOf(at)&&path.at(-1)===tileOf(target)&&
+    parkingDirection(target)>=0&&availableBay(target)){
+   const route=roadGeometry(a,path,target);
+   if(i>=0&&i<route.points.length){
+    a.route=route;
+    berths.add(target);
+    for(const node of route.locks)footLocks.add(node);
+   }
+  }
+  agents.push(a);
+ }
+}
+const walk={start,street,door,finish,step,permit,stop,draw,reset,save,load};
 if(root.City)root.City.walk=walk;
 if(typeof module!=='undefined'&&module.exports)module.exports={...walk,inspect:()=>({agents,roads,paint,tick,vehicleLocks,changes})};
 })(globalThis);
