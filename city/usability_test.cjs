@@ -1,5 +1,5 @@
 // GPL-2.0-only. Automated geometry/data checks, not observations of human users.
-// node usability_test.cjs — 50 property types × 20 states × 10 viewport sizes.
+// node usability_test.cjs — 52 property types × 20 states × 10 viewport sizes.
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const dir=path.resolve(__dirname,process.argv[2]||process.env.UI_SOURCE||'.');
@@ -20,14 +20,15 @@ for(const [names,start] of [[types.specials,8],[types.venues,296],[types.tourist
 }
 const names=[...designs.keys()].filter(n=>business.is(n)||bank.is(n));
 names.push('아파트','텔레비전 방송국','라디오 방송국','신문사','업무 빌딩','관광특구');
-assert.equal(new Set(names).size,50);
+assert.equal(new Set(names).size,names.length);if(dir===__dirname)assert.equal(names.length,52);
 const sizes=[[300,210],[312,240],[360,270],[390,300],[449,339],[450,340],[570,352],[712,440],[855,528],[1140,704]];
 const bytes=new Uint8Array(512*160),ints=new Int32Array(bytes.buffer);
 const decoder=new TextDecoder('utf-8',{fatal:true});
 let scenarios=0,total=0,hits=0,longest=0,maxCells=0,truncated=0,overlaps=0;
-const problems=new Set();
+const problems=new Set(),small=new Set();
 // Simulated tasks start after a building has been selected. No claim about
 // legibility, human satisfaction or actual success rates follows from these.
+let sessions=0;
 const cohorts=['소형 화면','초보 인수자','재무 분석자','숙련 운영자','건설 담당자'];
 const metrics=cohorts.map(profile=>({profile,runs:0,reached:0,clicks:0,labels:0,characters:0,buttons:0,under24:0,emptyCharts:0,ambiguous:0}));
 // Reference criteria from Capitalism II factory screen and its media panel.
@@ -90,7 +91,7 @@ for(const name of names){
   C.civic.end();C.day(0,false);
   const t=e.model().towns[0];
   t.traffic=state*5;t.brand=state*3;
-  const index=names.indexOf(name)-44,tile=index>=0&&index<4?200+index:72001+state;
+  const index=names.indexOf(name)-(names.length-6),tile=index>=0&&index<4?200+index:72001+state;
   const owner=owns?0:'public';
   if(tile<204){
    const target=index?t.media[index-1]:t.home;
@@ -137,18 +138,33 @@ for(const name of names){
       overlaps++;problems.add(name+' '+r.label+' / '+label)
      }
     }
-    buttons.push(cell);hits++;
+    if(Math.min(cell.w,cell.h)<24)small.add(name+cell.label);buttons.push(cell);hits++;
    }
    maxCells=Math.max(maxCells,n);total+=n;scenarios++;
+   if(dir===__dirname&&['낚시터','PC방','오락실'].includes(name)){
+    function press(re){
+     const c=raw.find(c=>c.run&&re.test(c.label));assert(c,id+' '+re);
+     C.click(11,0,c.x+(c.w>>1),c.y+(c.h>>1));C.property(0,w,h,ints,bytes);
+    }
+    press(/^게임 입장$/);
+    if(name==='낚시터')press(/^8미터/);
+    else if(name==='오락실')press(/켜짐/);
+    else{press(/^1$/);press(/^2$/)}
+    assert(raw.some(c=>c.label.endsWith('1회')),id);
+    press(/^다시 하기$/);assert(raw.some(c=>c.label.endsWith('0회')),id);
+    press(/^건물로 돌아가기$/);assert(raw.some(c=>c.label==='게임 입장'),id);
+    sessions++;
+   }
    const m=metrics[Math.floor(slot/2)];
    if(task(m,name,owns,active,w,h))m.reached++;
    else{const key=m.profile+' / '+name;misses.set(key,(misses.get(key)||0)+1)}
   }
  }
 }
-console.log({scenarios,total,hits,maxCells,longest,truncated,overlaps});
+if(dir===__dirname)assert.equal(small.size,0,[...small].join(','));if(dir===__dirname)assert.equal(sessions,600);console.log({sessions,scenarios,total,hits,maxCells,longest,truncated,overlaps});
 console.log(JSON.stringify(metrics));console.log(JSON.stringify(reference));
+assert.equal(misses.size,0,JSON.stringify([...misses]));
 if(misses.size)console.log('Navigation proxy misses (review labels or controls)',[...misses].slice(0,8));
 if(problems.size)console.error([...problems].slice(0,10));
-assert.equal(scenarios,10000);assert.equal(truncated,0);assert.equal(overlaps,0);
+assert.equal(scenarios,names.length*200);assert.equal(truncated,0);assert.equal(overlaps,0);
 console.log('PASS automated property scenarios. Does not measure font clipping, sprite extent or human usability.');

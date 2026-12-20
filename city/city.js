@@ -13,7 +13,7 @@ const blank=mode=>({version:1,mode,date:-1,month:0,seq:0,people:{public:{cash:50
 
 // Only completed, one-tile sites reported by the engine may become districts.
 const surveys=new Map();
-const attractions=[14,17,18,19,20,21,25,26,5,11];
+const attractions=[14,17,18,19,20,21,25,26,5,11,27];
 const casino=t=>values(t.lots||{}).find(a=>a.work?a.project===12:a.built===12||a.business?.name==='카지노');
 const district=t=>values(t.lots||{}).find(a=>a.tourism);
 const specialLot=a=>a.tourism||a.needsRoad||a.built===12||a.work&&a.project===12;
@@ -47,7 +47,7 @@ function zoneTown(t){
   Object.assign(a,{built:12,auto:false});operator(t,a)
  }
 }
-function roadRequired(a,i){return a.tourism||[14,17,18,19,20,21,25,26].includes(i)}
+function roadRequired(a,i){return a.tourism||[14,17,18,19,20,21,25,26,27].includes(i)}
 function linked(t,a){return !!root.City?.walk?.access?.(t.x,t.y).has(a.tile)}
 const rivalSites=(()=>{
  const candidates=new Map(),monthly=new Map();
@@ -608,13 +608,36 @@ function layout(width=730,height=436){
   box(610,5,115,33,'상세 거래',13,1,()=>more());
   box(5,44,312,349,'',91);
   box(318,44,2,386,'',1);
-  ['전체','보유','관심'].forEach((l,i)=>box(5+104*i,44,104,26,[ '전체 종목','내 주식','관심 종목'][i],l===u.group?1:13,l===u.group?2:1,()=>{u.group=l;u.page=0}));
-  const cols=[11,115,169,242,311];
-  ['회사명','주가','등락률','내 지분'].forEach((l,i)=>box(cols[i],71,cols[i+1]-cols[i],22,l,-1,3,null,i?2:1));
+  ['전체','보유','관심'].forEach((l,i)=>box(5+48*i,44,48,26,l,l===u.group?1:13,l===u.group?2:1,()=>{u.group=l;u.page=0}));
+  const mode=u.compare||0;
+  ['주가 비교','손익 비교'].forEach((l,i)=>box(151+83*i,44,83,26,mode===i+1?'시세 복귀':l,mode===i+1?10:13,1,()=>{u.compare=mode===i+1?0:i+1}));
+  const cols=mode?[11,102,170,249,311]:[11,115,169,242,311];
+  const headers=mode===2?['회사명','12개월','월손익','흑자월']:mode===1?['회사명','30일','등락률','배당률']:['회사명','주가','등락률','내 지분'];
+  headers.forEach((l,i)=>box(cols[i],71,cols[i+1]-cols[i],22,l,-1,3,null,i?2:1));
   slice.forEach((a,i)=>{
    let y=94+i*24.5,selected=a===x;
    box(6,y,310,24,'',selected?1:-1,0,()=>choose(a));
    if(selected)box(6,y+2,4,20,'',10);
+   if(mode){
+    const monthly=mode===2;
+    const v=monthly?(a.sector?a.annual||[]:(a.office?.months||[]).map(z=>z.net)).slice(-12):a.history.slice(-30).map(z=>z[1]);
+    box(11,y,91,24,nameOf(a),-1,selected?2:0,null,1);
+    if(v.length<(monthly?1:2)){box(102,y,209,24,monthly?'첫 결산 전':'종가 집계 중',-1,3);return}
+    const last=v.at(-1),delta=monthly?last:100*(last-v[0])/v[0];
+    // Use one bar per reported month. Keep price changes on the same 30-day axis for new listings.
+    if(monthly){
+     const scale=Math.max(1,...v.map(Math.abs));
+     box(106,y+12,60,1,'',8);
+     v.forEach((p,k)=>{const h=Math.max(1,Math.round(Math.abs(p)*10/scale));if(p)box(106+5*(12-v.length+k),p<0?y+13:y+12-h,4,h,'',p<0?12:11)})
+    }else{
+     const min=Math.min(...v),span=Math.max(...v)-min;
+     const px=k=>166-2*(v.length-1-k),py=k=>span?y+21-18*(v[k]-min)/span:y+12;
+     for(let k=0;k<10;k++){const j=Math.round((v.length-1)*k/10),end=Math.round((v.length-1)*(k+1)/10);if(end>j)line(px(j),py(j),px(end),py(end))}
+    }
+    box(170,y,79,24,monthly?sign(last)+cash(last):rate(delta),-1,delta>0?5:delta<0?3:0,null,2);
+    box(249,y,62,24,monthly?v.filter(z=>z>0).length+'/'+v.length:pc(a.payout||0,a.price),-1,0,null,2);
+    return
+   }
    [nameOf(a),fmt(a.price),rate(change(a)),qty(a,who)?pc(qty(a,who),a.issued):'–'].forEach((v,j)=>box(cols[j],y,cols[j+1]-cols[j],24,v,-1,j===2&&change(a)?change(a)>0?5:3:selected?2:0,null,j?2:1))
   });
   if(!slice.length){
@@ -664,13 +687,18 @@ function layout(width=730,height=436){
   }
   if(b&&city)box(330,174,218,26,city.name+' '+b.tile+'번지 · 지도 이동',13,1,()=>{located=camera=b.tile;return '지도 중심 이동 · 창을 옮기면 사업장이 보입니다'});else box(330,175,190,25,'시가총액  '+cash(x.issued*now),-1,0,null,1);
   box(550,175,166,25,'배당률 '+pc(x.payout||0,now)+' · 경영권 ›',13,1,()=>more(2));
-  const mine=qty(x,'personal'),corp=qty(x,local);
-  let start=331;
-  [['개인',mine,10],['회사',corp,13],['그 외',x.issued-mine-corp,8]].forEach(([label,count,color],i)=>{
-   const w=count*386/x.issued;
-   if(w>=2)box(start,205,w,10,'',color);
+  const stakes=holders.length<=4?holders:[...holders.slice(0,3),['rest',sum(holders.slice(3).map(z=>z[1]))]];
+  box(328,203,78,53,'주주 구성 ›',13,1,()=>more(0));
+  let start=411;
+  stakes.forEach(([key,count],i)=>{
+   const label=key==='personal'?'개인':key===String(local)?'내 회사':key==='public'?'일반 주주':key==='rest'?'외 '+(holders.length-3)+'곳':account(key)?.name||'기타';
+   const color=[10,13,11,8][i],w=count*308/x.issued;
+   if(w>=1)box(start,203,w,7,'',color);
    start+=w;
-   box(331+i*128,229,10,10,'',color);box(344+i*128,219,112,29,label+' '+pc(count,x.issued),-1,0,null,1)
+   const left=411+(i%2)*155,top=211+Math.floor(i/2)*23;
+   box(left,top+7,8,8,'',color);
+   box(left+9,top,81,23,label,-1,0,null,1);
+   box(left+90,top,64,23,(count*100/x.issued).toFixed(2)+'%',-1,2,null,2)
   });
   box(324,260,401,27,acct+' 보유  '+pos.n+'주    '+(pos.n?'평단  '+fmt(Math.round(pos.avg))+'    손익  '+pm(pos.gain):'경영권  '+controller),-1,2);
   if(u.ask){
@@ -777,6 +805,7 @@ function lot(t,tile){
 // Design number, construction price, months, rent premium, operating overhead.
 const projects=[['카페',304,800,2,8,2],['식당',298,1200,3,13,4],['제과점',305,950,2,10,3],['여관',299,1500,4,16,5],['호텔',300,5000,8,46,16],['영화관',297,3000,6,30,10],['사우나',320,2200,4,23,8],['백화점',307,6500,9,55,18],['주유소',316,1700,3,17,5],['주택',176,600,2,6,1],['연립주택',207,1100,3,10,2],['공연장',303,3500,6,33,11]];
 projects.push(...'카지노 목욕탕 동물원 PC방 당구장 수족관 워터파크 식물원 전망대 케이블카 볼링장 노래방 서점 캠핑장 미니골프장'.split(' ').map((name,i)=>[name,30+i,[17500,1800,10500,2200,1700,13500,14400,6200,7500,13800,4100,2600,2000,3800,4900][i],[10,3,8,3,3,10,10,5,7,10,4,4,3,4,5][i],0,0]));
+projects.push(['낚시터',46,3900,4,0,0],['오락실',47,2500,3,0,0]);
 function appraisal(t,a){
  const m=a.bank?root.CityBank:a.business?root.CityBusiness:null;if(m&&!a.shop?.length&&!a.industry){const q=m.quote(t,a);return {...q,sale:Math.floor(q.value*.98)}}
  const plan=projects[a.built];const fair=((plan?.[4]||0)+14+Math.floor(a.condition/10)+Math.min(8,Math.floor(t.pop/1000))+Math.min(8,Math.floor(t.traffic/10)))*K;
@@ -1064,6 +1093,63 @@ function civicPanel(u,t,cell,row,button,out,chart){
  return out
 }
 
+// Venue sessions live only in the selected window, never in the economic save.
+const playVenues=new Map([['낚시터','fishing'],['오락실','arcade'],['PC방','pc']]);
+function enterVenue(u,name){
+ const id=playVenues.get(name);
+ if(!id)return;
+ const launch=root.CityVenueGames?.[id];
+ if(typeof launch==='function'&&launch({id,name,townId:u.townId,tile:u.tile})===true)return;
+ const cards=['해','달','별','눈','해','달','별','눈'];
+ for(let i=7;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]]}
+ const g=u.game={id,name,turn:0,over:false,cards,chosen:[],pairs:[],depth:1+Math.floor(Math.random()*16),used:{},lights:0};
+ if(id==='arcade'){
+  for(let i=0;i<5;i++)toggleLights(g,Math.floor(Math.random()*9));
+  if(!g.lights)toggleLights(g,4)
+ }
+}
+function toggleLights(g,i){
+ for(let j=0;j<9;j++)if(Math.abs(i%3-j%3)+Math.abs(Math.floor(i/3)-Math.floor(j/3))<=1)g.lights^=1<<j
+}
+function drawVenueGame(u,cell,row,out,Y){
+ const g=u.game;
+ const key=(x,r,w,h,text,run,on=false)=>{
+  cell(x,r,w,text,on?10:13,1,run);out.at(-1).h=Y((r+h)*21.75+2)-out.at(-1).y
+ };
+ row(0,g.name+'   /   '+({fishing:'물고기 찾기',arcade:'불 끄기',pc:'같은 글자 찾기'})[g.id]+'     ·     '+g.turn+'회',1,2);
+ if(g.id==='fishing'){
+  row(2,'다섯 번 안에 물고기가 있는 깊이를 찾으세요.');
+  for(let i=1;i<=16;i++)key(5+(i-1)%4*140,4+Math.floor((i-1)/4)*2,138,1.95,i+'미터 '+(g.used[i]||''),g.over||g.used[i]?null:()=>{
+   g.turn++;g.used[i]=i===g.depth?'성공':i<g.depth?'↓':'↑';
+   g.over=i===g.depth||g.turn>=5;
+   g.msg=i===g.depth?'낚시 성공!  '+i+'미터에서 잡았습니다':g.over?'물고기가 달아났습니다 · 정답 '+g.depth+'미터':i<g.depth?'더 깊은 곳으로 내려보세요':'더 얕은 곳으로 올려보세요'
+  },!!g.used[i])
+ }else if(g.id==='arcade'){
+  row(2,'누른 칸과 상하좌우가 바뀝니다. 모두 끄세요.');
+  for(let i=0;i<9;i++)key(60+i%3*150,4+Math.floor(i/3)*2.6,148,2.5,g.lights>>i&1?'켜짐':'꺼짐',g.over?null:()=>{
+   toggleLights(g,i);g.turn++;g.over=!g.lights;if(g.over)g.msg='성공! 모든 불을 껐습니다'
+  },!!(g.lights>>i&1))
+ }else{
+  row(2,'카드를 뒤집어 같은 글자 네 쌍을 찾으세요.');
+  for(let i=0;i<8;i++){
+   const done=g.pairs.includes(i),seen=done||g.chosen.includes(i);
+   key(5+i%4*140,4+Math.floor(i/4)*4,138,3.9,seen?g.cards[i]:String(i+1),done||g.chosen.length===1&&seen?null:()=>{
+    if(g.chosen.length===2)g.chosen=[];
+    g.chosen.push(i);g.msg='한 장 더 골라보세요';
+    if(g.chosen.length===2){
+     g.turn++;
+     if(g.cards[g.chosen[0]]===g.cards[i]){
+      g.pairs.push(...g.chosen);g.chosen=[];g.over=g.pairs.length===8;g.msg=g.over?'성공! 네 쌍을 모두 찾았습니다':g.pairs.length/2+'쌍 성공'
+     }else g.msg='다른 글자입니다 · 다음 카드를 선택하세요'
+    }
+   },seen)
+  }
+ }
+ row(12,g.msg||'자유 이용 · 회사 자금 차감 없음',1,2);
+ key(4,13.5,279,2.3,'다시 하기',()=>enterVenue(u,g.name));
+ key(286,13.5,280,2.3,'건물로 돌아가기',()=>{u.game=null},true);
+ return out
+}
 function assetLayout(width,height){
  const u=ui.asset,t=s.towns[u?.townId],out=[];
  const X=v=>Math.round(v*width/570),Y=v=>Math.round(v*height/352);
@@ -1198,17 +1284,19 @@ function assetLayout(width,height){
   row(4,'관광특구 바로 옆까지 시내에서 이어지는 평지 도로를 건설하세요.');
   row(5,'도로 공사 후 게임 시간을 진행하면 연결 상태를 다시 확인합니다.');
   row(7,'동물원 · 수족관 · 워터파크 · 식물원 · 전망대',1,3);
-  row(8,'케이블카 · 캠핑장 · 미니골프장 · 영화관 · 공연장',1,3);
+  row(8,'케이블카 · 캠핑장 · 미니골프장 · 영화관 · 공연장 · 낚시터',1,3);
   row(10,'교통이 좋아지면 방문객이 늘어납니다. 도로 단절 시 고정비가 발생합니다.');
   button(2,12,566,a.connected?'관광시설 개발':'개발 비용 미리보기',()=>{u.build=true;u.plan=14});
-  button(2,14,566,'지도 중심 이동',()=>{camera=u.tile});return finish()
+  button(2,14,566,'지도 중심 이동',()=>{camera=u.tile});
+  if(height<390)for(const [i,c] of out.slice(-2).entries()){c.y=Y(15*21.75+2)-(2-i)*24;c.h=24}
+  return finish()
  }
  if(k<0&&u.build){
   if(a.tourism&&!attractions.includes(u.plan))u.plan=14;
   const p=projects[u.plan],cost=p[2]*K,land=buying?appraisal(t,a).value:0,total=land+cost;
   const estimate=appraisal(t,{condition:100,care:a.care,built:u.plan});
   row(0,t.name+' · '+a.tile+'번지 '+(a.tourism?'관광특구 개발':'건설 · 재건축'),1,2);
-  const groups=[Array.from({length:12},(_,i)=>i),[12,13,15,16,22,23,24],attractions];
+  const groups=[Array.from({length:12},(_,i)=>i),[12,13,15,16,22,23,24,28],attractions];
   if(!a.tourism)groups[2]=attractions.filter(i=>i!==5&&i!==11);
   const group=a.tourism?2:groups.findIndex(g=>g.includes(u.plan));
   if(a.tourism)row(1,a.connected?'시내 연결 · 관광객 유입':'개발하려면 시내 도로와 연결하세요',6,2);
@@ -1242,6 +1330,9 @@ function assetLayout(width,height){
   if(m){
    const b=a.bank||a.business,bank=!!a.bank,q=m.quote(t,a),trail=a.history.slice().reverse(),actual=bank?b.history.length>0:b.months>0;
    const d=actual?b:q,free=available(local),blocked=(a.tourism||a.needsRoad)&&!a.connected;
+   const play=playVenues.has(b.name);
+   if(u.game&&play&&u.game.name===b.name&&!blocked)return drawVenueGame(u,cell,row,out,Y);
+   if(u.game)u.game=null;
    const amount=n=>Number.isFinite(n)?(n/K).toLocaleString('ko-KR',{maximumFractionDigits:Math.abs(n)<K?3:2}):'—';
    const money=n=>(n>0?'+':'')+amount(n),tone=n=>n<0?5:n>0?4:0;
    const gross=bank?d.interest+d.fees:d.revenue,expense=bank?d.expense+d.loss+d.cost:d.cost;
@@ -1267,7 +1358,18 @@ function assetLayout(width,height){
     row(8.7,'최근 '+trail.length+'개월   ·   왼쪽부터 과거 순   ·   초록은 흑자, 빨강은 적자',-1,0)
    }else{
     wide(2,3.6,282,6.1,91);wide(286,3.6,282,6.1,91);
-    txt(9,3.75,261,label+' 손익',2);
+    const bankTrend=bank&&actual&&trail.length>=2;
+    if(bankTrend){
+     // Keep balances, rates and the full P&L visible under the two monthly trends.
+     for(const [x,title,col] of [[2,'이자 및 수수료',1],[286,'월 순이익',3]]){
+      const series=trail.slice(-12).map(z=>z[col]);
+      const lo=Math.min(...series),hi=Math.max(...series),delta=series.at(-1)-series.at(-2);
+      const caption=width<510?(col===1?'이자·수수료':'순이익'):title+' '+series.length+'개월';
+      txt(x+6,3.75,154,caption+(delta>0?' ▲':delta<0?' ▼':''),2);
+      const px=i=>X(x+161+i*112/(series.length-1)),py=v=>Y(102-(hi===lo?7:14*(v-lo)/(hi-lo)));
+      for(let i=1;i<series.length;i++)out.push({x:px(i-1),y:py(series[i-1]),w:px(i),h:py(series[i]),bg:90,ink:Math.max(1,X(1)),label:''});
+     }
+    }else txt(9,3.75,261,label+' 손익',2);
     entry(2,4.83,282,bank?'이자 및 수수료':'매출',amount(gross));
     entry(2,5.92,282,'총비용',amount(expense));
     entry(2,7,282,'월 순이익',money(d.net),tone(d.net));
@@ -1275,7 +1377,7 @@ function assetLayout(width,height){
     const bar=(x,w,bg)=>{if(w>2)out.push({x:X(x),y:Y(180),w:X(w),h:Math.max(3,Y(4)),bg,ink:0,label:''})};
     if(gross||expense){bar(10,264*frac,d.net<0?4:5);bar(10+264*frac,264*(1-frac),3)}
     entry(2,8.55,282,'순이익률',gross?pc(d.net,gross):'—',tone(d.net));
-    txt(293,3.75,260,bank?'은행 영업 내역':label+' 영업 내역',2);
+    if(!bankTrend)txt(293,3.75,260,bank?'은행 영업 내역':label+' 영업 내역',2);
     if(bank){
      entry(286,4.83,282,'대출이자 수익',amount(d.interest));entry(286,5.83,282,'수수료 수익',amount(d.fees));
      entry(286,6.83,282,'예금이자 비용',amount(d.expense));entry(286,7.83,282,'대손 비용',amount(d.loss));entry(286,8.73,282,'운영비',amount(d.cost))
@@ -1329,15 +1431,46 @@ function assetLayout(width,height){
     transfer('public',-q.sale,b.name+' 인수');transfer(local,q.sale,b.name+' 매각');a.owner='public';a.net=0;u.performance=false;return '매각 완료'
    }));
    else cell(2,13,span,'인수 불가');
-   button(2,14,180,'지도 이동',()=>{camera=u.tile});
+   if(play&&!buying&&!a.tourism){button(2,14,88,'지도',()=>{camera=u.tile});cell(90,14,90,blocked?'미연결':'게임 입장',blocked?0:10,1,blocked?null:()=>enterVenue(u,b.name))}
+   else if(play)cell(2,14,180,blocked?'도로 연결 필요':'게임 입장',blocked?0:10,1,blocked?null:()=>enterVenue(u,b.name));
+   else button(2,14,180,'지도 이동',()=>{camera=u.tile});
+   if(play&&(buying||a.tourism))button(182,14,188,'지도 이동',()=>{camera=u.tile});
    if(!bank&&!buying&&!a.tourism&&b.name!=='카지노'&&!/백화점|시장|쇼핑몰/.test(b.name)&&globalThis.CityIndustry)button(182,14,188,'생산·연구 전환',()=>{u.industry=true});
    if(!bank&&!buying&&/백화점|시장|쇼핑몰/.test(b.name))button(182,14,188,'상품 직접 운영',()=>{u.retail=true});
    if(!buying||a.owner==='public')button(370,14,198,'건설 · 재건축',()=>{u.build=true;u.plan=0});
-   if(height<390){
-    for(const c of out){
-     if(c.y===Y(13*21.75+2)||c.y===Y(14*21.75+2)){
-      const r=c.y===Y(13*21.75+2)?12:13.5;c.y=Y(r*21.75+2);c.h=Y((r+1.5)*21.75+2)-c.y;
+   if(height<390||width<330){
+    const top=r=>Y(r*21.75+2);
+    // Widen +/- into the value field, never across the other rate control.
+    for(const x of [2,286]){
+     const pair=out.filter(c=>c.y===top(10)&&c.run&&c.w<24&&c.x>=X(x)&&c.x<X(x+282));
+     const value=out.find(c=>c.y===top(10)&&c.x===X(x+43)&&!c.run);
+     if(!value||!pair.length)continue;
+     for(const c of pair){
+      if(c.x===X(x))value.x+=24-c.w;
+      else c.x-=24-c.w;
+      value.w-=24-c.w;c.w=24;
      }
+    }
+    if(height<390){
+     const cells=finish(),foot=top(15);
+     // Reserve the status row even before a rate change, so repeat taps stay put.
+     const bottom=u.ask?height-24:foot;
+     const graph=top(12)-top(11),adjustHeight=buying?top(11)-top(10):24;
+     const start=Math.min(top(10),bottom-48-graph-adjustHeight);
+     const trend=start+adjustHeight,first=trend+graph,second=first+Math.floor((bottom-first)/2);
+     const fit=y=>Math.round(y*start/top(10));
+     for(const c of cells){
+      if(c.bg===90){
+       const move=y=>y>=top(11)?trend+y-top(11):fit(y);
+       c.y=move(c.y);c.h=move(c.h);
+      }else if(c.y===top(10)){c.y=start;c.h=adjustHeight}
+      else if(c.y===top(11)){c.y=trend;c.h=graph}
+      else if(c.y===top(13)){c.y=first;c.h=second-first}
+      else if(c.y===top(14)){c.y=second;c.h=bottom-second}
+      else if(c.y===foot){c.y=bottom;c.h=height-bottom}
+      else if(c.y<top(10)&&c.h!==height){c.h=fit(c.y+c.h)-fit(c.y);c.y=fit(c.y)}
+     }
+     return cells
     }
    }
    return finish()
@@ -1410,7 +1543,19 @@ function assetLayout(width,height){
    else panel(2,13,282,2,'지도 중심 이동',13,1,()=>{camera=u.tile});
    panel(286,13,282,2,k===0?'월별 입주율 · 순영업 내역':'광고 · 매체 실적',13,1,()=>{more();u.trends=k===0})
   }
-  return finish()
+  const main=finish();
+  if(height<390&&main.some(c=>c.run&&c.y===Y(15*21.75+2))){
+   const old=Y(11*21.75+2),top=Math.min(old,height-72),step=Math.floor((height-top)/3);
+   if(top<old)for(const c of main)if(c.y<old&&c.h!==height){
+    const y=Math.round(c.y*top/old);
+    c.h=c.bg===90?Math.round(c.h*top/old):Math.max(1,Math.round((c.y+c.h)*top/old)-y);c.y=y
+   }
+   for(const c of main)if(c.y>=old&&c.run){
+    const i=c.y===old?0:c.y===Y(13*21.75+2)?1:2;
+    c.y=top+i*step;c.h=i===2?height-c.y:step
+   }
+  }
+  return main
  }
  cell(2,0,395,t.name+' · '+caption,1,2);
  button(397,0,171,'건물 설명으로',()=>{u.detail=false;u.trends=false});

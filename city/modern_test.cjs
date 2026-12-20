@@ -4,6 +4,8 @@ const assert=require('node:assert/strict'),{City}=require('./city.js'),art=requi
 let result=[],op=(...args)=>{for(let n of args)if(typeof n==='number')assert(Number.isFinite(n));result.push(args)};
 let ctx=new Proxy({createLinearGradient:()=>({addColorStop:op})},{get:(o,k)=>o[k]||op});
 let frames=new Set(),drawn=0,cycle=new Set();
+assert.equal(art.tourist[3],'PC방');
+assert.deepEqual(art.tourist.slice(15),['관광특구','낚시터','오락실']);
 for(let id=0;id<3644;id++){
  let w=id>=544&&id<572?128:256,h=id>=700&&id<704?128:id>=256&&id<572?192:448;
  if(id>=1280&&id<1840){w=160;h=208}
@@ -13,7 +15,10 @@ for(let id=0;id<3644;id++){
  assert(result.length>5,'empty '+id);drawn++;
  if(id<256||id>=572&&id<700||id>=704&&id<1280||id>=1840&&id<1852){
   cycle.add(require('node:crypto').createHash('sha256').update(JSON.stringify(result)).digest('hex'));
-  if(id%4===3){if(id>=120&&id<184||[15,29,297,298,299,300,304,305,307,315,316,460,461,462].includes(id>>2)||id>=704&&id<1184)assert(cycle.size>=2,'animation '+(id>>2));cycle.clear()}
+  if(id%4===3){
+   if([33,46,47].includes(id>>2))assert.equal(cycle.size,4,'playable venue '+(id>>2));
+   if(id>=120&&id<192||[15,29,297,298,299,300,304,305,307,315,316,460,461,462].includes(id>>2)||id>=704&&id<1184)assert(cycle.size>=2,'animation '+(id>>2));cycle.clear()
+  }
  }
  if(id<256||id>=704&&id<1280)frames.add(require('node:crypto').createHash('sha256').update(JSON.stringify(result)).digest('hex'))
 }
@@ -23,7 +28,7 @@ let levels=new Set(),types=new Set(),facilities=new Set();
 for(let tile=1;tile<1800;tile++){
  let first=art.house(tile,0,5,3,0,0,50,5,0,128,320,tile)>>2;
  let last=art.house(tile,0,5,3,30,4,9000,5,1,128,320,tile)>>2;
- if(first>=296||first===29||first>=30&&first<=45)facilities.add(first);if(first<176||first>=296)continue;types.add(first);
+ if(first>=296||first===29||first>=30&&first<=47)facilities.add(first);if(first<176||first>=296)continue;types.add(first);
  assert(first>=176&&first<200);assert(last>=272&&last<296);
  for(let i=0;i<5;i++)levels.add(Math.floor(((art.house(tile,0,5,3,i*4,4,9000,5,2,128,320,tile)>>2)-176)/24))
 }
@@ -38,7 +43,7 @@ assert.equal(levels.size,5);assert.equal(types.size,24);assert.equal(facilities.
    const sprite=art.house(220,0,5,3,tick,4,9000,90,tick,128,320,220);
    assert.equal(sprite>>2,design===320?29:design);poses.add(sprite%4);
   }
-  if(design>=30&&design<=45)assert(art.description(220).startsWith(art.tourist[design-30]));
+  if(design>=30&&design<=47)assert(art.description(220).startsWith(art.tourist[design-30]));
   assert.equal(poses.size,4);
  }
  Object.assign(City,{rebuilt,branchStyle});

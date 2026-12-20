@@ -342,7 +342,7 @@ function residence(level,v){
  tree(...P(1.7,13.2),.86,v+1);tree(...P(13.6,2),.77,v);
  
 }
-const tourist=['카지노','목욕탕','동물원','PC방','당구장','수족관','워터파크','식물원','전망대','케이블카','볼링장','노래방','서점','캠핑장','미니골프장','관광특구'];
+const tourist=['카지노','목욕탕','동물원','PC방','당구장','수족관','워터파크','식물원','전망대','케이블카','볼링장','노래방','서점','캠핑장','미니골프장','관광특구','낚시터','오락실'];
 const venues=['축구 경기장','영화관','식당','여관','호텔','야구장','수영장','공연장','카페','제과점','전통시장','백화점','병원','학교','도서관','미술관','소방서','경찰서','우체국','은행','주유소','체육관','놀이공원','컨벤션센터','사우나'];
 // Purpose-built urban lots. Each animation belongs to a fixture on the lot.
 function specialty(k){return districtLot(k)}
@@ -476,7 +476,7 @@ function districtLot(k){
    link([a,b,z],[a+.43+.2*sin(q+i*.9),b,z],foam,1.1)
   }
  }
- if(k>=40&&k<=55){
+ if(k>=40&&k<40+tourist.length){
   const n=k-40,name=tourist[n],red='#cc4b42',pine='#285849',mint='#64e0bf',blue='#2266a6';
   const badge=(z=36,c=pine)=>{for(const x of [4.5,11.5])box(x,13,.26,.3,0,z-8,cedar);sign(3.4,13.4,z,9.3,17,name,c,ivory)};
   const disk=(x,y,z,w,h,c)=>{let [u,v]=P(x,y,z);dot(u,v,w,h,c,ink,1.2);dot(u-2,v-h*.35,w*.65,h*.37,'#ffffff52')};
@@ -486,7 +486,7 @@ function districtLot(k){
    path([P(x+.7,y+4),P(x+2,y+4,21),P(x+3.2,y+4)],dark,ivory);
    line(f,h,white,2)
   }
-  yard([2,7,8,9,13,14,15].includes(n));
+  yard([2,7,8,9,13,14,15,16].includes(n));
   if(n===0){
    // Layered art-deco rotunda, ruby and polished brass.
    for(let i=0;i<4;i++){
@@ -618,6 +618,63 @@ function districtLot(k){
    box(2,2,3,3,0,41,ivory);let [x,y]=P(3.5,5,32);
    for(let j=0;j<4;j++){let a=j*PI/2+phase*PI/8;line([x,y],[x+24*cos(a),y+24*sin(a)],cedar,6)}
    badge(24)
+  }else if(n===16){
+   // Bait lodge, boardwalk, fishing platforms and two independent floats.
+   tree(...P(8,1.4),1.45,1);tree(...P(11,1.7),1.21,6);
+   slab(1.2,2.2,13.6,12.5,1,'#ad9d76');
+   ripples(1.6,2.6,12.8,11.7,1.2);
+   for(let i=0;i<4;i++){
+    const x=9.3+.4*i,y=4.5+.3*sin(i);
+    dot(...P(x,y,2),4.1,2.2,i%2?'#558444':'#769744',pine,.6)
+   }
+   box(1.1,2,5.9,5.8,0,32,'#c8935e');
+   for(let j=1;j<8;j++)link([1.1,7.8,j*4],[7,7.8,j*4],cedar,.85);
+   windows(7,7.1,25,4,16,3,1);door(3.1,7.8,0,2,22);
+   gable(.6,1.5,6.9,6.8,32,17,pine);sign(1.3,8.2,35,5.55,13,name,teal);
+   for(let j=0;j<22;j++)box(1+j*.61,8,.61,1.7,2,2,j%2?'#ce985c':'#b68555',.7,.5);
+   for(let x of [2,10]){
+    for(let j=0;j<7;j++)box(x,9.7+j*.51,2.65,.51,2,2,j%2?'#e1b17c':'#c49563',.74,.55);
+    for(let i of [0,2.3])box(x+i,12.8,.32,.32,0,10,post);
+    box(x+.48,10.2,1.5,.85,4,6,teal);box(x+.46,10.2,1.54,.85,10,1,ivory);
+    const k=q+(x===2?0:PI/2),tip=P(x+3.6,11,24+sin(k)),[u,v]=P(x+3.64,11,2);
+    line(P(x+1.45,11,4),tip,slate,2);line(tip,[u,v],ivory,.9);
+    dot(u,v,6+2*sin(k),3+sin(k),null,foam,1);
+    dot(u,v-2+sin(k),1.9,3,red,ivory,.75)
+   }
+   garden(5.5,14.3,3);tree(...P(14.6,5),.85,8)
+  }else if(n===17){
+   // Marquee lamps chase around the fascia while the paddle tracks the ball.
+   const violet='#46275b',rose='#fc6599',night='#1b1736';
+   box(1.5,1.6,12.8,10.6,0,64,violet);
+   for(const h of [4,33,59])box(1.38,1.48,13.04,10.84,h,2,h===33?mint:rose);
+   for(let j=0;j<4;j++){
+    const y=12-j*2.55;
+    panel(14.32,y,29,17,21,1,()=>{
+     rect(0,0,17,21,night);rect(2,2,13,9,'#494a81');
+     rect(4+j,4,3,4,brass);rect(3,13,11,2,mint);rect(6,17,5,1,ivory)
+    })
+   }
+   door(5.9,12.3,0,4,30,night);stairs(5.6,12.4,4.6,3);
+   for(const x of [2,10.45])panel(x,12.25,30,26,26,0,()=>{
+    rect(0,0,26,26,night);
+    for(let j=0;j<2;j++){
+     let a=2+12*j;rect(a,4,10,20,j?rose:blue);rect(a+1,7,8,8,night);
+     rect(a+2,9,5,2,j?brass:mint);rect(a,16,10,2,ivory);rect(a+3,20,4,2,night)
+    }
+   });
+   box(1.4,12.2,13,1.1,31,5,night);
+   sign(1.7,13.3,59,12.4,23,name,night,ivory);
+   for(let j=0;j<18;j++)dot(...P(1.85+j*.71,13.32,34),1.55,1.55,j%4===phase?'#fffeb3':'#ae6376');
+   box(4.5,4,7,6,64,6,night);
+   const [u,v]=P(8,7,70);
+   dot(u,v,26,12,slate,ink,2);dot(u,v-3,18,8,night,rose,2);
+   line([u,v-3],[u-7,v-27],ink,9);line([u-1,v-3],[u-8,v-27],ivory,3);
+   dot(u-7,v-29,13,13,red,night,2);dot(u-11,v-34,4,3,ivory);
+   panel(14.36,11.95,58,77,22,1,()=>{
+    rect(0,0,77,22,night);
+    for(let j=0;j<7;j++)rect(4+10*j,2,9,3,j%2?rose:brass);
+    const bx=38+sin(q)*18;rect(bx-9,18,18,2,mint);dot(bx,11+cos(q)*4,1.8,1.8,ivory)
+   })
   }else{
    ripples(7,3,6,6,1);tree(...P(4,5),1.63,2);tree(...P(11,5),1.5,1);
    for(const x of [3,12])box(x,10,.6,.6,0,65,cedar);
@@ -1738,8 +1795,7 @@ function render(ctx,id,width,height){
  else if(variant<8)construction(min(2,variant-4));
  else if(variant<=28)landmark(variant);
  else if(variant===29)venue(24);
- else if(variant<=45)districtLot(40+variant-30);
- else if(variant<48)residence(floor((variant-8)/8),variant%8);
+ else if(variant<48)districtLot(40+variant-30);
  else commerce(variant)
 }
 const roofs=new Map(),masks=new Map();
@@ -1818,7 +1874,7 @@ function description(tile){
  const a=roofs.get(tile);if(!a)return '';
  const d=a.id>>2;if(d===7)return ['임대 사업장','미디어 사업장','물류 사업장','직영 매장'][a.id%4];
  if(d>=8&&d<=28)return specials[d-8]+' · '+a.age+'년';
- if(d>=30&&d<=45)return tourist[d-30]+' · '+a.age+'년';
+ if(d>=30&&d<30+tourist.length)return tourist[d-30]+' · '+a.age+'년';
  if(d===29)return '사우나 · '+a.age+'년';
  if(d>=460)return ['시청','대통령 집무청사','항구'][d-460];
  if(d>=296)return venues[d-296]+' · '+a.age+'년';

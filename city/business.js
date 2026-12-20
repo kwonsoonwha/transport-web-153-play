@@ -22,6 +22,8 @@ const specs={
 '서점':['books','판매 권수','권당 가격','도서 매입','문구 판매',920,259,163,37,31,3940,.31],
 '캠핑장':['camp','숙박 일수','하루 요금','청소·폐기물','장비 대여',480,321,77,47,86,5520,.71],
 '미니골프장':['outdoor','라운드 수','이용료','코스 정비','채 대여',850,218,62,61,49,6200,.62],
+'낚시터':['fishing','낚시객 수','입어료','방류·미끼비','낚싯대 대여',610,260,84,44,56,5100,.66],
+'오락실':['arcade','플레이 횟수','한 판 요금','전력·부품비','음료 판매',6200,24,7,51,5,3600,.28],
 // sector, quantity, price, direct cost, secondary income, capacity, price, cost, fixed, secondary, capital, traffic share
 '식당':['food','식사 수','식사 단가','식재료비','주류 판매',540,350,147,47,54,4900,.40],
 '카페':['food','음료 수','음료 단가','원두·우유','디저트 판매',760,180,61,37,33,3700,.54],
@@ -55,6 +57,7 @@ const fixedLabels={
  '카지노':'공연장·보안','목욕탕':'보일러 유지','동물원':'사료·사육사','PC방':'회선·장비비','당구장':'당구대 관리',
  '수족관':'여과·사육비','워터파크':'시설·펌프','식물원':'온실·조경비','전망대':'구조물 점검','케이블카':'삭도 유지비',
  '볼링장':'레인 유지비','노래방':'방음·설비비','서점':'매장 인건비','캠핑장':'관리동 운영','미니골프장':'잔디 관리비',
+ '낚시터':'수질·좌대 관리','오락실':'기기 임차료',
  '식당':'주방 인건비','카페':'바리스타 급여','제과점':'제빵 설비비','호텔':'시설·상근 인력','여관':'관리 인건비','야영장':'안전·시설 관리','설원 쉼터':'관리 인건비','호텔 정원':'조경 유지비',
  '축구 경기장':'잔디·경비','야구장':'구장 유지비','공연장':'무대 장비비','컨벤션센터':'전시장 유지비','영화관':'상영 설비비','쇼핑몰 영화관':'영사실 운영비',
  '전통시장':'장터 운영비','백화점':'보안·냉난방','쇼핑몰 본관':'시설 인건비','쇼핑몰 식당가':'청소·환기비','쇼핑몰 주차장':'관제 설비비','물류 창고':'창고 유지비','주유소':'안전 점검비',
@@ -71,7 +74,7 @@ function quote(t,a){
  const pop=Math.max(0,+t.pop||0),traffic=Math.max(0,+t.traffic||0);
  const local=pop/(pop+3200),access=traffic/(traffic+43),flow=(1-weight)*local+weight*access;
  const condition=clamp((a.condition??90)/100,0,1),brand=clamp((t.brand||0)/100,0,1);
- const m=((b.months||0)+(a.tile||0))%12;
+ const m=(kind==='fishing'||kind==='arcade'?(t.history?.at(-1)?.[0]??b.months??0):(b.months||0)+(a.tile||0))%12;
  const calendar=Math.cos((m-6)*Math.PI/6);
  let demand=.48+.65*flow,elasticity=1.38;
  const closed=!!(a.tourism||a.needsRoad)&&!a.connected;
@@ -86,6 +89,10 @@ function quote(t,a){
  if(kind==='lift')demand+=.14*Math.cos(m*Math.PI/3)+.1*access;
  if(kind==='books'){demand+=m===2||m===8?.2:0;elasticity=2.1}
  if(kind==='camp')demand+=.28*calendar;
+ // Fishing peaks in spring and autumn. During school breaks more players
+ // visit arcades, but unreliable machines reduce usable play time.
+ if(kind==='fishing'){demand+=.12*calendar-.18*Math.cos(m*Math.PI/3);elasticity=1.54}
+ if(kind==='arcade'){demand+=([0,6,7,11].includes(m) ? .16 : 0)+.08*local-.35*(1-condition);elasticity=1.95}
  if(kind==='stay'){demand+=.14*calendar*(b.name==='설원 쉼터'?-1:1);elasticity=1.72}
  if(kind==='event'){demand+=(m%3===0?.17:-.04);elasticity=1.48}
  if(kind==='bath')demand+=.10*calendar*(b.name==='수영장'?1:-1);

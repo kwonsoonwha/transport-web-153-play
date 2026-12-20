@@ -134,3 +134,34 @@ assert.equal(model().orders.length,0);
 press('시장 소식');
 assert(item('간편 거래'));
 console.log('PASS stock dashboard ownership warning, protected majority, self-trade, stale sale and news');
+
+init();
+const firm=model().listings[company];
+firm.holders={personal:5001,public:2999,issuer0:2000};
+assert(item('50.01%')&&item('29.99%')&&item('20.00%'));
+assert(item(model().people.issuer0.name));
+press('주주 구성 ›');
+assert(item('5001주'));
+press('간편 거래');
+firm.history=[[1,10000,1],[2,11000,1]];
+press('주가 비교');
+assert(item('+10.00%'));
+press('손익 비교');
+assert(item('첫 결산 전'));
+firm.office={months:[{net:13000},{net:-7000}]};
+assert(item('-7')&&item('1/2'));
+firm.holders={personal:5001,public:2999,issuer0:1000,issuer1:900,issuer2:100};
+assert(item('외 2곳')&&item('10.00%'));
+for(let i=1;i<=8;i++)model().listings[i]={...firm,id:i,price:11000,history:Array.from({length:365},(_,d)=>[d,10000+d,2]),office:{months:Array.from({length:12},(_,d)=>({net:(d-4)*1000}))}};
+firm.history=model().listings[1].history;
+press('1년');
+for(const toggle of ['주가 비교','손익 비교','시세 복귀']){
+ press(toggle);
+ for(const [w,h] of [[584,349],[730,436],[1080,645]]){
+  const cells=engine.layout(w,h);
+  assert(cells.length<=512,cells.length);
+  const buttons=cells.filter(z=>z.run);
+  for(const [i,a] of buttons.entries())for(const b of buttons.slice(i+1))assert(a.x+a.w<=b.x||b.x+b.w<=a.x||a.y+a.h<=b.y||b.y+b.h<=a.y,a.label+' '+b.label);
+ }
+}
+console.log('PASS direct shareholder percentages, 30-day prices, monthly earnings and compact dashboard limits');
