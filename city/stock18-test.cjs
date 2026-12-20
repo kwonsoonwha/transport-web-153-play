@@ -11,7 +11,9 @@ function init() {
   game.reset(true);
   game.company(company, 80000, 0, 0, '테스트운송', 0);
   game.town(0, 5, 5, 30000, '대구');
-  game.day(0, false);
+  for(let tile=1;tile<=15;tile++)game.site(0,tile,1,1);
+  game.civic.end();game.day(0, false);
+  model().nextStart=0;engine.exchangeInit();
   assert.equal(model().mode, 2);
 }
 function reload() {

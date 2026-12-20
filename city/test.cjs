@@ -1,7 +1,7 @@
 // GPL-2.0-only. Run with Node 22+
 require('./industry.js');
 const assert=require("node:assert/strict"),e=require('./city.js'),C=e.City;
-function init(mode=1){
+function init(mode=1,established=true){
  C.reset(false);C.player(0);
  for(let i=0;i<3;i++){
    C.rows(0,0);
@@ -11,7 +11,10 @@ function init(mode=1){
  C.start();C.reset(true);assert.equal(C.active(),mode!==0);if(!mode)return;
  C.company(0,80000,0,0,'새길',0);C.town(0,5,5,30000,'대구');for(let i=0;i<4;i++)C.site(0,i+5,5,5+i);
  for(let i=0;i<24;i++)C.site(0,200+i,10+i,10);C.civic.end();
- C.day(0,false);return e.model()
+ C.day(0,false);
+ // Most regression tests exercise an established market, independently of the launch calendar.
+ if(established){const world=e.model();world.startDate=-1000;for(let j=0;j<world.target;j++){world.nextStart=0;e.exchangeInit()}world.nextStart=0}
+ return e.model()
 }
 function save(){let buf=Buffer.alloc(C.prepare());C.copy(buf,0);return buf.toString()}
 init(0);assert(!C.prepare());assert.equal(C.art(5,0),0);
@@ -263,3 +266,15 @@ assert.notEqual(x.branch.tile,missing);assert(!s.towns[0].lots[missing]);
 C.scan();C.town(0,5,5,30000,'대구');C.civic.end();
 assert(!screen().some(z=>z.label==='한결주택'));
 console.log('PASS compact exchange, location, sales, asset link, relocation and no vacant listings')
+
+s=init(2,false);s.target=8;
+assert.deepEqual(Object.keys(s.listings),['0']);
+C.day(6,false);assert.equal(e.rivals().length,0);
+C.day(7,false);assert.equal(e.rivals().length,1);
+assert(s.listings.issuer0.listed&&s.listings.issuer0.branch&&s.listings.issuer0.founded===7&&s.listings.issuer0.profit===0);
+C.day(13,false);assert.equal(e.rivals().length,1);
+C.day(14,false);assert.equal(e.rivals().length,2);
+C.company(1,80000,1,0,'Bus',0);
+assert(s.listings[1].listed&&s.listings[1].founded===14);
+assert.equal(e.rivals().length,3);
+console.log('PASS staggered incorporation and immediate listing without earnings');

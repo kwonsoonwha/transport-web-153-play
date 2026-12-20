@@ -14,6 +14,16 @@ function screen(a,u={},chart){
  assert(rendered);
  return actions
 }
+function settings(a,u={}){
+ const home=screen(a,u);
+ assert(!home['사업 종료 안내']&&!home['사업 종료 후 임대 관리로 전환']);
+ assert(!home['생산 중지']&&!home['가격 ＋']);
+ home[a.industry.kind===5?'연구원 배치 설정':'생산·판매 설정']();
+ const targets=screen(a,u);
+ assert(targets['운영 현황으로']&&targets['사업 종료 안내']);
+ assert(!targets['사업 종료 후 임대 관리로 전환']);
+ return targets;
+}
 function create(kind,tile){
  const a=ctx.t.lots[tile]={tile,owner:1,history:[],total:0};
  const ui=screen(a,{industry:true,projectKind:kind});
@@ -22,8 +32,8 @@ function create(kind,tile){
  return a
 }
 const farm=create(0,5),mine=create(1,12),forest=create(2,17),oil=create(3,23),factory=create(4,27),lab=create(5,30);
-screen(farm)['외부 시장 판매']();
-screen(factory)['부족분 외부 매입']();
+settings(farm)['외부 시장 판매']();
+settings(factory)['부족분 외부 매입']();
 for(let i=1;i<=4;i++){
  ctx.s.month=i;
  for(const a of Object.values(ctx.t.lots)){
@@ -39,7 +49,7 @@ assert.equal(ctx.t.processResearch[1][0],12);
 for(const a of Object.values(ctx.t.lots)){
  const charts=[];
  screen(a,{},(x,r,w,h,title,data,format)=>{
-  assert.equal(r,10);assert.equal(h,3);assert(x+w<=568);
+  assert.equal(r,4);assert.equal(h,5);assert(x+w<=568);
   assert.deepEqual(data.slice(0,8),Array(8).fill(null));
   assert.equal(data.length,12);charts.push(data);
  });
@@ -51,14 +61,23 @@ for(const a of Object.values(ctx.t.lots)){
 assert.equal(wallet.public+wallet[1],2e9);
 assert(mine.deposits[1]>0&&forest.deposits[2]>0&&oil.deposits[3]>0);
 const old=mine.deposits[1];
-const ui=screen(mine);ui['사업 종료 후 임대 관리로 전환']();ui.confirm();
+const close={};
+settings(mine,close)['사업 종료 안내']();
+screen(mine,close)['운영 설정으로']();
+assert(mine.industry);
+screen(mine,close)['사업 종료 안내']();
+const ui=screen(mine,close);ui['사업 종료 후 임대 관리로 전환']();
+assert(mine.industry);ui.confirm();assert(!close.industryPage);
+const labUI={};
+settings(lab,labUI)['운영 현황으로']();
+assert(screen(lab,labUI)['연구원 배치 설정']);
 assert.equal(mine.industry,undefined);assert.equal(mine.deposits[1],old);
 ctx.t=JSON.parse(JSON.stringify(ctx.t));ctx.s.month++;
 month({...ctx,a:ctx.t.lots[27]});assert.equal(ctx.t.lots[27].industry.inhouse,20);
 assert.equal(wallet.public+wallet[1],2e9);
-screen(ctx.t.lots[27])['가격 ＋']();assert.equal(ctx.t.lots[27].industry.rate,105);
-screen(ctx.t.lots[27])['가격 −']();assert.equal(ctx.t.lots[27].industry.rate,100);
-screen(ctx.t.lots[27])['생산 중지']();assert.equal(ctx.t.lots[27].industry.speed,0);
+settings(ctx.t.lots[27])['가격 ＋']();assert.equal(ctx.t.lots[27].industry.rate,105);
+settings(ctx.t.lots[27])['가격 −']();assert.equal(ctx.t.lots[27].industry.rate,100);
+settings(ctx.t.lots[27])['생산 중지']();assert.equal(ctx.t.lots[27].industry.speed,0);
 ctx.t.lots[23].deposits[3]=1;
 month({...ctx,a:ctx.t.lots[23]});assert.equal(ctx.t.lots[23].industry.made,1);
 ctx.s.month++;month({...ctx,a:ctx.t.lots[23]});assert.equal(ctx.t.lots[23].industry.made,0);

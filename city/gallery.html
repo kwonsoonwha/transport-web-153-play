@@ -1,21 +1,27 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>도시 경제 HD19 · 도시 도감</title>
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>도시 경제 HD20 · 도시 도감</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1410px;background:#14252e;color:#f2f1e6;font:15px/1.5 system-ui;padding:20px}header,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}h1{font-size:21px;margin:0 auto 0 0}a{color:#acedd3}button,select{background:#29424d;color:white;font:inherit;border:1px solid #547079;border-radius:7px;padding:7px 10px;cursor:pointer}button[aria-pressed=true]{background:#aff0cf;color:#11302f}nav{margin:15px 0}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(195px,46%),1fr));gap:10px}figure{margin:0;background:radial-gradient(ellipse at center,#46636b,#253d48);text-align:center;border-radius:12px;overflow:hidden;max-width:340px}canvas{display:block;width:100%;margin:auto;max-width:256px}figcaption{padding:7px 0;background:#203541;font-size:14px}small{color:#9fd5cd;margin-right:9px}p{color:#b8cec9}select:disabled{display:none}
-</style><header><h1>도시 경제 HD19 · 도시 도감</h1><a href="./?lang=korean&town=world_kr&v=153hd19">게임 시작</a></header>
-<nav><button>주택 24종</button><button>도시 시설 25종</button><button>사업장과 상업 건물</button><button>열차·선박·항공</button><button>공원과 명소</button><button>공공시설</button><button>나무 20종</button><button>자동차 32종</button><button>보행자 8종</button>
-<select id="direction" aria-label="보기 방향"><option>남동</option><option>남서</option><option>북서</option><option>북동</option><option>남</option><option>서</option><option>북</option><option>동</option></select>
-<select id="fleet" aria-label="열차·항공기·선박 도색"><option value="coast">청록 해안</option><option value="sunset">황금 노을</option></select>
-<select id="stage" aria-label="주택 성장 단계"><option>단층</option><option>복층</option><option>빌라</option><option>중층</option><option>고층</option></select><button id="pause">일시 정지</button></nav>
-<main></main><p id="info">게임에서 사용하는 그림을 불러오는 중입니다.</p>
-<script src="city.js?v=153hd19"></script><script src="rail.js?v=153hd19"></script><script src="air.js?v=153hd19"></script><script src="modern.js?v=153hd19"></script><script>
-const pageAddress=new URL(location.href);pageAddress.searchParams.set('v','153hd19');history.replaceState(null,'',pageAddress);
+body{background:#11282f;word-break:keep-all}header{padding-bottom:14px;border-bottom:1px solid #40616a}header b{font-size:13px;color:#ffca67;vertical-align:middle;background:#3a3526;padding:3px 7px;border-radius:6px}header a{background:#ffca67;color:#16292e;padding:8px 16px;text-decoration:none;font-weight:700;border-radius:7px}nav{margin:16px 0 10px}nav button{font-size:14px;padding:7px 11px;background:#203e47}button:hover,select:hover{border-color:#ffca67}#controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#controls label{display:flex;align-items:center;gap:7px;color:#cae1df;font-size:14px}#controls label[hidden]{display:none}#info{flex:1 1 260px;font-size:14px;margin:0}#pause{font-size:14px}main{margin-top:15px}figure{display:flex;flex-direction:column;justify-content:space-between}figcaption{border-top:1px solid #3e5a64}button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #ffca67;outline-offset:2px}
+@media(max-width:600px){body{padding:12px}h1{font-size:18px}header a{font-size:14px;padding:7px 12px}nav{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}nav button{font-size:13px;padding:6px 2px}#info{flex-basis:100%}#controls label,select,#pause{font-size:13px}#controls{gap:5px}select,#pause{padding:6px}main{gap:7px}}
+</style><header><h1>도시 도감 <b>HD20</b></h1><a href="./?lang=korean&town=world_kr&v=153hd20">게임 시작</a></header>
+<nav aria-label="도감 분류"><button>주택 24종</button><button>도시 시설 25종</button><button>사업장·상가</button><button>열차·선박·항공</button><button>공원·명소</button><button>공공시설</button><button>나무 20종</button><button>자동차 32종</button><button>보행자 8종</button>
+</nav>
+<div id="controls"><p id="info" role="status">게임 그림을 불러오는 중입니다.</p>
+<label>방향<select id="direction" aria-label="보기 방향"><option>남동</option><option>남서</option><option>북서</option><option>북동</option><option>남</option><option>서</option><option>북</option><option>동</option></select></label>
+<label>도색<select id="fleet" aria-label="열차·항공기·선박 도색"><option value="coast">청록 해안</option><option value="sunset">황금 노을</option></select></label>
+<label>주택 성장<select id="stage" aria-label="주택 성장 단계"><option>단층</option><option>복층</option><option>빌라</option><option>중층</option><option>고층</option></select></label><button id="pause">일시 정지</button></div>
+<main></main>
+<script src="city.js?v=153hd20"></script><script src="rail.js?v=153hd20"></script><script src="air.js?v=153hd20"></script><script src="modern.js?v=153hd20"></script><script>
+const pageAddress=new URL(location.href);pageAddress.searchParams.set('v','153hd20');history.replaceState(null,'',pageAddress);
 const a=City.modern,main=document.querySelector('main'),stage=document.querySelector('#stage'),dir=document.querySelector('#direction'),tabs=[...document.querySelectorAll('nav button:not(#pause)')],stopper=document.querySelector('#pause');
-let page=location.hash==='#fleet'?3:0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,frame=0,items=[];
+const keys=['homes','venues','business','fleet','parks','public','trees','cars','people'];
+let page=Math.max(0,keys.indexOf(location.hash.slice(1))),playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,frame=0,items=[];
 const fleet=document.querySelector('#fleet');
  fleet.value=CityRail.sunset?'sunset':'coast';
  function syncFleet(){
   CityRail.sunset=CityAir.sunset=fleet.value==='sunset';
   const link=document.querySelector('header a'),url=new URL(link.href);
+  for(const k of ['lang','town'])if(pageAddress.searchParams.has(k))url.searchParams.set(k,pageAddress.searchParams.get(k));
   url.searchParams.set('fleet',fleet.value);link.href=url.href;
  }
  syncFleet();
@@ -26,6 +32,7 @@ const fleet=document.querySelector('#fleet');
  const img=new Image();img.onload=()=>{a.setSigns(img);show()};img.src='signs.jpg';
 function show(){
  tabs.forEach((t,i)=>t.setAttribute('aria-pressed',String(page===i)));stage.disabled=page!==0;fleet.disabled=page!==3;dir.disabled=![3,7,8].includes(page);for(let i=4;i<8;i++)dir.options[i].hidden=page===8;if(page===8&&dir.selectedIndex>3)dir.selectedIndex=0;
+ for(const el of [stage,fleet,dir])el.parentElement.hidden=el.disabled;
  const lv=stage.selectedIndex;
  const labels=[a.homes,a.venues,['아파트','방송국','라디오 방송국','신문사',...Array.from({length:16},(_,i)=>(i<8?'상가 ':'업무 시설 ')+(1+i%8))],['기관차','객차','적재 화차','빈 화차','여객선','화물선','헬리콥터','항공기'],[...a.specials.slice(0,8),'종합 축구 경기장','종합 야구장','쇼핑몰 단지','호텔 정원'],['시청','대통령 집무청사','항구'],a.speciesNames,a.motorNames,a.personNames][page];
  const top=page===0?[195,163,108,54,0][lv]:page===1?42:0;
@@ -35,7 +42,7 @@ function show(){
  c.width=page===4&&i>=8&&i<=10?512:256;c.height=c.width===512?512:page===6?220:page===8?160:[3,7].includes(page)?170:page===4?328:448-top;num.textContent=String(i+1).padStart(2,'0');cap.append(num,label);fig.append(c,cap);main.append(fig);
  return {c,base:[704+96*lv+i*4,i===24?116:1184+i*4,i<4?i*4:192+(i-4)*4,352+24*i,i<8?32+i*4:64+(i-8)*16,1840+i*4,1280+i*28+12,2876+i*24,1852+i*128][page],cache:[]}
  });
- document.querySelector('#info').textContent=['위에서 성장 단계를 선택하세요. 지도에서는 인구와 입지, 건물 연식에 따라 달라집니다.','도시 시설은 일반 필지의 매입과 임대 관리를 사용합니다.','지도에서 지붕이나 벽을 눌러 건물 정보를 확인하세요.','도색과 방향을 바꿔 비교하세요. 게임 시작을 누르면 선택한 도색으로 열립니다.','종합 경기장과 쇼핑몰은 지도 네 칸을 함께 사용합니다.','시청과 대통령 집무청사, 해안의 항구입니다.','기후와 생장 단계에 따라 수형과 잎이 달라집니다.','보기 방향을 바꿔 차량의 앞면과 뒷면을 비교하세요.','도감은 보행 동작을 확대해 보여줍니다. 게임 속 보행자는 건물 사이를 이동합니다.'][page];
+ document.querySelector('#info').textContent=['성장 단계를 바꿔 보세요. 게임에서는 인구와 입지, 건물 연식에 따라 모습이 달라집니다.','도시 시설은 일반 필지의 매입과 임대 관리를 사용합니다.','지도에서 지붕이나 벽을 눌러 건물 정보를 확인하세요.','도색과 방향을 바꿔 비교하세요. 게임 시작을 누르면 선택한 도색으로 열립니다.','종합 경기장과 쇼핑몰은 지도 네 칸을 함께 사용합니다.','시청을 클릭하면 도시 재정을 확인하고 회사 자금으로 기부할 수 있습니다.','기후와 생장 단계에 따라 수형과 잎이 달라집니다.','보기 방향을 바꿔 차량의 앞면과 뒷면을 비교하세요.','도감은 보행 동작을 확대해 보여줍니다. 게임 속 보행자는 건물 사이를 이동합니다.'][page];
  update()
 }
 function update(){
@@ -57,5 +64,5 @@ function update(){
  let g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);if(page===8)g.drawImage(cache[k],68,8,120,144);else if(page===7)g.drawImage(cache[k],-60,-58,376,282);else g.drawImage(cache[k],(c.width-cache[k].width)/2,c.height-cache[k].height)
  }
 }
-tabs.forEach((b,i)=>b.onclick=()=>{page=i;show()});dir.onchange=stage.onchange=show;stopper.onclick=()=>{playing=!playing;update()};setInterval(()=>{if(playing&&!document.hidden){frame++;update()}},120)
+tabs.forEach((b,i)=>b.onclick=()=>{page=i;const u=new URL(location.href);u.hash=keys[i];history.replaceState(null,'',u);show()});dir.onchange=stage.onchange=show;stopper.onclick=()=>{playing=!playing;update()};setInterval(()=>{if(playing&&!document.hidden){frame++;update()}},120)
 </script></html>

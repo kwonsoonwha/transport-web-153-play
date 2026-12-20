@@ -115,15 +115,63 @@ function panel({u,t,a,local,cell,row,button,review,available,transfer,fmt,pm,K,c
    a.auto=false;a.net=0;a.total-=cost;
    a.industry={kind:k,line:0,speed:100,rate:100,limit:240,stock:0,external:true,internal:false,staff:[3,0,0,0],
     made:0,sold:0,demand:0,inhouse:0,imports:0,reason:'다음 달 가동'};
-   u.industry=false;return '사업장 개설 완료'
+   u.industry=false;delete u.industryPage;return '사업장 개설 완료'
   }));
   return true
  }
  const k=f.kind,levels=t.processResearch?.[local]??[0,0,0,0],p=plans[k],v=f.settled!=null?a.history[0]:null;
  row(0,t.name+' · '+a.tile+'번지 '+p[0]+'  |  '+f.reason+'  |  가용액 '+fmt(available(local)),1,2);
- row(1,'지난달 매출 '+fmt(v?.[1]||0)+' · 지출 '+fmt(v?.[2]||0)+' · 순현금흐름 '+pm(a.net),6);
+ const count=k===5?f.staff.reduce((x,y)=>x+y,0):0;
+ const back=()=>{delete u.industryPage};
+ const setup=()=>{u.industryPage='settings'};
+ if(u.industryPage==='close'){
+  row(2,p[0]+' 운영을 종료할까요?',1,2);
+  row(4,'건물은 회사가 계속 보유합니다. 임차인 자동 모집은 꺼집니다.');
+  row(5,k===5?'연구원 배치는 해제됩니다. 도시의 기존 기술은 유지됩니다.':
+    '장비와 재고 '+f.stock+'묶음'+(f.crop?' 및 재배 중인 작물':'')+'을 폐기합니다. 보상금은 없습니다.',1,5);
+  row(7,'필지 누적 손익  '+pm(a.total)+'   ·   철거 없이 임대 관리로 전환합니다.');
+  row(10,'아래에서 종료를 선택한 뒤 마지막으로 확정해야 합니다.');
+  button(2,13,260,'운영 설정으로',setup);
+  button(264,13,304,'사업 종료 후 임대 관리로 전환',()=>review(p[0]+' 종료 · 설비 폐기',()=>{
+   if(a.industry!==f||a.owner!==local||t.lots[a.tile]!==a)return '사업장 변경';
+   delete a.industry;back();u.industry=false;u.detail=true;a.net=0;return '사업 종료 · 자동 모집 꺼짐'
+  }));
+  return true
+ }
+ if(u.industryPage!=='settings'){
+  const lab=k===5;
+  const stats=lab?['배치 인원  '+count+' / 9명','연구 투입  '+(v?f.researchMonths??0:'—')+'인월','월 연구비  '+(v?fmt(v[2]):'집계 전')]:
+   ['생산  '+(v?f.made:'—')+'묶음','재고  '+f.stock+' / '+f.limit,'판매  '+(v?f.sold:'—')+'묶음'];
+  stats.forEach((value,i)=>cell(2+i*189,1,188,value,1,3));
+  row(2,v?'지난달   매출  '+fmt(v[1])+'    지출  '+fmt(v[2])+'    순현금흐름  '+pm(a.net):'첫 월말 결산 후 실적이 표시됩니다.',1,a.net<0?5:4);
+  row(3,'최근 12개월   ·   오른쪽이 최근 결산입니다',0,0);
+  if(chart){
+   const history=new Map((f.series||[]).map(r=>[r[0],r]));
+   const series=i=>Array.from({length:12},(_,j)=>history.get(f.settled-11+j)?.[i]??null);
+   chart(2,4,188,5,lab?'연구 투입(인월)':'생산량(묶음)',series(1),String);
+   chart(191,4,188,5,lab?'연구비':'판매 매출',series(2),fmt);
+   chart(380,4,188,5,'순현금흐름',series(3),pm);
+  }
+  if(lab){
+   products.forEach((name,i)=>{
+    const z=levels[i],n=f.staff[i];
+    cell(2+i%2*284,9+Math.floor(i/2),282,name+'  '+n+'명  ·  '+Math.floor(z/12)+'단계  ·  '+(z>=60?'완료':z%12+'/12인월'),1,n?3:0)
+   });
+   row(11,'연구 12인월마다 기술이 한 단계 올라 같은 도시 자사 공장의 가공비가 줄어듭니다.');
+  }else{
+   const d=ground(a,k);
+   row(9,stockName(f)+'  ·  가동률 설정 '+f.speed+'%  ·  '+(f.internal?'자사 공장 전용':'판매 단가 '+fmt(price(f)*K*f.rate/100)+'  ·  지난달 수요 '+(v?f.demand:'—')),1,3);
+   row(10,k===4?plans[f.line][2]+' 투입  ·  자사 '+f.inhouse+'  ·  외부 '+f.imports+'  ·  기술 '+Math.floor(levels[f.line]/12)+'단계':
+    k?'자원 잔량  '+d.left+' / '+d.max+'  ·  품질 '+d.quality+(k===2?'  ·  매월 8 회복':''):
+    f.crop?f.crop.time+'개월 후 '+f.crop.size+'묶음 수확 예정':'다음 파종을 기다리고 있습니다.');
+   row(11,k===4?(f.external?'부족한 원료는 외부에서 매입합니다.':'같은 도시의 자사 원료만 사용합니다.'):p[5]);
+  }
+  row(12,'필지 누적 손익  '+pm(a.total),1,a.total<0?5:4);
+  button(2,14,566,lab?'연구원 배치 설정':'생산·판매 설정',setup);
+  return true
+ }
+ row(1,k===5?'연구원 배치  ·  과제별로 인원을 조정하세요.':'운영 설정  ·  변경한 조건은 다음 결산에 반영됩니다.',1,2);
  if(k===5){
-  const count=f.staff.reduce((x,y)=>x+y,0);
   row(2,'연구원 '+count+'/9명 · 월 연구비 '+(5+count*2)+' · 기술 한 단계당 가공비 0.2 절감',1,3);
   products.forEach((name,i)=>{
    const r=3+i;
@@ -138,7 +186,7 @@ function panel({u,t,a,local,cell,row,button,review,available,transfer,fmt,pm,K,c
   });
   row(7,'연구 성과는 이 도시의 자사 공장에 자동 적용됩니다.');
   row(8,'인월은 실제 투입한 연구원 수와 연구 기간의 곱입니다.');
-  row(9,'최근 12개월 연구 실적과 비용',1,3);
+  row(9,'배치 변경은 다음 달부터 반영됩니다.',1,3);
  }else{
   if(k===4){
    products.forEach((name,i)=>button(2+i*141,2,141,name,()=>{
@@ -165,20 +213,10 @@ function panel({u,t,a,local,cell,row,button,review,available,transfer,fmt,pm,K,c
    cell(102,8,366,'판매 단가 '+fmt(price(f)*K*f.rate/100)+' · 기준가의 '+f.rate+'%');
    button(468,8,100,'가격 ＋',()=>{f.rate=Math.min(175,f.rate+5)});
   }else row(8,'공장에 무상 이송 중 · 외부 판매 중단');
-  row(9,'최근 12개월 · 월 고정비 4 · '+(k===0?'가동률은 다음 파종부터 반영':'월 생산 계획 '+Math.floor(p[4]*f.speed/100)+'묶음'));
+  row(9,'월 고정비 4 · '+(k===0?'가동률은 다음 파종부터 반영':'월 생산 계획 '+Math.floor(p[4]*f.speed/100)+'묶음'));
  }
- if(chart){
-  const history=new Map((f.series||[]).map(r=>[r[0],r]));
-  const series=i=>Array.from({length:12},(_,j)=>history.get(f.settled-11+j)?.[i]??null);
-  chart(2,10,188,3,k===5?'연구 투입(인월)':'생산량(묶음)',series(1),String);
-  chart(191,10,188,3,k===5?'연구비':'판매 매출',series(2),fmt);
-  chart(380,10,188,3,'순현금흐름',series(3),pm);
- }
- row(13,'필지 누적 손익 '+pm(a.total)+' · 사업 종료 시 장비와 재고는 폐기됩니다.',6);
- button(2,14,566,'사업 종료 후 임대 관리로 전환',()=>review(p[0]+' 종료 · 설비 및 재고 폐기',()=>{
-  if(a.industry!==f||a.owner!==local)return '사업장 변경';
-  delete a.industry;u.industry=false;u.detail=true;a.net=0;return '사업 종료 · 자동 모집 꺼짐'
- }));
+ button(2,11,566,'사업 종료 안내',()=>{u.industryPage='close'});
+ button(2,14,566,'운영 현황으로',back);
  return true
 }
 root.CityIndustry={panel,month};
