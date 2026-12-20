@@ -69,6 +69,11 @@ static void CitySync(bool towns)
    if(IsTileType(piece,MP_HOUSE) && IsHouseCompleted(piece)) EM_ASM({City.walk.door($0);},piece.base());
   }
  }
+ for (TileIndex piece : Map::Iterate()) {
+  if (!IsNormalRoadTile(piece) || !IsTileFlat(piece) || IsBridgeAbove(piece) || HasRoadWorks(piece)) continue;
+  int bits=static_cast<int>(GetRoadBits(piece,RTT_ROAD));
+  if(bits && static_cast<int>(GetDisallowedRoadDirections(piece))==0) EM_ASM({City.walk.street($0,$1,-1,$2);},piece.base(),bits,static_cast<int>(_settings_game.vehicle.road_side));
+ }
  EM_ASM({City.walk.finish();});
  EM_ASM({City.civic.begin();});
  for (const Town *t : Town::Iterate()) {

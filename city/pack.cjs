@@ -32,7 +32,7 @@ let js=str('web/openttd.js').replace('], "remote_package_size": '+base.length,ma
 assert(js.includes(marker));assert(js.includes('Module.removeRunDependency("syncfs")'));
 js=js.replace(marker,',{"filename":"/baseset/opengfx-8.0.tar","start":'+base.length+',"end":'+data.length+'}],"remote_package_size":'+data.length)
  .replace('Module.removeRunDependency("syncfs")','installWorld(FS,cfg);Module.removeRunDependency("syncfs")');
-new Function(js);
+js=require('./storage.cjs')(js);new Function(js);
 write('openttd.js','/* Web language and town-name edition 2026-12-19. */\n'+js);
 write('openttd.data',data);write('openttd.wasm',wasm);write('world.bin',lang);
 const boot=str('boot.js').replace('__STYLES__',JSON.stringify(cities.map(c=>c[0])));
@@ -45,7 +45,7 @@ for(const file of ['frame.html','boot.js','pack.cjs','README.md','engine.yml','l
 for(const f of ['Noto-Core-LICENSE.txt','Noto-CJK-LICENSE.txt'])write(f,read('bundle/'+f));
 for(const file of ['COPYING.md','CREDITS.md','Nanum-LICENSE.txt','source.zip'])write(file,read('web/'+file));
 write('build.yml',read('engine.yml'));
-for(let name of ['gallery.html','detail.js','detail_test.cjs','walk.js','walk_test.cjs','city.js','modern.js','signs.jpg','modern_test.cjs','city.py','test.cjs','release.cjs','building0.png','building1.png','building2.png','building3.png'])write(name,read(name));
+for(let name of ['storage.cjs','storage_test.cjs','gallery.html','detail.js','detail_test.cjs','walk.js','walk_test.cjs','city.js','modern.js','signs.jpg','modern_test.cjs','city.py','test.cjs','release.cjs','building0.png','building1.png','building2.png','building3.png'])write(name,read(name));
 write('UPSTREAM.md',read('web/README.md'));
 for(const file of ['OpenGFX-8.0-source.zip','OpenGFX-LICENSE.txt','OpenGFX-README.txt'])write(file,read(file));
 write('SHA256SUMS',fs.readdirSync('site').filter(f=>f!=='SHA256SUMS').sort().map(f=>hash(read('site/'+f))+'  '+f).join('\n')+'\n');

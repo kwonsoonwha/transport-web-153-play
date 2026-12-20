@@ -8,12 +8,12 @@ strong{margin-right:auto;color:#ffcb64;letter-spacing:.05em}label{display:flex;a
 </style></head><body>
 <header><strong>OpenTTD <small>15.3 현대 도시</small></strong><label><span>언어</span><select id="language" aria-label="화면 언어 / Language"></select></label>
 <label><span>도시 이름</span><select id="town" aria-label="도시 이름 방식 / Town names"></select></label>
-<button id="apply">적용</button><button id="fresh" title="저장 게임은 그대로 두고 최신 파일 다시 받기">캐시 새로고침</button>
+<button id="apply">적용</button><button id="backup" disabled>저장 파일</button><button id="fresh" title="저장 게임은 그대로 두고 최신 파일 다시 받기">캐시 새로고침</button>
 <a href="https://github.com/kwonsoonwha/transport-web-153-play/tree/main/city" target="_blank" rel="noopener">소스·라이선스</a></header>
 <iframe id="game" title="OpenTTD" allow="fullscreen; autoplay"></iframe>
 <dialog id="confirm"><b id="caption"></b><p id="detail"></p><p>저장된 게임은 유지됩니다. 진행 중인 게임은 먼저 저장하세요.</p><form method="dialog"><button value="cancel">취소</button><button id="yes" value="ok">계속</button></form></dialog>
 <script>
-const $=s=>document.getElementById(s),langs=__LANGS__,cities=__CITIES__,build='153hd10',q=new URLSearchParams(location.search);
+const $=s=>document.getElementById(s),langs=__LANGS__,cities=__CITIES__,build='153hd11',q=new URLSearchParams(location.search);
 const current=(key,def)=>{try{return localStorage.getItem('ttd-world-'+key)||def}catch{return def}};
 const selected=(el,value)=>{if([...el.options].some(o=>o.value===value))el.value=value};
 const names=new Intl.DisplayNames(['ko'],{type:'language'}),lang=$('language'),town=$('town');

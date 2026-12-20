@@ -1239,7 +1239,7 @@ function campaign(m,id){
 }
 function prepare(){
  if(!active()){bytes=null;return 0}
- bytes=new TextEncoder().encode(JSON.stringify(s));return bytes.length
+ bytes=new TextEncoder().encode(JSON.stringify({...s,streetFleet:root.City?.walk?.save?.()}));return bytes.length
 }
 function load(str){
  if(!str){reset(false);return 1}
@@ -1251,7 +1251,7 @@ function load(str){
   for(let t of values(n.towns))if(t.home.units.length!==40||t.home.deposit!==sum(t.home.units.map(u=>u.deposit))||t.media.length!==3||t.sites.length>4)return 0;
   for(let x of values(n.listings))if(x.issued!==sum(values(x.holders))||x.price<=0)return 0;
   for(let o of n.orders)if(!n.listings[o.stock]||o.left<=0||!Number.isSafeInteger(o.left))return 0;
-  reset(false);s=n;exchangeInit();for(let t of values(s.towns))t.sites.forEach((p,i)=>links[p.tile]=[t.id,i+1]);return 1
+  reset(false);s=n;root.City?.walk?.load?.(s.streetFleet);delete s.streetFleet;exchangeInit();for(let t of values(s.towns))t.sites.forEach((p,i)=>links[p.tile]=[t.id,i+1]);return 1
  }catch{return 0}
 }
 // Controls are drawn by the game's WWT_EMPTY cells, never by a DOM overlay.
