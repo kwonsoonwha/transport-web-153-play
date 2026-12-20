@@ -10,6 +10,7 @@ function init(mode=1){
  }
  C.start();C.reset(true);assert.equal(C.active(),mode!==0);if(!mode)return;
  C.company(0,80000,0,0,'새길',0);C.town(0,5,5,30000,'대구');for(let i=0;i<4;i++)C.site(0,i+5,5,5+i);
+ for(let i=0;i<24;i++)C.site(0,200+i,10+i,10);C.civic.end();
  C.day(0,false);return e.model()
 }
 function save(){let buf=Buffer.alloc(C.prepare());C.copy(buf,0);return buf.toString()}
@@ -75,7 +76,7 @@ function press(name){let v=screen().find(c=>c.label===name);assert(v,'missing '+
 function stock(t,n,owner=0){let z=t.listings.issuer0;z.holders.public-=n;z.holders[owner]=n;z.basis[owner]=n*z.price;e.control(z);return z}
 s=init(2);assert.equal(e.rivals().length,8);
 let companyBalance=s.companies[0].cash,personalBalance=s.people.personal.cash;
-press('한결주택');press('매수');press('확정');assert(e.frozen('personal')>0);assert.equal(e.frozen(0),0);
+press('상세 거래');press('한결주택');press('매수');press('확정');assert(e.frozen('personal')>0);assert.equal(e.frozen(0),0);
 C.day(1,false);x=s.listings.issuer0;assert.equal(x.holders.personal,10);assert.equal(s.companies[0].cash,companyBalance);
 let personalNow=s.people.personal.cash;assert(personalNow<personalBalance);
 press('회사');press('매수');press('확정');C.day(2,false);assert.equal(s.people.personal.cash,personalNow);assert.equal(x.holders[0],10);
@@ -89,7 +90,7 @@ t=s.towns[0];t.media[2].owner=x.id;let bid0=e.mergerQuote(x,0,false);assert(!bid
 assert.match(e.combine(x,0,bid0),/합병 완료/);assert.equal(s.companies[0].cash,cash0);assert(!s.listings[x.id]);assert.equal(t.media[2].owner,0);assert.equal(e.rivals().length,8);
 s=init(2);x=stock(s,7500);x.price=12000;let stockOffer=e.mergerQuote(x,0,true);assert.equal(stockOffer.issue,3000);
 e.combine(x,0,stockOffer);assert.equal(s.listings[0].issued,13000);assert.equal(s.listings[0].controller,null);
-s=init(2);x=s.listings.issuer3;press('회사');press('온누리전파');press('75%까지');press('＋1%');press('공개매수');press('확정');assert(x.tender);C.day(5,false);assert.equal(x.controller,'0');press('경영권');press('＋ 5%');press('적용');assert.equal(x.policy,40);
+s=init(2);x=s.listings.issuer3;press('상세 거래');press('회사');press('온누리전파');press('75%까지');press('＋1%');press('공개매수');press('확정');assert(x.tender);C.day(5,false);assert.equal(x.controller,'0');press('경영권');press('＋ 5%');press('적용');assert.equal(x.policy,40);
 s=init(2);x=s.listings.issuer1;s.people[x.id].cash=-1000000000;s.people[x.id].bankrupt=5;
 e.order(x,'personal',true,2,Math.floor(x.price*.9/10)*10);C.day(1,true);assert(!s.listings[x.id]);assert(s.listings.issuer8);assert(!s.orders.some(o=>o.stock===x.id));assert.equal(e.rivals().length,8);assert.equal(e.frozen('personal'),0);
 for(let goal of [5,20]){
@@ -193,7 +194,7 @@ assert(C.civic.open(57));act('이 해안');act('확정');assert.equal(C.civic.re
 let funds=t.council.cash;assert(C.load(save()));assert.equal(e.model().towns[0].council.cash,funds);
 console.log('PASS: separated building screens, city halls, donation confirmation, tax, growth, treasury balances, capital, waterfront permit');
 
-s=init(2);x=s.listings.issuer0;press('회사');press('한결주택');press('지분율');press('5%');press('매수');press('확정');
+s=init(2);x=s.listings.issuer0;press('상세 거래');press('회사');press('한결주택');press('지분율');press('5%');press('매수');press('확정');
 C.day(1,false);assert.equal(x.holders[0],500);assert(x.price>s.fills[0].p);assert(screen().some(v=>v.label.includes('보유 5.0%')));
 press('매도');press('확정');C.day(2,false);assert.equal(x.holders[0],0);assert(x.price<s.fills[0].p);
 for(let j=1;j<=36;j++)C.day(j*30,true);
@@ -214,7 +215,7 @@ console.log('PASS retail stock, replenishment, sales, price and second product')
 
 act('구매 중지');C.day(360,true);assert.equal(e.model().towns[0].lots[111].shop[1].bought,0);
 act('공급처 변경');act('지역 도매');assert.equal(e.model().towns[0].lots[111].shop[1].vendor,0);
-s=init(2);press('회사');press('한결주택');press('과반까지');press('매수');assert(screen().some(r=>r.label.includes('예약 후 가용')));press('취소');press('체결·배당');press('주주 구성');
+s=init(2);press('상세 거래');press('회사');press('한결주택');press('과반까지');press('매수');assert(screen().some(r=>r.label.includes('예약 후 가용')));press('취소');press('체결·배당');press('주주 구성');
 assert(screen().some(r=>r.label.includes('주당순자산')));assert(screen().some(r=>r.label.includes('일반 주주')));
 console.log('PASS supplier switch, stop purchases, stake preview and tabs')
 
@@ -238,10 +239,27 @@ for(const tile of [5,6,7,8,99]){
  assert(C.openAsset(tile,0));const cells=propertyRows();
  assert(cells.length<512);assert(cells.filter(c=>!c.label&&c.w>2&&c.w<36).length>=20);
 }
-press('투자 지표 보기');press('계좌별 평가');assert(screen().some(v=>v.label==='수익률'));
+press('상세 거래');press('투자 지표 보기');press('계좌별 평가');assert(screen().some(v=>v.label==='수익률'));
 console.log('PASS 12-month building charts and account comparison')
 
 s=init(2);C.day(30,true);C.day(60,true);const entry=C.rows(3,0).split('\n').findIndex(r=>r.includes('12개월 그래프'));assert(entry>0);
 C.click(3,0,entry,500);assert(C.exchangeRequested());assert(screen().some(r=>r.label.startsWith('도시사업 세후 순현금')));
 press('30일');assert(screen().some(r=>r.label.startsWith('기간 등락')));
 console.log('PASS headquarters cash flow and share chart switching')
+
+s=init(2);assert(e.rivals().every(x=>x.branch&&s.towns[x.branch.town].lots[x.branch.tile].owner===x.id));
+assert.equal(new Set(e.rivals().map(x=>x.branch.tile)).size,e.rivals().length);
+const action18=l=>{const v=screen().find(c=>c.label.startsWith(l));assert(v,l);C.click(10,0,v.x+4,v.y+4)};
+press('해솔유통');press('사업장 실적');x=s.listings.issuer7;
+action18('대구 '+x.branch.tile);assert.equal(C.focus(),x.branch.tile);
+action18('매수 ');press('확정');C.day(1,false);assert.equal(x.holders.personal,10);
+press('전량');action18('매도 ');press('확정');C.day(2,false);assert.equal(x.holders.personal,0);
+C.day(30,true);assert(s.towns[0].lots[x.branch.tile].shop.some(z=>z.sold>0));
+C.openAsset(x.branch.tile,0);act('소유 회사 주식시장');assert(C.exchangeRequested());
+const missing=x.branch.tile;
+C.scan();C.town(0,5,5,30000,'대구');for(let i=0;i<4;i++)C.site(0,i+5,5,5+i);
+for(let i=200;i<224;i++)if(i!==missing)C.site(0,i,10,10);C.civic.end();
+assert.notEqual(x.branch.tile,missing);assert(!s.towns[0].lots[missing]);
+C.scan();C.town(0,5,5,30000,'대구');C.civic.end();
+assert(!screen().some(z=>z.label==='한결주택'));
+console.log('PASS compact exchange, location, sales, asset link, relocation and no vacant listings')
