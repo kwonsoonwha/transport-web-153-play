@@ -5,7 +5,7 @@ fs.mkdirSync('site',{recursive:true});
 const write=(name,b)=>fs.writeFileSync('site/'+name,b);
 const {edition}=JSON.parse(str('version.json'));
 assert(Number.isSafeInteger(edition)&&edition>0);
-for(const f of ['frame.html','boot.js','gallery.html','fishing.html','fishing.js']){
+for(const f of ['frame.html','boot.js','gallery.html','fishing.html','fishing.js','lake.js']){
  const content=str(f).replace(/153hd[0-9]+/g,'153hd'+edition).replace(/HD[0-9]+/g,'HD'+edition);
  if(content!==str(f))fs.writeFileSync(f,content);
 }
@@ -41,18 +41,22 @@ js=js.replace(marker,',{"filename":"/baseset/opengfx-8.0.tar","start":'+base.len
  .replace('Module.removeRunDependency("syncfs")','installWorld(FS,cfg);Module.removeRunDependency("syncfs")');
 js=require('./storage.cjs')(js);new Function(js);
 write('openttd.js','/* Web language and town-name edition 2026-12-19. */\n'+js);
-write('openttd.data',data);write('openttd.wasm',wasm);write('world.bin',lang);
-const boot=str('boot.js').replace('__STYLES__',JSON.stringify(cities.map(c=>c[0])));
+write('openttd.data',data);const packed=zlib.gzipSync(wasm,{level:9});
+for(let i=0;i<7;i++)write('engine-'+i+'.bin',packed.subarray(Math.floor(packed.length*i/7),Math.floor(packed.length*(i+1)/7)));write('world.bin',lang);
+const ranked=Array.from(new Set(str('kr-order.txt').trim().split(/\s+/)));
+assert.equal(ranked.length,167);
+assert.deepEqual(ranked.slice(0,4),['서울','부산','인천','대구']);
+const boot=str('boot.js').replace('__KR_RANK__',JSON.stringify(ranked)).replace('__STYLES__',JSON.stringify(cities.map(c=>c[0])));
 const html=str('web/openttd.html').replace('lang=en-us','lang=ko').replaceAll('Loading ...','불러오는 중…').replaceAll('Preparing game ...','게임 준비 중…').replace('<script async src=openttd.js></script>',()=>'<script>'+boot+'</script>');
 assert(html.includes('installWorld'));
 const page=str('frame.html').replace('__LANGS__',()=>JSON.stringify(packs)).replace('__CITIES__',()=>JSON.stringify(cities));
 for(const s of [page,html])for(const m of s.matchAll(/<script>(.*?)<\/script>/gs))new Function(m[1]);
-write('index.html',page);write('openttd.html',html.replace('<script>'+boot,()=>'<script>'+str('angler.js')+'\n'+str('lake.js')+'\n'+str('fishing.js')+'\n'+str('bank.js')+'\n'+str('business.js')+'\n'+str('industry.js')+'\n'+str('rail.js')+'\n'+str('air.js')+'\n'+str('city.js')+'\n'+str('modern.js')+'\n'+str('detail.js')+'\n'+str('walk.js')+'</script><script>'+boot));
+write('index.html',page);write('openttd.html',html.replace('<script>'+boot,()=>'<script>'+str('angler.js')+'\n'+str('water.js')+'\n'+str('lake.js')+'\n'+str('fishing.js')+'\n'+str('bank.js')+'\n'+str('business.js')+'\n'+str('industry.js')+'\n'+str('rail.js')+'\n'+str('air.js')+'\n'+str('city.js')+'\n'+str('modern.js')+'\n'+str('detail.js')+'\n'+str('walk.js')+'</script><script>'+boot));
 for(const file of ['frame.html','boot.js','pack.cjs','README.md','engine.yml','languages.yml'])write(file,read(file));
 for(const f of ['Noto-Core-LICENSE.txt','Noto-CJK-LICENSE.txt'])write(f,read('bundle/'+f));
 for(const file of ['COPYING.md','CREDITS.md','Nanum-LICENSE.txt','source.zip'])write(file,read('web/'+file));
 write('build.yml',read('engine.yml'));
-for(let name of ['fishing.html','fishing.js','lake.js','angler.js','angler_test.cjs','usability_test.cjs','bank.js','business.js','bank_test.cjs','business_test.cjs','stock18-test.cjs','ops_test.cjs','fleet_test.cjs','edition_test.cjs','industry.js','industry_test.cjs','rail.js','rail_test.cjs','air.js','air_test.cjs','storage.cjs','storage_test.cjs','gallery.html','detail.js','detail_test.cjs','walk.js','walk_test.cjs','city.js','modern.js','signs.jpg','modern_test.cjs','city.py','test.cjs','release.cjs','building0.png','building1.png','building2.png','building3.png'])write(name,read(name));
+for(let name of ['reservoir.png','reservoir-night.png','fisher.png','water.js','water_test.cjs','lake-rock.png','lake-day.png','lake-night.png','angler-poses.png','kr-order.txt','town_order_test.cjs','fishing.html','fishing.js','lake.js','angler.js','angler_test.cjs','usability_test.cjs','bank.js','business.js','bank_test.cjs','business_test.cjs','stock18-test.cjs','ops_test.cjs','fleet_test.cjs','edition_test.cjs','industry.js','industry_test.cjs','rail.js','rail_test.cjs','air.js','air_test.cjs','storage.cjs','storage_test.cjs','gallery.html','detail.js','detail_test.cjs','walk.js','walk_test.cjs','city.js','modern.js','signs.jpg','modern_test.cjs','city.py','test.cjs','release.cjs','building0.png','building1.png','building2.png','building3.png'])write(name,read(name));
 write('UPSTREAM.md',read('web/README.md'));
 for(const file of ['OpenGFX-8.0-source.zip','OpenGFX-LICENSE.txt','OpenGFX-README.txt'])write(file,read(file));
 write('SHA256SUMS',fs.readdirSync('site').filter(f=>f!=='SHA256SUMS').sort().map(f=>hash(read('site/'+f))+'  '+f).join('\n')+'\n');

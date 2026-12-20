@@ -16,19 +16,38 @@ for(const held of [true,false]){
  s.reset();s.cast(480,300);until('bite');assert(s.strike());assert(!s.net());
  s.tick(9,held);assert.equal(s.phase,'lost');assert.match(s.message,held?/끊어|몸부림/:/느슨/);
 }
-const species=new Set();
+const species=new Set(),styles=new Set();
+for(const night of [false,true]){
+ s.reset();s.night=night;s.depth=5;s.spot=0;s.cast(180,395);
+ s.tick(.75);
+ assert(s.wind>0&&s.bottom>=.6&&s.bottom<5&&s.level>0&&s.level<s.bottom);
+ const start=s.wind;
+ s.tick(.75);assert.notEqual(start,s.wind);
+ until('nibble');assert.equal(s.level,s.bottom);
+}
 for(let i=0;i<648;i++){
  Object.assign(s,{spot:i%4,night:!!(i%8>=4),bait:Math.floor(i/8)%3,
   hook:Math.floor(i/24)%3,line:Math.floor(i/72)%3,float:Math.floor(i/216)%3,depth:.5+i%10*.5});
  s.reset();assert.equal(s.spot,i%4);assert.equal(s.length,0);
- s.cast(180+i%600,242+i%154);until('bite');assert(s.strike());
+ assert.equal(s.dip,0);assert.equal(s.elapsed,0);
+ s.cast(180+i%600,242+i%154);until('nibble');
+ assert(s.biteStyle&&s.level===Math.min(s.depth,s.bottom));
+ styles.add(s.biteStyle);
+ let lo=0,hi=0;
+ for(let j=0;j<16;j++){s.tick(.05);lo=Math.min(lo,s.dip);hi=Math.max(hi,s.dip)}
+ assert(hi-lo>0.5);
+ until('bite');assert.match(s.message,/챔질/);s.tick(.55);
+ const lifted=s.dip<0;
+ assert(Math.abs(s.dip)>5&&Math.abs(s.dip)<=18.5);assert(s.strike());
+ assert.equal(lifted,s.fish==='붕어');
  assert(s.length>0&&s.weight>0);species.add(s.fish);
  let reel=true;
  for(let n=0;n<500&&s.remaining>15;n++){
   assert.equal(s.phase,'fight');if(s.tension>72)reel=false;if(s.tension<34)reel=true;
   s.tick(.05,reel);
+  assert(s.pull>0&&s.pull<=1&&s.level>=0&&s.level<=s.bottom);
  }
  assert(s.net());assert.equal(s.phase,'landed');assert(!s.net());s.tick(90);assert.equal(s.phase,'landed');
 }
-assert.equal(species.size,8);
-console.log('PASS angler: 648 setups, 8 species, early/late strike, slack, overload and net');
+assert.equal(species.size,8);assert.equal(styles.size,8);
+console.log('PASS angler: 648 setups, 8 species and bite patterns, depth, wind, early/late strike, slack, overload and net');

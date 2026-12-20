@@ -1,10 +1,20 @@
 // 2026-12-19. GPL-2.0-only. The original Emscripten game owns save files.
 const params=new URLSearchParams(location.search);
-const revision=(params.get('v')||'153hd26').replace(/[^A-Za-z0-9_-]/g,'');
+const revision=(params.get('v')||'153hd27').replace(/[^A-Za-z0-9_-]/g,'');
 const asset=f=>f+'?v='+revision;
 Module.locateFile=(f,p)=>asset(p+f);
 const chosen=params.get('lang')||'korean',style=params.get('town')||'world_kr';
 const styles=__STYLES__;
+// The native generator calls this only for new Korean maps after populations are known.
+const krOrder=__KR_RANK__;
+globalThis.CityRankName=rank=>{
+ if(!Number.isInteger(rank)||rank<0)return '';
+ const place=krOrder[rank%krOrder.length],round=Math.floor(rank/krOrder.length);
+ if(!round)return place;
+ const directions=['동','서','남','북'];
+ const group=Math.floor((round-1)/directions.length);
+ return place+' '+directions[(round-1)%directions.length]+'지구'+(group?' '+(group+1):'')
+};
 const status=document.getElementById('message');
 Module.setStatus=function(s){
  const m=s.match(/\((\d+)\/(\d+)\)/);
@@ -193,7 +203,14 @@ async function cityAssets(){
 Module.arguments.push('-b','32bpp-anim');
 
 async function loadWorld(){
- await cityAssets();
+ const pieces=Array.from({length:7},async(_,i)=>{
+  const r=await fetch(asset('engine-'+i+'.bin'));
+  if(!r.ok)throw Error('엔진 조각 '+i+' 로드 실패');
+  return r.arrayBuffer()
+ });
+ const [chunks]=await Promise.all([Promise.all(pieces),cityAssets()]);
+ const decompressed=new Blob(chunks).stream().pipeThrough(new DecompressionStream('gzip'));
+ Module.wasmBinary=new Uint8Array(await new Response(decompressed).arrayBuffer());
  const response=await fetch(asset('world.bin'),{cache:/^\d{10,}$/.test(revision)?'reload':'default'});
  if(!response.ok)throw Error('언어 파일을 받지 못했습니다.');
  const size=Number(response.headers.get('content-length'));

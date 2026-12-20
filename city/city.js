@@ -16,6 +16,15 @@ const surveys=new Map();
 const attractions=[14,17,18,19,20,21,25,26,5,11,27];
 const casino=t=>values(t.lots||{}).find(a=>a.work?a.project===12:a.built===12||a.business?.name==='카지노');
 const district=t=>values(t.lots||{}).find(a=>a.tourism);
+function fishingLot(t){
+ let fallback;
+ for(const a of values(t.lots||{})){
+  if(a.work||a.industry||a.shop?.length||a.built!==27&&a.business?.name!=='낚시터')continue;
+  if(a.connected)return a;
+  fallback??=a
+ }
+ return fallback
+}
 const specialLot=a=>a.tourism||a.needsRoad||a.built===12||a.work&&a.project===12;
 function zoneTown(t){
  const sites=surveys.get(t.id),walk=root.City?.walk;
@@ -43,8 +52,18 @@ function zoneTown(t){
   const [tile]=free.shift();Object.assign(lot(t,tile),{tourism:true,design:45,connected:access.has(tile),auto:false})
  }
  if(!casino(t)&&free.length){
-  const [tile]=free.sort((a,b)=>a[1]-b[1])[0],a=lot(t,tile);
+  const [tile]=free.sort((a,b)=>a[1]-b[1]).shift(),a=lot(t,tile);
   Object.assign(a,{built:12,auto:false});operator(t,a)
+ }
+ // Keep private lots and active works intact. Prefer a road-served site near the harbour.
+ if(!fishingLot(t)&&!values(t.lots||{}).some(a=>a.work&&a.project===27)){
+  const port=t.council?.dock||t.council?.port,w=walk.mapWidth?.();
+  const distance=([tile,d])=>port&&w?Math.abs(tile%w-port%w)+Math.abs(Math.floor(tile/w)-Math.floor(port/w)):d;
+  const site=free.filter(([tile])=>access.has(tile)).sort((a,b)=>distance(a)-distance(b)||a[0]-b[0])[0];
+  if(site){
+   const a=lot(t,site[0]);
+   Object.assign(a,{built:27,auto:false,needsRoad:true,connected:true});operator(t,a)
+  }
  }
 }
 function roadRequired(a,i){return a.tourism||[14,17,18,19,20,21,25,26,27].includes(i)}
@@ -1891,7 +1910,7 @@ function town(id,x,y,pop,name){
    media:mediaNames.map((name,j)=>({name,j,owner:'public',cost:costs[j]*K,budget:120*K,price:8000,next:8000,quality:20,reach:0,sales:0,profit:0,share:[25,25,25,25],fatigue:0,history:[],print:1000}))};
  }
  Object.assign(t,{x,y,pop,name:name.replace(/[|\n]/g,' ')});
- const need=rivalSites.begin(t);if(root.City?.walk?.access&&(!district(t)||!casino(t)||need)){surveys.set(id,new Map());return 1}return need
+ const need=rivalSites.begin(t);if(root.City?.walk?.access&&(!district(t)||!casino(t)||!fishingLot(t)||need)){surveys.set(id,new Map());return 1}return need
 }
 function site(id,tile,x,y){let t=s.towns[id];if(!links[tile]&&t.sites.length<4){t.sites.push({tile,x,y});links[tile]=[id,t.sites.length]}const pool=surveys.get(id);if(pool)pool.set(tile,Math.abs(x-t.x)+Math.abs(y-t.y));return +(rivalSites.observe(t,tile)||!!pool&&pool.size<36)}
 function station(id,town,x,y){
@@ -2289,18 +2308,24 @@ function headOffice(x,u,line,button,action){
  }
 }
 function build(k,id){
- const key=k+':'+id, u=ui[key]??={corporate:'증자',town:0,index:0,m:0,rate:30000,loan:40000*K,unit:30,size:100,price:10000,individual:true,slot:0,offer:112000*K,what:0,stock:0};
+ const key=k+':'+id, u=ui[key]??={corporate:'증자',index:0,m:0,rate:30000,loan:40000*K,unit:30,size:100,price:10000,individual:true,slot:0,offer:112000*K,what:0,stock:0};
  const result=[],button=(label,fn)=>({label:'+'+label,fn}),line=(...cells)=>result.push(cells.map(v=>typeof v==='string'?{label:v}:v));
  const cycle=(name,field,arr)=>button(name,()=>{u[field]=(arr.indexOf(u[field])+1)%arr.length;u[field]=arr[u[field]]});
  const action=(name,fn)=>button(name,()=>{pending={key,name,fn,until:s.date+2}});
  if(!k){line(button('도시 경제  '+['사용 안 함','표준','경쟁 모드'][pref],()=>{pref=(pref+1)%3}),...(pref?[button('경쟁사 −',()=>{defaultCount=Math.max(5,defaultCount-1)}),defaultCount+'개사',button('경쟁사 ＋',()=>{defaultCount=Math.min(20,defaultCount+1)})]:[]));return result}
  if(!active())return result;
  let regions=values(s.towns),stocks=values(s.listings).filter(x=>x.listed&&(!x.sector||x.branch)),st=s.stations[id];
- let t=k===1?s.towns[id]:k===5?s.towns[st?.town]:regions[u.town%regions.length];
+ // Only selector views use population order. The simulated world stays keyed by town ID.
+ const chooser=k===4||k===6||k===9;
+ if(chooser)regions.sort((a,b)=>b.pop-a.pop||a.id-b.id);
+ const rank=chooser?Math.max(0,regions.findIndex(r=>r.id===u.selectedTown)):0;
+ let t=k===1?s.towns[id]:k===5?s.towns[st?.town]:regions[rank];
  if(!t||!account(local)){line(k===5?'주변 도시 정보 없음':'첫 경제일에 자료가 갱신됩니다');return result}
+ if(chooser&&u.selectedTown!==t.id){u.selectedTown=t.id;u.m=0}
  let h=t.home,unit=h.units[u.unit],loc=t.sites[0],c=account(local),roster=[...t.media,...values(t.startups||{})],m=roster[u.m]||t.media[0];
  let x=k===3?s.listings[id]:stocks[u.stock%stocks.length];
- const nextTown=button(t.name+' >',()=>{u.town=(u.town+1)%regions.length;u.m=0});
+ const chooseTown=(index,media=0)=>{u.selectedTown=regions[index].id;u.m=media};
+ const nextTown=button((rank+1)+'위 '+t.name+' >',()=>chooseTown((rank+1)%regions.length));
  const at=(i=0)=>button('지도 이동',()=>{camera=t.sites[i]?.tile||loc?.tile||0;return camera?'지도 이동':'건물 부지 없음'});
  const free='가용 '+fmt(available(local));
  const homeTitle='입주 '+occupancy(h).length+'/40호 · 교통 '+Math.round(t.traffic);
@@ -2358,7 +2383,7 @@ function build(k,id){
   line(button(u.group?'통근 '+(m.groups?.[0]||0)+' · 가족 '+(m.groups?.[1]||0)+' · 상업 '+(m.groups?.[2]||0)+' · 기타 '+(m.groups?.[3]||0):'도달 '+m.reach+'명 · 품질 '+m.quality.toFixed(1)+' · 손익 '+fmt(m.profit),()=>{u.group=!u.group}));
   if(k===9){
    const q=m.listing,offers=regions.flatMap((r,i)=>[...r.media,...values(r.startups||{})].map((v,j)=>({v,i,j}))).filter(o=>listedMedia(o.v)&&!owns(o.v));
-   line(listingLabel(m),offers.length?button('다음 매물 ('+offers.length+')',()=>{const o=offers[(offers.findIndex(o=>o.v===m)+1)%offers.length];u.town=o.i;u.m=o.j;camera=point(regions[o.i],o.v.j+1)}):'등록 매물 없음');
+   line(listingLabel(m),offers.length?button('다음 매물 ('+offers.length+')',()=>{const o=offers[(offers.findIndex(o=>o.v===m)+1)%offers.length];chooseTown(o.i,o.j);camera=point(regions[o.i],o.v.j+1)}):'등록 매물 없음');
    line(owns(m)?'내 회사':listedMedia(m)?action('인수 '+fmt(q.price),()=>tradeMedia(m,local,q)):'매물 등록 시 인수 가능')
   }else if(owns(m)){
    line('현재 단가 '+fmt(m.price),button('다음 달 단가 '+fmt(m.next),()=>{m.next=m.next===8000?10000:m.next===10000?6000:8000}));
@@ -2377,13 +2402,23 @@ function build(k,id){
   line(t.name+' · 지난달 하차 '+(st?.last||0)+'건');
   line(homeTitle,at())
  }else if(k===6){
-  line(nextTown,'인구 '+t.pop.toLocaleString('ko-KR'),at(),...(district(t)?[jumpSite('관광특구',district(t).tile)]:[]),...(casino(t)?[jumpSite('카지노',casino(t).tile)]:[]));
+  line(nextTown,'인구 '+t.pop.toLocaleString('ko-KR')+'명',at(),...(district(t)?[jumpSite('관광특구',district(t).tile)]:[]),...(casino(t)?[jumpSite('카지노',casino(t).tile)]:[]));
   function jumpSite(label,tile){return button(label,()=>{camera=tile;return label+' '+tile+'번지'})}
   const gift=u.gift??=500*K;
-  line(cycle('기부액 '+fmt(gift),'gift',[500*K,1000*K,5000*K,10000*K,100*K]),action(t.name+' 기부 '+fmt(gift),()=>contribute(t,gift)));
+  line(...(regions.length>1?[button('이전 도시',()=>chooseTown((rank+regions.length-1)%regions.length)),button('인구 1위',()=>chooseTown(0))]:[]),cycle('기부액 '+fmt(gift),'gift',[500*K,1000*K,5000*K,10000*K,100*K]),action(t.name+' 기부 '+fmt(gift),()=>contribute(t,gift)));
   const m=treasury(t),nationalTown=s.towns[country().capital];
   const jump=(name,p)=>button(name,()=>{if(!p)return '해당 부지 없음';camera=p;return name+' 위치로 이동'});
-  line(jump('시청',m.hall),jump('대통령 청사',nationalTown?.council?.palace),...(m.port||m.dock?[jump('항구',m.dock||m.port)]:[]))
+  const lake=fishingLot(t);
+  const fishing=lake?[jumpSite('낚시터 위치',lake.tile),button(lake.connected?'낚시 시작':'도로 연결 필요',()=>{
+   camera=lake.tile;
+   if(!lake.connected)return '시내에서 낚시터까지 도로를 연결하세요';
+   if(root.CityVenueGames?.fishing?.({townId:t.id,tile:lake.tile,townName:t.name})!==true)return '지도에서 낚시터를 선택하세요'
+  })]:[button('낚시터 짓기',()=>{
+   const area=district(t),vacant=area&&area.built==null&&!area.work;
+   camera=vacant?area.tile:loc?.tile||0;
+   return vacant?'관광특구 선택 → 개발 → 낚시터':'건물 선택 → 건설 · 재건축 → 관광시설 → 낚시터'
+  })];
+  line(jump('시청',m.hall),jump('대통령 청사',nationalTown?.council?.palace),...(m.port||m.dock?[jump('항구',m.dock||m.port)]:[]),...fishing)
  }else if(k===7){
   let ev=s.events[u.index%s.events.length];
   line(ev?'경제일 '+ev[0]:'경제 기록 없음',button('이전',()=>{u.index++}));line(ev?ev[1]:'—');line('매입 대기 '+s.pending.length+'건 · 주식 주문 '+s.orders.length+'건')
@@ -2411,7 +2446,15 @@ function click(k,id,row,x){
  if(pending&&(pending.key!==key||!['+확정','+취소'].includes(target.label)))pending=null;
  let msg=target.fn();if(typeof msg==='string')Object.assign(ui[key],{msg,until:s.date+8});
 }
-const City={civic,paint,anchor,findAsset,openAsset,property,exchangeRequested:()=>{let q=requested;requested=false;return q},scan:()=>{rivalSites.scan();lastSurvey=s.date;for(let st of values(s.stations))st.missing=true},images:[],height,rows,click,load,prepare,copy:(heap,p)=>heap.set(bytes,p),active,reset,start:()=>{armed=pref;armedCount=defaultCount},initial:()=>s.date<0||!ready||!!root.City?.walk?.dirty?.()||s.date-lastSurvey>=7,player:id=>{local=id},town,company,site,day,drop,station,deliver,charge,
+function goFishing(){
+ if(!active()||!root.CityVenueGames?.fishing)return false;
+ for(const t of values(s.towns).sort((a,b)=>b.pop-a.pop||a.id-b.id)){
+  const a=fishingLot(t);
+  if(a?.connected){camera=a.tile;return root.CityVenueGames.fishing({townId:t.id,tile:a.tile,townName:t.name,shortcut:true})}
+ }
+ return false
+}
+const City={goFishing,civic,paint,anchor,findAsset,openAsset,property,exchangeRequested:()=>{let q=requested;requested=false;return q},scan:()=>{rivalSites.scan();lastSurvey=s.date;for(let st of values(s.stations))st.missing=true},images:[],height,rows,click,load,prepare,copy:(heap,p)=>heap.set(bytes,p),active,reset,start:()=>{armed=pref;armedCount=defaultCount},initial:()=>s.date<0||!ready||!!root.City?.walk?.dirty?.()||s.date-lastSurvey>=7,player:id=>{local=id},town,company,site,day,drop,station,deliver,charge,
  hold:id=>active()?Math.min(2e9,Math.ceil(frozen(id)/K)):0,focus:()=>{let n=camera;camera=0;return n},
  branchStyle(tile,id){
   const a=s.towns[id]?.lots?.[tile],x=a&&s.listings[a.owner];

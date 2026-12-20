@@ -619,10 +619,16 @@ function districtLot(k){
    for(let j=0;j<4;j++){let a=j*PI/2+phase*PI/8;line([x,y],[x+24*cos(a),y+24*sin(a)],cedar,6)}
    badge(24)
   }else if(n===16){
-   // Bait lodge, boardwalk, fishing platforms and two independent floats.
-   tree(...P(8,1.4),1.45,1);tree(...P(11,1.7),1.21,6);
-   slab(1.2,2.2,13.6,12.5,1,'#ad9d76');
-   ripples(1.6,2.6,12.8,11.7,1.2);
+   // A deep blue spring and a fixed, raised fish-shaped roadside sign.
+   // Keep the broad faces legible at the default 1:4 map scale.
+   tree(...P(8,1.4),1.35,1);tree(...P(11,1.7),1.12,6);
+   slab(.28,.28,15.44,15.44,1,'#eddb98',pine,2);
+   slab(.55,.55,14.9,14.9,1.2,'#50ebef',teal,1.5);
+   slab(1,1,14,14,1.3,grad(P(1,1),P(15,15),'#0656aa','#00bed4'));
+   for(let i=0;i<24;i++){
+    const x=1.6+(i*17%23)*.53,y=1.8+(i*11%25)*.5+.16*sin(i+q);
+    link([x,y,2],[x+.78+.22*cos(i+q),y,2],i%2?'#5de8ef':'#acfdf4',1.6)
+   }
    for(let i=0;i<4;i++){
     const x=9.3+.4*i,y=4.5+.3*sin(i);
     dot(...P(x,y,2),4.1,2.2,i%2?'#558444':'#769744',pine,.6)
@@ -630,18 +636,28 @@ function districtLot(k){
    box(1.1,2,5.9,5.8,0,32,'#c8935e');
    for(let j=1;j<8;j++)link([1.1,7.8,j*4],[7,7.8,j*4],cedar,.85);
    windows(7,7.1,25,4,16,3,1);door(3.1,7.8,0,2,22);
-   gable(.6,1.5,6.9,6.8,32,17,pine);sign(1.3,8.2,35,5.55,13,name,teal);
-   for(let j=0;j<22;j++)box(1+j*.61,8,.61,1.7,2,2,j%2?'#ce985c':'#b68555',.7,.5);
-   for(let x of [2,10]){
-    for(let j=0;j<7;j++)box(x,9.7+j*.51,2.65,.51,2,2,j%2?'#e1b17c':'#c49563',.74,.55);
-    for(let i of [0,2.3])box(x+i,12.8,.32,.32,0,10,post);
+   gable(.6,1.5,6.9,6.8,32,17,pine);
+   for(const x of [1.8,6.2])box(x,5,.46,.46,43,55,post);
+   const [sx,sy]=P(4,5,92);
+   rect(sx-88,sy-42,176,49,'#112939');rect(sx-85,sy-39,170,43,'#fff8d6');
+   rect(sx-82,sy-36,164,37,'#003d58');
+   path([[sx-46,sy-17],[sx-29,sy-31],[sx-29,sy-3]],'#ffae30');
+   dot(sx-59,sy-17,18,12,'#ffbb36');dot(sx-66,sy-19,3.6,3.6,ink);
+   g.font='900 32px "Malgun Gothic",sans-serif';g.fillStyle='#ffffff';
+   g.textAlign='center';g.textBaseline='middle';g.fillText(name,sx+27,sy-16,102);
+   for(let j=0;j<16;j++)box(.75+j*.7,8,.7,1.7,2,2,j%2?'#e08d3a':'#f7b762',.7,.8);
+   for(let x of [1.1,8.25]){
+    for(let j=0;j<7;j++)box(x,9.7+j*.59,2.7,.59,2,2,j%2?'#ffd17c':'#e99b4a',.74,.7);
+    for(let i of [0,2.3])box(x+i,13.35,.36,.36,0,10,post);
     box(x+.48,10.2,1.5,.85,4,6,teal);box(x+.46,10.2,1.54,.85,10,1,ivory);
-    const k=q+(x===2?0:PI/2),tip=P(x+3.6,11,24+sin(k)),[u,v]=P(x+3.64,11,2);
-    line(P(x+1.45,11,4),tip,slate,2);line(tip,[u,v],ivory,.9);
-    dot(u,v,6+2*sin(k),3+sin(k),null,foam,1);
-    dot(u,v-2+sin(k),1.9,3,red,ivory,.75)
+    const k=q+(x<2?0:PI/2),tip=P(x+5.5,11,51+2*sin(k)),[u,v]=P(x+5.5,11,2);
+    const base=P(x+1.45,12,6),bend=[u-10,tip[1]+4],bob=v-5+2*sin(k);
+    path([base,bend,tip],null,ink,5);path([base,bend,tip],null,'#ffc650',2.3);
+    line(tip,[u,bob],ivory,1.75);
+    dot(u,v,12+3*sin(k),5+sin(k),null,foam,2);
+    dot(u,bob,5.7,8,ivory,ink,1.4);dot(u,bob-4,5.6,5.7,'#ff3525',ivory,.85)
    }
-   garden(5.5,14.3,3);tree(...P(14.6,5),.85,8)
+   garden(5.5,14.3,3)
   }else if(n===17){
    // Marquee lamps chase around the fascia while the paddle tracks the ball.
    const violet='#46275b',rose='#fc6599',night='#1b1736';

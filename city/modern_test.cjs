@@ -13,6 +13,11 @@ for(let id=0;id<3644;id++){
  if(id>=2876){h=192}
  result=[];art.render(ctx,id,w,h);
  assert(result.length>5,'empty '+id);drawn++;
+ if((id>>2)===46){
+  const sign=result.find(a=>a[0]==='낚시터');
+  assert(sign&&sign[3]>=100,'pond sign stays wide at normal zoom');
+  assert.equal(result.filter(a=>a[2]===5.7&&a[3]===8&&a[6]===Math.PI*2).length,2,'two visible fishing floats');
+ }
  if(id<256||id>=572&&id<700||id>=704&&id<1280||id>=1840&&id<1852){
   cycle.add(require('node:crypto').createHash('sha256').update(JSON.stringify(result)).digest('hex'));
   if(id%4===3){

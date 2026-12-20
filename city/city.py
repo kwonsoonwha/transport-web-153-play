@@ -513,3 +513,30 @@ sub('roadveh_cmd.cpp','TileIndex tile = v->tile + TileOffsByDiagDir((DiagDirecti
    v->cur_speed=0;
    return false;
   }''')
+
+# New Korean maps only. Do not reorder the old generator table: saved seeds depend on it.
+sub('town_gui.cpp','Listing TownDirectoryWindow::last_sorting = {false, 0};','Listing TownDirectoryWindow::last_sorting = {true, 1};')
+before('town_cmd.cpp','bool GenerateTowns(TownLayout layout, std::optional<uint> number)',r'''
+void CityRankNewTowns()
+{
+ if (_game_mode != GM_NORMAL || _settings_game.game_creation.town_name != 21) return;
+ std::vector<Town *> ordered;
+ for (Town *t : Town::Iterate()) ordered.push_back(t);
+ std::sort(ordered.begin(), ordered.end(), [](const Town *a, const Town *b) {
+  if (a->cache.population != b->cache.population) return a->cache.population > b->cache.population;
+  return a->index.base() < b->index.base();
+ });
+ int rank = 0;
+ for (Town *t : ordered) {
+  char buf[96] = {};
+  EM_ASM({if (globalThis.CityRankName) stringToUTF8(globalThis.CityRankName($0), $1, 96);}, rank, buf + 0);
+  if (buf[0] != 0) {
+   t->name = buf;
+   t->cached_name.clear();
+   t->UpdateVirtCoord();
+  }
+  ++rank;
+ }
+}
+''')
+before('genworld.cpp','\t\t\t\tGenerateIndustries();','\t\t\t\textern void CityRankNewTowns(); CityRankNewTowns();')

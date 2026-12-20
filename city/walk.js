@@ -579,7 +579,7 @@ function restoreCars(records){
   agents.push(a);
  }
 }
-const walk={ready:()=>width>0,house:tile=>homes.has(tile),access,dirty:()=>dirty,start,street,door,finish,step,permit,stop,draw,reset,save,load};
+const walk={mapWidth:()=>width,ready:()=>width>0,house:tile=>homes.has(tile),access,dirty:()=>dirty,start,street,door,finish,step,permit,stop,draw,reset,save,load};
 if(root.City)root.City.walk=walk;
 if(typeof module!=='undefined'&&module.exports)module.exports={...walk,inspect:()=>({agents,roads,paint,tick,vehicleLocks,changes})};
 })(globalThis);

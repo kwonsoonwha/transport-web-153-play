@@ -348,3 +348,92 @@ s.listings[0].controller='personal';act('사업체 인수');act('확정');C.day(
 assert(propertyRows().some(z=>z.label==='지난달 손익'));act('월별 실적');act('손익 요약');
 delete C.modern;
 console.log('PASS no empty earnings before launch, operating dashboard, authority recheck and trends');
+
+// Population order belongs to the UI only. Keep the selected town stable through a change in rank.
+s=init(2,false);
+C.town(92,10,10,55000,'서울');C.town(5,8,8,40000,'부산');C.town(21,20,20,40000,'인천');
+for(const k of [4,6,9])assert(C.rows(k,0).startsWith('+1위 서울 >|'));
+assert(C.rows(6,0).includes('인구 55,000명'));
+cityButton('1위 서울');assert(C.rows(6,0).startsWith('+2위 부산 >|'));
+cityButton('2위 부산');assert(C.rows(6,0).startsWith('+3위 인천 >|'));
+cityButton('이전 도시');assert(C.rows(6,0).startsWith('+2위 부산 >|'));
+C.town(0,5,5,65000,'대구');
+assert(C.rows(6,0).startsWith('+3위 부산 >|'));
+for(const k of [4,9])assert(C.rows(k,0).startsWith('+2위 서울 >|'));
+cityButton('인구 1위');assert(C.rows(6,0).startsWith('+1위 대구 >|'));
+cityButton('이전 도시');assert(C.rows(6,0).startsWith('+4위 인천 >|'));
+cityButton('4위 인천');assert(C.rows(6,0).startsWith('+1위 대구 >|'));
+cityButton('대구 기부');C.town(92,10,10,75000,'서울');cityButton('확정');
+assert.equal(s.towns[0].council.cash,500000);assert.equal(s.towns[92].council.cash,0);
+assert(C.load(save()));assert(C.rows(6,0).startsWith('+1위 서울 >|'));
+assert.deepEqual(Object.values(e.model().towns).map(r=>[r.id,r.name]),[[0,'대구'],[5,'부산'],[21,'인천'],[92,'서울']]);
+console.log('PASS population order, ties, selection after growth, donation identity and save/load');
+
+{
+ const model=e.model(),target=model.towns[92],tile=7751;
+ target.lots={};C.site(92,7777,10,10);
+ const places=()=>C.rows(6,0).split('\n')[2];
+ assert(places().includes('+낚시터 짓기'));
+ cityButton('낚시터 짓기');assert.equal(C.focus(),7777);
+ assert(C.rows(6,0).includes('관광시설 → 낚시터'));
+ const lake=target.lots[tile]={tile,built:27,owner:'public',business:{name:'낚시터'},needsRoad:true,connected:false};
+ const original=globalThis.CityVenueGames,calls=[];
+ globalThis.CityVenueGames={fishing(info){calls.push(info);return true}};
+ try{
+  assert(places().includes('+낚시터 위치|+도로 연결 필요'));
+  cityButton('도로 연결 필요');assert.equal(C.focus(),tile);assert.equal(calls.length,0);
+  lake.connected=true;cityButton('낚시터 위치');assert.equal(C.focus(),tile);assert.equal(calls.length,0);
+  cityButton('낚시 시작');assert.deepEqual(calls,[{townId:92,tile,townName:'서울'}]);
+  assert.equal(C.focus(),tile);
+ }finally{if(original===undefined)delete globalThis.CityVenueGames;else globalThis.CityVenueGames=original}
+ console.log('PASS city fishing location, road gate, build guide and direct start for selected town');
+}
+
+// Use the road graph, not a mocked access flag, to create fishing venues in two towns.
+{
+ const model=init(2,false),roads=require('./walk.js'),oldWalk=C.walk,oldGames=globalThis.CityVenueGames;
+ const towns=[[0,5,30000,'대구'],[7,24,65000,'서울'],[2,43,90000,'부산']];
+ const house=(y,x)=>(y+1)*64+x;
+ for(const [id,y,pop,name] of towns)C.town(id,5,y,pop,name);
+ const privateLot={tile:house(5,5),owner:0,built:4},work={tile:house(5,6),owner:0,project:3,work:2};
+ const buildingLake={tile:house(43,12),owner:0,project:27,work:3,needsRoad:true,connected:true};
+ model.towns[0].lots={[privateLot.tile]:privateLot,[work.tile]:work};
+ model.towns[2].lots={[buildingLake.tile]:buildingLake};
+ const lakes=id=>Object.values(model.towns[id].lots||{}).filter(a=>a.built===27);
+ const survey=()=>{
+  C.scan();roads.start(64);
+  for(const [id,y,pop,name] of towns){
+   C.town(id,5,y,pop,name);
+   for(let x=5;x<23;x++){
+    const tile=house(y,x);C.site(id,tile,x,y+1);roads.door(tile);roads.street(y*64+x,10,0,1);
+   }
+  }
+  roads.finish();C.civic.begin();C.civic.end();
+ };
+ try{
+  C.walk=roads;survey();
+  const first=[lakes(0)[0],lakes(7)[0]];
+  for(let pass=0;pass<3;pass++){
+   survey();
+   for(const [i,id] of [0,7].entries()){
+    assert.equal(lakes(id).length,1);
+    const a=lakes(id)[0];assert.equal(a,first[i]);assert(a.connected&&a.needsRoad);
+    assert.equal(a.business.name,'낚시터');assert.equal(C.rebuilt(a.tile,id),46);
+   }
+   assert.equal(lakes(2).length,0);assert.equal(model.towns[2].lots[buildingLake.tile],buildingLake);
+   assert.equal(buildingLake.work,3);assert.equal(buildingLake.project,27);
+   assert.equal(model.towns[0].lots[privateLot.tile],privateLot);assert.equal(privateLot.built,4);
+   assert.equal(model.towns[0].lots[work.tile],work);assert.equal(work.work,2);
+   assert.equal(privateLot.owner,0);assert.equal(work.owner,0);
+  }
+  const launches=[];globalThis.CityVenueGames={fishing(info){launches.push(info);return true}};
+  assert(C.goFishing());assert.equal(C.focus(),first[1].tile);
+  assert.deepEqual(launches,[{townId:7,tile:first[1].tile,townName:'서울',shortcut:true}]);
+  first[1].connected=false;assert(C.goFishing());assert.equal(launches[1].townId,0);
+  first[0].connected=false;assert.equal(C.goFishing(),false);assert.equal(launches.length,2);
+ }finally{
+  C.walk=oldWalk;
+  if(oldGames===undefined)delete globalThis.CityVenueGames;else globalThis.CityVenueGames=oldGames;
+ }
+ console.log('PASS fishing zoning, protected construction, repeated surveys, largest connected town shortcut');
+}

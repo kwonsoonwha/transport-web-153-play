@@ -15,17 +15,34 @@ const species=[
  ['가물치',31,82,.011,[6,1,1,1],[.1,2,6],1.3,1.1,2,1.45]
 ];
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
+// Signed float excursion (px, positive is down), probing strength over time,
+// tempo and pull contour. Interpolate successive samples for smooth movement.
+const patterns={
+ '붕어':['천천히 올림',-10,[0,2,0,-1,-3,-2,0],1.9,[.8,1.4,.7,.45]],
+ '잉어':['묵직하게 잠김',16,[0,1,2,3,4,1],3.6,[1.5,1.5,.9,.45,.55]],
+ '향어':['두 번 누르고 잠김',13,[0,4,0,0,4,1,0],2.6,[.5,1.4,.5,1.3,.45]],
+ '메기':['길게 끌고 감',15,[0,1,1,2,3,4],4.2,[.7,1.2,1.35,1,.55]],
+ '동자개':['잘게 떨다 잠김',11,[0,3,0,3,0,3,0,3,0],1.15,[1.2,.4,1.45,.65]],
+ '피라미':['짧고 빠른 당김',9,[0,2,0,-1,2,0,1,0,2,0],.84,[1.3,.45,1,.55]],
+ '누치':['살짝 올렸다 잠김',12,[0,-1,-3,-2,0,2,1],2.1,[.5,.75,1,1.5,.4]],
+ '가물치':['단숨에 깊이 잠김',17,[0,0,0,1,0,4,0],3.1,[1.6,1.15,.5,.4,.4,1.35,.55]]
+};
+function sample(points,ratio){
+ const p=clamp(ratio,0,1)*(points.length-1),i=Math.floor(p);
+ return points[i]+((points[i+1]??points[i])-points[i])*(p-i);
+}
 function createAngler(random=Math.random){
- let timer,rod,catchData,stress,slack,pulse,tug,feints;
+ let timer,rod,catchData,stress,slack,pulse,tug,feints,pattern;
  const s={spot:0,night:false,bait:0,line:1,hook:1,float:1,depth:1.5,
   x:490,y:316,cast,strike,tick,net,reset};
  function reset(){
   Object.assign(s,{phase:'ready',tension:0,fish:'',length:0,weight:0,
+   bottom:0,level:0,dip:0,biteStyle:'',wind:0,elapsed:0,pull:0,
    progress:0,remaining:100,message:'물 위를 눌러 채비를 던지세요.'});
   timer=stress=slack=pulse=tug=0;
   catchData=rod=null;
  }
- function lost(reason){s.phase='lost';s.message=reason}
+ function lost(reason){s.phase='lost';s.message=reason;s.dip=s.pull=0}
  function cast(x,y){
   if(s.phase!=='ready'||!Number.isFinite(x)||!Number.isFinite(y))return false;
   s.x=clamp(x,180,780);s.y=clamp(y,242,395);
@@ -34,40 +51,45 @@ function createAngler(random=Math.random){
    hook:choice(s.hook,2),float:choice(s.float,2),depth:clamp(+s.depth||.5,.5,5),night:!!s.night};
   const bottom=clamp([1.4,2.3,2,3.8][rod.spot]+(320-s.y)/65+.4*Math.cos(s.x/57),.6,5);
   const level=Math.min(bottom,rod.depth);
+  s.bottom=bottom;rod.target=level;
+  rod.windBase=[.65,1.45,.9,1.8][rod.spot]*(rod.night?.65:1);
+  rod.sinkTime=level/(1.4+.45*rod.float);
   const weights=species.map(f=>f[4][rod.spot]*f[5][rod.bait]*(rod.night?f[6]:1)/
     (1+1.6*Math.abs(f[7]-level))/(1+Math.abs(rod.hook-f[8])*1.4)*
     (f[8]===0?1.4-.35*rod.line:1));
   const total=weights.reduce((a,b)=>a+b,0);
   let r=random()*total;
   catchData=species.find((f,i)=>(r-=weights[i])<=0)||species[0];
+  pattern=patterns[catchData[0]];
   const sink=Math.max(0,rod.depth-bottom);
-  rod.delay=1.3+random()*2.6+1.8*sink+2/(1+total/25)+
+  rod.delay=rod.sinkTime+1.3+random()*2.6+1.8*sink+2/(1+total/25)+
    .55*Math.abs(rod.float-(level<1.4?0:level<3?1:2));
   feints=random()<.35?2:1;
   s.phase='cast';s.message='채비를 던지는 중입니다.';return true;
  }
  function strike(){
   if(s.phase==='wait'||s.phase==='nibble'){
-   lost('너무 빨리 챘습니다. 찌가 확 잠길 때 챔질하세요.');return false
+   lost('너무 일찍 챘습니다. 찌가 크게 오르거나 잠길 때 채세요.');return false
   }
   if(s.phase!=='bite')return false;
   const [name,lo,hi,k]=catchData;
   s.fish=name;s.length=Math.round(lo+(hi-lo)*(.7*random()+.3*random()));
   s.weight=Math.round(k*s.length**3*(.9+.2*random()));
   rod.power=catchData[9]*(.75+.35*s.length/hi);
-  s.phase='fight';s.tension=37;s.remaining=100;
+  s.phase='fight';s.tension=37;s.remaining=100;s.dip=0;
   s.message='릴을 감으세요. 장력이 높아지면 잠시 놓으세요.';return true;
  }
  function net(){
   if(s.phase!=='fight')return false;
   if(s.remaining>15){s.message='아직 멉니다. 남은 거리가 15% 이하면 뜰채를 쓰세요.';return false}
-  s.phase='landed';s.remaining=0;s.tension=0;
+  s.phase='landed';s.remaining=0;s.tension=0;s.pull=s.dip=s.level=0;
   s.message=s.fish+' '+s.length+'㎝를 낚았습니다!';return true;
  }
  function fight(dt,reeling){
-  pulse-=dt;
-  if(pulse<=0){pulse=.55+random()*.85;tug=random()>.62?1.6:.65}
-  const pull=rod.power*tug*(.7+.003*s.remaining);
+  pulse+=dt;
+  if(!tug||pulse>=tug){pulse=0;tug=pattern[3]*(.85+.3*random())}
+  const pull=rod.power*sample(pattern[4],pulse/tug)*(.7+.003*s.remaining);
+  s.pull=clamp(pull/2.55,0,1);
   const rate=reeling?(14+pull*17)/(1+rod.line*.33):(-39+pull*9);
   s.tension=clamp(s.tension+dt*rate,0,100);
   if(s.tension>=100){lost('줄이 끊어졌습니다. 장력이 높아지면 릴을 놓으세요.');return}
@@ -77,31 +99,56 @@ function createAngler(random=Math.random){
   if(stress>.53){lost('물고기가 세게 몸부림쳐 바늘이 빠졌습니다.');return}
   const speed=reeling?-24/(.65+rod.power*.5):pull*1.6;
   s.remaining=clamp(s.remaining+speed*dt,0,100);
+  s.level=Math.min(s.bottom,rod.target*s.remaining/100*(.85+.5*s.pull));
   s.message=s.remaining<=15?'지금 뜰채를 쓰세요!':s.tension>72?'릴을 놓아 장력을 낮추세요.':
-   s.tension<20?'줄이 느슨합니다. 릴을 감으세요!':reeling?'끌어오는 중입니다.':'릴을 감으세요.';
+   s.tension<20?'줄이 느슨합니다. 릴을 감으세요!':s.pull>.67&&s.tension>54?'강하게 버팁니다. 잠깐 릴을 놓으세요.':
+   reeling?'끌어오는 중입니다.':'릴을 감으세요.';
+ }
+ function drift(dt){
+  rod.age+=dt;
+  const wave=(.22+.18*s.wind)*(1.2-.24*rod.float)*Math.sin(4.2*s.elapsed+s.x/28);
+  if(s.phase==='wait'){
+   const fraction=Math.min(1,rod.age/rod.sinkTime);
+   s.level=rod.target*fraction;
+   s.dip=wave+3*(1-fraction)*Math.cos(rod.age*11);
+   if(fraction===1&&!rod.settled){
+    rod.settled=true;
+    s.message=rod.depth>s.bottom+.25?'미끼가 바닥에 닿았습니다. 수심을 조금 줄여도 됩니다.':
+     rod.night?'야광 찌를 지켜보세요. 잔물결은 기다리세요.':'찌가 섰습니다. 작은 움직임은 기다리세요.';
+   }
+  }else if(s.phase==='nibble'){
+   s.dip=wave+sample(pattern[2],rod.age/rod.duration)*(1.15-.15*rod.float);
+  }else{
+   const plunge=Math.min(1,rod.age/(pattern[1]<0?.48:.19));
+   s.dip=wave+pattern[1]*(.66+.32*plunge)+.45*Math.sin(rod.age*13);
+  }
  }
  function tick(dt,reeling=false){
   if(!Number.isFinite(dt)||dt<=0)return;
   while(dt>0){
+   if(s.phase==='ready'||s.phase==='landed'||s.phase==='lost')return;
    const step=Math.min(dt,.025);dt-=step;
+   s.elapsed+=step;
+   s.wind=rod.windBase*(1+.28*Math.sin(s.elapsed*.83+s.x/90)+.12*Math.sin(2*s.elapsed));
    if(s.phase==='fight'){fight(step,reeling);continue}
    if(s.phase==='cast'){
     s.progress=Math.min(1,s.progress+step/.65);
     if(s.progress>=1){
-     s.phase='wait';timer=rod.delay;
-     s.message='찌를 지켜보세요. 작은 움직임은 기다리세요.';
+     s.phase='wait';timer=rod.delay;rod.age=0;
+     s.message='미끼가 가라앉는 중입니다.';
     }
     continue;
    }
    if(!['wait','nibble','bite'].includes(s.phase))return;
-   timer-=step;if(timer>0)continue;
+   drift(step);timer-=step;if(timer>0)continue;
    if(s.phase==='wait'){
-    s.phase='nibble';timer=.7+random()*.65;s.message='예비 입질입니다. 조금 더 기다리세요.';
+    rod.age=0;s.phase='nibble';timer=rod.duration=.85+random()*.65;
+    s.biteStyle=pattern[0];s.message='예비 입질입니다. 조금 더 기다리세요.';
    }else if(s.phase==='nibble'){
-    if(--feints>0){s.phase='wait';timer=.85;s.message='찌가 다시 떠올랐습니다. 기다리세요.'}
+    if(--feints>0){s.phase='wait';timer=.85;s.message='찌가 다시 제자리로 돌아왔습니다.'}
     else{
-     s.phase='bite';timer=2.05-.18*rod.float-.16*Math.abs(rod.hook-catchData[8]);
-     s.message='지금 챔질하세요!';
+     rod.age=0;s.phase='bite';timer=2.45-.16*rod.float-.14*Math.abs(rod.hook-catchData[8]);
+     drift(0);s.message=s.biteStyle+' · 지금 챔질하세요!';
     }
    }else lost('물고기가 미끼만 먹고 달아났습니다. 다음에는 조금 더 빨리 채세요.');
   }

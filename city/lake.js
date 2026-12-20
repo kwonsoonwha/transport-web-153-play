@@ -4,6 +4,63 @@
 'use strict';
 const {sin,cos,PI,abs,min,max}=Math,tau=PI*2;
 let base,key,ctx;
+const images={};
+if(typeof Image!=='undefined')for(const name of ['reservoir','reservoir-night','fisher','lake-day','lake-night','lake-rock','angler-poses']){
+ const img=new Image();img.src=name+'.png?v=153hd27';images[name]=img
+}
+function lakePlate(g,img,n,spot,time){
+ // The shoreline stays still. Below it draw separate small surface reflections.
+ const horizon=n?242:spot===1?217:215;
+ const edge=n?226:spot===1?189:194;
+ g.save();g.imageSmoothingEnabled=false;
+ if(spot===3){g.translate(960,0);g.scale(-1,1)}
+ g.drawImage(img,0,0,688,edge,0,0,960,horizon);
+ g.drawImage(img,0,edge,688,352-edge,0,horizon,960,480-horizon);
+ for(let i=0;i<60;i++){
+  const f=(i*0.618)%1,a=1+Math.sin(i*34+time*1.2);
+  const sx=(i*137)%570,sy=(edge+14+f*(332-edge))|0;
+  g.globalAlpha=.15+.24*a;
+  g.drawImage(img,sx,sy,65,1,sx*960/688+4*a,(horizon+(sy-edge)*(480-horizon)/(352-edge))|0,91,2);
+ }
+ g.restore()
+}
+function drawPose(g,s,pose,hx,hy,tipX,tipY,elapsed){
+ const sheet=!s.pixel&&images.fisher?.naturalWidth?images.fisher:images['angler-poses'],net=pose===3;
+ for(let i=0;i<6;i++){
+  const a=762-i*7,b=418+i*11;
+  rect(a,b,960-a,11,'#352326');rect(a,b,960-a,9,i%2?'#79523c':'#986e47');
+  line(a,b,960,b,'#d6ad77');oval(a+12,b+4,1.7,1.3,'#2d2322');
+  for(let j=0;j<4;j++)line(a+24+j*31,b+4+sin(i*j)*2,a+43+j*31,b+4,'#5b382d',.75)
+ }
+ oval(866,452,86,13,'#12233270');
+ g.save();g.imageSmoothingEnabled=!s.pixel;g.imageSmoothingQuality="high";
+ g.translate(966,222);g.scale(-1,1);
+ if(s.night)g.filter='brightness(76%) saturate(78%)';
+ const half=sheet.naturalWidth/2,h=sheet.naturalHeight/2;
+ g.drawImage(sheet,(pose%2)*half,Math.floor(pose/2)*h,half,h,0,0,244,244);
+ g.restore();
+ const ink='#162536';
+ if(net){
+  const f=s.phase==='landed'?min(1,elapsed*2):0;
+  const nx=707+f*15,ny=404-50*f;
+  line(hx,hy,nx+18,ny,ink,6);line(hx,hy-1,nx+18,ny-1,'#b9c8bd',2);
+  for(let i=-4;i<=4;i++)for(const d of [-1,1])line(nx+8*i,ny,nx+d*4*i,ny+24-abs(i)*3,'#d4eee6ac',1.3);
+  oval(nx,ny,33,12,'#17354840','#fbb856',3);
+  if(f)oval(nx,ny,21,7,'#dec184',ink);
+  return
+ }
+ const angle=Math.atan2(tipY-hy,tipX-hx),dx=cos(angle),dy=sin(angle);
+ let prev=[hx,hy];
+ for(let i=1;i<=32;i++){
+  const f=i/32,a=[hx+(tipX-hx)*f,hy+(tipY-hy)*f-(s.phase==='fight'?s.tension*.48:6)*sin(f*PI)];
+  line(...prev,...a,ink,5-f*3.6);line(prev[0],prev[1]-1,a[0],a[1]-1,i%6?'#8aabac':'#faad39',1.65-f);
+  prev=a
+ }
+ line(hx,hy,hx-dx*30,hy-dy*30,ink,6);line(hx,hy,hx-dx*30,hy-dy*30,'#b28753',3);
+ const rx=hx+dx*10,ry=hy+10;
+ line(rx,ry,hx,hy,ink,3);oval(rx,ry,7,7,'#80999b',ink,2);oval(rx,ry,4,4,'#e3ab56');
+ line(rx,ry,rx+8*cos(crank),ry+8*sin(crank),ink,2)
+}
 function grad(y,h,...cols){
  const g=ctx.createLinearGradient(0,y,0,y+h);
  cols.forEach((c,i)=>g.addColorStop(i/(cols.length-1),c));return g
@@ -268,13 +325,15 @@ function fisherman(s,hx,hy,tipX,tipY,lean,elapsed){
 globalThis.drawLake=(g,s)=>{
  const scale=min(8,max(1,Math.ceil(g.getTransform?.().a||1)));
  const {time:t,night:n,spot,phase:p}=s,k=spot*2+Number(n)+10*scale;
- if(!base||key!==k){if(base)base.width=1;base=landscape(n,spot,scale);key=k}
- ctx=g;g.save();g.lineCap='round';g.drawImage(base,0,0,960,480);
- for(let i=0;i<98;i++){
+ const photo=images[n?'reservoir-night':'reservoir'],real=!s.pixel&&photo?.naturalWidth>0;
+ const plate=images[n?'lake-night':spot===1?'lake-rock':'lake-day'];
+ if(!plate?.naturalWidth&&(!base||key!==k)){if(base)base.width=1;base=landscape(n,spot,scale);key=k}
+ ctx=g;g.save();g.lineCap='round';if(real){if(globalThis.paintReservoir)globalThis.paintReservoir(g,photo,s);else g.drawImage(photo,0,0,960,480)}else if(plate?.naturalWidth)lakePlate(g,plate,n,spot,t);else g.drawImage(base,0,0,960,480);
+ if(!real)for(let i=0;i<98;i++){
   const x=(i*227)%960+7*sin(t+i),y=210+i*71%270;
   rect(x,y,12+10*sin(.9*t+i),.85,'#c5f9ff44')
  }
- for(let i=0;i<32;i++)reeds(i%2?961-i*4:i*4,480,44+i*37%82,(i%2?-.28:.28)+.19*sin(i*7)+.045*sin(t*1.5+i*.3));
+ if(!real)for(let i=0;i<32;i++)reeds(i%2?961-i*4:i*4,480,44+i*37%82,(i%2?-.28:.28)+.19*sin(i*7)+.045*sin(t*1.5+i*.3));
  const fight=p==='fight',cast=p==='cast',u=cast?s.progress:1,load=s.tension/100;
  let x=s.x,y=s.y;
  if(cast){x=549+(x-549)*u;y=218+(y-218)*u-145*sin(PI*u)}
@@ -288,10 +347,37 @@ globalThis.drawLake=(g,s)=>{
  previousTime=t;
  const strike=fight?Math.exp(-elapsed*4.5):0,wind=cast?sin(PI*u):0;
  const lean=cast?-15*wind:fight?11*load:p==='landed'?-11:sin(t*1.6)*1.5;
- const hx=824+lean+wind*19+strike*12,hy=334-28*wind-30*strike-(fight?16*load:0)+sin(2*t);
+ let hx=824+lean+wind*19+strike*12,hy=334-28*wind-30*strike-(fight?16*load:0)+sin(2*t);
+ const pose=p==='landed'||fight&&s.remaining<=15?3:cast&&u<.58?1:fight||p==='bite'?2:0;
+ const painted=(!s.pixel&&images.fisher?.naturalWidth)||images['angler-poses']?.naturalWidth===512;
+ if(painted){const [gx,gy]=(real?[[185,128],[202,40],[156,75],[218,172]]:[[189,124],[202,42],[153,73],[227,165]])[pose];hx=966-gx*244/256;hy=222+gy*244/256}
  const bx=638+(s.x-480)*.31,by=216+sin(t*1.8)*2;
  const tipX=bx+(cast?175*wind:fight?sin(23*t)*3+strike*55:0);
  const tipY=by+(cast?-119*wind:fight?38*load-100*strike:p==='bite'?13:0);
+ if(real&&p==='wait'&&elapsed<1.8){
+  for(let j=0;j<4;j++){
+   const z=elapsed-j*.13;
+   if(z<0||z>1.38)continue;
+   const r=Math.sqrt(z)*61;g.globalAlpha=.7*(1-z/1.38);
+   oval(x,y+1,r,r*.27,null,'#092e39',1.55);oval(x,y,r,r*.27,null,'#dafff6',1)
+  }
+  for(let j=0;j<14;j++){
+   const f=elapsed/(.24+.05*(j%6));if(f>=1)continue;
+   g.globalAlpha=1-f;oval(x+39*sin(j*5.3)*f,y-80*f*(1-f),.8,1.6,'#e5ffff')
+  }
+  g.globalAlpha=1
+ }
+ if(real){
+  for(let j=0;j<3;j++){
+   const age=(t+j*4.7)%13;if(age>2.4)continue;
+   const seq=Math.floor((t+j*4.7)/13),px=123+((seq*101+j*232)%522),py=258+((seq*89+j*39)%128);
+   for(let i=0;i<3;i++){
+    const w=age-i*.29;if(w<0||w>1.8)continue;
+    g.globalAlpha=.36*Math.sin(w/1.8*PI);oval(px,py,3+w*17,1+w*4,null,'#d5eee6',.78)
+   }
+  }
+  g.globalAlpha=1
+ }
  if(!cast&&p!=='landed'){
   for(let i=0;i<3;i++){
    const f=(i/3+t*(fight?1.6:p==='nibble'?.99:.48))%1;
@@ -302,14 +388,14 @@ globalThis.drawLake=(g,s)=>{
    const f=(t*2+j*.27)%1;oval(x+(j-6)*8*f,y-60*f*(1-f)*(j%4),2,2,'#efffffc9')
   }
  }
- const dy=p==='bite'?15+sin(17*t)*2:p==='nibble'?5*sin(10*t):sin(t*3)*1.2;
+ const dy=(s.dip||0)+sin(t*3)*1.2;
  if(p!=='landed'){
   g.beginPath();g.moveTo(tipX,tipY);g.quadraticCurveTo((tipX+x)/2,(tipY+y)/2+(fight?1:29),x,y+dy-11);
   shape(null,'#16384c77',2.3);shape(null,'#f4ffffda',1);
   g.save();g.translate(x,y+dy);g.rotate(.08*sin(2*t));
   oval(0,-4,5,10,'#fff8cf','#1d3643',1.5);rect(-4,-11,8,7,'#f03b25');rect(-1,-20,2,10,'#231f18');rect(-2,-22,4,6,'#f9ff69');g.restore()
  }
- fisherman(s,hx,hy,tipX,tipY,lean,elapsed);
+ if(painted)drawPose(g,s,pose,hx,hy,tipX,tipY,elapsed);else fisherman(s,hx,hy,tipX,tipY,lean,elapsed);
  if(p==='landed')catchArt(s.fish,t);
  g.restore()
 };
