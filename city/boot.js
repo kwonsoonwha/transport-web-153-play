@@ -1,6 +1,6 @@
 // 2026-12-19. GPL-2.0-only. The original Emscripten game owns save files.
 const params=new URLSearchParams(location.search);
-const revision=(params.get('v')||'153lot3').replace(/[^A-Za-z0-9_-]/g,'');
+const revision=(params.get('v')||'153hd4').replace(/[^A-Za-z0-9_-]/g,'');
 const asset=f=>f+'?v='+revision;
 Module.locateFile=(f,p)=>asset(p+f);
 const chosen=params.get('lang')||'korean',style=params.get('town')||'world_kr';
@@ -38,25 +38,8 @@ function installWorld(fs,cfg){
 }
 
 async function cityAssets(){
- const pics=await Promise.all([0,1,2,3].map(async i=>{
-  let response=await fetch(asset('building'+i+'.png'));if(!response.ok)throw Error('건물 원화를 받지 못했습니다.');
-  let bmp=await createImageBitmap(await response.blob());
-  if(bmp.width*bmp.height!==268800)throw Error('원화 크기 오류');
-  let canvas=document.createElement('canvas');canvas.width=bmp.width;canvas.height=bmp.height;
-  let ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(bmp,0,0);
-  const a=ctx.getImageData(0,0,bmp.width,bmp.height).data;
-  let l=bmp.width,r=0,t=bmp.height,b=0;
-  for(let y=0;y<bmp.height;y++)for(let x=0;x<bmp.width;x++)if(a[(y*bmp.width+x)*4+3]>=64){
-   l=Math.min(l,x);t=Math.min(t,y);b=Math.max(b,y);r=Math.max(r,x)
-  }
-  let w=r-l+1,h=b-t+1,scale=Math.min(252/w,382/h),dw=Math.round(w*scale),dh=Math.round(h*scale);
-  canvas.width=256;canvas.height=384;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-  ctx.drawImage(bmp,l,t,w,h,Math.floor((256-dw)/2),384-dh,dw,dh);bmp.close();
-  let rgba=ctx.getImageData(0,0,256,384).data, pixels=new Uint8Array(256*384*5);
-  for(let s=0,d=0;s<rgba.length;s+=4,d+=5){if(rgba[s+3]<60)continue;pixels.set(rgba.subarray(s,s+4),d)}
-  return pixels
- }));
- City.images=pics;
+ const img=new Image();
+ img.src=asset("signs.jpg");await img.decode();City.modern.setSigns(img);
 }
 Module.arguments.push('-b','32bpp-anim');
 

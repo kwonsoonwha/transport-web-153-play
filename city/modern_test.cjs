@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: GPL-2.0-only
+const assert=require('node:assert/strict'),{City}=require('./city.js'),art=require('./modern.js');
+let result=[],op=(...args)=>{for(let n of args)if(typeof n==='number')assert(Number.isFinite(n));result.push(args)};
+let ctx=new Proxy({createLinearGradient:()=>({addColorStop:op})},{get:(o,k)=>o[k]||op});
+let frames=new Set(),drawn=0,cycle=new Set();
+for(let id=0;id<1280;id++){
+ let w=id>=544&&id<572?128:256,h=id>=700&&id<704?128:id>=256&&id<572?192:448;
+ result=[];art.render(ctx,id,w,h);
+ assert(result.length>5,'empty '+id);drawn++;
+ if(id<256||id>=572&&id<700||id>=704){
+  cycle.add(require('node:crypto').createHash('sha256').update(JSON.stringify(result)).digest('hex'));
+  if(id%4===3){assert.equal(cycle.size,4,'animation '+(id>>2));cycle.clear()}
+ }
+ if(id<256||id>=704)frames.add(require('node:crypto').createHash('sha256').update(JSON.stringify(result)).digest('hex'))
+}
+assert(frames.size>790);
+let levels=new Set(),types=new Set(),facilities=new Set();
+for(let tile=1;tile<1800;tile++){
+ let first=art.house(tile,0,5,3,0,0,50,5,0,128,320,tile)>>2;
+ let last=art.house(tile,0,5,3,30,4,9000,5,1,128,320,tile)>>2;
+ if(first>=296)facilities.add(first);if(first<176||first>=296)continue;types.add(first);
+ assert(first>=176&&first<200);assert(last>=272&&last<296);
+ for(let i=0;i<5;i++)levels.add(Math.floor(((art.house(tile,0,5,3,i*4,4,9000,5,2,128,320,tile)>>2)-176)/24))
+}
+assert.equal(levels.size,5);assert.equal(types.size,24);assert.equal(facilities.size,24);
+console.log('PASS',types.size,'home designs and',facilities.size,'civic / commercial categories');
+for(let [kind,expected] of [[20,16],[32,20],[40,24]]){
+ let map=[0,256,1,257].map(o=>art.house(400+o,0,kind,3,8,3,5000,0,3,128,320,400)>>2);
+ assert.deepEqual(map,[expected,expected+1,expected+2,expected+3])
+}
+for(let [kind,name] of [[39,'영화관'],[7,'호텔'],[31,'공연장'],[10,'분수 광장']]){
+ art.house(100,0,kind,3,8,3,5000,0,3,128,320,100);assert(art.description(100).startsWith(name))
+}
+art.reset();let test=art.house(99,0,3,3,5,2,1000,50,0,128,320,99);
+let rgba=new Uint8Array(256*448*4);rgba[4*1500+3]=255;ctx.getImageData=()=>({data:rgba});
+global.document={createElement:()=>({getContext:()=>ctx})};
+art.draw(test,0,256,448,new Uint8Array(256*448*5));assert.equal(City.findAsset(1500%256,5,0),99);assert.equal(City.findAsset(1499%256,5,8),8);
+console.log('PASS',drawn,'sprite IDs,',frames.size,'distinct building command streams, 5 growth tiers, opacity hit test');
