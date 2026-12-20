@@ -278,3 +278,8 @@ C.company(1,80000,1,0,'Bus',0);
 assert(s.listings[1].listed&&s.listings[1].founded===14);
 assert.equal(e.rivals().length,3);
 console.log('PASS staggered incorporation and immediate listing without earnings');
+
+C.company(1,80000,1,0,'Bus',0);
+assert.equal(s.tape.filter(z=>z[1]===1&&z[2].includes('Bus')).length,1);
+assert(s.tape.some(z=>z[1]==='issuer0'&&z[2].includes('한결주택')&&z[2].includes('상장가')));
+console.log('PASS IPO headlines and duplicate suppression');

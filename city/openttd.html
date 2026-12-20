@@ -795,7 +795,34 @@ const rivalSites=(()=>{
  return {ready:()=>surveyed,reset,scan,begin,observe,allocate,operate,record,profit,estate}
 })();
 
-function reset(isNew){located=0;rivalSites.reset();root.City?.modern?.reset();root.City?.walk?.reset();root.City?.civic?.reset();s=blank(isNew?armed:0);armed=0;ui={};links={};rendered={};pending=null;camera=0;hit=[];requested=false;if(s.mode){s.target=armedCount;s.foundingVersion=1;exchangeInit()}}
+const listingNews=(()=>{
+ const queue=[];
+ let panel,timer;
+ function clear(){clearTimeout(timer);timer=null;queue.length=0;panel?.remove();panel=null}
+ function show(){
+  if(!queue.length){clear();return}
+  if(!panel){
+   panel=document.createElement('aside');
+   panel.setAttribute('role','status');
+   panel.style.cssText='position:fixed;z-index:2147483646;top:46px;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;box-sizing:border-box;background:#102c38f5;color:#fff;border:1px solid #72969f;border-left:5px solid #ffc65d;border-radius:7px;box-shadow:0 4px 16px #0005;padding:9px 18px;pointer-events:none;text-align:center;font:600 clamp(13px,1.55vw,18px)/1.45 system-ui,sans-serif;word-break:keep-all';
+   document.body.appendChild(panel);
+  }
+  const [title,detail]=queue.shift(),head=document.createElement('div'),sub=document.createElement('div');
+  head.textContent=title;sub.textContent=detail;sub.style.cssText='color:#ffda88;font-size:.86em;font-weight:500';
+  panel.replaceChildren(head,sub);
+  timer=setTimeout(show,queue.length>2?3500:6200);
+ }
+ function publish(x){
+  const location=x.branch?s.towns[x.branch.town]?.name:'';
+  const title=nameOf(x)+' 출범 · 주식시장 신규 상장';
+  const detail=[location,sector(x),'상장가 '+fmt(x.price),'발행 주식 '+x.issued.toLocaleString('ko-KR')+'주'].filter(Boolean).join('  ·  ');
+  bulletin(x,'출범 · 당일 상장 · '+detail);note(title+' · '+detail);
+  if(typeof document==='undefined'||!document.body)return;
+  queue.push([title,detail]);if(!timer)show()
+ }
+ return {clear,publish}
+})();
+function reset(isNew){listingNews.clear();located=0;rivalSites.reset();root.City?.modern?.reset();root.City?.walk?.reset();root.City?.civic?.reset();s=blank(isNew?armed:0);armed=0;ui={};links={};rendered={};pending=null;camera=0;hit=[];requested=false;if(s.mode){s.target=armedCount;s.foundingVersion=1;exchangeInit()}}
 reset(false);
 // Independent fictional listed firms. Their operating data comes from the current map.
 const universe=[
@@ -845,8 +872,7 @@ function replenish(){
    delete s.people[id];delete s.listings[id];
    s.nextStart=s.date+1;
   }else{
-   const msg=s.towns[x.branch.town].name+'에서 출범 · 당일 상장';
-   bulletin(x,msg);note(name+' '+msg);++n
+   listingNews.publish(x);++n
   }
  }
  if(n>20){
@@ -963,6 +989,7 @@ function combine(x,id,q){
  bulletin(x,'합병 소멸 · 존속 '+nameOf(p));removeListing(x,id);control(p);replenish();
  return '합병 완료 · '+nameOf(p)
 }
+
 function bulletin(x,msg){
  s.tape.unshift([s.date,x.id,nameOf(x)+'  '+msg]);s.tape.length=Math.min(s.tape.length,100)
 }
@@ -2074,8 +2101,9 @@ function company(id,cash,ai,bankrupt,name,loan){
   let h={public:10000};if(id===local)h={personal:5200,public:4800};
   s.listings[id]={id,holders:h,issued:10000,price:10000,history:[],volume:0,basis:id===local?{personal:52000000}:{},controller:id===local?'personal':null,listed:true,founded:Math.max(0,s.date)}
  }
- if(ai&&c.name==null){const z=s.listings[id];c.name=name;bulletin(z,'운송사 출범 · 당일 상장');note(nameOf(z)+' 운송사 출범 · 상장')}
+ if(ai&&c.name==null)c.awaitingIPO=true;
  Object.assign(c,{cash:Math.round(cash*K)-c.due,ai,bankrupt,name:name.replace(/[|\n]/g,' '),loan});
+ if(c.awaitingIPO&&name&&name!=='이름 없음'){delete c.awaitingIPO;listingNews.publish(s.listings[id])}
 }
 function charge(id){let c=account(id);if(!c)return 0;let n=clamp(Math.ceil(c.due/K),-2000000000,2000000000);c.due-=n*K;return n}
 function drop(id){
@@ -2358,7 +2386,7 @@ function officeDividend(x,year,ratio){
 function day(date,month){
  if(!active()||date===s.date)return;
  s.date=date;
- if(s.startDate==null){s.startDate=date;s.nextStart=date+7}
+ if(s.startDate==null){s.startDate=date;s.nextStart=date+7;if(s.foundingVersion&&s.listings[local])listingNews.publish(s.listings[local])}
  exchangeInit();
  for(let k in s.stations)if(s.stations[k].missing)delete s.stations[k];
  for(let p of [...s.pending])if(p.when<=date){s.pending.splice(s.pending.indexOf(p),1);settle(p)}
@@ -2432,7 +2460,7 @@ function prepare(){
  if(!active()){bytes=null;return 0}
  bytes=new TextEncoder().encode(JSON.stringify({...s,streetFleet:root.City?.walk?.save?.()}));return bytes.length
 }
-function load(str){
+function load(str){listingNews.clear();
  if(!str){reset(false);return 1}
  try{
   if(str.length>20000000)return 0;
@@ -5951,7 +5979,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports={...walk,inspect:(
 })(globalThis);
 </script><script>// 2026-12-19. GPL-2.0-only. The original Emscripten game owns save files.
 const params=new URLSearchParams(location.search);
-const revision=(params.get('v')||'153hd20').replace(/[^A-Za-z0-9_-]/g,'');
+const revision=(params.get('v')||'153hd21').replace(/[^A-Za-z0-9_-]/g,'');
 const asset=f=>f+'?v='+revision;
 Module.locateFile=(f,p)=>asset(p+f);
 const chosen=params.get('lang')||'korean',style=params.get('town')||'world_kr';
