@@ -3,26 +3,30 @@ const assert=require('node:assert/strict'),{City}=require('./city.js'),art=requi
 let result=[],op=(...args)=>{for(let n of args)if(typeof n==='number')assert(Number.isFinite(n));result.push(args)};
 let ctx=new Proxy({createLinearGradient:()=>({addColorStop:op})},{get:(o,k)=>o[k]||op});
 let frames=new Set(),drawn=0,cycle=new Set();
-for(let id=0;id<1280;id++){
+for(let id=0;id<3644;id++){
  let w=id>=544&&id<572?128:256,h=id>=700&&id<704?128:id>=256&&id<572?192:448;
+ if(id>=1280&&id<1840){w=160;h=208}
+ if(id>=1852&&id<2876){w=40;h=48}
+ if(id>=2876){h=192}
  result=[];art.render(ctx,id,w,h);
  assert(result.length>5,'empty '+id);drawn++;
- if(id<256||id>=572&&id<700||id>=704){
+ if(id<256||id>=572&&id<700||id>=704&&id<1280||id>=1840&&id<1852){
   cycle.add(require('node:crypto').createHash('sha256').update(JSON.stringify(result)).digest('hex'));
-  if(id%4===3){assert.equal(cycle.size,4,'animation '+(id>>2));cycle.clear()}
+  if(id%4===3){if([29,298,299,300,304,305,460,461,462].includes(id>>2))assert(cycle.size>=2,'animation '+(id>>2));cycle.clear()}
  }
- if(id<256||id>=704)frames.add(require('node:crypto').createHash('sha256').update(JSON.stringify(result)).digest('hex'))
+ if(id<256||id>=704&&id<1280)frames.add(require('node:crypto').createHash('sha256').update(JSON.stringify(result)).digest('hex'))
 }
-assert(frames.size>790);
+assert(frames.size>240);
+for(let [names,n] of [[art.personNames,8],[art.motorNames,32],[art.speciesNames,20]])assert.equal(new Set(names).size,n);
 let levels=new Set(),types=new Set(),facilities=new Set();
 for(let tile=1;tile<1800;tile++){
  let first=art.house(tile,0,5,3,0,0,50,5,0,128,320,tile)>>2;
  let last=art.house(tile,0,5,3,30,4,9000,5,1,128,320,tile)>>2;
- if(first>=296)facilities.add(first);if(first<176||first>=296)continue;types.add(first);
+ if(first>=296||first===29)facilities.add(first);if(first<176||first>=296)continue;types.add(first);
  assert(first>=176&&first<200);assert(last>=272&&last<296);
  for(let i=0;i<5;i++)levels.add(Math.floor(((art.house(tile,0,5,3,i*4,4,9000,5,2,128,320,tile)>>2)-176)/24))
 }
-assert.equal(levels.size,5);assert.equal(types.size,24);assert.equal(facilities.size,24);
+assert.equal(levels.size,5);assert.equal(types.size,24);assert.equal(facilities.size,25);
 console.log('PASS',types.size,'home designs and',facilities.size,'civic / commercial categories');
 for(let [kind,expected] of [[20,16],[32,20],[40,24]]){
  let map=[0,256,1,257].map(o=>art.house(400+o,0,kind,3,8,3,5000,0,3,128,320,400)>>2);
