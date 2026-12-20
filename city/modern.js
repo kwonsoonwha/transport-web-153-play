@@ -1359,6 +1359,8 @@ function person(code){
 }
 
 function transport(model,dir,state){
+ if(model>=4&&model<=7&&globalThis.CityRail)return globalThis.CityRail.draw(g,model,dir,state,ox,oy);
+ if(model>=8&&model<=11&&globalThis.CityAir)return globalThis.CityAir.draw(g,model,dir,state,ox,oy);
  // World-space vehicle components are reprojected for all eight travel directions.
  const a=dir*PI/4,dx=sin(a),dy=-cos(a),sx=cos(a),sy=sin(a);
  const p=(u,v,z=0)=>[ox+u*dx+v*sx,oy+(u*dy+v*sy)*.5-z];

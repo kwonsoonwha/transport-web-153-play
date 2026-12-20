@@ -1,4 +1,5 @@
 // GPL-2.0-only. Run with Node 22+
+require('./industry.js');
 const assert=require("node:assert/strict"),e=require('./city.js'),C=e.City;
 function init(mode=1){
  C.reset(false);C.player(0);
@@ -42,7 +43,7 @@ C.company(0,180000,0,0,'새길',0);e.bid(t,0,0);C.day(2,false);assert.equal(h.ow
 e.terms(h);e.terms(h);h.term=6;h.units[30].open=true;C.day(3,true);assert.equal(h.units[30].rent,0);assert.equal(h.deposit,8000000);
 for(let j=4;j<=9;j++)C.day(j,true);assert.equal(h.deposit,6000000);assert.equal(e.rent(h),900000);
 let basis=h.basis;e.parcel(t,0,30);assert.equal(h.land+h.units[30].land,10000);assert.equal(h.basis+h.units[30].basis,basis);assert.match(e.sell(t,0,90000000),/없음/);
-s=init();t=s.towns[0];assert.match(e.startup(t,2,0),/1개월/);C.day(1,true);assert.equal(t.startups[2].wait,0);assert.equal(C.load(save()),1);assert.match(C.rows(4,0),/TV/);
+s=init();t=s.towns[0];assert(!e.listedMedia(t.media[0]));assert.match(e.tradeMedia(t.media[0],0),/매물/);assert(!C.rows(9,0).includes('설립'));C.day(1,true);assert(e.listedMedia(t.media[0]));assert.equal(C.load(save()),1);assert.match(C.rows(4,0),/TV/);
 s=init();x=s.listings[0];assert.match(e.propose(x,'personal',100,10000),/접수/);assert.equal(e.frozen('personal'),1002000);
 C.day(5,false);assert.equal(x.holders.personal,5300);assert.equal(e.frozen('personal'),0);
 for(let kind of ['분할','병합','소각']){e.corporate(x,kind);assert.equal(x.issued,x.holders.personal+x.holders.public)}
@@ -51,7 +52,7 @@ for(let n of [4999,5000,5001,5000,4999]){x.holders.personal=n;x.holders.public=1
 s=init();x=s.listings[0];e.order(x,'personal',true,50,0);e.match(x);assert.equal(e.frozen('personal'),0);
 s=init();t=s.towns[0];C.deliver(1,0,429,1,5,6);C.day(31,true);
 assert.equal(t.media[2].distributed,600);assert(t.media[2].reach<=900);
-e.startup(t,1,0);for(let i=2;i<8;i++)C.day(31*i,true);
+t.startups={1:{...structuredClone(t.media[1]),wait:2,owner:0}};for(let i=2;i<8;i++)C.day(31*i,true);
 assert(t.media[1].reach+t.startups[1].reach<=t.pop);
 assert.equal(t.media[1].reach,t.media[1].groups.reduce((a,b)=>a+b));
 s=init();for(let i=1;i<125;i++){C.town(i,i,i,20000,'도시'+i);if(i<8)C.company(i,100000,1,0,'AI'+i,0)}
@@ -135,11 +136,11 @@ act('아파트 매입 제안');act('확정');C.day(1,false);assert.equal(t.home.
 assert.equal(propertyRows().filter(v=>/^[1-4][0-1][0-9] /.test(v.label)).length,40);act('402 공실');act('입주자 모집');C.day(2,true);assert.equal(t.home.units[31].rent,30000);
 act('건물 설명으로');act('소유 회사 주식시장');assert(C.exchangeRequested());
 for(let i=0;i<3;i++){
- s=init(2);t=s.towns[0];assert(C.openAsset(6+i,0));act('매체 인수 ·');act('매체 인수 제안');act('확정');assert.equal(t.media[i].owner,0);
+ s=init(2);t=s.towns[0];assert(C.openAsset(6+i,0));assert(!propertyRows().some(v=>v.label.startsWith('매체 인수')));for(let j=1;j<=1+4*i;j++)C.day(j,true);assert(e.listedMedia(t.media[i]));act('매체 인수 ·');act('매체 인수 ');act('확정');assert.equal(t.media[i].owner,0);
  act('＋ 30');assert.equal(t.media[i].budget,150000);
  if(i===2){act('＋ 100부');assert.equal(t.media[i].print,1100)}
  act('자사 광고');act('확정');assert(t.media[i].ad);
- C.day(1,true);assert(t.media[i].ad?.id!==0);assert(s.events.some(v=>v[1].includes('회 제공')));
+ C.day(12,true);assert(t.media[i].ad?.id!==0);assert(s.events.some(v=>v[1].includes('회 제공')));
  let copy=save();assert(C.load(copy));assert(C.openAsset(6+i,0));assert(propertyRows().some(c=>c.label.includes('내 회사')))
 }
 assert(C.openAsset(98,0));assert(!propertyRows().some(r=>/방송국|주식시장|인쇄소|아파트/.test(r.label)));act('지도 중심 이동');assert.equal(C.focus(),98);
@@ -210,3 +211,18 @@ act('공급처 변경');act('지역 도매');assert.equal(e.model().towns[0].lot
 s=init(2);press('회사');press('한결주택');press('과반까지');press('매수');assert(screen().some(r=>r.label.includes('예약 후 가용')));press('취소');press('체결·배당');press('주주 구성');
 assert(screen().some(r=>r.label.includes('주당순자산')));assert(screen().some(r=>r.label.includes('일반 주주')));
 console.log('PASS supplier switch, stop purchases, stake preview and tabs')
+
+s=init(1);t=s.towns[0];const tv=t.media[0];
+assert(!C.rows(4,0).includes('+인수'));assert.match(e.tradeMedia(tv,0),/매물/);
+C.day(1,true);assert.match(C.rows(9,0),/다음 매물/);
+const offer=tv.listing;assert(offer);assert(C.load(save()));s=e.model();t=s.towns[0];
+assert(e.listedMedia(t.media[0]));assert.match(e.tradeMedia(t.media[0],0,offer),/매물/);
+for(let j=2;j<=4;j++)C.day(j,true);
+assert(!e.listedMedia(t.media[0]));assert.match(e.tradeMedia(t.media[0],0),/매물/);
+C.day(5,true);assert.match(e.tradeMedia(t.media[1],0),/완료/);
+C.openAsset(7,0);act('편성 ·');act('매물 등록 ·');act('확정');assert(e.listedMedia(t.media[1]));
+act('매물 등록 취소');act('확정');assert(!e.listedMedia(t.media[1]));
+C.openAsset(99,0);act('건물 매입');act('확정');act('생산·연구');act('광산');act('광산 개설 검토');act('확정');
+C.day(6,true);assert(t.lots[99].industry.made>0);assert(C.load(save()));C.openAsset(99,0);
+assert(propertyRows().some(v=>v.label.includes('철광석')));
+console.log('PASS listing expiry, stale quotes, seller withdrawal, active mine after reload')

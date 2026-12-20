@@ -1,3 +1,4 @@
+require('./rail.js');require('./air.js');
 // SPDX-License-Identifier: GPL-2.0-only
 const assert=require('node:assert/strict'),{City}=require('./city.js'),art=require('./modern.js');
 let result=[],op=(...args)=>{for(let n of args)if(typeof n==='number')assert(Number.isFinite(n));result.push(args)};

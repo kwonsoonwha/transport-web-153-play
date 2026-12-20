@@ -1,19 +1,19 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>현대 도시 · 도시 도감</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1410px;background:#14252e;color:#f2f1e6;font:15px/1.5 system-ui;padding:20px}header,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}h1{font-size:21px;margin:0 auto 0 0}a{color:#acedd3}button,select{background:#29424d;color:white;font:inherit;border:1px solid #547079;border-radius:7px;padding:7px 10px;cursor:pointer}button[aria-pressed=true]{background:#aff0cf;color:#11302f}nav{margin:15px 0}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(195px,46%),1fr));gap:10px}figure{margin:0;background:radial-gradient(ellipse at center,#46636b,#253d48);text-align:center;border-radius:12px;overflow:hidden;max-width:340px}canvas{display:block;width:100%;margin:auto;max-width:256px}figcaption{padding:7px 0;background:#203541;font-size:14px}small{color:#9fd5cd;margin-right:9px}p{color:#b8cec9}select:disabled{display:none}
-</style><header><h1>현대 도시 · 도시 도감</h1><a href="./?lang=korean&town=world_kr&v=153hd11">게임 시작</a></header>
+</style><header><h1>현대 도시 · 도시 도감</h1><a href="./?lang=korean&town=world_kr&v=153hd16">게임 시작</a></header>
 <nav><button>주택 24종</button><button>도시 시설 25종</button><button>사업장과 상업 건물</button><button>열차·선박·항공</button><button>공원과 명소</button><button>공공시설</button><button>나무 20종</button><button>자동차 32종</button><button>보행자 8종</button>
 <select id="direction" aria-label="보기 방향"><option>남동</option><option>남서</option><option>북서</option><option>북동</option><option>남</option><option>서</option><option>북</option><option>동</option></select>
 <select aria-label="주택 성장 단계"><option>단층</option><option>복층</option><option>빌라</option><option>중층</option><option>고층</option></select><button id="pause">일시 정지</button></nav>
 <main></main><p id="info">게임에서 사용하는 그림을 불러오는 중입니다.</p>
-<script src="city.js?v=153hd11"></script><script src="modern.js?v=153hd11"></script><script>
+<script src="city.js?v=153hd16"></script><script src="rail.js?v=153hd16"></script><script src="air.js?v=153hd16"></script><script src="modern.js?v=153hd16"></script><script>
 const a=City.modern,main=document.querySelector('main'),stage=document.querySelector('select:not(#direction)'),dir=document.querySelector('#direction'),tabs=[...document.querySelectorAll('nav button:not(#pause)')],stopper=document.querySelector('#pause');
-let page=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,frame=0,items=[];
+let page=location.hash==='#fleet'?3:0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,frame=0,items=[];
 const img=new Image();img.onload=()=>{a.setSigns(img);show()};img.src='signs.jpg';
 function show(){
  tabs.forEach((t,i)=>t.setAttribute('aria-pressed',String(page===i)));stage.disabled=page!==0;dir.disabled=![3,7,8].includes(page);for(let i=4;i<8;i++)dir.options[i].hidden=page===8;if(page===8&&dir.selectedIndex>3)dir.selectedIndex=0;
  const lv=stage.selectedIndex;
- const labels=[a.homes,a.venues,['아파트','방송국','라디오 방송국','신문 인쇄소',...Array.from({length:16},(_,i)=>(i<8?'상가 ':'업무 시설 ')+(1+i%8))],['기관차','객차','적재 화차','빈 화차','여객선','화물선','헬리콥터','항공기'],[...a.specials.slice(0,8),'종합 축구 경기장','종합 야구장','쇼핑몰 단지','호텔 정원'],['시청','대통령 집무청사','항구'],a.speciesNames,a.motorNames,a.personNames][page];
+ const labels=[a.homes,a.venues,['아파트','방송국','라디오 방송국','신문사',...Array.from({length:16},(_,i)=>(i<8?'상가 ':'업무 시설 ')+(1+i%8))],['기관차','객차','적재 화차','빈 화차','여객선','화물선','헬리콥터','항공기'],[...a.specials.slice(0,8),'종합 축구 경기장','종합 야구장','쇼핑몰 단지','호텔 정원'],['시청','대통령 집무청사','항구'],a.speciesNames,a.motorNames,a.personNames][page];
  const top=page===0?[195,163,108,54,0][lv]:page===1?42:0;
  main.replaceChildren();frame=0;
  items=labels.map((label,i)=>{
@@ -27,7 +27,7 @@ function show(){
 function update(){
  stopper.textContent=playing?'일시 정지':'재생';
  for(let {c,base,cache} of items){
- let k=page===8?frame%8:page===3||page===7?0:Math.floor(frame/(page===6?2:4))%4;
+ let k=page===8?frame%8:page===3?(playing?1+frame%2:0):page===7?0:Math.floor(frame/(page===6?2:4))%4;
  if(!cache[k]){
  let t=document.createElement('canvas');t.width=page===6?160:page===8?40:256;t.height=page===6?208:page===8?48:[3,7].includes(page)?192:448;
  if(c.width===512){
@@ -38,7 +38,7 @@ function update(){
    block.getContext('2d').drawImage(t,128+128*(x-y),-64+64*(x+y))
   }
   cache[k]=block
- }else{a.render(t.getContext('2d'),[3,7].includes(page)?base+3*[3,5,7,1,4,6,0,2][dir.selectedIndex]:page===8?base+dir.selectedIndex*32+k*4:base+k,t.width,t.height);cache[k]=t}
+ }else{a.render(t.getContext('2d'),[3,7].includes(page)?base+3*[3,5,7,1,4,6,0,2][dir.selectedIndex]+k:page===8?base+dir.selectedIndex*32+k*4:base+k,t.width,t.height);cache[k]=t}
  }
  let g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);if(page===8)g.drawImage(cache[k],68,8,120,144);else if(page===7)g.drawImage(cache[k],-60,-58,376,282);else g.drawImage(cache[k],(c.width-cache[k].width)/2,c.height-cache[k].height)
  }
