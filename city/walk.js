@@ -15,11 +15,11 @@ function mix(n){
  n=imul(n^(n>>>15),0x846ca68b);
  return (n^(n>>>16))>>>0;
 }
-let bays=new Map();
+let bays=new Map(),unknown=new Set(),dirty=false;
 let berths=new Set(),restore=null;
 let width=0, tick=0, roads, homes, scan, agents, paint, pending, vehicleLocks, cooldown, entries, changes,footLocks;
 function reset(){
- berths=new Set();restore=null;
+ berths=new Set();restore=null;unknown.clear();dirty=false;
  width=0;tick=0;roads=new Map();homes=new Set();scan=null;
  agents=[];paint=new Map();pending=new Map();vehicleLocks=new Map();cooldown=new Map();
  entries=new Map();bays=new Map();changes=0;footLocks=new Set();
@@ -27,7 +27,7 @@ function reset(){
 reset();
 function start(w){
  if(width&&width!==w)reset();
- width=w;scan={roads:new Map(),homes:new Set()};
+ dirty=false;width=w;scan={roads:new Map(),homes:new Set()};
 }
 function street(tile,bits,town,side=1){
  if(!scan||tile<=0||!(bits&15))return;
@@ -84,6 +84,9 @@ function finish(){
  entries=new Map();bays=new Map();
  const sizes=new Map();
  for(const [tile,r] of roads){
+  unknown.delete(tile);
+  const before=old.get(tile);
+  r.fresh=old.size&&!before?tick+1500:before?.fresh||0;
   if(r.town<0)continue; // Links carry traffic, but never spawn a town fleet.
   sizes.set(r.town,(sizes.get(r.town)||0)+1);
   // Public kerb stops can serve shops across a side street without a private driveway.
@@ -104,7 +107,7 @@ function finish(){
  agents=agents.filter(a=>{
   if(a.route&&validTrip(a))return true;
   if(a.route){release(a);freePath(a);changes++;return false}
-  return a.car?parkingDirection(a.at)>=0:doorway(tileOf(a.at),a.at&3);
+  return a.car?departure(a.at)>=0:doorway(tileOf(a.at),a.at&3);
  });
  berths.clear();
  for(const a of agents)if(a.car){
@@ -125,6 +128,7 @@ function finish(){
  if(!old.size)tick=0;
  // Distribute the simulation budget among towns instead of exhausting it
  // with the first large city. Give every connected town a share of local traffic.
+ const usedSeeds=new Set(agents.filter(a=>a.car).map(a=>a.seed));
  const towns=[...new Set([...entries.keys(),...bays.keys()])].sort((x,y)=>mix(x)-mix(y));
  for(let n=0;n<20&&agents.length<512;n++)for(const town of towns){
   if(agents.length>=512)break;
@@ -137,6 +141,7 @@ function finish(){
   let count=counts.get(town)||0;
   if(count>=limit)continue;
   let seed=mix(31+town*73+count*101+(car?179:0)),at;
+  if(car){while(usedSeeds.has(seed))seed=(seed+1)>>>0;usedSeeds.add(seed)}
   for(let j=0;j<list.length;j++){
    let k=list[(seed+j)%list.length];
    if(occupied.has(k))continue;
@@ -212,16 +217,25 @@ function parkingDirection(k){
 }
 // Street parking is outside the driving lanes. Facing follows the kerb,
 // including while waiting for a route or for native traffic to clear.
+// After adding a side street an existing car may depart its former bay.
+ // This does not authorize parking at any new intersection.
+function departure(k){
+ const r=roads.get(tileOf(k)),d=k&3;
+ if(!r)return -1;
+ const dir=(d+(r.side?1:3))&3;
+ return bit(r.bits,dir)||bit(r.bits,opposite(dir))?dir:-1
+}
 function parked(k){
  const t=tileOf(k),d=k&3;
  return {x:t%width*16+(dx[d]?dx[d]>0?12:3:7),y:floor(t/width)*16+(dy[d]?dy[d]>0?12:3:7),
-  dir:(7-2*parkingDirection(k))&7};
+  dir:(7-2*departure(k))&7};
 }
 function availableBay(k){
  return !berths.has(k)&&!footLocks.has(k)&&!footLocks.has(k-4);
 }
 function intercity(a){
  const t=tileOf(a.at),r=roads.get(t);
+ if(a.to==null&&r.town<0&&r.dest?.length===1&&a.serial%6!==0)return;
  if(a.to==null&&(r.town<0||a.serial%3===(a.type<12?2:a.type<20?0:1))){
   a.to=r.dest?.find(z=>z.town!==r.town)?.town;
  }
@@ -244,7 +258,7 @@ function intercity(a){
  return roadGeometry(a,option.path,option.target);
 }
 function carTrip(a){
- const t=tileOf(a.at),dir=parkingDirection(a.at);
+ const t=tileOf(a.at),dir=departure(a.at);
  if(dir<0||footLocks.has(a.at)||footLocks.has(a.at-4))return;
  const link=intercity(a);
  if(link)return link;
@@ -257,7 +271,7 @@ function carTrip(a){
   let route=tiles.concat(v),r=roads.get(v);
   let drop=(d+(side?3:1))&3;
   const target=key(v,8+drop);
-  if(r.town>=0&&[5,10].includes(r.bits)&&!vehicleLocks.has(v)&&availableBay(target)){
+  if((r.town>=0||r.dest?.length)&&[5,10].includes(r.bits)&&!vehicleLocks.has(v)&&availableBay(target)){
    candidates.push({path:route,target,forward:route[1]===near(t,dir)});
   }
   if(route.length>=6)continue;
@@ -265,9 +279,13 @@ function carTrip(a){
  }
  if(!candidates.length)return;
  // Prefer longer through trips for buses and building deliveries for trucks.
- const forward=candidates.filter(c=>c.forward);
- const pool=forward.length?forward:candidates;
- const preferred=pool.filter(c=>a.type>=12&&a.type<20?c.path.length>=4:doorway(tileOf(c.target),c.target&3));
+ const clear=candidates.filter(c=>c.path.every(v=>!vehicleLocks.has(v)&&!pending.has(v)&&!(cooldown.get(v)>tick)));
+ const open=clear.length?clear:candidates;
+ const newLinks=open.filter(c=>c.path.slice(1).some(v=>roads.get(v).fresh>tick));
+ const forward=open.filter(c=>c.forward);
+ const onward=newLinks.filter(c=>c.forward);
+ const pool=onward.length?onward:newLinks.length?newLinks:forward.length?forward:open;
+ const preferred=newLinks.length?[]:pool.filter(c=>a.type>=12&&a.type<20?c.path.length>=4:doorway(tileOf(c.target),c.target&3));
  const choices=preferred.length?preferred:pool;
  const {path,target}=choices[mix(a.seed+17*a.serial)%choices.length];
  return roadGeometry(a,path,target);
@@ -284,7 +302,7 @@ function roadGeometry(a,path,target){
   tiles.set(u,roads.get(u).bits);
   const enter=exits[max(0,i-1)],leave=exits[min(i,exits.length-1)];
   const P=(d,f)=>[X+(dx[d]?7.5+dx[d]*f:lateral(d)),Y+(dy[d]?7.5+dy[d]*f:lateral(d))];
-  const turn=i===0&&leave!==parkingDirection(a.at);
+  const turn=i===0&&leave!==departure(a.at);
   const start=i===0?[origin.x,origin.y]:P(enter,-8);
   const end=i===path.length-1?[destination.x,destination.y]:P(leave,8);
   const mid=turn?[origin.x-dx[leave]*5,origin.y-dy[leave]*5]:enter===leave?P(enter,i===0?3:i===path.length-1?-3:0):
@@ -321,6 +339,7 @@ function arrive(a){
  a.sleep=a.car?12+mix(a.seed+a.serial)%25:52+mix(a.seed+a.serial)%116;a.queued=0;a.age=0;
  if(a.car){
   berths.add(a.at);
+  if(parkingDirection(a.at)<0)a.sleep=0;
   if(roads.get(tileOf(a.at))?.town===a.to)a.to=null;
   if(a.to!=null)a.sleep=1;
  }
@@ -405,7 +424,7 @@ function updateFoot(a){
 function updateCar(a){
  const route=a.route;
  if(!a.held){
-  if(!a.i&&a.queued&&tick-a.queued>95){freePath(a);a.route=null;a.queued=0;a.sleep=40;a.serial++;return}
+  if(!a.i&&a.queued&&tick-a.queued>95){freePath(a);a.route=null;a.queued=0;a.sleep=8+mix(a.seed+tick)%16;a.to=null;a.serial++;return}
   request(a,a.i?route.path.slice(max(0,route.points[a.i].index-1)):route.path);return;
  }
  let p=route.points[a.i];
@@ -475,6 +494,9 @@ function step(ptr,heap){
  return pending.size;
 }
 function draw(tile,ptr,heap){
+ // Visible newly built roads request a survey; ineligible roads must not trigger endless scans.
+ if(width&&!roads.has(tile)&&!unknown.has(tile)){unknown.add(tile);dirty=true}
+
  let list=paint.get(tile);if(!list)return 0;
  const n=min(36,list.length);
  for(let i=0;i<n;i++)heap[(ptr>>2)+i]=list[i];
@@ -496,12 +518,12 @@ function restoreCars(records){
   const [town,type,seed,serial,at,sleep,to,path,target,i,age,dwell,left]=record;
   if(![town,type,seed,serial,at,sleep,to,target,i,age,dwell].every(Number.isSafeInteger)||
    !Number.isFinite(left)||left<0||left>=1||type<0||type>=32||town<0||!bays.has(town)||
-   serial<0||age<0||sleep<0||sleep>100||parkingDirection(at)<0||!availableBay(at))continue;
+   serial<0||age<0||sleep<0||sleep>100||departure(at)<0||!availableBay(at))continue;
   const a={town,type,seed,serial,at,sleep,to:to<0?null:to,i,age,dwell,left,
    car:true,pace:type>=12?1.05:1.25,queued:0,route:null};
   berths.add(at);
   if(validRoadPath(path)&&path[0]===tileOf(at)&&path.at(-1)===tileOf(target)&&
-    parkingDirection(target)>=0&&availableBay(target)){
+    departure(target)>=0&&availableBay(target)){
    const route=roadGeometry(a,path,target);
    if(i>=0&&i<route.points.length){
     a.route=route;
@@ -512,7 +534,7 @@ function restoreCars(records){
   agents.push(a);
  }
 }
-const walk={start,street,door,finish,step,permit,stop,draw,reset,save,load};
+const walk={dirty:()=>dirty,start,street,door,finish,step,permit,stop,draw,reset,save,load};
 if(root.City)root.City.walk=walk;
 if(typeof module!=='undefined'&&module.exports)module.exports={...walk,inspect:()=>({agents,roads,paint,tick,vehicleLocks,changes})};
 })(globalThis);

@@ -6,9 +6,9 @@ const wallet={public:1e9,1:1e9};
 const ctx={s:{month:1},K:1000,local:1,t:{name:'시험',pop:6000,traffic:20,lots:{}},
  available:id=>wallet[id],transfer:(id,v)=>{assert(Number.isSafeInteger(v));wallet[id]+=v},
  fmt:String,pm:String,row(){},cell(){}};
-function screen(a,u={}){
+function screen(a,u={},chart){
  const actions={},used=new Set();
- const rendered=panel({...ctx,a,u,review:(label,fn)=>{actions.confirm=fn},button:(x,y,w,label,fn)=>{
+ const rendered=panel({...ctx,a,u,chart,review:(label,fn)=>{actions.confirm=fn},button:(x,y,w,label,fn)=>{
   assert(!used.has(x+','+y));used.add(x+','+y);actions[label]=fn
  }});
  assert(rendered);
@@ -36,6 +36,18 @@ for(let i=1;i<=4;i++){
 assert.equal(farm.industry.stock,65);
 assert.equal(factory.industry.inhouse,20);
 assert.equal(ctx.t.processResearch[1][0],12);
+for(const a of Object.values(ctx.t.lots)){
+ const charts=[];
+ screen(a,{},(x,r,w,h,title,data,format)=>{
+  assert.equal(r,10);assert.equal(h,3);assert(x+w<=568);
+  assert.deepEqual(data.slice(0,8),Array(8).fill(null));
+  assert.equal(data.length,12);charts.push(data);
+ });
+ assert.equal(charts.length,3);
+ assert.equal(charts[0][11],a===lab?3:a.industry.made);
+ assert.equal(charts[1][11],a.history[0][a===lab?2:1]);
+ assert.equal(charts[2][11],a.net);
+}
 assert.equal(wallet.public+wallet[1],2e9);
 assert(mine.deposits[1]>0&&forest.deposits[2]>0&&oil.deposits[3]>0);
 const old=mine.deposits[1];
@@ -55,4 +67,8 @@ const setup=screen(lot,{industry:true,projectKind:1});
 setup[Object.keys(setup).find(l=>l.includes('개설 검토'))]();
 lot.lease=1;setup.confirm();assert.equal(lot.industry,undefined);
 assert.equal(wallet.public+wallet[1],2e9);
+for(let i=7;i<=20;i++){
+ ctx.s.month=i;month({...ctx,a:ctx.t.lots[30]});
+}
+assert.deepEqual(ctx.t.lots[30].industry.series.map(r=>r[0]),Array.from({length:12},(_,i)=>9+i));
 console.log('Industry test passed');

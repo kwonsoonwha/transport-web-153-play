@@ -182,6 +182,12 @@ cityButton('기부액');cityButton('기부액');cityButton('대구 기부');city
 assert.equal(t.council.cash,5000*1000);assert.equal(s.companies[0].cash,cashBefore-5000*1000);
 t.council.rate=25;t.council.policy=3;C.day(3,true);assert(C.civic.boost(0)>0);assert.equal(t.council.rate,3);assert.equal(C.civic.boost(1),0);
 assert.equal(t.council.cash,5000*1000+t.council.tax-t.council.share+t.council.grant-t.council.spent);
+assert(C.civic.open(55));
+const cashH=s.companies[0].cash,budgetH=t.council.cash;
+act('시청에 기부하기');act('취소');assert.equal(s.companies[0].cash,cashH);
+act('기부액');act('시청에 기부하기');act('확정');
+assert.equal(t.council.cash,budgetH+1000000);assert.equal(s.companies[0].cash,cashH-1000000);
+assert.equal(t.council.gift,1000000);
 assert(C.civic.open(56));assert(!propertyRows().some(r=>/^(항만 도시|주택 우선|균형 발전)$/.test(r.label)));
 assert(C.civic.open(57));act('이 해안');act('확정');assert.equal(C.civic.request(),57);
 let funds=t.council.cash;assert(C.load(save()));assert.equal(e.model().towns[0].council.cash,funds);
@@ -226,3 +232,16 @@ C.openAsset(99,0);act('건물 매입');act('확정');act('생산·연구');act('
 C.day(6,true);assert(t.lots[99].industry.made>0);assert(C.load(save()));C.openAsset(99,0);
 assert(propertyRows().some(v=>v.label.includes('철광석')));
 console.log('PASS listing expiry, stale quotes, seller withdrawal, active mine after reload')
+
+s=init(2);t=s.towns[0];for(let day=1;day<=14;day++)C.day(day*30,true)
+for(const tile of [5,6,7,8,99]){
+ assert(C.openAsset(tile,0));const cells=propertyRows();
+ assert(cells.length<512);assert(cells.filter(c=>!c.label&&c.w>2&&c.w<36).length>=20);
+}
+press('투자 지표 보기');press('계좌별 평가');assert(screen().some(v=>v.label==='수익률'));
+console.log('PASS 12-month building charts and account comparison')
+
+s=init(2);C.day(30,true);C.day(60,true);const entry=C.rows(3,0).split('\n').findIndex(r=>r.includes('12개월 그래프'));assert(entry>0);
+C.click(3,0,entry,500);assert(C.exchangeRequested());assert(screen().some(r=>r.label.startsWith('도시사업 세후 순현금')));
+press('30일');assert(screen().some(r=>r.label.startsWith('기간 등락')));
+console.log('PASS headquarters cash flow and share chart switching')

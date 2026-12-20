@@ -3,6 +3,13 @@ const fs=require('node:fs'),crypto=require('node:crypto'),zlib=require('node:zli
 const read=p=>fs.readFileSync(p),str=p=>read(p).toString('utf8'),hash=b=>crypto.createHash('sha256').update(b).digest('hex');
 fs.mkdirSync('site',{recursive:true});
 const write=(name,b)=>fs.writeFileSync('site/'+name,b);
+const {edition}=JSON.parse(str('version.json'));
+assert(Number.isSafeInteger(edition)&&edition>0);
+for(const f of ['frame.html','boot.js','gallery.html']){
+ const content=str(f).replace(/153hd[0-9]+/g,'153hd'+edition).replace(/HD[0-9]+/g,'HD'+edition);
+ if(content!==str(f))fs.writeFileSync(f,content);
+}
+write('version.json',read('version.json'));
 const base=read('web/openttd.data'),gfx=read('gfx/opengfx-8.0.tar'),wasm=read('web/openttd.wasm'),lang=read('bundle/world.gz');
 assert(WebAssembly.validate(wasm));
 assert.equal(hash(gfx),'9389bcb0807058c80bd95121e978f05d9ef86b4b1bc3ac2da8da8bb02456043c');
@@ -45,7 +52,7 @@ for(const file of ['frame.html','boot.js','pack.cjs','README.md','engine.yml','l
 for(const f of ['Noto-Core-LICENSE.txt','Noto-CJK-LICENSE.txt'])write(f,read('bundle/'+f));
 for(const file of ['COPYING.md','CREDITS.md','Nanum-LICENSE.txt','source.zip'])write(file,read('web/'+file));
 write('build.yml',read('engine.yml'));
-for(let name of ['industry.js','industry_test.cjs','rail.js','rail_test.cjs','air.js','air_test.cjs','storage.cjs','storage_test.cjs','gallery.html','detail.js','detail_test.cjs','walk.js','walk_test.cjs','city.js','modern.js','signs.jpg','modern_test.cjs','city.py','test.cjs','release.cjs','building0.png','building1.png','building2.png','building3.png'])write(name,read(name));
+for(let name of ['ops_test.cjs','fleet_test.cjs','edition_test.cjs','industry.js','industry_test.cjs','rail.js','rail_test.cjs','air.js','air_test.cjs','storage.cjs','storage_test.cjs','gallery.html','detail.js','detail_test.cjs','walk.js','walk_test.cjs','city.js','modern.js','signs.jpg','modern_test.cjs','city.py','test.cjs','release.cjs','building0.png','building1.png','building2.png','building3.png'])write(name,read(name));
 write('UPSTREAM.md',read('web/README.md'));
 for(const file of ['OpenGFX-8.0-source.zip','OpenGFX-LICENSE.txt','OpenGFX-README.txt'])write(file,read(file));
 write('SHA256SUMS',fs.readdirSync('site').filter(f=>f!=='SHA256SUMS').sort().map(f=>hash(read('site/'+f))+'  '+f).join('\n')+'\n');

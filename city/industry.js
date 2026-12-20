@@ -35,7 +35,7 @@ function month({a,t,s,transfer,available,K}){
  const capacity=Math.floor(plans[k][4]*f.speed/100);
  const room=f.limit-f.stock;
  const funds=()=>Math.max(0,available(id)-expense);
- f.made=f.sold=f.demand=f.inhouse=f.imports=0;
+ f.made=f.sold=f.demand=f.inhouse=f.imports=f.researchMonths=0;
  f.reason=f.speed?'정상':'가동 중지';
  if(k===5){
   // Each completed 12 researcher-months improves a product by one level.
@@ -43,7 +43,7 @@ function month({a,t,s,transfer,available,K}){
   for(let i=0;i<4;i++){
    const n=Math.min(f.staff[i],60-levels[i],Math.floor(funds()/(2*K)));
    if(!n)continue;
-   levels[i]+=n;expense+=2*K*n;f.reason='연구 중';
+   levels[i]+=n;f.researchMonths+=n;expense+=2*K*n;f.reason='연구 중';
   }
  }else{
   let q=Math.min(room,capacity);
@@ -88,8 +88,12 @@ function month({a,t,s,transfer,available,K}){
  a.net=revenue-expense;a.total+=a.net;
  transfer(id,a.net,plans[k][0]+' '+a.tile+' 결산');transfer('public',-a.net,'생산 및 연구 정산');
  a.history.unshift([s.month,revenue,expense,a.net]);a.history.length=Math.min(12,a.history.length);
+ // Keep operational records separate from the property's previous rental history.
+ const series=f.series??=[];
+ series.push([s.month,k===5?f.researchMonths:f.made,k===5?expense:revenue,a.net]);
+ if(series.length>12)series.shift();
 }
-function panel({u,t,a,local,cell,row,button,review,available,transfer,fmt,pm,K}){
+function panel({u,t,a,local,cell,row,button,review,available,transfer,fmt,pm,K,chart}){
  const f=a.industry;
  if(!f&&!u.industry)return false;
  if(!f){
@@ -122,7 +126,7 @@ function panel({u,t,a,local,cell,row,button,review,available,transfer,fmt,pm,K})
   const count=f.staff.reduce((x,y)=>x+y,0);
   row(2,'연구원 '+count+'/9명 · 월 연구비 '+(5+count*2)+' · 기술 한 단계당 가공비 0.2 절감',1,3);
   products.forEach((name,i)=>{
-   const r=4+i*2;
+   const r=3+i;
    cell(2,r,265,name+' · 기술 '+Math.floor(levels[i]/12)+'/5 · '+(levels[i]===60?'완료':levels[i]%12+'/12인월'));
    button(267,r,72,'−',()=>{if(f.staff[i])f.staff[i]--});
    cell(339,r,145,f.staff[i]+'명');
@@ -132,7 +136,9 @@ function panel({u,t,a,local,cell,row,button,review,available,transfer,fmt,pm,K})
     f.staff[i]++
    })
   });
-  row(12,'연구 성과는 이 도시의 자사 공장에 자동 적용됩니다.');
+  row(7,'연구 성과는 이 도시의 자사 공장에 자동 적용됩니다.');
+  row(8,'인월은 실제 투입한 연구원 수와 연구 기간의 곱입니다.');
+  row(9,'최근 12개월 연구 실적과 비용',1,3);
  }else{
   if(k===4){
    products.forEach((name,i)=>button(2+i*141,2,141,name,()=>{
@@ -153,13 +159,20 @@ function panel({u,t,a,local,cell,row,button,review,available,transfer,fmt,pm,K})
    row(5,'자사 전용 재고는 같은 도시의 자사 공장이 먼저 사용합니다.');
   }
   row(6,stockName(f)+'  |  생산 '+f.made+' → 재고 '+f.stock+'/'+f.limit+'  |  수요 '+f.demand+' · 판매 '+f.sold,1,3);
-  [0,25,50,75,100].forEach((n,i)=>button(2+i*113,8,113,n?'가동 '+n+'%':'생산 중지',()=>{f.speed=n},f.speed===n));
+  [0,25,50,75,100].forEach((n,i)=>button(2+i*113,7,113,n?'가동 '+n+'%':'생산 중지',()=>{f.speed=n},f.speed===n));
   if(!f.internal){
-   button(2,10,100,'가격 −',()=>{f.rate=Math.max(50,f.rate-5)});
-   cell(102,10,366,'판매 단가 '+fmt(price(f)*K*f.rate/100)+' · 기준가의 '+f.rate+'%');
-   button(468,10,100,'가격 ＋',()=>{f.rate=Math.min(175,f.rate+5)});
-  }else row(10,'공장에 무상 이송 중 · 외부 판매 중단');
-  row(12,'월 고정비 4 · '+(k===0?'가동률은 다음 파종부터 반영':'월 생산 계획 '+Math.floor(p[4]*f.speed/100)+'묶음'));
+   button(2,8,100,'가격 −',()=>{f.rate=Math.max(50,f.rate-5)});
+   cell(102,8,366,'판매 단가 '+fmt(price(f)*K*f.rate/100)+' · 기준가의 '+f.rate+'%');
+   button(468,8,100,'가격 ＋',()=>{f.rate=Math.min(175,f.rate+5)});
+  }else row(8,'공장에 무상 이송 중 · 외부 판매 중단');
+  row(9,'최근 12개월 · 월 고정비 4 · '+(k===0?'가동률은 다음 파종부터 반영':'월 생산 계획 '+Math.floor(p[4]*f.speed/100)+'묶음'));
+ }
+ if(chart){
+  const history=new Map((f.series||[]).map(r=>[r[0],r]));
+  const series=i=>Array.from({length:12},(_,j)=>history.get(f.settled-11+j)?.[i]??null);
+  chart(2,10,188,3,k===5?'연구 투입(인월)':'생산량(묶음)',series(1),String);
+  chart(191,10,188,3,k===5?'연구비':'판매 매출',series(2),fmt);
+  chart(380,10,188,3,'순현금흐름',series(3),pm);
  }
  row(13,'필지 누적 손익 '+pm(a.total)+' · 사업 종료 시 장비와 재고는 폐기됩니다.',6);
  button(2,14,566,'사업 종료 후 임대 관리로 전환',()=>review(p[0]+' 종료 · 설비 및 재고 폐기',()=>{

@@ -200,6 +200,34 @@ for(let side of [0,1]){
  w.reset();corridor(side,false);
  for(let j=0;j<900;j++){
   frame();
-  assert(cars().every(([tile])=>tile<=651||tile>=719),'disconnected road used as town link');
+  // Outlying stretches are destinations now, but the gap must remain impassable.
+  const local=w.inspect().agents.filter(a=>a.car);
+  assert(cars().every(([tile],i)=>local[i].town===0?tile<682:tile>682),'car crossed missing road');
  }
+}
+
+for(const side of [0,1]){
+ w.reset();
+ const survey=(spur=0)=>{
+  w.start(128);
+  for(let x=643;x<=679;x++)w.street(x,x===spur?14:10,0,side);
+  if(spur)for(let j=1;j<=14;j++)w.street(spur+j*128,5,-1,side);
+  w.finish()
+ };
+ survey();
+ const fleet=w.inspect().agents.filter(a=>a.car),junction=Math.floor(fleet[1].at/16);
+ const ids=fleet.map(a=>a.seed);
+ assert(!w.dirty());w.draw(junction+128,ptr,heap);assert(w.dirty());
+ survey(junction);assert(!w.dirty());
+ let far=0,moved=false;
+ for(let i=0;i<3200;i++){
+  if(i%160===0)survey(junction);
+  frame();
+  const now=w.inspect().agents.filter(a=>a.car);
+  assert.deepEqual(now.map(a=>a.seed),ids);
+  if(now[1].at!==fleet[1].previous&&Math.floor(now[1].at/16)!==junction)moved=true;
+  for(const a of now)far=Math.max(far,Math.floor(a.pose.y/16)-5);
+ }
+ assert(moved);assert(far>=8,'new road was ignored: '+far);
+ console.log('PASS new T-junction, permanent car identities, outlying road traversed',far);
 }

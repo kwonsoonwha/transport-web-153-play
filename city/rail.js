@@ -9,8 +9,9 @@ function draw(g,model,dir,state,ox=128,oy=112){
  // both world coordinates. The gap between bodies is reserved for couplers.
  const pitch=(dir&1)?Math.SQRT2:2;
  const p=(u,v,z=0)=>[ox+u*pitch*dx-v*dy,oy+(u*pitch*dy+v*dx)*.5-z];
- const rim='#162839', frame='#2a4054', silver='#b5c9cf', pearl='#eef4f0';
- const ocean='#09697e', teal='#25b5ac', gold='#ffbd42', rubber='#172231', red='#d34729';
+ const alt=root.CityRail.sunset;
+ const rim='#162839', frame=alt?'#39273a':'#2a4054', silver=alt?'#dfbd97':'#b5c9cf', pearl=alt?'#fff4de':'#eef4f0';
+ const ocean=alt?'#742239':'#09697e', teal=alt?'#d44f37':'#25b5ac', gold=alt?'#ffda74':'#ffbd42', rubber='#172231', red=alt?'#832e41':'#d34729';
  const engine=model===4, coach=model===5, freight=model>=6;
  function shape(pts,fill,stroke,width=1){
   g.beginPath();g.moveTo(...p(...pts[0]));
@@ -59,7 +60,7 @@ function draw(g,model,dir,state,ox=128,oy=112){
  box(-12,12,13,3,9,frame,rim,silver);
  if(hasSide)for(let i=-11;i<12;i+=3)line([i,13*side,4],[i,13*side,8],'#5d7582',1.2);
  bogie(-20);bogie(20);
- box(-30,30,17,8,12,freight?'#ad4828':frame,frame,silver);
+ box(-30,30,17,8,12,freight?(alt?ocean:'#ad4828'):frame,frame,silver);
  if(hasSide){
   line([-29,17*side,11],[29,17*side,11],freight?gold:'#8299a6',1.3);
   for(let u=-27;u<=27;u+=9)wall(u,u+1.6,17*side,8,10,pearl)
@@ -68,7 +69,8 @@ function draw(g,model,dir,state,ox=128,oy=112){
   // A ribbed well wagon. The deck, locks and frame stay fixed across loads.
   for(let i=-28;i<29;i+=2)line([i,-16,12],[i,16,12],'#607581',.85);
   for(const s of [-1,1]){
-   box(-30,30,1.3,12,14,red,red,'#ff965a',s*15.8);
+   box(-30,30,1.3,12,14,red,red,alt?gold:'#ff965a',s*15.8);
+   if(alt&&model===7)for(const x of [-25,-13,13,25])box(x-1,x+1,1.3,14,24,ocean,teal,gold,s*15.8);
    for(const u of [-28,0,28])roof(u-1,u+1,s*15-1,s*15+1,14.2,gold,rim)
   }
   function container(l,r,h,c,door,top){
@@ -94,9 +96,15 @@ function draw(g,model,dir,state,ox=128,oy=112){
    }
   }
   if(model===6){
-   const cargo=[[-28,-1,37,'#0d7580','#105365','#4db2ad'],[1,28,40,'#bd4728','#95321f','#fb8951']];
+   const cargo=alt?[[-28,28,41,'#963b47','#62263b','#ef945b']]:[[-28,-1,37,'#0d7580','#105365','#4db2ad'],[1,28,40,'#bd4728','#95321f','#fb8951']];
    if(end<0)cargo.reverse();
-   cargo.forEach(c=>container(...c))
+   cargo.forEach(c=>container(...c));
+   if(alt){
+    for(let x=-10;x<=10;x+=5){
+     roof(x,x+2,-13,13,41.3,gold);
+     if(hasSide)shape([[x,side*14,41],[x+2,side*14,41],[x-5,side*14,14],[x-7,side*14,14]],gold)
+    }
+   }
   }
   if(hasEnd)for(const v of [-12,12])cross(end*30,v-1.8,v+1.8,9,11,end>0?gold:red);
   return
@@ -124,12 +132,14 @@ function draw(g,model,dir,state,ox=128,oy=112){
   if(coach){
    for(let i=-19;i<19;i+=5.5)window(i,i+4.7);
    door(-24);door(24);
-   line([-20,v,35],[20,v,35],gold,1.5)
+   line([-20,v,35],[20,v,35],gold,1.5);
+   if(alt)for(let u=-18;u<=18;u+=6)shape([[u-3,v,17],[u,v,20],[u+3,v,17]],ocean)
   }else{
    wall(-29,15,v,17,35,ocean);
    for(let i=-25;i<8;i+=1.7)line([i,v,25],[i,v,32],frame,1.2);
    shape([[-29,v,17],[0,v,17],[11,v,24],[-29,v,21]],teal);
    line([-29,v,17],[9,v,22],gold,1.4);
+   if(alt)for(let u=-19;u<=-10;u+=4)shape([[u,v,18],[u+2,v,18],[u+7,v,34],[u+5,v,34]],gold);
    door(12);window(16,22);
    shape([[22,v,22],[28,v,22],[23,v,34],[22,v,34]],rim);
    shape([[15,v,16],[30,v,16],[30,v,20],[22,v,20]],gold)
@@ -168,10 +178,19 @@ function draw(g,model,dir,state,ox=128,oy=112){
  line([-27,10,40],[nose-2,10,40],pearl,1.2);
  if(coach){
   vent(-18,9,40);vent(18,9,40);
+  if(alt)for(const s of [-1,1])line([-27,11*s,40],[27,11*s,40],ocean,2.3);
   for(let i=-11;i<12;i+=4)line([i,-9,40],[i,9,40],'#829fac',.8);
   roof(5,9,-6,6,40.5,silver,frame)
  }else{
   vent(16,8,40);vent(-22,9,40);
+  if(alt){
+   for(const v of [-5,5]){
+    line([-24,v,43],[-17,v,51],rim,1.8);
+    line([-17,v,51],[-23,v,60],teal,1.8)
+   }
+   line([-23,-13,60],[-23,13,60],rim,2);
+   line([-23,-10,61],[-23,10,61],gold,1.3)
+  }
   box(-16,10,10,40,42,frame,frame,'#8295a1');
   for(const u of [-9,3]){
    disk(u,0,42.4,8/pitch,8,0,frame,rim);
@@ -183,6 +202,6 @@ function draw(g,model,dir,state,ox=128,oy=112){
   }
  }
 }
-root.CityRail={draw};
+root.CityRail={draw,sunset:typeof location!=='undefined'&&new URLSearchParams(location.search).get('fleet')==='sunset'};
 if(typeof module!=='undefined'&&module.exports)module.exports=root.CityRail
 })(globalThis);

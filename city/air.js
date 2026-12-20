@@ -4,8 +4,10 @@
 (function(root){
 'use strict';
 const {sin,cos,PI,abs}=Math, tau=PI*2;
-const dark='#152b42',glass='#24516e',foam='#f2ffff',warm='#ff983d',blue='#107290',red='#ed4e36',steel='#afc4ce';
+const dark='#152b42',glass='#24516e',foam='#f2ffff',red='#ed4e36',steel='#afc4ce';
 function draw(g,model,dir,state,ox=128,oy=112){
+ const alt=root.CityAir.sunset;
+ const blue=alt?'#892a45':'#107290',warm=alt?'#ffcd60':'#ff983d',trim=alt?'#612443':red;
  const a=dir*PI/4,X=sin(a),Y=-cos(a),S=cos(a),T=sin(a);
  const near=T<0?-1:1,end=Y<0?-1:1,side=abs(T)>.1,head=abs(Y)>.1;
  const P=([x,y,z=0])=>[ox+x*X+y*S,oy+.5*(x*Y+y*T)-z];
@@ -50,10 +52,14 @@ function draw(g,model,dir,state,ox=128,oy=112){
   line(v(-11,23,16),v(-42,89,22),'#7f98a8',1.25);
   for(let i=0;i<4;i++)line(v(-9-i*7,24+i*15,16+i),v(-17-i*7,26+i*15,16+i),'#617588',1);
   paint([v(-34,92,22),v(-46,92,22),v(-50,95,35),v(-45,95,35)],blue,dark);
+  if(alt){
+   paint([v(-17,68,20),v(-34,91,22),v(-46,91,22),v(-33,68,20)],blue,dark);
+   line(v(-23,74,22),v(-36,74,22),warm,2.6)
+  }
   light(v(-35,92,23),2,s===1?'#64ffc8':red,dark);
   line(v(-4,42,14),v(12,42,11),steel,6);
   tube([[-10,5,10,5],[-4,7,10,7],[13,9,10,9],[16,8,10,8]],42*s,
-   (i,t,j)=>j===2?steel:j===0?dark:i<=3?'#32b6c5':i<=6?blue:'#13405c');
+   (i,t,j)=>j===2?steel:j===0?dark:i<=3?(alt?'#ed7855':'#32b6c5'):i<=6?blue:alt?'#532342':'#13405c');
   if(Y>.1){
    const loop=r=>Array.from({length:20},(_,i)=>v(16,42+r*cos(i*tau/20),10+r*sin(i*tau/20)));
    paint(loop(7),dark,steel,1.2);
@@ -68,14 +74,16 @@ function draw(g,model,dir,state,ox=128,oy=112){
   };
   function fin(){
    paint([[-88,0,24],[-95,0,61],[-82,0,61],[-48,0,27]],blue,dark,1.3);
-   paint([[-92,0,51],[-86,0,33],[-65,0,37],[-84,0,39]],foam);
+   if(alt){
+    for(let i=0;i<3;i++)paint([[-91+i*5,0,54-i*5],[-87+i*5,0,54-i*5],[-77+i*5,0,31],[-81+i*5,0,31]],warm)
+   }else paint([[-92,0,51],[-86,0,33],[-65,0,37],[-84,0,39]],foam);
    line([-92,0,60],[-82,0,60],warm,3);
    light([-94,0,61],1.8,foam)
   }
   wing(-near);tail(-near);if(!side){wing(near);tail(near)}if(Y>0)fin();
   const rings=[[-92,1,24,1],[-80,5,24,5],[-56,12,21,12],[-40,13,20,13],[55,13,20,13],[69,12,20,12],[81,9,18,8],[88,6,17,5],[93,1,16,1]];
   tube(rings,0,(i,s,j)=>j===5&&i>=3&&i<=5?glass:
-   i<3?foam:i<=4?'#e1ebf0':i===5?'#b3d3df':i===6?blue:i===7?warm:i<=9?'#195579':'#243d56');
+   alt?(i<4?'#fff7e5':i<6?'#eecfaf':i===6?warm:i===7?'#da5942':i<=9?blue:'#47273e'):i<3?foam:i<=4?'#e1ebf0':i===5?'#b3d3df':i===6?blue:i===7?warm:i<=9?'#195579':'#243d56');
   if(side){
    for(let x=-51;x<=61;x+=5.1){
     if(abs(x-42)<4||abs(x+36)<4)continue;
@@ -101,6 +109,7 @@ function draw(g,model,dir,state,ox=128,oy=112){
   }
   function boom(){
    paint([[-11,0,12],[-69,0,23],[-76,0,42],[-69,0,42],[-59,0,29],[-9,0,28]],warm,dark,1.8);
+   if(alt)for(let i=-55;i<-30;i+=7)line([i,0,22],[i+3,0,28],blue,3);
    line([-57,0,25],[-18,0,20],foam,2);
    paint([[-57,0,24],[-63,-17,24],[-57,-17,24],[-49,0,24],[-57,17,24],[-63,17,24]],red,dark);
    for(let i=0;i<3;i++){
@@ -112,7 +121,7 @@ function draw(g,model,dir,state,ox=128,oy=112){
   }
   if(Y>=0)boom();
   tube([[-29,2,21,3],[-12,14,22,13],[16,17,21,15],[33,14,19,13],[43,7,16,7],[46,1,14,2]],0,
-   (i,s,j)=>j>=2&&j<4&&i>=2&&i<=6?(i<=3?'#7dc1cd':i<=5?glass:dark):i<=3?'#ffc45d':i===7?foam:i>=9?'#943a29':warm);
+   (i,s,j)=>j>=2&&j<4&&i>=2&&i<=6?(i<=3?'#7dc1cd':i<=5?glass:dark):alt?(i<=3?warm:i===7?foam:i>=9?'#3a2438':blue):i<=3?'#ffc45d':i===7?foam:i>=9?'#943a29':warm);
   if(side){
    for(let x of [-10,2])paint([[x,16*near,20],[x+10,16*near,20],[x+10,14*near,30],[x,14*near,30]],glass,dark);
    line([-9,near*16,16],[11,near*16,16],dark,1.2);
@@ -123,8 +132,9 @@ function draw(g,model,dir,state,ox=128,oy=112){
   for(let x=-10;x<0;x+=3)line([x,-6,38],[x,6,38],glass,1.4);
   if(Y<0)boom();
   line([4,0,37],[4,0,47],dark,4);
-  for(let i=0;i<3;i++){
-   const b=i*tau/3+state*.88;
+  const count=alt?4:3;
+  for(let i=0;i<count;i++){
+   const b=i*tau/count+state*.88;
    const blade=(r,w)=>[4+r*cos(b)-w*sin(b),r*sin(b)+w*cos(b),47];
    paint([blade(3,-1),blade(65,-2),blade(64,3),blade(8,2)],state?'#1b3045c9':dark);
    line(blade(57,0),blade(64,0),'#ffe26a',3.2)
@@ -144,11 +154,15 @@ function draw(g,model,dir,state,ox=128,oy=112){
   const border=[[-L,-W+6],[-L+7,-W],[L-43,-W],[L-20,-W+6],[L,0],[L-20,W-6],[L-43,W],[-L+7,W],[-L,W-6]];
   function deck(z,f){return border.map(([x,y])=>[x*f,y*f,z])}
   const rim=deck(17,1);
-  for(let [z,h,f,k,c] of [[0,5,.94,.96,red],[5,15,.96,1,ferry?blue:'#203952'],[15,17,1,1,foam]]){
+  for(let [z,h,f,k,c] of [[0,5,.94,.96,red],[5,15,.96,1,ferry?blue:alt?'#632637':'#203952'],[15,17,1,1,foam]]){
    const b=deck(z,f),t=deck(h,k);
    b.forEach((v,i)=>{const j=(i+1)%b.length;
     if((b[j][0]-v[0])*T-(b[j][1]-v[1])*Y<=0)paint([v,b[j],t[j],t[i]],c,c,.8)
    })
+  }
+  if(alt&&side)for(let i=0;i<5;i++){
+   const x=-L+13+6*i;
+   paint([[x,near*W,14],[x+3,near*W,14],[x+9,near*W*.97,6],[x+6,near*W*.97,6]],warm)
   }
   paint(rim,ferry?'#cfb28b':'#93aab1',dark,1.35);
   for(let i=0;i<rim.length;i++){
@@ -180,7 +194,11 @@ function draw(g,model,dir,state,ox=128,oy=112){
    cabin(-66,48,23,17,12,13);cabin(-53,40,20,31,12,12);
    cabin(8,34,21,45,11,4);mast(21,58);
    for(let s of [-1,1]){
-    slab(-38,-18,5,44,13,red,dark,s*10,3);
+    slab(-38,-18,5,44,13,trim,dark,s*10,3);
+    if(alt)for(let i=0;i<3;i++){
+     slab(-14+i*6,-9+i*6,7,45,1,blue,'#374764',s*8);
+     line([-11+i*6,s*2,46],[-11+i*6,s*14,46],steel,.9)
+    }
     line([-35,s*15,51],[-21,s*15,51],foam,2.8);
     if(s===near&&side)for(let i=0;i<3;i++){
      const x=-49+i*18;line([x,s*23,33],[x+12,s*23,33],dark,7);
@@ -198,7 +216,7 @@ function draw(g,model,dir,state,ox=128,oy=112){
    for(let layer=0;layer<2;layer++)for(let i=0;i<4;i++)for(let j=0;j<3;j++){
     const x=-48+27*(Y>=0?i:3-i),y=(j-1)*near*17,z=17+14*layer;
     if(layer&&(x>28||x<0&&j===0))continue;
-    const [c,t]=[['#a74335','#e7734b'],['#186a71','#47b2b1'],['#95621e','#ffc34e'],['#315381','#6490b8']][(i+j*3+layer)%4];
+    const [c,t]=(alt?[['#783449','#b15858'],['#784420','#ed8d44'],['#a66f28','#fdd56b'],['#4a445c','#877e98']]:[['#a74335','#e7734b'],['#186a71','#47b2b1'],['#95621e','#ffc34e'],['#315381','#6490b8']])[(i+j*3+layer)%4];
     slab(x,x+26,8,z,13,c,t,y);
     for(let b=x+2;b<x+26;b+=3.5){
      line([b,y-7,z+13],[b,y+7,z+13],'#ffffff50',.9);
@@ -211,6 +229,6 @@ function draw(g,model,dir,state,ox=128,oy=112){
  }
  if(model===11)jet();else if(model===10)heli();else vessel(model===8)
 }
-root.CityAir={draw};
+root.CityAir={draw,sunset:typeof location!=='undefined'&&new URLSearchParams(location.search).get('fleet')==='sunset'};
 if(typeof module!=='undefined')module.exports=root.CityAir
 })(globalThis);
