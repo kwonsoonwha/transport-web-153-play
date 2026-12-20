@@ -342,6 +342,7 @@ function residence(level,v){
  tree(...P(1.7,13.2),.86,v+1);tree(...P(13.6,2),.77,v);
  
 }
+const tourist=['카지노','목욕탕','동물원','PC방','당구장','수족관','워터파크','식물원','전망대','케이블카','볼링장','노래방','서점','캠핑장','미니골프장','관광특구'];
 const venues=['축구 경기장','영화관','식당','여관','호텔','야구장','수영장','공연장','카페','제과점','전통시장','백화점','병원','학교','도서관','미술관','소방서','경찰서','우체국','은행','주유소','체육관','놀이공원','컨벤션센터','사우나'];
 // Purpose-built urban lots. Each animation belongs to a fixture on the lot.
 function specialty(k){return districtLot(k)}
@@ -474,6 +475,156 @@ function districtLot(k){
    let a=x+.34+(i%5)*(w-1.6)/5,b=y+.42+floor(i/5)*(d-.95)+sin(q+i)*.1;
    link([a,b,z],[a+.43+.2*sin(q+i*.9),b,z],foam,1.1)
   }
+ }
+ if(k>=40&&k<=55){
+  const n=k-40,name=tourist[n],red='#cc4b42',pine='#285849',mint='#64e0bf',blue='#2266a6';
+  const badge=(z=36,c=pine)=>{for(const x of [4.5,11.5])box(x,13,.26,.3,0,z-8,cedar);sign(3.4,13.4,z,9.3,17,name,c,ivory)};
+  const disk=(x,y,z,w,h,c)=>{let [u,v]=P(x,y,z);dot(u,v,w,h,c,ink,1.2);dot(u-2,v-h*.35,w*.65,h*.37,'#ffffff52')};
+  function tent(x,y,c){
+   const a=P(x,y),b=P(x+4,y),d=P(x+4,y+4),e=P(x,y+4),f=P(x+2,y,28),h=P(x+2,y+4,28);
+   path([a,f,h,e],tone(c,1.21),ink);path([f,b,d,h],tone(c,.77),ink);path([e,h,d],c,ink);
+   path([P(x+.7,y+4),P(x+2,y+4,21),P(x+3.2,y+4)],dark,ivory);
+   line(f,h,white,2)
+  }
+  yard([2,7,8,9,13,14,15].includes(n));
+  if(n===0){
+   // Layered art-deco rotunda, ruby and polished brass.
+   for(let i=0;i<4;i++){
+    const w=12-2*i;
+    box(2+i,2+i,w,w,30*i,29,'#4e1e38');
+    windows(2.3+i,14-i,30*i+25,w-.6,18,8-i,0,2);
+    windows(14-i,13.7-i,30*i+25,w-.6,18,8-i,1,2);
+    box(1.8+i,1.8+i,w+.4,w+.4,30*i+27,3,brass);
+   }
+   for(let i=0;i<4;i++)box(5.3+i*1.55,9,.52,.52,120,18+9*(i===1||i===2),brass);
+   let [x,y]=P(8,8,163);
+   path([[x,y-19],[x+16,y],[x,y+19],[x-16,y]],'#b62342',brass,3);
+   path([[x,y-13],[x+9,y],[x,y+13],[x-9,y]],phase===2?'#fff7ac':'#fa7e82');
+   box(3.6,13.9,8.8,1.6,27,7,'#842038');door(6,14,0,4,26);
+   sign(4,15.5,42,8,18,name,'#761e35',gold);
+   for(let i=0;i<15;i++)dot(...P(4+i*.59,15.6,21),i%4===phase?2.35:1.35,1.6,i%4===phase?white:brass);
+  }else if(n===1){
+   box(1.8,2.2,11.6,9.5,0,48,'#b46e54');
+   for(let i=1;i<11;i++)link([1.8,11.7,4*i],[13.4,11.7,4*i],'#e5bb8c',.7);
+   windows(13.4,11,43,8,17,6,1);windows(2.5,11.7,26,4,19,4,0,2);
+   door(7.5,11.7,0,3,27);
+   koreanRoof(1,1.4,13.2,11,48,19,'#345b66');sign(4.6,12.25,45,7,16,name,teal);
+   box(9,3,1.6,1.6,56,66,'#aa593e');
+   for(let z of [88,105,119])box(8.9,2.9,1.8,1.8,z,4,linen);
+   steam(9.3,3.5,125,3,'#fff9ecbb');garden(2,12.8,3)
+  }else if(n===2){
+   ripples(9,6,4,6,.5);
+   for(let x of [2,5,12])tree(...P(x,3),1.48,14);
+   for(let i=0;i<8;i++)box(1.5+i*1.72,11.7,.28,.3,0,14,post);
+   for(let z of [6,12])link([1.5,11.75,z],[13.8,11.75,z],cedar,2);
+   let [x,y]=P(6,8,28),a=sin(q)*3;
+   for(let d of [-10,-7,7,10])line([x+d,y],[x+d,y+28],cedar,3);
+   dot(x,y,17,10,'#f7be53',post);line([x+10,y],[x+15+a,y-42],brass,11);
+   for(let i=0;i<6;i++)dot(x+9+a*i/6+i,y-i*7,3,3,cedar);
+   for(let j of [-3,3])line([x+15+j+a,y-40],[x+14+j+a,y-53],post,2);
+   dot(x+18+a,y-44,10,6,brass,post);dot(x+17+a,y-46,1.8,1.8,ink);
+   badge(28)
+  }else if([3,4,10,11,12].includes(n)){
+   const col=({3:'#284080',4:'#216451',10:'#be4645',11:'#8a437f',12:'#915731'})[n];
+   const h=({3:80,4:58,10:48,11:94,12:71})[n];
+   box(2,1,11.8,11,0,h,col);
+   for(let z=6;z<h-21;z+=24){
+    windows(13.8,11.7,z+18,10.4,17,6,1,n===12?2:0);
+    windows(2.5,12,z+18,10.6,17,5,0,n===12?2:0);
+    box(1.95,.95,11.9,11.1,z+18,2,ivory)
+   }
+   door(6.5,12,0,3,25);sign(2.5,12,h-1,10.8,19,name,col);
+   roofUnit(9,2,h);garden(10,12.7,3);
+   const [x,y]=P(7,8,h+25);
+   if(n===3){
+    rect(x-5,y+10,10,17,slate);rect(x-28,y-19,56,36,ink);rect(x-25,y-16,50,29,'#121338');
+    for(let i=0;i<10;i++){let a=4+15*(1+sin(q+i*.9))/2;rect(x-22+i*4.6,y+10-a,3,a,i%2?mint:'#d470ff')}
+    for(let z of [29,54])link([13.8,12,z],[13.8,1,z],mint,2)
+   }else if(n===4){
+    for(let j of [-1,1])line([x-21*j,y+24],[x+21*j,y-29],sand,4);
+    dot(x,y,20,20,dark,white,1.8);dot(x,y,11,11,white);dot(x,y-4,3.4,3.4,null,dark,2);dot(x,y+3,4.5,4,null,dark,2);
+    dot(x-10+sin(q)*3,y-11,3.3,2,sky)
+   }else if(n===10){
+    for(let i=-1;i<=1;i++){
+     let X=x+i*17,Y=y+Math.abs(i)*5;
+     dot(X,Y,8,17,white,slate);dot(X,Y-21,5,9,white,slate);
+     rect(X-4,Y-15,8,5,red)
+    }
+    disk(8.5+sin(q+.35),10,h+12,12,12,blue)
+   }else if(n===11){
+    line([x-21,y+25],[x+13,y-14],dark,10);line([x-19,y+23],[x+14,y-13],glass,4);
+    dot(x+14,y-16,14,14,linen,ink,2);
+    for(let i=-1;i<=1;i++)line([x+3,y-21+i*4],[x+25,y-12+i*4],slate,1);
+    for(let i=0;i<4;i++)dot(x-28+i*6,y-18-i*5,i===phase?4.5:3,3,i===phase?white:'#e787f2')
+   }else{
+    for(let i=0;i<7;i++)box(2+i*1.3,8,1.26,3.5,h,20+5*(i%3),[chili,teal,brass][i%3]);
+    for(let i=0;i<7;i++)box(2+i*1.3,8,1.26,3.5,h+11,2,ivory);
+    banner(13,11,h,33,pine,24)
+   }
+   }else if(n===5||n===7){
+   const pond=n===5;
+   box(2,2,12,10,0,42,pond?blue:pine);
+   windows(14,11.8,41,9.6,37,7,1);windows(2.3,12,40,11.4,35,6,0);
+   const [x,y]=P(8,7,50);
+   dot(x,y,61,48,grad([x-24,y-42],[x+20,y+44],pond?foam:'#e0f4a0',pond?blue:pine),slate,2);
+   for(let i=-2;i<3;i++)dot(x,y,60,10+i*i*9,null,'#fff9e76a',1);
+   if(!pond)for(let i=0;i<5;i++)tree(x-40+i*21,y+17,1.2,14);
+   else for(let i=0;i<4;i++){
+    let X=x+23*sin(q+i),Y=y+11*i-24+3*cos(q+i);
+    path([[X-5,Y],[X-17,Y-6],[X-17,Y+6]],brass);
+    dot(X,Y,10,5,i%2?white:brass);dot(X+6,Y-1,1,1,ink)
+   }
+   for(let i=1;i<4;i++)dot(x,y,i*16,48,null,'#effff7ad',1.5);
+   door(6,12,0,3,28);badge(42,pond?blue:pine);
+   if(!pond)banner(13,10,40,34,red,23)
+  }else if(n===6){
+   ripples(1,1,13,12,.5);box(2,2,2,2,1,78,teal);
+   box(1.1,1.1,4,4,79,4,brass);
+   for(let i=0;i<17;i++)box(1.5,5,1.6,.35,4+i*4.5,2,white);
+   const tube=f=>P(4+7*f+2.5*sin(f*10),4+6*f,85-78*f);
+   for(let i=0;i<60;i++){
+    line(tube(i/60),tube((i+1)/60),chili,16);line(tube(i/60),tube((i+1)/60),brass,13)
+   }
+   dot(...tube(.22*phase+.17),7,5,blue,ivory,2);tree(...P(13,2),1.45,14);badge(25,sea)
+  }else if(n===8||n===9){
+   tree(...P(3,3),1.51,1);
+   if(n===8){
+    box(5,5,5,5,0,24,slate);box(6,6,3,3,24,145,ivory);
+    for(const z of [40,100,150])box(5.9,5.9,3.2,3.2,z,4,red);
+    box(7,9,1.7,.6,40+36*(1+sin(q+.35)),17,teal);
+    box(3,3,9,9,167,7,red);curtainWall(3.4,3.4,8.2,8.2,174,26,8,8);
+    box(3,3,9,9,200,5,red);box(7,7,1,1,205,42,white);disk(7.5,7.5,248,3,3,phase?red:white);
+   }else{
+    for(let x of [2,13]){box(x,6,.8,.8,0,80+x*3,slate);box(x-1,5,3,3,80+x*3,6,red)}
+    for(let i of [0,1]){
+     link([2,5+i*3,86],[13,5+i*3,119],ink,2);
+     let x=7.5+4*sin(q+.4+i*PI),z=80+3*x;
+     link([x,5+i*3,z],[x,5+i*3,z-13],ink,3);
+     curtainWall(x-1.5,4+i*3,3,2,z-32,19,3,2);
+     box(x-1.5,4+i*3,3,2,z-36,5,i?brass:red)
+    }
+   }
+   garden(2,12,3);garden(10,12,4);badge(32,slate)
+  }else if(n===13){
+   tree(...P(4,3),1.7,1);tree(...P(10,3),1.6,7);
+   tent(2,6,brass);tent(9,4,red);
+   disk(9,10,1,11,6,post);disk(9,10,7,7,6+phase,red);disk(9,10,9,4,3+phase,brass);
+   steam(9,10,16,2,'#fffcdd99');badge(24)
+  }else if(n===14){
+   ripples(8,6,5,5,.2);
+   for(const [x,y] of [[4,7],[11,3],[6,11]]){
+    disk(x,y,1,24,13,'#73c351');disk(x,y,2,4,2,ink);banner(x,y,2,32,red,13)
+   }
+   box(2,2,3,3,0,41,ivory);let [x,y]=P(3.5,5,32);
+   for(let j=0;j<4;j++){let a=j*PI/2+phase*PI/8;line([x,y],[x+24*cos(a),y+24*sin(a)],cedar,6)}
+   badge(24)
+  }else{
+   ripples(7,3,6,6,1);tree(...P(4,5),1.63,2);tree(...P(11,5),1.5,1);
+   for(const x of [3,12])box(x,10,.6,.6,0,65,cedar);
+   sign(2,10.7,65,12,29,name,pine,'#fff9bb');banner(3,10,67,28,red,28);
+   slab(5,11,6,3,1,linen);garden(1.8,12.2,3);garden(11,12.2,3)
+  }
+  return true
  }
  if(k!==32)yard(k===3||k===31);
  if(k===2){
@@ -1587,6 +1738,7 @@ function render(ctx,id,width,height){
  else if(variant<8)construction(min(2,variant-4));
  else if(variant<=28)landmark(variant);
  else if(variant===29)venue(24);
+ else if(variant<=45)districtLot(40+variant-30);
  else if(variant<48)residence(floor((variant-8)/8),variant%8);
  else commerce(variant)
 }
@@ -1610,6 +1762,7 @@ function house(tile,townId,kind,stage,age,zone,pop,occupants,frame,x,y,lot){
  else if(kind===20||kind===32||kind===40)design=(kind===20?16:kind===32?20:24)+(tile===lot?0:tile===lot+1?2:((tile-lot)&1)?3:1);
  else if(kind===7||kind>=66&&kind<=69)design=tile===lot?300:28;
  else if([14,15,16,29,30,58,59,64,65,70,71,104,105].includes(kind))design=[298,299,304,305,306,307,314,315,316,319,29][(v>>>10)%11];
+ else if((!occupants||v%5===0)&&((v>>>7)%5===1))design=[31,33,34,40,41,42][(v>>>18)%6];
  else if(!occupants||v%5===0){
   design=(v>>>9)%4===0?48+(zone>=3&&pop>=1200?8:0)+v%8:(v>>>13)%25===24?29:296+(v>>>13)%25
  }
@@ -1665,13 +1818,14 @@ function description(tile){
  const a=roofs.get(tile);if(!a)return '';
  const d=a.id>>2;if(d===7)return ['임대 사업장','미디어 사업장','물류 사업장','직영 매장'][a.id%4];
  if(d>=8&&d<=28)return specials[d-8]+' · '+a.age+'년';
+ if(d>=30&&d<=45)return tourist[d-30]+' · '+a.age+'년';
  if(d===29)return '사우나 · '+a.age+'년';
  if(d>=460)return ['시청','대통령 집무청사','항구'][d-460];
  if(d>=296)return venues[d-296]+' · '+a.age+'년';
  if(d>=176)return homes[(d-176)%24]+' · '+tiers[floor((d-176)/24)]+' · '+a.age+'년';
  return d<4?'':d<8?'공사 중 '+(d-3)+'단계':(d<48?['단독주택','복층주택','도시형 빌라','중층 주거동','고층 주거동'][floor((d-8)/8)]:d<56?'상가':'업무 빌딩')+' · '+a.age+'년'
 }
-const api={motorNames,personNames,speciesNames,publicSite,preview:tile=>roofs.get(tile)?.id,homes,venues,specials,house,draw,pick,render,description,reset:()=>{lastFrame=-1;roofs.clear()},setSigns:image=>{atlas=image}};
+const api={tourist,motorNames,personNames,speciesNames,publicSite,preview:tile=>roofs.get(tile)?.id,homes,venues,specials,house,draw,pick,render,description,reset:()=>{lastFrame=-1;roofs.clear()},setSigns:image=>{atlas=image}};
 root.City.modern=api;
 if(typeof module!=='undefined')module.exports=api
 })(globalThis);

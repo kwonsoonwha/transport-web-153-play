@@ -18,7 +18,34 @@ function mix(n){
 let bays=new Map(),unknown=new Set(),dirty=false;
 let berths=new Set(),restore=null;
 let width=0, tick=0, roads, homes, scan, agents, paint, pending, vehicleLocks, cooldown, entries, changes,footLocks;
+
+// Enumerate frontages connected to the town's nearest central road.
+const accessCache=new Map();
+function access(x,y){
+ const center=x+y*width;
+ if(accessCache.has(center))return accessCache.get(center);
+ const result=new Set(),queue=[],visited=new Set();
+ let best=Infinity,anchor;
+ for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++){
+  const tile=center+i+j*width,d=i*i+j*j;
+  if(x+i<0||x+i>=width||d>=best||!roads.has(tile))continue;
+  if([0,1,2,3].some(k=>connected(tile,k))){best=d;anchor=tile}
+ }
+ if(anchor!=null){visited.add(anchor);queue.push(anchor)}
+ for(let i=0;i<queue.length;i++){
+  const tile=queue[i];
+  for(let d=0;d<4;d++){
+   const next=near(tile,d);
+   if(Math.abs(next%width-tile%width)>1)continue;
+   if(homes.has(next))result.add(next);
+   if(!visited.has(next)&&connected(tile,d)){visited.add(next);queue.push(next)}
+  }
+ }
+ if(accessCache.size>=64)accessCache.clear();
+ accessCache.set(center,result);return result
+}
 function reset(){
+ accessCache.clear();
  berths=new Set();restore=null;unknown.clear();dirty=false;
  width=0;tick=0;roads=new Map();homes=new Set();scan=null;
  agents=[];paint=new Map();pending=new Map();vehicleLocks=new Map();cooldown=new Map();
@@ -79,7 +106,7 @@ function linkTowns(){
 }
 function finish(){
  if(!scan)return;
- const old=roads;
+ accessCache.clear();const old=roads;
  roads=scan.roads;homes=scan.homes;scan=null;
  entries=new Map();bays=new Map();
  const sizes=new Map();
@@ -534,7 +561,7 @@ function restoreCars(records){
   agents.push(a);
  }
 }
-const walk={dirty:()=>dirty,start,street,door,finish,step,permit,stop,draw,reset,save,load};
+const walk={ready:()=>width>0,house:tile=>homes.has(tile),access,dirty:()=>dirty,start,street,door,finish,step,permit,stop,draw,reset,save,load};
 if(root.City)root.City.walk=walk;
 if(typeof module!=='undefined'&&module.exports)module.exports={...walk,inspect:()=>({agents,roads,paint,tick,vehicleLocks,changes})};
 })(globalThis);

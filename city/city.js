@@ -10,11 +10,39 @@ let requested=false,hit=[],defaultCount=8,armedCount=8;
 let s, local=0, pref=2, armed=0, ui, camera=0, bytes, links={}, rendered={}, pending=null;
 const blank=mode=>({version:1,mode,date:-1,month:0,seq:0,people:{public:{cash:500000*K},personal:{cash:2000*K}},companies:{},towns:{},stations:{},listings:{},orders:[],ledger:[],events:[],pending:[],dividends:[],next:1});
 // Rival branches use the engine's completed 1x1 house survey, never the camera.
+
+// Only completed, one-tile sites reported by the engine may become districts.
+const surveys=new Map();
+const attractions=[14,17,18,19,20,21,25,26,5,11];
+const casino=t=>values(t.lots||{}).find(a=>a.work?a.project===12:a.built===12||a.business?.name==='카지노');
+const district=t=>values(t.lots||{}).find(a=>a.tourism);
+function zoneTown(t){
+ const sites=surveys.get(t.id),walk=root.City?.walk;
+ if(!sites||!walk?.access||!walk.ready())return;
+ const access=walk.access(t.x,t.y);
+ for(const a of values(t.lots||{})){
+  if(a.tourism||a.needsRoad||a.built===12||a.work&&a.project===12){
+   if(!walk.house(a.tile)&&!sites.has(a.tile)&&a.owner==='public'&&!a.work){delete t.lots[a.tile];continue}
+   if(a.tourism||a.needsRoad)a.connected=walk.house(a.tile)&&access.has(a.tile)
+  }
+ }
+ const free=[...sites].filter(([tile])=>walk.house(tile)&&!offices.has(tile)&&!links[tile]&&!t.lots?.[tile]&&ui.asset?.tile!==tile);
+ if(!district(t)&&free.length){
+  free.sort((a,b)=>Number(access.has(a[0]))-Number(access.has(b[0]))||b[1]-a[1]);
+  const [tile]=free.shift();Object.assign(lot(t,tile),{tourism:true,design:45,connected:access.has(tile),auto:false})
+ }
+ if(!casino(t)&&free.length){
+  const [tile]=free.sort((a,b)=>a[1]-b[1])[0],a=lot(t,tile);
+  Object.assign(a,{built:12,auto:false});operator(t,a)
+ }
+}
+function roadRequired(a,i){return a.tourism||[14,17,18,19,20,21,25,26].includes(i)}
+function linked(t,a){return !!root.City?.walk?.access?.(t.x,t.y).has(a.tile)}
 const rivalSites=(()=>{
  const candidates=new Map(),monthly=new Map();
  const shared=new Map(),pendingTiles=new Map(),seen=new Set();let scanning=false;
  let count=0,changed=true,serial=-1,surveyed=false;
- function scan(){scanning=true;seen.clear();pendingTiles.clear();for(const x of values(s?.listings||{})){const b=x.branch;if(!b)continue;if(!pendingTiles.has(b.town))pendingTiles.set(b.town,new Set());pendingTiles.get(b.town).add(b.tile)}candidates.clear();shared.clear();count=0;changed=true;surveyed=false}
+ function scan(){surveys.clear();scanning=true;seen.clear();pendingTiles.clear();for(const x of values(s?.listings||{})){const b=x.branch;if(!b)continue;if(!pendingTiles.has(b.town))pendingTiles.set(b.town,new Set());pendingTiles.get(b.town).add(b.tile)}candidates.clear();shared.clear();count=0;changed=true;surveyed=false}
  function reset(){scan();scanning=false;serial=-1;monthly.clear()}
  function begin(t){
   // Stop collecting once there is room for all rivals plus reserve sites.
@@ -93,7 +121,7 @@ const rivalSites=(()=>{
   const t=s.towns[id];if(!t)return false;
   for(const tile of candidates.get(id)){
    let a=t.lots?.[tile];
-   if(links[tile]||offices.has(tile)||ui.asset?.tile===tile||a&&(a.owner!=='public'||a.work||a.lease||a.shop?.length||a.industry||a.offer||a.listing))continue;
+   if(links[tile]||offices.has(tile)||ui.asset?.tile===tile||a&&(a.tourism||a.bank||a.business||a.built===12||a.owner!=='public'||a.work||a.lease||a.shop?.length||a.industry||a.offer||a.listing))continue;
    const {value,fair}=appraisal(t,a||{condition:90,care:1});
    if(available(x.id)<value+3000*K)continue;
    a=lot(t,tile);
@@ -710,6 +738,7 @@ function lot(t,tile){
 }
 // Design number, construction price, months, rent premium, operating overhead.
 const projects=[['카페',304,800,2,8,2],['식당',298,1200,3,13,4],['제과점',305,950,2,10,3],['여관',299,1500,4,16,5],['호텔',300,5000,8,46,16],['영화관',297,3000,6,30,10],['사우나',320,2200,4,23,8],['백화점',307,6500,9,55,18],['주유소',316,1700,3,17,5],['주택',176,600,2,6,1],['연립주택',207,1100,3,10,2],['공연장',303,3500,6,33,11]];
+projects.push(...'카지노 목욕탕 동물원 PC방 당구장 수족관 워터파크 식물원 전망대 케이블카 볼링장 노래방 서점 캠핑장 미니골프장'.split(' ').map((name,i)=>[name,30+i,[17500,1800,10500,2200,1700,13500,14400,6200,7500,13800,4100,2600,2000,3800,4900][i],[10,3,8,3,3,10,10,5,7,10,4,4,3,4,5][i],0,0]));
 function appraisal(t,a){
  const m=a.bank?root.CityBank:a.business?root.CityBusiness:null;if(m&&!a.shop?.length&&!a.industry){const q=m.quote(t,a);return {...q,sale:Math.floor(q.value*.98)}}
  const plan=projects[a.built];const fair=((plan?.[4]||0)+14+Math.floor(a.condition/10)+Math.min(8,Math.floor(t.pop/1000))+Math.min(8,Math.floor(t.traffic/10)))*K;
@@ -881,7 +910,7 @@ const civic={
   }
   return civic.need(id)
  },
- end(){rivalSites.allocate(true);for(const x of external())x.listed=!!x.branch},
+ end(){for(const t of values(s.towns)){if(!surveys.has(t.id)&&district(t))surveys.set(t.id,new Map());zoneTown(t)}rivalSites.allocate(true);for(const x of external())x.listed=!!x.branch},
  get(tile){return active()?offices.get(tile):null},
  draw(tile,x,y,frame){
   const key=civic.get(tile);if(!key||!root.City.modern)return -1;
@@ -952,7 +981,7 @@ function civicPanel(u,t,cell,row,button,out,chart){
   chart(2,6,282,5,'월 세입',trail(1));
   chart(284,6,284,5,'주민 수',trail(7),count);
   row(11,'시청 자동 집행 · '+policies[m.policy]+'   ·   사업세율 '+m.rate+'%',6);
-  row(12,['주택 공급  ·  단계당 100, 최대 6단계','기반시설  ·  단계당 180, 최대 8단계','균형 개발  ·  단계당 140, 최대 7단계','개발 지출을 중단하고 다음 달로 이월합니다.'][m.policy]);
+  if(district(t)||casino(t)){if(district(t))button(2,12,282,'관광특구 · '+(district(t).connected?'도로 연결':'도로 필요'),dest('관광특구',district(t).tile));if(casino(t))button(284,12,284,'카지노 위치',dest('카지노',casino(t).tile))}else row(12,['주택 공급  ·  단계당 100, 최대 6단계','기반시설  ·  단계당 180, 최대 8단계','균형 개발  ·  단계당 140, 최대 7단계','개발 지출을 중단하고 다음 달로 이월합니다.'][m.policy]);
   const gifts=[100,500,1000,5000,10000],selected=u.giftIndex??1,gift=gifts[selected]*K;
   cell(2,13,228,'이달 '+fmt(m.gift)+' · 누적 '+fmt(m.contributions),1,3);
   button(230,13,144,'기부액 '+fmt(gift)+' >',()=>{u.giftIndex=(selected+1)%gifts.length});
@@ -1125,26 +1154,42 @@ function assetLayout(width,height){
   row(10,root.CityBusiness?.is(plan[0])?'준공 후 다음 달부터 영업을 시작합니다.':'준공 시 적정 월세로 자동 모집을 시작합니다.');
   button(2,13,566,'지도 중심 이동',()=>{camera=u.tile});return finish()
  }
+ if(k<0&&a.tourism&&a.built==null&&!u.build){
+  row(0,t.name+' 관광특구  ·  '+u.tile+'번지',1,2);
+  row(2,a.connected?'도로 연결 완료 · 개발 가능':'도로 미연결 · 개발 대기',6,a.connected?3:5);
+  row(4,'관광특구 바로 옆까지 시내에서 이어지는 평지 도로를 건설하세요.');
+  row(5,'도로 공사 후 게임 시간을 진행하면 연결 상태를 다시 확인합니다.');
+  row(7,'동물원 · 수족관 · 워터파크 · 식물원 · 전망대',1,3);
+  row(8,'케이블카 · 캠핑장 · 미니골프장 · 영화관 · 공연장',1,3);
+  row(10,'교통이 좋아지면 방문객이 늘어납니다. 도로 단절 시 고정비가 발생합니다.');
+  button(2,12,566,a.connected?'관광시설 개발':'개발 비용 미리보기',()=>{u.build=true;u.plan=14});
+  button(2,14,566,'지도 중심 이동',()=>{camera=u.tile});return finish()
+ }
  if(k<0&&u.build){
+  if(a.tourism&&!attractions.includes(u.plan))u.plan=14;
   const p=projects[u.plan],cost=p[2]*K,land=buying?appraisal(t,a).value:0,total=land+cost;
   const estimate=appraisal(t,{condition:100,care:a.care,built:u.plan});
-  row(0,t.name+' · '+a.tile+'번지 재건축',1,2);
-  row(1,'기존 건물을 철거하고 새 사업장을 짓습니다. 철거비 포함');
-  projects.forEach(([name],i)=>button(2+i%4*141,2+Math.floor(i/4),141,name,()=>{u.plan=i},i===u.plan));
+  row(0,t.name+' · '+a.tile+'번지 '+(a.tourism?'관광특구 개발':'건설 · 재건축'),1,2);
+  const groups=[Array.from({length:12},(_,i)=>i),[12,13,15,16,22,23,24],attractions];
+  const group=a.tourism?2:groups.findIndex(g=>g.includes(u.plan));
+  if(a.tourism)row(1,a.connected?'시내 연결 · 관광객 유입':'개발하려면 시내 도로와 연결하세요',6,2);
+  else ['생활 · 주택','여가 · 상업','관광시설'].forEach((label,i)=>button(2+i*188,1,188,label,()=>{u.plan=groups[i][0]},i===group));
+  groups[group].forEach((i,j)=>button(2+j%4*141,2+Math.floor(j/4),141,projects[i][0],()=>{u.plan=i},i===u.plan));
+  row(5,a.tourism?'한 부지에 한 시설 · 재개발 시 기존 시설 철거':'착공하면 기존 건물을 철거합니다. 공사비에 철거비 포함',0,3);
   cell(2,6,450,p[0]+' · 공사 기간 '+p[3]+'개월',1,2);
   cell(2,7,450,'필지 매입 '+fmt(land)+'  ＋  건축 '+fmt(cost)+'  =  '+fmt(total));
   cell(2,8,450,'회사 가용액 '+fmt(available(local))+' · 공사 후 '+pm(available(local)-total));
-  const temp={condition:100};const forecast=root.CityBusiness?.is(p[0])&&root.CityBusiness.init(t,temp,p[0])&&root.CityBusiness.quote(t,temp);
-  cell(2,9,450,forecast?'매출 '+fmt(forecast.revenue)+' · 비용 '+fmt(forecast.cost)+' · 순익 '+pm(forecast.net):'예상 월세 '+fmt(estimate.fair)+' · 관리비 '+fmt(estimate.cost)+' · 순익 '+fmt(estimate.fair-estimate.cost));
+  const temp={condition:100,tourism:a.tourism,connected:true};const forecast=root.CityBusiness?.is(p[0])&&root.CityBusiness.init(t,temp,p[0])&&root.CityBusiness.quote(t,temp);
+  cell(2,9,450,forecast?(roadRequired(a,u.plan)?'연결 후 ':'')+'매출 '+fmt(forecast.revenue)+' · 비용 '+fmt(forecast.cost)+' · 순익 '+pm(forecast.net):'예상 월세 '+fmt(estimate.fair)+' · 관리비 '+fmt(estimate.cost)+' · 순익 '+fmt(estimate.fair-estimate.cost));
   if(width>=450&&height>=340)out.push({x:X(510),y:Y(190),w:1,h:1,label:'',bg:92,ink:p[1]*4,align:0});
-  const blocked=()=>a.owner!=='public'&&!owns(a)?'다른 회사 소유':a.lease?'임대 계약 '+a.lease+'개월 남음 · 계약 종료 후 가능':available(local)<total?'회사 가용 자금 부족':'';
+  const blocked=()=>u.plan===12&&casino(t)&&casino(t)!==a?'도시당 카지노 한 곳 · 기존 위치 '+casino(t).tile+'번지':roadRequired(a,u.plan)&&!linked(t,a)?'시내에서 건물 옆까지 평지 도로를 연결하세요':a.owner!=='public'&&!owns(a)?'다른 회사 소유':a.lease?'임대 계약 '+a.lease+'개월 남음 · 계약 종료 후 가능':available(local)<total?'회사 가용 자금 부족':'';
   row(11,blocked()||'공사 중 수입 없음 · 준공 후 다음 달부터 결산',6,2);
   button(2,13,182,'돌아가기',()=>{u.build=false});
   button(184,13,384,'착공 검토 '+fmt(total),()=>blocked()||review(p[0]+' 착공 · '+fmt(total),()=>{
    if(t.lots[u.tile]!==a||a.work||(buying&&land!==appraisal(t,a).value)||projects[u.plan]!==p)return '조건 변경 · 다시 확인';
    if(blocked())return blocked();
    transfer(local,-total,'재건축 '+a.tile);transfer('public',total,'부지 및 시공 대금');
-   delete a.bank;delete a.business;delete a.design;
+   a.needsRoad=roadRequired(a,u.plan);a.connected=linked(t,a);delete a.built;delete a.bank;delete a.business;delete a.design;
    Object.assign(a,{project:u.plan,work:p[3],owner:local,auto:false,rent:0,net:0,total:buying?0:a.total,history:[]});
    u.build=false;u.detail=false;return '착공 완료'
   }));return finish()
@@ -1160,7 +1205,7 @@ function assetLayout(width,height){
    if(q.sale==null)q.sale=Math.floor(q.value*.98);
    const field=(i,label,v)=>{cell(2+i*189,1,187,label,1,3);cell(2+i*189,2,187,v,91,2)};
    const pair=(r,l,v,h,w)=>{cell(2,r,282,l+'  '+v,6);cell(286,r,282,h+'  '+w,6)};
-   row(0,t.name+' '+a.tile+'번지  ·  '+b.name+'   |   '+owner(a),1,2);
+   row(0,t.name+(a.tourism?' 관광특구 ':' ')+a.tile+'번지  ·  '+b.name+'   |   '+owner(a),1,2);
    field(0,'사업체 가치',fmt(q.value));field(1,'다음 달 예상 순익',pm(q.net));field(2,bank?'자기자본':'회사 가용액',fmt(bank?b.equity:available(local)));
    chart(2,3,282,3,bank?'이자 및 수수료':'월 매출',trail.map(z=>z[1]));
    chart(286,3,282,3,'월 순이익',trail.map(z=>z[3]));
@@ -1184,7 +1229,7 @@ function assetLayout(width,height){
     row(8,(b.extraLabel?b.extraLabel+' '+fmt(d.extra||0)+'  ·  ':'')+(b.summary||b.name+' 영업'),0,3);
     adjust(2,9,566,'price',b.priceLabel,b.step,b.minPrice,b.maxPrice,fmt);
     ['절약','표준','고급'].forEach((label,i)=>{if(buying)cell(2+i*189,10,187,label,b.service===i?1:0,b.service===i?2:0);else button(2+i*189,10,187,label,()=>{b.service=i},b.service===i)});
-    row(11,'다음 달 예상 매출 '+fmt(q.revenue)+'   ·   예상 비용 '+fmt(q.cost),6,3)
+    row(11,(a.tourism||a.needsRoad)&&!a.connected?'도로 단절 · 영업 중단 · 월 고정비 '+fmt(q.fixed):'다음 달 예상 매출 '+fmt(q.revenue)+'   ·   예상 비용 '+fmt(q.cost),6,3)
    }
    row(12,'회사 가용액 '+fmt(available(local))+'   ·   '+(buying?'인수 후 '+pm(available(local)-q.value):'누적 수령액 '+pm(a.total)),1);
    if(buying&&a.owner==='public'&&q.value>0)button(2,13,566,'사업체 인수  '+fmt(q.value),()=>review('인수 대금 '+fmt(q.value),()=>{
@@ -1200,7 +1245,7 @@ function assetLayout(width,height){
    }));
    else row(13,'인수 불가');
    button(2,14,180,'지도 이동',()=>{camera=u.tile});
-   if(!bank&&!buying&&!/백화점|시장|쇼핑몰/.test(b.name)&&globalThis.CityIndustry)button(182,14,188,'생산·연구 전환',()=>{u.industry=true});
+   if(!bank&&!buying&&!a.tourism&&b.name!=='카지노'&&!/백화점|시장|쇼핑몰/.test(b.name)&&globalThis.CityIndustry)button(182,14,188,'생산·연구 전환',()=>{u.industry=true});
    if(!bank&&!buying&&/백화점|시장|쇼핑몰/.test(b.name))button(182,14,188,'상품 직접 운영',()=>{u.retail=true});
    if(!buying||a.owner==='public')button(370,14,198,'건설 · 재건축',()=>{u.build=true;u.plan=0});
    return finish()
@@ -1541,9 +1586,9 @@ function town(id,x,y,pop,name){
    media:mediaNames.map((name,j)=>({name,j,owner:'public',cost:costs[j]*K,budget:120*K,price:8000,next:8000,quality:20,reach:0,sales:0,profit:0,share:[25,25,25,25],fatigue:0,history:[],print:1000}))};
  }
  Object.assign(t,{x,y,pop,name:name.replace(/[|\n]/g,' ')});
- return rivalSites.begin(t)
+ const need=rivalSites.begin(t);if(root.City?.walk?.access&&(!district(t)||!casino(t)||need)){surveys.set(id,new Map());return 1}return need
 }
-function site(id,tile,x,y){let t=s.towns[id];if(!links[tile]&&t.sites.length<4){t.sites.push({tile,x,y});links[tile]=[id,t.sites.length]}return rivalSites.observe(t,tile)}
+function site(id,tile,x,y){let t=s.towns[id];if(!links[tile]&&t.sites.length<4){t.sites.push({tile,x,y});links[tile]=[id,t.sites.length]}const pool=surveys.get(id);if(pool)pool.set(tile,Math.abs(x-t.x)+Math.abs(y-t.y));return +(rivalSites.observe(t,tile)||!!pool&&pool.size<36)}
 function station(id,town,x,y){
  let st=s.stations[id];if(!st||st.x!==x||st.y!==y||st.town!==town)s.stations[id]={town,x,y,visits:0,mail:0,last:0};
  s.stations[id].missing=false;
@@ -2027,7 +2072,8 @@ function build(k,id){
   line(t.name+' · 지난달 하차 '+(st?.last||0)+'건');
   line(homeTitle,at())
  }else if(k===6){
-  line(nextTown,'인구 '+t.pop.toLocaleString('ko-KR'),at());
+  line(nextTown,'인구 '+t.pop.toLocaleString('ko-KR'),at(),...(district(t)?[jumpSite('관광특구',district(t).tile)]:[]),...(casino(t)?[jumpSite('카지노',casino(t).tile)]:[]));
+  function jumpSite(label,tile){return button(label,()=>{camera=tile;return label+' '+tile+'번지'})}
   const gift=u.gift??=500*K;
   line(cycle('기부액 '+fmt(gift),'gift',[500*K,1000*K,5000*K,10000*K,100*K]),action(t.name+' 기부 '+fmt(gift),()=>contribute(t,gift)));
   const m=treasury(t),nationalTown=s.towns[country().capital];

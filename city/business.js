@@ -7,6 +7,21 @@
 'use strict';
 const K=1000;
 const specs={
+'카지노':['night','입장객 수','입장료','공연·접객','식음료 판매',1380,460,162,182,103,15700,.79],
+'목욕탕':['bath','목욕객 수','목욕 요금','온수·세탁','목욕용품',940,155,66,36,29,3710,.16],
+'동물원':['outdoor','관람객 수','입장료','체험 운영','먹이 체험',1710,227,62,125,54,10100,.63],
+'PC방':['hour','이용 시간','시간당 요금','전기·게임료','간식 판매',1880,78,31,48,31,4260,.24],
+'당구장':['hour','탁자 이용 시간','시간당 요금','소모품비','음료 판매',810,142,26,38,26,3690,.29],
+'수족관':['indoor','관람객 수','관람료','해설·체험','기념품 판매',1270,374,88,166,73,12800,.65],
+'워터파크':['water','입장객 수','종일권','수질·안전','튜브 대여',1680,328,124,147,89,13300,.76],
+'식물원':['garden','방문객 수','관람료','원예 체험비','화분 판매',1190,202,49,79,47,7210,.57],
+'전망대':['view','방문객 수','입장료','승강 전력','망원경 이용',1360,181,28,71,34,7890,.72],
+'케이블카':['lift','탑승객 수','왕복 요금','운행 전력','사진 판매',1420,345,83,152,42,12700,.84],
+'볼링장':['indoor','게임 수','게임 요금','핀 정비','신발 대여',1100,188,53,70,44,5890,.37],
+'노래방':['night','이용 시간','시간당 요금','음원 사용료','음료 판매',890,176,47,49,38,4580,.33],
+'서점':['books','판매 권수','권당 가격','도서 매입','문구 판매',920,259,163,37,31,3940,.31],
+'캠핑장':['camp','숙박 일수','하루 요금','청소·폐기물','장비 대여',480,321,77,47,86,5520,.71],
+'미니골프장':['outdoor','라운드 수','이용료','코스 정비','채 대여',850,218,62,61,49,6200,.62],
 // sector, quantity, price, direct cost, secondary income, capacity, price, cost, fixed, secondary, capital, traffic share
 '식당':['food','식사 수','식사 단가','식재료비','주류 판매',540,350,147,47,54,4900,.40],
 '카페':['food','음료 수','음료 단가','원두·우유','디저트 판매',760,180,61,37,33,3700,.54],
@@ -37,6 +52,9 @@ const specs={
 '병원':['medical','진료 건수','진료비','의약품비','검사 수입',720,440,144,108,126,12500,.17]
 };
 const fixedLabels={
+ '카지노':'공연장·보안','목욕탕':'보일러 유지','동물원':'사료·사육사','PC방':'회선·장비비','당구장':'당구대 관리',
+ '수족관':'여과·사육비','워터파크':'시설·펌프','식물원':'온실·조경비','전망대':'구조물 점검','케이블카':'삭도 유지비',
+ '볼링장':'레인 유지비','노래방':'방음·설비비','서점':'매장 인건비','캠핑장':'관리동 운영','미니골프장':'잔디 관리비',
  '식당':'주방 인건비','카페':'바리스타 급여','제과점':'제빵 설비비','호텔':'시설·상근 인력','여관':'관리 인건비','야영장':'안전·시설 관리','설원 쉼터':'관리 인건비','호텔 정원':'조경 유지비',
  '축구 경기장':'잔디·경비','야구장':'구장 유지비','공연장':'무대 장비비','컨벤션센터':'전시장 유지비','영화관':'상영 설비비','쇼핑몰 영화관':'영사실 운영비',
  '전통시장':'장터 운영비','백화점':'보안·냉난방','쇼핑몰 본관':'시설 인건비','쇼핑몰 식당가':'청소·환기비','쇼핑몰 주차장':'관제 설비비','물류 창고':'창고 유지비','주유소':'안전 점검비',
@@ -56,6 +74,18 @@ function quote(t,a){
  const m=((b.months||0)+(a.tile||0))%12;
  const calendar=Math.cos((m-6)*Math.PI/6);
  let demand=.48+.65*flow,elasticity=1.38;
+ const closed=!!(a.tourism||a.needsRoad)&&!a.connected;
+ if(a.tourism&&!closed)demand+=.08+.16*access;
+ if(kind==='night'){demand+=.13*access+(m===11?.12:0);elasticity=1.6}
+ if(kind==='outdoor')demand+=.19*calendar;
+ if(kind==='hour'){demand+=.11*local;elasticity=1.83}
+ if(kind==='indoor')demand-=.09*calendar;
+ if(kind==='water')demand+=.39*calendar;
+ if(kind==='garden')demand+=.19*Math.cos((m-4)*Math.PI/6);
+ if(kind==='view')demand+=.12*calendar+.12*access;
+ if(kind==='lift')demand+=.14*Math.cos(m*Math.PI/3)+.1*access;
+ if(kind==='books'){demand+=m===2||m===8?.2:0;elasticity=2.1}
+ if(kind==='camp')demand+=.28*calendar;
  if(kind==='stay'){demand+=.14*calendar*(b.name==='설원 쉼터'?-1:1);elasticity=1.72}
  if(kind==='event'){demand+=(m%3===0?.17:-.04);elasticity=1.48}
  if(kind==='bath')demand+=.10*calendar*(b.name==='수영장'?1:-1);
@@ -67,10 +97,10 @@ function quote(t,a){
  demand*= (.64+.4*condition)*(1+.09*brand+.13*(service-1))*clamp(1+elasticity*(1-price/base),0,1.85);
  // Memberships and shop agreements renew in cohorts, unlike single-use tickets.
  if((kind==='member'||kind==='market')&&b.months)demand=.7*b.units/capacity+.3*demand;
- const units=clamp(Math.round(demand*capacity),0,capacity);
+ const units=closed?0:clamp(Math.round(demand*capacity),0,capacity);
  const extra=Math.round(addon*units*(.85+service*.15)*(kind==='market'?.6+flow:1));
  const revenue=units*price+extra;
- const production=kind==='bakery'?Math.max(units,Math.ceil(capacity*.56)):units;
+ const production=closed?0:kind==='bakery'?Math.max(units,Math.ceil(capacity*.56)):units;
  const variable=Math.round((kind==='cinema'?units*price*unitCost/base:production*unitCost)*(1+.065*(service-1)));
  const fixed=Math.round(overhead*K*(1+.19*(service-1)+.22*(1-condition)));
  const cost=fixed+variable,net=revenue-cost;

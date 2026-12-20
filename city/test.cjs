@@ -301,3 +301,26 @@ for(const [kind,art] of [['카페',304],['은행',315],['저축 은행',15],['�
  delete C.modern
 }
 console.log('PASS operating venues, both banks, controls, sale, restore');
+
+s=init(2,false);t=s.towns[0];const walk=require('./walk.js');C.walk=walk;
+function survey23(joined){
+ C.scan();C.town(0,5,5,30000,'대구');
+ walk.start(64);
+ for(let x=5;x<=15;x++){C.site(0,6*64+x,x,6);walk.door(6*64+x)}
+ for(let x=5;x<=15;x++)if(x!==12||joined)walk.street(5*64+x,10,0,1);
+ walk.finish();C.civic.begin();C.civic.end()
+}
+survey23(false);
+const all23=()=>Object.values(t.lots);
+let park23=all23().find(a=>a.tourism),casino23=all23().find(a=>a.built===12);
+assert(park23&&!park23.connected&&casino23);assert.equal(C.rebuilt(park23.tile,0),45);
+C.openAsset(park23.tile,0);act('개발 비용');act('착공 검토');assert(!propertyRows().some(v=>v.label==='확정'));
+survey23(true);assert(park23.connected);act('동물원');act('착공 검토');act('확정');
+assert.equal(park23.work,8);
+for(let i=1;i<=9;i++)C.day(i*30,true);
+assert.equal(C.rebuilt(park23.tile,0),32);assert(park23.business.revenue>0);
+survey23(false);C.day(300,true);assert.equal(park23.business.revenue,0);assert(park23.net<0);
+C.openAsset(987,0);act('건설 ·');act('여가 ·');act('카지노');act('착공 검토');
+assert(propertyRows().some(v=>v.label.includes('도시당 카지노')));assert(!propertyRows().some(v=>v.label==='확정'));
+assert(C.load(save()));s=e.model();t=s.towns[0];survey23(true);C.day(330,true);assert(t.lots[park23.tile].business.revenue>0);assert.equal(all23().filter(a=>a.built===12).length,1);
+console.log('PASS tourism zoning, disconnected spur, road link, zoo construction, closures, reload, casino cap');
