@@ -170,11 +170,18 @@ s=init(2);t=s.towns[0];C.town(1,25,25,200,'강릉');
 C.civic.begin();C.civic.claim(0,55,0);C.civic.claim(0,56,0);C.civic.claim(0,57,2);C.civic.claim(1,88,0);C.civic.end();
 assert.equal(s.state.capital,0);assert.equal(t.council.hall,55);assert.equal(s.towns[1].council.hall,88);
 assert(C.civic.open(55));let cashBefore=s.companies[0].cash;
-act('회사 자금으로');act('취소');assert.equal(t.council.cash,0);act('5,000');act('회사 자금으로');act('확정');
+assert(!propertyRows().some(r=>/^(세율|주택 공급$|균형 개발$|도로와 기반시설$|회사 자금으로)/.test(r.label)));
+function cityButton(label){
+ const rows=C.rows(6,0).split('\n').map(l=>l.split('|'));
+ for(let [j,r] of rows.entries())for(let [i,v] of r.entries())if(v.startsWith('+'+label)){C.click(6,0,j,Math.floor((i+.5)*10000/r.length));return}
+ throw Error(JSON.stringify(rows))
+}
+cityButton('대구 기부');cityButton('취소');assert.equal(t.council.cash,0);
+cityButton('기부액');cityButton('기부액');cityButton('대구 기부');cityButton('확정');
 assert.equal(t.council.cash,5000*1000);assert.equal(s.companies[0].cash,cashBefore-5000*1000);
-act('주택 공급');C.day(3,true);assert.equal(C.civic.boost(0),6);assert.equal(C.civic.boost(1),0);
+t.council.rate=25;t.council.policy=3;C.day(3,true);assert(C.civic.boost(0)>0);assert.equal(t.council.rate,3);assert.equal(C.civic.boost(1),0);
 assert.equal(t.council.cash,5000*1000+t.council.tax-t.council.share+t.council.grant-t.council.spent);
-assert(C.civic.open(56));act('항만 도시');assert.equal(s.state.policy,2);
+assert(C.civic.open(56));assert(!propertyRows().some(r=>/^(항만 도시|주택 우선|균형 발전)$/.test(r.label)));
 assert(C.civic.open(57));act('이 해안');act('확정');assert.equal(C.civic.request(),57);
 let funds=t.council.cash;assert(C.load(save()));assert.equal(e.model().towns[0].council.cash,funds);
 console.log('PASS: separated building screens, city halls, donation confirmation, tax, growth, treasury balances, capital, waterfront permit');

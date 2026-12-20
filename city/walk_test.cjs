@@ -82,7 +82,7 @@ function stress(side){
    for(let j=off;j<off+n*3;j+=3){
     let x=heap[j],y=heap[j+1],code=heap[j+2];
     assert(x>=0&&x<16&&y>=0&&y<16);
-    assert(code>=0&&code<1312);
+    assert(code>=0&&code<1792);
     let pos=x*16+y;
     assert(!locations.has(pos),'overlapping street users');locations.add(pos);
     if(code>=1024){
@@ -93,7 +93,7 @@ function stress(side){
    w.draw(tile,ptr,heap);assert.equal(tick,w.inspect().tick);
   }
  }
- assert.equal(types.size,8);assert(models.size>=2);
+ assert.equal(types.size,8);assert(models.has(4));assert([...models].some(x=>x>=12&&x<20));assert([...models].some(x=>x>=20));
  assert(crossing>0&&driving>0&&journeys>20);
  console.log('PASS',side?'right':'left','drive, 6000 steps,',journeys,'trips,',types.size,'pedestrian types,',models.size,'car types');
 }
@@ -118,7 +118,8 @@ for(let side of [0,1]){
 w.reset();avenue(1);
 let denied=0;
 for(let i=0;i<900;i++){
- let ids=frame((tile,all)=>tile!==all.at(-1));
+ // Each application is atomic even when several routes share the same tick.
+ let ids=frame(tile=>!w.inspect().agents.some(a=>a.car&&a.route?.path.at(-1)===tile));
  if(ids.length>1)denied++;
  assert.equal(w.inspect().vehicleLocks.size,0);
 }

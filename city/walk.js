@@ -15,11 +15,12 @@ function mix(n){
  n=imul(n^(n>>>15),0x846ca68b);
  return (n^(n>>>16))>>>0;
 }
+let bays=new Map();
 let width=0, tick=0, roads, homes, scan, agents, paint, pending, vehicleLocks, cooldown, entries, changes,footLocks;
 function reset(){
  width=0;tick=0;roads=new Map();homes=new Set();scan=null;
  agents=[];paint=new Map();pending=new Map();vehicleLocks=new Map();cooldown=new Map();
- entries=new Map();changes=0;footLocks=new Set();
+ entries=new Map();bays=new Map();changes=0;footLocks=new Set();
 }
 reset();
 function start(w){
@@ -47,10 +48,16 @@ function finish(){
  if(!scan)return;
  const old=roads;
  roads=scan.roads;homes=scan.homes;scan=null;
- entries=new Map();
+ entries=new Map();bays=new Map();
  const sizes=new Map();
  for(const [tile,r] of roads){
   sizes.set(r.town,(sizes.get(r.town)||0)+1);
+  // Public kerb stops can serve shops across a side street without a private driveway.
+  if(r.bits===5||r.bits===10){
+   if(!bays.has(r.town))bays.set(r.town,[]);
+   for(let d=0;d<4;d++)if(!bit(r.bits,d)&&connected(tile,(d+(r.side?1:3))&3))
+    bays.get(r.town).push(key(tile,8+d));
+  }
   for(let d=0;d<4;d++)if(doorway(tile,d)){
    let list=entries.get(r.town);
    if(!list)entries.set(r.town,list=[]);
@@ -62,7 +69,7 @@ function finish(){
  agents=agents.filter(a=>{
   if(a.route&&validTrip(a))return true;
   if(a.route){release(a);freePath(a);changes++;return false}
-  return doorway(tileOf(a.at),a.at&3);
+  return a.car?parkingDirection(a.at)>=0:doorway(tileOf(a.at),a.at&3);
  });
  const pop=new Map(), cars=new Map(), occupied=new Set();
  for(const a of agents){
@@ -72,15 +79,16 @@ function finish(){
  }
  if(!old.size)tick=0;
  // Distribute the simulation budget among towns instead of exhausting it
- // with the first large city. Cars are much sparser than walking trips.
- const towns=[...entries.keys()].sort((x,y)=>mix(x)-mix(y));
- for(let n=0;n<10&&agents.length<320;n++)for(const town of towns){
-  if(agents.length>=320)break;
-  const list=entries.get(town),size=sizes.get(town);
+ // with the first large city. Give every connected town a share of local traffic.
+ const towns=[...new Set([...entries.keys(),...bays.keys()])].sort((x,y)=>mix(x)-mix(y));
+ for(let n=0;n<20&&agents.length<512;n++)for(const town of towns){
+  if(agents.length>=512)break;
+  const car=n%2===0;
+  const list=(car?bays:entries).get(town)||[],size=sizes.get(town);
   if(list.length<2)continue;
-  const car=n===1||n===6;
+
   const counts=car?cars:pop;
-  const limit=car?(size>=4?min(2,1+floor(size/65)):0):min(8,Math.ceil(size/8),Math.ceil(list.length/3));
+  const limit=car?min(10,2+Math.ceil(size/9),Math.ceil(list.length/2)):min(8,Math.ceil(size/8),Math.ceil(list.length/3));
   let count=counts.get(town)||0;
   if(count>=limit)continue;
   let seed=mix(31+town*73+count*101+(car?179:0)),at;
@@ -92,9 +100,10 @@ function finish(){
   }
   if(at===undefined)continue;
   occupied.add(at);counts.set(town,count+1);
-  let type=(mix(town+17)+5*count)%(car?12:8);
+  const fleet=[4,12+town%3,20+town%2,mix(town)%12,30,4,12+mix(town)%8,20+mix(town)%12,5,8];
+  let type=car?fleet[count]: (mix(town+17)+5*count)%8;
   agents.push({town,car,at,type,seed,serial:0,route:null,age:0,queued:0,
-   sleep:car?20+seed%90:seed%58,pace:car?1+(seed%3)*.16:[1.12,1,.84,.9,1.15,1.08,.75,.83][type],
+   sleep:car?seed%12:seed%58,pace:car?(type>=12 ? 1.05 : 1.25):[1.12,1,.84,.9,1.15,1.08,.75,.83][type],
    pad:car?0:4+4*(seed%2),step:0,left:0});
  }
  rebuild();
@@ -166,7 +175,7 @@ function carTrip(a){
   if(!connected(u,d)||tiles.includes(v)||roads.get(v).side!==side)continue;
   let route=tiles.concat(v),r=roads.get(v);
   let drop=(d+(side?3:1))&3;
-  if(route.length>=3&&[5,10].includes(r.bits)&&doorway(v,drop)&&
+  if(route.length>=2&&[5,10].includes(r.bits)&&!vehicleLocks.has(v)&&
     !footLocks.has(key(v,8+drop))&&!footLocks.has(key(v,4+drop))){
    candidates.push({path:route,target:key(v,8+drop)});
   }
@@ -174,7 +183,10 @@ function carTrip(a){
   for(let b=0;b<4;b++)if(b!==opposite(d)&&connected(v,b))todo.push({path:route,dir:b});
  }
  if(!candidates.length)return;
- const {path,target}=candidates[mix(a.seed+17*a.serial)%candidates.length];
+ // Prefer longer through trips for buses and building deliveries for trucks.
+ const preferred=candidates.filter(c=>a.type>=12&&a.type<20?c.path.length>=4:doorway(tileOf(c.target),c.target&3));
+ const choices=preferred.length?preferred:candidates;
+ const {path,target}=choices[mix(a.seed+17*a.serial)%choices.length];
  let points=[],tiles=new Map();
  const exits=path.slice(1).map((v,i)=>dx.findIndex((x,d)=>near(path[i],d)===v));
  // World X grows to the south-west. For a SW-bound driver, the right
@@ -212,7 +224,7 @@ function release(a){
 }
 function arrive(a){
  release(a);freePath(a);a.previous=a.at;a.at=a.route.target;a.route=null;a.serial++;
- a.sleep=(a.car?175:52)+mix(a.seed+a.serial)%116;a.queued=0;a.age=0;
+ a.sleep=a.car?12+mix(a.seed+a.serial)%25:52+mix(a.seed+a.serial)%116;a.queued=0;a.age=0;
 }
 function request(a,tiles){
  if(!a.queued)a.queued=tick;
@@ -267,6 +279,7 @@ function updateCar(a){
  if(!p){arrive(a);return}
  a.age++;
  const remaining=route.points.length-a.i;
+ if(remaining===1 && a.type>=12 && (a.dwell=(a.dwell||0)+1)<=8)return;
  const speed=min(a.pace,.37+a.age*.12,.31+remaining*.1);
  a.left+=speed;
  a.i+=floor(a.left);a.left-=floor(a.left);
@@ -286,7 +299,7 @@ function rebuild(){
   if(a.car){
    if(!a.held)continue;
    let p=a.route.points[a.i];x=p.x;y=p.y;
-   code=1024+a.type*24+p.dir*3+(a.age<1?0:1+(a.i&1));
+   code=1024+a.type*24+p.dir*3+(a.age<1||a.dwell?0:1+(a.i&1));
   }else{
    let dir=a.dir||0;
    x=dir===3?Math.ceil(a.x/4):floor(a.x/4);
@@ -316,17 +329,18 @@ function step(ptr,heap){
     // A car parked at the end of a one-way itinerary stays at that address.
     // A later trip may originate at another driveway with a different driver.
     if(a.car){
-     const list=entries.get(a.town)||[],seed=mix(a.seed+tick);
+     const list=bays.get(a.town)||[],seed=mix(a.seed+tick);
      for(let i=0;i<list.length;i++){
       let at=list[(seed+i)%list.length];
       if(at===a.at||parkingDirection(at)<0||footLocks.has(at))continue;
-      a.at=at;a.seed=seed;a.type=(a.type+5)%12;break;
+      if(!carTrip({...a,at}))continue;
+      a.at=at;a.seed=seed;break;
      }
     }
-    a.sleep=50+mix(a.seed+tick)%80;continue
+    a.sleep=a.car?5+mix(a.seed+tick)%12:50+mix(a.seed+tick)%80;continue
    }
    for(const node of r.locks)footLocks.add(node);
-   a.route=r;a.i=0;a.x=r.points[0].x;a.y=r.points[0].y;a.left=0;a.age=0;
+   a.route=r;a.dwell=0;a.i=0;a.x=r.points[0].x;a.y=r.points[0].y;a.left=0;a.age=0;
   }
   if(a.car)updateCar(a);else updateFoot(a);
  }

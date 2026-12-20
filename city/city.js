@@ -458,6 +458,11 @@ function country(){
 }
 function taxes(t){
  const m=treasury(t),nation=country(),base=Math.round(t.pop*12);
+ // The city alone sets each month's budget, including after loading an older save.
+ const pressure=occupancy(t.home).length>=36 || t.pop>m.people;
+ m.policy=pressure||m.cash<140*K?0:(t.pop>=1500&&m.cash>=360*K?1:2);
+ m.rate=m.cash>=1000*K?3:m.cash<100*K?6:5;
+ nation.rate=10;
  let business=0;
  function levy(a,net){
   if(a.owner==='public'||!account(a.owner)||!(net>0))return;
@@ -473,6 +478,9 @@ function taxes(t){
 }
 function develop(regions){
  let n=country();
+ const shortage=regions.filter(t=>treasury(t).policy===0).length;
+ const coast=regions.some(t=>treasury(t).port||treasury(t).dock);
+ n.policy=shortage>regions.length/2?1:coast&&s.month%4===0?2:0;
  let eligible=regions.filter(t=>{
   let m=treasury(t);return m.policy!==3&&(n.policy===0||n.policy===1&&m.policy===0||n.policy===2&&(m.port||m.dock))
  });
@@ -573,31 +581,27 @@ function civicPanel(u,t,cell,row,button,out){
  if(kind==='hall'){
   row(1,'도시 세입을 모아 주택과 기반시설에 투자합니다.',0,1);
   row(2,'인구 '+t.pop.toLocaleString('ko-KR')+'명   ·   전월 대비 '+(m.delta>0?'+':'')+(m.delta||0)+'명   ·   개발 지원 '+m.growth+'단계',6);
-  row(3,'시 금고 '+fmt(m.cash)+'   ·   회사 가용 자금 '+fmt(available(local)),1,2);
+  row(3,'시 금고 '+fmt(m.cash)+'   ·   이달 세입 '+fmt(m.tax),1,2);
   row(4,'주민세 '+fmt(m.resident||0)+'   ·   사업세 '+fmt(m.business||0)+'   ·   국고 납부 '+fmt(m.share||0));
   row(5,'지난달 기부 '+fmt(m.lastGift||0)+'   ·   국고 지원 '+fmt(m.grant||0)+'   ·   개발 지출 '+fmt(m.spent));
   row(6,'월간 개발 정책  ·  예산이 많아질수록 지원 단계가 올라갑니다.',1,3);
-  policies.forEach((p,i)=>button(2+i*141.5,7,141.5,p,()=>{m.policy=i;return '다음 달부터 '+p+' 정책 적용'},m.policy===i));
+  row(7,'시청 자동 집행  ·  '+policies[m.policy],6);
   row(8,['주택 공급  ·  단계당 100, 최대 6단계','기반시설  ·  단계당 180, 최대 8단계','균형 개발  ·  단계당 140, 최대 7단계','개발 지출을 중단하고 다음 달로 이월합니다.'][m.policy]);
-  button(2,9,118,'세율 − 1%',()=>{m.rate=Math.max(0,m.rate-1)});
-  cell(120,9,330,'임대 · 매체의 월 흑자에 사업세 '+m.rate+'%',6);
-  button(450,9,118,'세율 ＋ 1%',()=>{m.rate=Math.min(25,m.rate+1)});
+  row(9,'시청 결정 사업세율  ·  임대 및 매체 월 흑자의 '+m.rate+'%',6);
   row(10,'이번 달 기부 '+fmt(m.gift)+'   ·   누적 기부 '+fmt(m.contributions),1,3);
-  [100,500,1000,5000,10000].forEach((amt,i)=>button(2+i*113.2,11,113.2,fmt(amt*K),()=>{u.amount=amt*K},u.amount===amt*K));
-  cell(2,12,566,'회사 자금으로 시청에 '+fmt(u.amount)+' 기부',10,1,()=>{
-   let amount=u.amount;u.ask={label:'반환 불가 · 회사 지출 '+fmt(amount),fn:()=>contribute(t,amount)}
-  });
+  row(11,'시청에서 입주율, 인구 변화와 재정에 따라 매월 정책을 정합니다.');
+  row(12,'기업 기부는 도시 목록에서 할 수 있습니다. 예산은 시청이 집행합니다.');
   row(13,'개발은 실제 도로, 건설 부지와 지형의 영향을 받습니다.',0,1);
   button(2,14,282,'대통령 집무청사 위치',dest('청사',cap?.council?.palace));
   if(m.port||m.dock)button(284,14,284,'항구 위치',dest('항구',m.dock||m.port));else cell(284,14,284,'인근에 이용 가능한 해안 없음')
  }else if(kind==='palace'){
   const towns=values(s.towns);
-  row(1,'국가의 개발 방향과 도시별 지원 기준을 정합니다.');
+  row(1,'정부가 매월 주택 수요와 항만 현황에 따라 지원 대상을 결정합니다.');
   row(3,'수도 '+t.name+'   ·   도시 '+towns.length+'개   ·   인구 '+sum(towns.map(x=>x.pop)).toLocaleString('ko-KR')+'명',6);
   row(5,'국고 '+fmt(n.cash)+'   ·   지난달 교부금 '+fmt(n.spend),1,2);
   row(6,'각 도시의 월 세입 중 '+n.rate+'%를 국고에 모읍니다.');
   row(8,'국가 발전 정책',1,3);
-  national.forEach((p,i)=>button(2+i*188.6,9,188.6,p,()=>{n.policy=i;return '다음 달부터 '+p+' 지원'},n.policy===i));
+  row(9,'정부 자동 집행  ·  '+national[n.policy],6);
   row(10,['개발 중인 모든 도시에 골고루 지원합니다.','주택 공급 정책을 선택한 도시를 지원합니다.','항구가 있는 해안 도시를 지원합니다.'][n.policy]);
   row(11,'한 도시당 한 달에 최대 250까지 지원합니다.');
   button(2,14,566,'수도 시청 위치',dest('시청',m.hall))
@@ -1336,7 +1340,9 @@ function build(k,id){
   line(t.name+' · 지난달 하차 '+(st?.last||0)+'건');
   line(homeTitle,at())
  }else if(k===6){
-  line(nextTown,homeTitle,at());line('입주율 '+pc(occupancy(h).length,40)+' · 월 순익 '+fmt(noi(h)));
+  line(nextTown,homeTitle,at());
+  const gift=u.gift??=500*K;
+  line(cycle('기부액 '+fmt(gift),'gift',[500*K,1000*K,5000*K,10000*K,100*K]),action(t.name+' 기부 '+fmt(gift),()=>contribute(t,gift)));
   const m=treasury(t),nationalTown=s.towns[country().capital];
   const jump=(name,p)=>button(name,()=>{if(!p)return '해당 부지 없음';camera=p;return name+' 위치로 이동'});
   line(jump('시청',m.hall),jump('대통령 청사',nationalTown?.council?.palace),...(m.port||m.dock?[jump('항구',m.dock||m.port)]:[]))
