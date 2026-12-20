@@ -5,6 +5,7 @@
 const K=1000, clamp=(v,l,h)=>Math.min(h,Math.max(l,v)), sum=a=>a.reduce((x,y)=>x+y,0), values=Object.values;
 const fmt=x=>(x/K).toLocaleString('en-US',{maximumFractionDigits:3}), pc=(x,y)=>y?(100*x/y).toFixed(1)+'%':'—';
 const fee=x=>Math.ceil(x/500), mediaNames=['TV','라디오','신문'], costs=[25000,12000,15000];
+let located=0;
 let requested=false,hit=[],defaultCount=8,armedCount=8;
 let s, local=0, pref=2, armed=0, ui, camera=0, bytes, links={}, rendered={}, pending=null;
 const blank=mode=>({version:1,mode,date:-1,month:0,seq:0,people:{public:{cash:500000*K},personal:{cash:2000*K}},companies:{},towns:{},stations:{},listings:{},orders:[],ledger:[],events:[],pending:[],dividends:[],next:1});
@@ -127,7 +128,7 @@ const rivalSites=(()=>{
  return {reset,scan,begin,observe,allocate,operate,record,profit,estate}
 })();
 
-function reset(isNew){rivalSites.reset();root.City?.modern?.reset();root.City?.walk?.reset();root.City?.civic?.reset();s=blank(isNew?armed:0);armed=0;ui={};links={};rendered={};pending=null;camera=0;hit=[];requested=false;if(s.mode){s.target=armedCount;exchangeInit()}}
+function reset(isNew){located=0;rivalSites.reset();root.City?.modern?.reset();root.City?.walk?.reset();root.City?.civic?.reset();s=blank(isNew?armed:0);armed=0;ui={};links={};rendered={};pending=null;camera=0;hit=[];requested=false;if(s.mode){s.target=armedCount;exchangeInit()}}
 reset(false);
 // Independent fictional listed firms. Their operating data comes from the current map.
 const universe=[
@@ -560,7 +561,7 @@ function layout(width=730,height=436){
    box(642,103,76,23,fmt(hi),-1,2,null,2);if(hi!==lo)box(642,147,76,23,fmt(lo),-1,3,null,2)
   }else box(325,110,398,47,'첫 거래가   '+fmt(now)+'   ·   다음 종가부터 추이를 표시합니다',-1,3);
   }
-  if(b)box(330,174,218,26,city.name+' '+b.tile+'번지 · 지도 이동',13,1,()=>{camera=b.tile;return '지도 중심 이동 · 창을 옮기면 사업장이 보입니다'});else box(330,175,190,25,'배당수익률  '+pc(x.payout||0,now),-1,0,null,1);
+  if(b)box(330,174,218,26,city.name+' '+b.tile+'번지 · 지도 이동',13,1,()=>{located=camera=b.tile;return '지도 중심 이동 · 창을 옮기면 사업장이 보입니다'});else box(330,175,190,25,'배당수익률  '+pc(x.payout||0,now),-1,0,null,1);
   box(550,175,166,25,'배당 '+pc(x.payout||0,now)+' · '+controller,-1,3,()=>more(2),2);
   const mine=qty(x,'personal'),corp=qty(x,local);
   let start=331;
@@ -629,7 +630,10 @@ function anchor(tile,x,y){
  p[2]=x;p[3]=y
 }
 function findAsset(x,y,ground){
- if(root.City?.modern)return root.City.modern.pick(x,y,ground);
+ if(root.City?.modern){
+   const chosen=root.City.modern.pick(x,y,ground,located);
+   located=0;return chosen
+  }
  let front=-Infinity,selected=0;
  for(let tile in links){
   const [,kind,ax,ay]=links[tile];
@@ -1900,6 +1904,10 @@ function click(k,id,row,x){
 }
 const City={civic,paint,anchor,findAsset,openAsset,property,exchangeRequested:()=>{let q=requested;requested=false;return q},scan:()=>{rivalSites.scan();lastSurvey=s.date;for(let st of values(s.stations))st.missing=true},images:[],height,rows,click,load,prepare,copy:(heap,p)=>heap.set(bytes,p),active,reset,start:()=>{armed=pref;armedCount=defaultCount},initial:()=>s.date<0||!ready||!!root.City?.walk?.dirty?.()||s.date-lastSurvey>=7,player:id=>{local=id},town,company,site,day,drop,station,deliver,charge,
  hold:id=>active()?Math.min(2e9,Math.ceil(frozen(id)/K)):0,focus:()=>{let n=camera;camera=0;return n},
+ branchStyle(tile,id){
+  const a=s.towns[id]?.lots?.[tile],x=a&&s.listings[a.owner];
+  return x?.sector&&x.branch?.tile===tile&&!x.branch.tenant?(x.series<2?0:x.series<5?1:x.series===5?2:3):-1
+ },
  rebuilt(tile,id){const a=s.towns[id]?.lots?.[tile];return !active()||!a?null:a.work?4+Math.min(2,Math.floor(3*(1-a.work/projects[a.project][3]))):projects[a.built]?.[1]},
  art:(tile,id)=>active()&&links[tile]?.[0]===id?links[tile][1]:0};
 root.City=City;

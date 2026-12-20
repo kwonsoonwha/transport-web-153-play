@@ -1514,6 +1514,20 @@ function render(ctx,id,width,height){
   let k=(id-544)%7,v=floor((id-544)/7);seed=561+v;tree(64,168,[.6,1.25,2.35,3.8,3.35,2.55,1.4][k],k>3?3:v);
  }else if(id>=256)transport(floor((id-256)/24),floor((id-256)%24/3),(id-256)%3);
  else if(variant<4)media(variant);
+ else if(variant===7){
+  // Four surveyed business types, each with a permanent rooftop sign.
+  style=palettes[[2,4,5,7][phase]];seed+=phase*811;
+  commerce([58,59,56,57][phase]);
+  const z=[224,252,168,196][phase]+10;
+  const accent=['#69e3ca','#ffaf75','#97d8ff','#ffdb70'][phase];
+  for(const x of [4,10])box(x,10,.38,.4,z-9,21,'#405364');
+  panel(2,10,z+42,86,36,false,()=>{
+   rect(0,0,86,36,'#102437');rect(3,3,80,30,accent);
+   rect(8,10,5,16,'#122c42');rect(16,6,5,20,'#122c42');
+   g.fillStyle='#102437';g.textAlign='center';g.textBaseline='middle';
+   g.font='bold 22px sans-serif';g.fillText(['임대','매체','물류','매장'][phase],52,19)
+  })
+ }
  else if(variant<8)construction(min(2,variant-4));
  else if(variant<=28)landmark(variant);
  else if(variant===29)venue(24);
@@ -1554,7 +1568,8 @@ function house(tile,townId,kind,stage,age,zone,pop,occupants,frame,x,y,lot){
   if(![0,5,6,8,9,13,15,18,20,21].includes(type))phaseIndex=0;
   if([0,5,9,20,21].includes(type)&&v%4!==1)phaseIndex=0
  }
- let id=design*4+phaseIndex;
+ const branch=root.City.branchStyle?.(tile,townId)??-1;
+ let id=branch>=0?28+branch:design*4+phaseIndex;
  roofs.set(tile,{id,x,y,frame,lot,townId,age,occupants});
  return id
 }
@@ -1563,14 +1578,14 @@ function publicSite(tile,townId,k,x,y,frame){
  let id=1840+n*4+(floor((frame+tile)/(3+n))&3);
  roofs.set(tile,{id,x,y,frame,lot:tile,townId,age:0,occupants:0});return id
 }
-function pick(x,y,ground){
+function pick(x,y,ground,located=0){
  let front=-Infinity,choice=0;
  for(let [tile,a] of roofs){
-  if(a.frame<lastFrame-2||a.y<front)continue;
+  if(a.frame<lastFrame-2||a.y<front&&tile!==located)continue;
   let u=x-a.x+128,v=y-a.y+320;
   if(u<0||u>=256||v<0||v>=448)continue;
   const alpha=masks.get(a.id),n=v*256+u;
-  if(alpha&&(alpha[n>>3]&(1<<(n&7)))){choice=tile;front=a.y}
+  if(alpha&&(alpha[n>>3]&(1<<(n&7)))){if(tile===located)return tile;choice=tile;front=a.y}
  }
  return choice||ground
 }
@@ -1589,7 +1604,7 @@ function draw(id,ptr,w,h,heap){
 }
 function description(tile){
  const a=roofs.get(tile);if(!a)return '';
- const d=a.id>>2;
+ const d=a.id>>2;if(d===7)return ['임대 사업장','미디어 사업장','물류 사업장','직영 매장'][a.id%4];
  if(d>=8&&d<=28)return specials[d-8]+' · '+a.age+'년';
  if(d===29)return '사우나 · '+a.age+'년';
  if(d>=460)return ['시청','대통령 집무청사','항구'][d-460];

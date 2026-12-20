@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>도시 경제 HD18 · OpenTTD 15.3</title>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>도시 경제 HD19 · OpenTTD 15.3</title>
 <style>
 *{box-sizing:border-box}body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:#122429;color:#fff;font:14px system-ui,sans-serif}
 header{background:#14282d;display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:7px 12px;border-bottom:2px solid #d89b39}
@@ -10,7 +10,7 @@ strong{margin-right:auto;color:#ffcb64;letter-spacing:.05em}label{display:flex;a
 @media(max-width:945px){#fresh{grid-column:auto}header{grid-template-columns:repeat(4,minmax(0,1fr))}#fresh{font-size:11px}}
 @media(max-width:440px){header{grid-template-columns:repeat(3,minmax(0,1fr))}#fresh{grid-column:2/4}}
 </style></head><body>
-<header><strong>도시 경제 <small>OpenTTD 15.3</small></strong><b id="edition" title="도시 경제 배포 버전">HD18</b><label><span>언어</span><select id="language" aria-label="화면 언어 / Language"></select></label>
+<header><strong>도시 경제 <small>OpenTTD 15.3</small></strong><b id="edition" title="도시 경제 배포 버전">HD19</b><label><span>언어</span><select id="language" aria-label="화면 언어 / Language"></select></label>
 <label><span>도시 이름</span><select id="town" aria-label="도시 이름 방식 / Town names"></select></label>
 <label><span>도색</span><select id="fleet" aria-label="열차·항공기·선박 도색"><option value="coast">청록 해안</option><option value="sunset">황금 노을</option></select></label>
 <button id="apply">적용</button><button id="backup" disabled>저장 파일</button><button id="viewMode">전체 화면</button><button id="fresh" title="저장 게임은 그대로 두고 최신 파일 다시 받기">캐시 새로고침</button>
@@ -18,7 +18,7 @@ strong{margin-right:auto;color:#ffcb64;letter-spacing:.05em}label{display:flex;a
 <iframe id="game" title="OpenTTD" allow="fullscreen; autoplay"></iframe>
 <dialog id="confirm"><b id="caption"></b><p id="detail"></p><p>저장된 게임은 유지됩니다. 진행 중인 게임은 먼저 저장하세요.</p><form method="dialog"><button value="cancel">취소</button><button id="yes" value="ok">계속</button></form></dialog>
 <script>
-const $=s=>document.getElementById(s),langs=__LANGS__,cities=__CITIES__,build='153hd18',q=new URLSearchParams(location.search);
+const $=s=>document.getElementById(s),langs=__LANGS__,cities=__CITIES__,build='153hd19',q=new URLSearchParams(location.search);
 const current=(key,def)=>{try{return localStorage.getItem('ttd-world-'+key)||def}catch{return def}};
 const selected=(el,value)=>{if([...el.options].some(o=>o.value===value))el.value=value};
 const names=new Intl.DisplayNames(['ko'],{type:'language'}),lang=$('language'),town=$('town');

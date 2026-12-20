@@ -634,6 +634,7 @@ if(typeof module!=='undefined')module.exports=root.CityAir
 const K=1000, clamp=(v,l,h)=>Math.min(h,Math.max(l,v)), sum=a=>a.reduce((x,y)=>x+y,0), values=Object.values;
 const fmt=x=>(x/K).toLocaleString('en-US',{maximumFractionDigits:3}), pc=(x,y)=>y?(100*x/y).toFixed(1)+'%':'—';
 const fee=x=>Math.ceil(x/500), mediaNames=['TV','라디오','신문'], costs=[25000,12000,15000];
+let located=0;
 let requested=false,hit=[],defaultCount=8,armedCount=8;
 let s, local=0, pref=2, armed=0, ui, camera=0, bytes, links={}, rendered={}, pending=null;
 const blank=mode=>({version:1,mode,date:-1,month:0,seq:0,people:{public:{cash:500000*K},personal:{cash:2000*K}},companies:{},towns:{},stations:{},listings:{},orders:[],ledger:[],events:[],pending:[],dividends:[],next:1});
@@ -756,7 +757,7 @@ const rivalSites=(()=>{
  return {reset,scan,begin,observe,allocate,operate,record,profit,estate}
 })();
 
-function reset(isNew){rivalSites.reset();root.City?.modern?.reset();root.City?.walk?.reset();root.City?.civic?.reset();s=blank(isNew?armed:0);armed=0;ui={};links={};rendered={};pending=null;camera=0;hit=[];requested=false;if(s.mode){s.target=armedCount;exchangeInit()}}
+function reset(isNew){located=0;rivalSites.reset();root.City?.modern?.reset();root.City?.walk?.reset();root.City?.civic?.reset();s=blank(isNew?armed:0);armed=0;ui={};links={};rendered={};pending=null;camera=0;hit=[];requested=false;if(s.mode){s.target=armedCount;exchangeInit()}}
 reset(false);
 // Independent fictional listed firms. Their operating data comes from the current map.
 const universe=[
@@ -1189,7 +1190,7 @@ function layout(width=730,height=436){
    box(642,103,76,23,fmt(hi),-1,2,null,2);if(hi!==lo)box(642,147,76,23,fmt(lo),-1,3,null,2)
   }else box(325,110,398,47,'첫 거래가   '+fmt(now)+'   ·   다음 종가부터 추이를 표시합니다',-1,3);
   }
-  if(b)box(330,174,218,26,city.name+' '+b.tile+'번지 · 지도 이동',13,1,()=>{camera=b.tile;return '지도 중심 이동 · 창을 옮기면 사업장이 보입니다'});else box(330,175,190,25,'배당수익률  '+pc(x.payout||0,now),-1,0,null,1);
+  if(b)box(330,174,218,26,city.name+' '+b.tile+'번지 · 지도 이동',13,1,()=>{located=camera=b.tile;return '지도 중심 이동 · 창을 옮기면 사업장이 보입니다'});else box(330,175,190,25,'배당수익률  '+pc(x.payout||0,now),-1,0,null,1);
   box(550,175,166,25,'배당 '+pc(x.payout||0,now)+' · '+controller,-1,3,()=>more(2),2);
   const mine=qty(x,'personal'),corp=qty(x,local);
   let start=331;
@@ -1258,7 +1259,10 @@ function anchor(tile,x,y){
  p[2]=x;p[3]=y
 }
 function findAsset(x,y,ground){
- if(root.City?.modern)return root.City.modern.pick(x,y,ground);
+ if(root.City?.modern){
+   const chosen=root.City.modern.pick(x,y,ground,located);
+   located=0;return chosen
+  }
  let front=-Infinity,selected=0;
  for(let tile in links){
   const [,kind,ax,ay]=links[tile];
@@ -2529,6 +2533,10 @@ function click(k,id,row,x){
 }
 const City={civic,paint,anchor,findAsset,openAsset,property,exchangeRequested:()=>{let q=requested;requested=false;return q},scan:()=>{rivalSites.scan();lastSurvey=s.date;for(let st of values(s.stations))st.missing=true},images:[],height,rows,click,load,prepare,copy:(heap,p)=>heap.set(bytes,p),active,reset,start:()=>{armed=pref;armedCount=defaultCount},initial:()=>s.date<0||!ready||!!root.City?.walk?.dirty?.()||s.date-lastSurvey>=7,player:id=>{local=id},town,company,site,day,drop,station,deliver,charge,
  hold:id=>active()?Math.min(2e9,Math.ceil(frozen(id)/K)):0,focus:()=>{let n=camera;camera=0;return n},
+ branchStyle(tile,id){
+  const a=s.towns[id]?.lots?.[tile],x=a&&s.listings[a.owner];
+  return x?.sector&&x.branch?.tile===tile&&!x.branch.tenant?(x.series<2?0:x.series<5?1:x.series===5?2:3):-1
+ },
  rebuilt(tile,id){const a=s.towns[id]?.lots?.[tile];return !active()||!a?null:a.work?4+Math.min(2,Math.floor(3*(1-a.work/projects[a.project][3]))):projects[a.built]?.[1]},
  art:(tile,id)=>active()&&links[tile]?.[0]===id?links[tile][1]:0};
 root.City=City;
@@ -4051,6 +4059,20 @@ function render(ctx,id,width,height){
   let k=(id-544)%7,v=floor((id-544)/7);seed=561+v;tree(64,168,[.6,1.25,2.35,3.8,3.35,2.55,1.4][k],k>3?3:v);
  }else if(id>=256)transport(floor((id-256)/24),floor((id-256)%24/3),(id-256)%3);
  else if(variant<4)media(variant);
+ else if(variant===7){
+  // Four surveyed business types, each with a permanent rooftop sign.
+  style=palettes[[2,4,5,7][phase]];seed+=phase*811;
+  commerce([58,59,56,57][phase]);
+  const z=[224,252,168,196][phase]+10;
+  const accent=['#69e3ca','#ffaf75','#97d8ff','#ffdb70'][phase];
+  for(const x of [4,10])box(x,10,.38,.4,z-9,21,'#405364');
+  panel(2,10,z+42,86,36,false,()=>{
+   rect(0,0,86,36,'#102437');rect(3,3,80,30,accent);
+   rect(8,10,5,16,'#122c42');rect(16,6,5,20,'#122c42');
+   g.fillStyle='#102437';g.textAlign='center';g.textBaseline='middle';
+   g.font='bold 22px sans-serif';g.fillText(['임대','매체','물류','매장'][phase],52,19)
+  })
+ }
  else if(variant<8)construction(min(2,variant-4));
  else if(variant<=28)landmark(variant);
  else if(variant===29)venue(24);
@@ -4091,7 +4113,8 @@ function house(tile,townId,kind,stage,age,zone,pop,occupants,frame,x,y,lot){
   if(![0,5,6,8,9,13,15,18,20,21].includes(type))phaseIndex=0;
   if([0,5,9,20,21].includes(type)&&v%4!==1)phaseIndex=0
  }
- let id=design*4+phaseIndex;
+ const branch=root.City.branchStyle?.(tile,townId)??-1;
+ let id=branch>=0?28+branch:design*4+phaseIndex;
  roofs.set(tile,{id,x,y,frame,lot,townId,age,occupants});
  return id
 }
@@ -4100,14 +4123,14 @@ function publicSite(tile,townId,k,x,y,frame){
  let id=1840+n*4+(floor((frame+tile)/(3+n))&3);
  roofs.set(tile,{id,x,y,frame,lot:tile,townId,age:0,occupants:0});return id
 }
-function pick(x,y,ground){
+function pick(x,y,ground,located=0){
  let front=-Infinity,choice=0;
  for(let [tile,a] of roofs){
-  if(a.frame<lastFrame-2||a.y<front)continue;
+  if(a.frame<lastFrame-2||a.y<front&&tile!==located)continue;
   let u=x-a.x+128,v=y-a.y+320;
   if(u<0||u>=256||v<0||v>=448)continue;
   const alpha=masks.get(a.id),n=v*256+u;
-  if(alpha&&(alpha[n>>3]&(1<<(n&7)))){choice=tile;front=a.y}
+  if(alpha&&(alpha[n>>3]&(1<<(n&7)))){if(tile===located)return tile;choice=tile;front=a.y}
  }
  return choice||ground
 }
@@ -4126,7 +4149,7 @@ function draw(id,ptr,w,h,heap){
 }
 function description(tile){
  const a=roofs.get(tile);if(!a)return '';
- const d=a.id>>2;
+ const d=a.id>>2;if(d===7)return ['임대 사업장','미디어 사업장','물류 사업장','직영 매장'][a.id%4];
  if(d>=8&&d<=28)return specials[d-8]+' · '+a.age+'년';
  if(d===29)return '사우나 · '+a.age+'년';
  if(d>=460)return ['시청','대통령 집무청사','항구'][d-460];
@@ -5842,7 +5865,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports={...walk,inspect:(
 })(globalThis);
 </script><script>// 2026-12-19. GPL-2.0-only. The original Emscripten game owns save files.
 const params=new URLSearchParams(location.search);
-const revision=(params.get('v')||'153hd18').replace(/[^A-Za-z0-9_-]/g,'');
+const revision=(params.get('v')||'153hd19').replace(/[^A-Za-z0-9_-]/g,'');
 const asset=f=>f+'?v='+revision;
 Module.locateFile=(f,p)=>asset(p+f);
 const chosen=params.get('lang')||'korean',style=params.get('town')||'world_kr';
