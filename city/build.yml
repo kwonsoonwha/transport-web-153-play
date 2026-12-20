@@ -266,29 +266,88 @@ jobs:
             CityEvent(k,static_cast<int>(w->window_number),(y-r.top)*rows/r.Height(),(x-r.left)*10000/r.Width());
             return;
            }''')
-          before('town_cmd.cpp','\t/* Add a house on top of the ground? */',''' if(!IsTransparencySet(TO_HOUSES) && IsHouseCompleted(ti->tile)){
-            int art=EM_ASM_INT({return globalThis.City ? City.art($0,$1) : 0;},ti->tile.base(),static_cast<int>(GetTownIndex(ti->tile).base()));
-            if(art>0 && art<=4){
-              AddSortableSpriteToDraw(SPRITE_MASK-16-art,PAL_NONE,*ti,*dcts,false);
+          # High-resolution city and rolling stock, 4 source pixels per normal pixel.
+          before('town_cmd.cpp','\t/* Add a house on top of the ground? */',''' if(!IsTransparencySet(TO_HOUSES)){
+            auto town_index=GetTownIndex(ti->tile);
+            const Town *city=Town::Get(town_index);
+            HouseID master=house_id;
+            auto lot=ti->tile+GetHouseNorthPart(master);
+            auto origin=RemapCoords(ti->x,ti->y,ti->z);
+            int art=EM_ASM_INT({return globalThis.City && City.modern ? City.modern.house($0,$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) : -1;},
+             ti->tile.base(),town_index.base(),master,GetHouseBuildingStage(ti->tile),GetHouseAge(ti->tile).base(),
+             static_cast<int>(GetTownRadiusGroup(city,ti->tile)),city->cache.population,HouseSpec::Get(master)->population,
+             static_cast<int>(TimerGameTick::counter/7),origin.x,origin.y,lot.base());
+            if(art>=0 && (art<256 || (art>=704 && art<1280))){
+              SpriteBounds bounds{{}, {16,16,42}, {}};
+              AddSortableSpriteToDraw(SPRITE_MASK-17-art,PAL_NONE,ti->x,ti->y,ti->z,bounds,false);
               return;
             }
            }''')
-          before('spritecache.cpp','\tassert(type != SpriteType::MapGen || IsMapgenSpriteID(sprite));',''' if(type==SpriteType::Normal && sprite>=SPRITE_MASK-20 && sprite<=SPRITE_MASK-17 && !encoder && !allocator){
-            static UniquePtrSpriteAllocator art[4];
-            int id=SPRITE_MASK-17-sprite;
-            if(!art[id].data){
+          sub('openttd.cpp','TimerManager<TimerGameTick>::Elapsed(1);','''TimerManager<TimerGameTick>::Elapsed(1);
+            if(TimerGameTick::counter % 7 == 0) MarkWholeScreenDirty();''')
+          before('vehicle.cpp','#include "safeguards.h"','#include <emscripten.h>')
+          before('vehicle.cpp','\tStartSpriteCombine();',''' if(!shadowed && !v->vehstatus.Test(VehState::Crashed) && v->direction < DIR_END &&
+             (v->type==VEH_ROAD || v->type==VEH_TRAIN || v->type==VEH_SHIP || (v->type==VEH_AIRCRAFT && v->IsPrimaryVehicle()))){
+            bool people=v->cargo_cap>0 && IsCargoInClass(v->cargo_type,CargoClass::Passengers);
+            int model=0;
+            if(v->type==VEH_ROAD) model=people ? (v->cargo_cap<20?0:1) : (v->cargo_cap<20?2:3);
+            if(v->type==VEH_TRAIN) model=Train::From(v)->IsEngine()?4:(people?5:(v->cargo.TotalCount()>0?6:7));
+            if(v->type==VEH_SHIP) model=people?8:9;
+            if(v->type==VEH_AIRCRAFT) model=v->subtype==AIR_HELICOPTER?10:11;
+            int phase=v->cur_speed>0 ? 1+((TimerGameTick::counter/7)&1) : 0;
+            int code=256+model*24+static_cast<int>(v->direction)*3+phase;
+            AddSortableSpriteToDraw(SPRITE_MASK-17-code,PAL_NONE,v->x_pos,v->y_pos,v->z_pos,v->bounds,false);
+            return;
+           }''')
+          sub('tree_cmd.cpp','te[i].sprite = sprite;','''te[i].sprite = sprite;
+              if(!IsTransparencySet(TO_TREES)){
+               int stage=(i==trees-1)?static_cast<int>(GetTreeGrowth(ti->tile)):3;
+               te[i].sprite=SPRITE_MASK-17-544-(ti->tile.base()+i)%4*7-std::min(stage,6);
+               pal=PAL_NONE;
+              }''')
+          before('industry_cmd.cpp','\t\tAddSortableSpriteToDraw(image, SpriteLayoutPaletteTransform(image, dits->building.pal','''  if(!IsTransparencySet(TO_INDUSTRIES) && !IsTileOnWater(ti->tile)){
+              int design=(static_cast<int>(ind->type)%16)*2+(static_cast<int>(gfx)&1);
+              int code=572+design*4+((TimerGameTick::counter/7+ti->tile.base())&3);
+              if(GetIndustryConstructionStage(ti->tile)<3 && !indts->anim_state) code=16+GetIndustryConstructionStage(ti->tile)*4+((TimerGameTick::counter/7)&3);
+              SpriteBounds bounds{{},{16,16,32},{}};
+              AddSortableSpriteToDraw(SPRITE_MASK-17-code,PAL_NONE,ti->x,ti->y,ti->z,bounds,false);
+              return;
+            }''')
+          before('spritecache.cpp','\tassert(type != SpriteType::MapGen || IsMapgenSpriteID(sprite));',''' if(type==SpriteType::Normal && !encoder && !allocator){
+            int id=-1;
+            if(sprite>=SPRITE_MASK-1296 && sprite<=SPRITE_MASK-17) id=static_cast<int>(SPRITE_MASK-17-sprite);
+            if(sprite==SPR_FLAT_GRASS_TILE) id=700;
+            if(sprite==SPR_FLAT_BARE_LAND) id=701;
+            if(sprite==SPR_ROAD_X) id=702;
+            if(sprite==SPR_ROAD_Y) id=703;
+            if(id>=0){
+             static UniquePtrSpriteAllocator art[1280];
+             if(!art[id].data){
               SpriteLoader::SpriteCollection set{};
               auto &root=set.Root();
-              root.width=256;root.height=384;root.x_offs=-128;root.y_offs=-320;
+              bool vehicle=id>=256 && id<544, tree=id>=544 && id<572, ground=id>=700 && id<704;
+              root.width=tree?128:256;root.height=ground?128:(vehicle?192:(tree?192:448));
+              root.x_offs=tree?-64:-128;root.y_offs=ground?0:(vehicle?-112:(tree?-168:-320));
               root.colours.Set(SpriteComponent::RGB);root.colours.Set(SpriteComponent::Alpha);
-              root.AllocateData(ZoomLevel::Min,256*384);
-              EM_ASM({HEAPU8.set(City.images[$0],$1);},id,root.data);
+              root.AllocateData(ZoomLevel::Min,root.width*root.height);
+              EM_ASM({City.modern.draw($0,$1,$2,$3,HEAPU8);},id,root.data,root.width,root.height);
               auto enc=BlitterFactory::GetCurrentBlitter();
               ZoomLevels avail;avail.Set(ZoomLevel::Min);
               if(ResizeSprites(set,avail,enc)) enc->Encode(type,set,art[id]);
+             }
+             if(art[id].data) return art[id].data.get();
             }
-            if(art[id].data) return art[id].data.get();
            }''')
+          # Preserve the original palette and transparency in edge-directed enlargement.
+          sub('spritecache.cpp','*dst = src_ln[x / scaled_1];','''*dst = src_ln[x / scaled_1];
+             int u=x/scaled_1, v=y/scaled_1, w=src_sprite.width;
+             if(scaled_1>=2 && u>0 && v>0 && u+1<w && v+1<src_sprite.height){
+              int dx=x%scaled_1, dy=y%scaled_1;
+              int a=dx*2<scaled_1?-1:1, b=dy*2<scaled_1?-w:w;
+              auto same=[](const auto &p,const auto &q){return p.m==q.m && p.a==q.a && p.r==q.r && p.g==q.g && p.b==q.b;};
+              if(std::min(dx,scaled_1-1-dx)+std::min(dy,scaled_1-1-dy)<scaled_1/2 &&
+                 same(src_ln[u+a],src_ln[u+b]) && !same(src_ln[u+a],src_ln[u-b]) && !same(src_ln[u+b],src_ln[u-a])) *dst=src_ln[u+a];
+             }''')
           
           # Stock exchange in the standard graphs dropdown, using native window management.
           before('window_type.h','\tWC_INVALID = 0xFFFF','\tWC_CITY_STOCK,')
@@ -403,8 +462,6 @@ jobs:
            if(EM_ASM_INT({return City.exchangeRequested();})){extern void ShowCityStock(); ShowCityStock();}""")
           
           # Hit-test only drawn opaque pixels after normal tool/sign/vehicle handling.
-          before('town_cmd.cpp','    AddSortableSpriteToDraw(SPRITE_MASK-16-art', '''    auto anchor=RemapCoords(ti->x+dcts->origin.x+dcts->offset.x,ti->y+dcts->origin.y+dcts->offset.y,ti->z+dcts->origin.z+dcts->offset.z);
-              EM_ASM({City.anchor($0,$1,$2);},ti->tile.base(),anchor.x,anchor.y);''')
           before('viewport.cpp','#include "safeguards.h"','#include <emscripten.h>\n#include "town_map.h"')
           before('viewport.cpp','\tbool result = CheckClickOnLandscape(vp, x, y);',''' extern bool CityEnabled(int);
            if(v==nullptr && CityEnabled(3) && !IsTransparencySet(TO_HOUSES)){
@@ -448,6 +505,6 @@ jobs:
           cd web && sha256sum *.* lang/*.lng > ../checksums && mv ../checksums SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: property-engine
+          name: modern-engine
           path: web/
           retention-days: 7

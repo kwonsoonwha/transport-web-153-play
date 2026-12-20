@@ -8,7 +8,7 @@ const fee=x=>Math.ceil(x/500), mediaNames=['TV','라디오','신문'], costs=[25
 let requested=false,hit=[],defaultCount=8,armedCount=8;
 let s, local=0, pref=2, armed=0, ui, camera=0, bytes, links={}, rendered={}, pending=null;
 const blank=mode=>({version:1,mode,date:-1,month:0,seq:0,people:{public:{cash:500000*K},personal:{cash:2000*K}},companies:{},towns:{},stations:{},listings:{},orders:[],ledger:[],events:[],pending:[],dividends:[],next:1});
-function reset(isNew){s=blank(isNew?armed:0);armed=0;ui={};links={};rendered={};pending=null;camera=0;hit=[];requested=false;if(s.mode){s.target=armedCount;exchangeInit()}}
+function reset(isNew){root.City?.modern?.reset();s=blank(isNew?armed:0);armed=0;ui={};links={};rendered={};pending=null;camera=0;hit=[];requested=false;if(s.mode){s.target=armedCount;exchangeInit()}}
 reset(false);
 // Independent fictional listed firms. Their operating data comes from the current map.
 const universe=[
@@ -397,6 +397,7 @@ function anchor(tile,x,y){
  p[2]=x;p[3]=y
 }
 function findAsset(x,y,ground){
+ if(root.City?.modern)return root.City.modern.pick(x,y,ground);
  let front=-Infinity,selected=0;
  for(let tile in links){
   const [,kind,ax,ay]=links[tile];
@@ -463,7 +464,7 @@ function assetLayout(width,height){
   let p=t.sites[i];if(!p)return '이 도시에 해당 건물이 없습니다';
   openAsset(p.tile,t.id);camera=p.tile
  }
- cell(2,0,305,t.name+'  ·  '+(k<0?'도시 건물 '+u.tile:names[k]+(a===other&&other?' 신설':'')),1,2);
+ cell(2,0,305,t.name+' · '+(k<0?(City.modern?.description(u.tile)||'도시 건물')+' '+u.tile:names[k]+(a===other&&other?' 신설':'')),1,2);
  cell(307,0,145,'가용 '+fmt(available(local)),1);
  button(452,0,116,'주식시장',()=>{ui.exchange={pick:s.listings[a?.owner]?.id??'issuer0'};requested=true});
  names.forEach((n,i)=>{if(t.sites[i])button(2+i*141.5,1,141.5,n,()=>go(i),k===i);else cell(2+i*141.5,1,141.5,n+' 없음')});
