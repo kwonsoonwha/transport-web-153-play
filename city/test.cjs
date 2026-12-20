@@ -153,7 +153,7 @@ console.log('PASS: visible pixels, overlapping roofs, all 40 apartments, lease, 
 for(let j=0;j<20;j++){C.rows(0,0);C.click(0,0,0,9000)}
 s=init(2);s.towns[0].home.owner='issuer19';
 assert(C.openAsset(5,0));act('소유 회사 주식시장');assert(C.exchangeRequested());
-assert(screen().some(row=>row.label.includes('3 / 3쪽')));
+assert(screen().some(row=>row.label==='3/3'||row.label.includes('3 / 3쪽')));
 assert(screen().some(row=>row.label.includes(s.listings.issuer19.name)));
 console.log('PASS: building owner on third market page');
 
@@ -254,7 +254,7 @@ console.log('PASS headquarters cash flow and share chart switching')
 s=init(2);assert(e.rivals().every(x=>x.branch&&s.towns[x.branch.town].lots[x.branch.tile].owner===x.id));
 assert.equal(new Set(e.rivals().map(x=>x.branch.tile)).size,e.rivals().length);
 const action18=l=>{const v=screen().find(c=>c.label.startsWith(l));assert(v,l);C.click(10,0,v.x+4,v.y+4)};
-press('해솔유통');press('사업장 실적');x=s.listings.issuer7;
+press('해솔유통');press('회사 개요');x=s.listings.issuer7;
 action18('대구 '+x.branch.tile);assert.equal(C.focus(),x.branch.tile);
 action18('매수 ');press('확정');C.day(1,false);assert.equal(x.holders.personal,10);
 press('전량');action18('매도 ');press('확정');C.day(2,false);assert.equal(x.holders.personal,0);

@@ -146,6 +146,11 @@ for(const name of names){
      const c=raw.find(c=>c.run&&re.test(c.label));assert(c,id+' '+re);
      C.click(11,0,c.x+(c.w>>1),c.y+(c.h>>1));C.property(0,w,h,ints,bytes);
     }
+    if(name==='낚시터'){
+     let opened=0;
+     globalThis.CityVenueGames={fishing(v){assert.equal(v.tile,tile);assert.equal(v.townId,0);opened++;return true}};
+     assert(C.openAsset(tile,0));C.property(0,w,h,ints,bytes);assert.equal(opened,1);delete globalThis.CityVenueGames;
+    }
     press(/^게임 입장$/);
     if(name==='낚시터')press(/^8미터/);
     else if(name==='오락실')press(/켜짐/);
