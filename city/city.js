@@ -8,7 +8,7 @@ const fee=x=>Math.ceil(x/500), mediaNames=['TV','라디오','신문'], costs=[25
 let requested=false,hit=[],defaultCount=8,armedCount=8;
 let s, local=0, pref=2, armed=0, ui, camera=0, bytes, links={}, rendered={}, pending=null;
 const blank=mode=>({version:1,mode,date:-1,month:0,seq:0,people:{public:{cash:500000*K},personal:{cash:2000*K}},companies:{},towns:{},stations:{},listings:{},orders:[],ledger:[],events:[],pending:[],dividends:[],next:1});
-function reset(isNew){root.City?.modern?.reset();s=blank(isNew?armed:0);armed=0;ui={};links={};rendered={};pending=null;camera=0;hit=[];requested=false;if(s.mode){s.target=armedCount;exchangeInit()}}
+function reset(isNew){root.City?.modern?.reset();root.City?.walk?.reset();root.City?.civic?.reset();s=blank(isNew?armed:0);armed=0;ui={};links={};rendered={};pending=null;camera=0;hit=[];requested=false;if(s.mode){s.target=armedCount;exchangeInit()}}
 reset(false);
 // Independent fictional listed firms. Their operating data comes from the current map.
 const universe=[
@@ -412,7 +412,7 @@ function openAsset(tile,townId){
  const t=s.towns[townId];if(!active()||!t)return 0;
  if(!Number.isSafeInteger(tile)||tile<=0)return 0;
  const entry=links[tile],index=entry?.[0]===townId?entry[1]-1:-1;
- ui.asset={tile,townId,index,unit:30,loan:36000*K,price:100,rate:t.home.rate,term:t.home.term||12,offer:112000*K,msg:'',newFirm:false};
+ ui.asset={tile,townId,index,info:cityInfo(tile),picture:root.City?.modern?.preview(tile)??(index>=0?index*4:null),detail:false,unit:30,loan:36000*K,price:100,rate:t.home.rate,term:t.home.term||12,offer:112000*K,msg:'',newFirm:false};
  assetHits=[];return 1
 }
 function pressAsset(x,y){
@@ -446,6 +446,179 @@ function lotMonth(t,a){
  a.condition=clamp(a.condition+[-3,-1,1][a.care],0,100);
  a.net=paid-cost;a.total+=a.net;a.history.unshift([s.month,paid,cost,a.net]);a.history.length=Math.min(3,a.history.length)
 }
+// Municipal ledgers are serialized with the town and use the same thousandths as firms.
+const policies=['주택 공급','도로와 기반시설','균형 개발','기금 비축'];
+const national=['지역 균형','주택 우선','항만 도시'];
+let offices=new Map(),dockRequest=0,ready=false;
+function treasury(t){
+ return t.council??={cash:0,policy:2,rate:5,gift:0,contributions:0,spent:0,tax:0,growth:0,history:[],hall:0,port:0,palace:0,people:t.pop}
+}
+function country(){
+ return s.state??={capital:null,policy:0,cash:0,spend:0,rate:10}
+}
+function taxes(t){
+ const m=treasury(t),nation=country(),base=Math.round(t.pop*12);
+ let business=0;
+ function levy(a,net){
+  if(a.owner==='public'||!account(a.owner)||!(net>0))return;
+  const v=Math.max(0,Math.min(Math.floor(net*m.rate/100),available(a.owner)));
+  if(v){transfer(a.owner,-v,t.name+' 사업세');business+=v}
+ }
+ levy(t.home,t.home.net);
+ for(let a of values(t.lots||{}))levy(a,a.net);
+ for(let a of [...t.media,...values(t.startups||{})])if(!a.wait)levy(a,a.profit);
+ m.tax=business+base;m.business=business;m.resident=base;
+ m.share=Math.floor(m.tax*nation.rate/100);nation.cash+=m.share;m.cash+=m.tax-m.share;
+ m.delta=t.pop-m.people;m.people=t.pop
+}
+function develop(regions){
+ let n=country();
+ let eligible=regions.filter(t=>{
+  let m=treasury(t);return m.policy!==3&&(n.policy===0||n.policy===1&&m.policy===0||n.policy===2&&(m.port||m.dock))
+ });
+ const grant=eligible.length?Math.min(250*K,Math.floor(n.cash/eligible.length)):0;
+ n.spend=grant*eligible.length;n.cash-=n.spend;
+ let chosen=new Set(eligible);
+ for(let t of regions){
+  const m=treasury(t);m.grant=chosen.has(t)?grant:0;m.cash+=m.grant;
+  const unit=[100,180,140,1][m.policy]*K,cap=[6,8,7,0][m.policy];
+  const boost=Math.min(cap,Math.floor(Math.sqrt(m.cash/unit)));
+  m.spent=boost*unit;m.cash-=m.spent;m.growth=boost;
+  m.history.unshift([s.month,m.tax,m.gift,m.grant,m.spent,m.cash,m.delta]);m.history.length=Math.min(12,m.history.length);
+  m.lastGift=m.gift;m.gift=0
+ }
+}
+function contribute(t,amount){
+ let m=treasury(t);
+ if(!Number.isSafeInteger(amount)||amount<=0||!canAct(local)||available(local)<amount)return '회사 가용 자금 부족';
+ transfer(local,-amount,t.name+' 도시 발전 기부');m.gift+=amount;m.cash+=amount;m.contributions+=amount;
+ note(t.name+' 시청에 '+fmt(amount)+' 기부');return '기부 완료 · 다음 월간 예산 집행에 반영됩니다'
+}
+const civic={
+ reset(){offices.clear();ready=false;dockRequest=0},
+ begin(){
+  const towns=values(s.towns),n=country();
+  if(!s.towns[n.capital])n.capital=towns.slice().sort((a,b)=>b.pop-a.pop||a.id-b.id)[0]?.id??null;
+  offices.clear();ready=true;
+  for(let t of towns){let m=treasury(t);m.hall=m.palace=m.port=0}
+ },
+ need(id){const m=treasury(s.towns[id]);return (!m.hall||id===country().capital&&!m.palace?1:0)|(!m.port&&!m.dock?2:0)},
+ claim(id,tile,type){
+  const t=s.towns[id],m=treasury(t);
+  if(!offices.has(tile)&&!links[tile]&&!t.lots?.[tile]){
+   let k=type===2?'port':!m.hall?'hall':id===country().capital?'palace':'';
+   if(k&&!m[k]){offices.set(tile,{id,k});m[k]=tile}
+  }
+  return civic.need(id)
+ },
+ end(){},
+ get(tile){return active()?offices.get(tile):null},
+ draw(tile,x,y,frame){
+  const key=civic.get(tile);if(!key||!root.City.modern)return -1;
+  return root.City.modern.publicSite(tile,key.id,key.k,x,y,frame)
+ },
+ open(tile){
+  const a=civic.get(tile);if(!a||!s.towns[a.id])return 0;
+  ui.asset={tile,townId:a.id,kind:a.k,amount:500*K,msg:'',ask:null};assetHits=[];return 1
+ },
+ boost(id){return active()?s.towns[id]?.council?.growth||0:0},
+ request(){let t=dockRequest;dockRequest=0;return t},
+ docked(tile,ok){
+  let u=ui.asset;if(!u||u.tile!==tile)return;
+  if(ok){const m=treasury(s.towns[u.townId]);m.dock=tile;m.port=0;offices.delete(tile)}
+  u.msg=ok?'부두 건설 완료 · 선박의 운행 명령에 추가하세요.':'건설 불가 · 현금, 인허가와 수심을 확인하세요.'
+ }
+};
+function cityInfo(tile){
+ const d=root.City?.modern?.description(tile)||'도시 건물';
+ const parts=d.split(' · '),age=parts.at(-1)?.endsWith('년')?parts.pop():'';
+ const name=parts[0],title=parts.join(' · ');
+ const use={
+ '사우나':'목욕탕과 휴게실을 운영하는 온욕 시설입니다.',
+ '축구 경기장':'축구 경기와 관중 행사가 열리는 체육 시설입니다.',
+ '야구장':'다이아몬드형 경기장과 관중석을 갖춘 야구 시설입니다.',
+ '영화관':'영화를 상영하는 복합 문화 시설입니다.',
+ '식당':'조리 공간과 야외 좌석을 갖춘 음식점입니다.',
+ '여관':'소규모 여행객이 묵는 단기 숙박시설입니다.',
+ '호텔':'옥상 수영장과 객실을 갖춘 대형 숙박시설입니다.',
+ '수영장':'수영 강습과 레저에 쓰이는 체육 시설입니다.',
+ '공연장':'공연과 문화 행사를 위한 관람 시설입니다.',
+ '카페':'음료와 간식을 판매하는 휴게 공간입니다.',
+ '제과점':'빵과 디저트를 만들어 판매하는 점포입니다.',
+ '전통시장':'여러 소매점이 모여 있는 장터입니다.',
+ '백화점':'여러 층에 상점이 입점한 대형 판매 시설입니다.',
+ '병원':'진료와 입원을 위한 의료 시설입니다.',
+ '학교':'주민의 자녀들이 다니는 교육 시설입니다.',
+ '도서관':'열람실과 서고를 갖춘 독서 공간입니다.',
+ '미술관':'미술 작품을 전시하는 문화 시설입니다.',
+ '소방서':'소방차와 구조 인력이 출동하는 안전 시설입니다.',
+ '경찰서':'치안과 순찰을 담당하는 공공 시설입니다.',
+ '우체국':'우편물의 접수와 배달을 담당하는 시설입니다.',
+ '은행':'주민과 기업의 금융 거래를 위한 영업점입니다.',
+ '주유소':'차량에 연료를 공급하는 주유 시설입니다.',
+ '체육관':'실내 운동과 훈련을 위한 공간입니다.',
+ '놀이공원':'관람차가 있는 가족용 여가 시설입니다.',
+ '컨벤션센터':'기업 전시회와 회의를 위한 행사장입니다.',
+ '업무 빌딩':'기업이 사무실을 임차하는 업무용 빌딩입니다.',
+ '상가':'점포를 임대하고 매달 임대료를 받는 상가입니다.'
+ };
+ const text=use[name]||(root.City?.modern?.homes?.includes(name)?name+' 형태의 주거 시설입니다. 입주자에게 월세를 받습니다.':name+' 부지입니다. 매입 후 이 필지의 임대 계약을 관리합니다.');
+ return {title,text,age}
+}
+function civicPanel(u,t,cell,row,button,out){
+ let m=treasury(t),n=country(),cap=s.towns[n.capital],kind=u.kind;
+ const dest=(what,tile)=>()=>{if(!tile)return '해당 시설을 찾지 못했습니다';camera=tile;return what+' 위치로 이동했습니다'};
+ const label=kind==='hall'?t.name+' 시청':kind==='palace'?'대통령 집무청사 · '+t.name:t.name+' 항구';
+ row(0,label,1,2);
+ if(kind==='hall'){
+  row(1,'도시 세입을 모아 주택과 기반시설에 투자합니다.',0,1);
+  row(2,'인구 '+t.pop.toLocaleString('ko-KR')+'명   ·   전월 대비 '+(m.delta>0?'+':'')+(m.delta||0)+'명   ·   개발 지원 '+m.growth+'단계',6);
+  row(3,'시 금고 '+fmt(m.cash)+'   ·   회사 가용 자금 '+fmt(available(local)),1,2);
+  row(4,'주민세 '+fmt(m.resident||0)+'   ·   사업세 '+fmt(m.business||0)+'   ·   국고 납부 '+fmt(m.share||0));
+  row(5,'지난달 기부 '+fmt(m.lastGift||0)+'   ·   국고 지원 '+fmt(m.grant||0)+'   ·   개발 지출 '+fmt(m.spent));
+  row(6,'월간 개발 정책  ·  예산이 많아질수록 지원 단계가 올라갑니다.',1,3);
+  policies.forEach((p,i)=>button(2+i*141.5,7,141.5,p,()=>{m.policy=i;return '다음 달부터 '+p+' 정책 적용'},m.policy===i));
+  row(8,['주택 공급  ·  단계당 100, 최대 6단계','기반시설  ·  단계당 180, 최대 8단계','균형 개발  ·  단계당 140, 최대 7단계','개발 지출을 중단하고 다음 달로 이월합니다.'][m.policy]);
+  button(2,9,118,'세율 − 1%',()=>{m.rate=Math.max(0,m.rate-1)});
+  cell(120,9,330,'임대 · 매체의 월 흑자에 사업세 '+m.rate+'%',6);
+  button(450,9,118,'세율 ＋ 1%',()=>{m.rate=Math.min(25,m.rate+1)});
+  row(10,'이번 달 기부 '+fmt(m.gift)+'   ·   누적 기부 '+fmt(m.contributions),1,3);
+  [100,500,1000,5000,10000].forEach((amt,i)=>button(2+i*113.2,11,113.2,fmt(amt*K),()=>{u.amount=amt*K},u.amount===amt*K));
+  cell(2,12,566,'회사 자금으로 시청에 '+fmt(u.amount)+' 기부',10,1,()=>{
+   let amount=u.amount;u.ask={label:'반환 불가 · 회사 지출 '+fmt(amount),fn:()=>contribute(t,amount)}
+  });
+  row(13,'개발은 실제 도로, 건설 부지와 지형의 영향을 받습니다.',0,1);
+  button(2,14,282,'대통령 집무청사 위치',dest('청사',cap?.council?.palace));
+  if(m.port||m.dock)button(284,14,284,'항구 위치',dest('항구',m.dock||m.port));else cell(284,14,284,'인근에 이용 가능한 해안 없음')
+ }else if(kind==='palace'){
+  const towns=values(s.towns);
+  row(1,'국가의 개발 방향과 도시별 지원 기준을 정합니다.');
+  row(3,'수도 '+t.name+'   ·   도시 '+towns.length+'개   ·   인구 '+sum(towns.map(x=>x.pop)).toLocaleString('ko-KR')+'명',6);
+  row(5,'국고 '+fmt(n.cash)+'   ·   지난달 교부금 '+fmt(n.spend),1,2);
+  row(6,'각 도시의 월 세입 중 '+n.rate+'%를 국고에 모읍니다.');
+  row(8,'국가 발전 정책',1,3);
+  national.forEach((p,i)=>button(2+i*188.6,9,188.6,p,()=>{n.policy=i;return '다음 달부터 '+p+' 지원'},n.policy===i));
+  row(10,['개발 중인 모든 도시에 골고루 지원합니다.','주택 공급 정책을 선택한 도시를 지원합니다.','항구가 있는 해안 도시를 지원합니다.'][n.policy]);
+  row(11,'한 도시당 한 달에 최대 250까지 지원합니다.');
+  button(2,14,566,'수도 시청 위치',dest('시청',m.hall))
+ }else{
+  row(1,'바다와 연결된 여객 · 화물 부두 건설 후보지입니다.');
+  row(3,'인근 도시 '+t.name+'   ·   인구 '+t.pop+'명',6);
+  row(5,'회사 가용 자금 '+fmt(available(local)),1,2);
+  row(7,'부두를 건설하면 실제 선박의 운항 목적지로 사용할 수 있습니다.');
+  row(8,'건설비는 게임의 지형과 현재 물가에 따라 회사에서 차감됩니다.');
+  if(m.dock!==u.tile)cell(2,10,566,'이 해안에 선박 부두 건설',10,1,()=>{u.ask={label:'회사 자금으로 부두 건설',fn:()=>{dockRequest=u.tile;return '부두 신청'}}});
+  else row(10,'부두 운영 중',3);
+  button(2,14,566,'시청 위치',dest('시청',m.hall))
+ }
+ if(u.ask){
+  let q=u.ask;
+  cell(2,15,342,q.label,6,2);cell(344,15,112,'확정',11,1,()=>{u.ask=null;return offices.get(u.tile)?.k===kind?q.fn():'부지가 변경되었습니다'},true);
+  cell(456,15,112,'취소',8,1,()=>{u.ask=null;return '취소했습니다'},true)
+ }else row(15,u.msg||'공공시설은 매매할 수 없습니다.',1,2);
+ return out
+}
+
 function assetLayout(width,height){
  const u=ui.asset,t=s.towns[u?.townId],out=[];
  const X=v=>Math.round(v*width/570),Y=v=>Math.round(v*height/352);
@@ -458,17 +631,77 @@ function assetLayout(width,height){
  const review=(label,fn)=>{u.ask={label,fn,owner:a?.owner,until:s.date+12}};
  out.push({x:0,y:0,w:width,h:height,label:'',bg:1,ink:0});
  if(!t||!account(local)){row(0,'사업장 정보를 갱신하는 중입니다');return out}
+ if(u.kind)return civicPanel(u,t,cell,row,button,out);
  const h=t.home,k=u.index,base=t.media[k-1],other=t.startups?.[k-1],a=k<0?lot(t,u.tile):k===0?h:u.newFirm&&other?other:base;
  const names=['아파트','텔레비전 방송국','라디오 방송국','신문 인쇄소'];
- function go(i){
-  let p=t.sites[i];if(!p)return '이 도시에 해당 건물이 없습니다';
-  openAsset(p.tile,t.id);camera=p.tile
- }
- cell(2,0,305,t.name+' · '+(k<0?(City.modern?.description(u.tile)||'도시 건물')+' '+u.tile:names[k]+(a===other&&other?' 신설':'')),1,2);
- cell(307,0,145,'가용 '+fmt(available(local)),1);
- button(452,0,116,'주식시장',()=>{ui.exchange={pick:s.listings[a?.owner]?.id??'issuer0'};requested=true});
- names.forEach((n,i)=>{if(t.sites[i])button(2+i*141.5,1,141.5,n,()=>go(i),k===i);else cell(2+i*141.5,1,141.5,n+' 없음')});
  const owner=o=>o.owner==='public'?'일반 소유자':owns(o)?'내 회사':account(o.owner)?.name||'소유자 변경';
+ const buying=!owns(a);
+ const caption=k<0?u.info.title:names[k]+(a===other&&other?' 신설':'');
+ const explain=k<0?u.info.text:[
+  '40개 호실의 월세를 받고 기존 세입자와 보증금을 승계합니다.',
+  '방송 프로그램을 편성하고 시청자에게 광고를 내보냅니다.',
+  '라디오 프로그램을 제작하고 청취자에게 광고를 송출합니다.',
+  '신문을 발행하고 우편으로 배달해 광고 수익을 얻습니다.'
+ ][k];
+ function finish(){
+  if(u.ask){
+   const z=u.ask;
+   cell(2,15,342,z.label,6,2);
+   cell(344,15,112,'확정',11,1,()=>{u.ask=null;return z.until<s.date||z.owner!==a.owner?'조건 변경 · 다시 확인':z.fn()},true);
+   cell(456,15,112,'취소',8,1,()=>{u.ask=null;return '거래를 취소했습니다'},true)
+  }else row(15,u.msg||(k<0?'선택한 필지에만 적용됩니다.':k===0?'아파트의 기존 임대 계약은 유지됩니다.':'선택한 매체에만 적용됩니다.'),1,2);
+  return out
+ }
+ if(!u.detail){
+  function panel(x,y,w,rows,label,bg=0,ink=0,run=null){
+   cell(x,y,w,label,bg,ink,run);out.at(-1).h=Y((y+rows)*21.75+2)-Y(y*21.75+2)
+  }
+  function metric(x,y,key,value,ink=0){
+   panel(x,y,186,1,key,1,3);panel(x,y+1,186,2,value,6,ink)
+  }
+  function more(){u.detail=true}
+  let prop=k<0?appraisal(t,a):null;
+  const amt=prop?prop.value:k===0?h.ask:a.cost;
+  const income=prop?(a.lease?a.rent:prop.fair)-prop.cost:k===0?noi(h):a.profit;
+  const picture=u.picture;
+  const side=picture==null?566:472;
+  panel(2,0,side,2,caption,1,2);
+  panel(2,2,side,1,t.name+'  ·  '+u.tile+'번지'+(k<0&&u.info.age?'  ·  '+u.info.age:''),1,0);
+  panel(2,3,side,2,explain,0,1);
+  if(picture!=null&&width>=450&&height>=340){
+   panel(474,0,94,5,'',1);out.push({x:X(521),y:Y(78),w:1,h:1,label:'',bg:92,ink:picture,align:0})
+  }
+  metric(2,5,'소유자',owner(a));
+  metric(192,5,k<0?'건물 상태':k===0?'입주 현황':'도달 인원',k<0?a.condition+'%  ·  '+(a.lease?'임대 중':'공실'):k===0?occupancy(h).length+' / 40호':a.reach+'명');
+  metric(382,5,k<0?'월 임대 순익 예상':k===0?'월 순영업소득':'지난달 손익',pm(income),income<0?5:4);
+  panel(2,8,282,2,(buying?(k<0?'매입 가격  ':'인수 기준가  '):'건물 평가액  ')+fmt(amt),1,2);
+  panel(286,8,282,2,'회사 가용 자금  '+fmt(available(local)),1);
+  if(k<0){
+   const diff=available(local)-amt;
+   panel(2,10,566,1,buying?(diff>=0?'매입 후 잔액 '+fmt(diff):'부족한 자금 '+fmt(-diff))+'  ·  월 관리비 '+fmt(prop.cost):'신규 월세 '+fmt(a.rate)+'  ·  월 관리비 '+fmt(prop.cost),0,1);
+   if(buying)panel(2,11,566,2,'건물 매입  '+fmt(amt),10,1,()=>review('매입 '+fmt(amt)+' · 회사 자금',()=>{
+    if(a.owner!=='public'||appraisal(t,a).value!==amt||t.lots[u.tile]!==a)return '가격 또는 소유주 변경';
+    if(available(local)<amt)return '회사 가용 자금 부족';
+    transfer(local,-amt,'건물 '+u.tile+' 매입');transfer('public',amt,'건물 '+u.tile+' 매입');
+    Object.assign(a,{owner:local,rate:prop.fair,auto:true,total:0,history:[],net:0});
+    u.detail=true;return '매입 완료 · 이 건물의 임대 설정을 변경할 수 있습니다'
+   }));
+   else panel(2,11,566,2,'임대 · 수리 · 매각 관리',11,1,more);
+   panel(2,13,282,2,'관심 건물 '+(a.star?'해제':'등록'),13,1,()=>{a.star=!a.star});
+   panel(286,13,282,2,'지도 중심 이동',13,1,()=>{camera=u.tile})
+  }else{
+   const reserved=k===0&&s.pending.find(b=>b.town===t.id);
+   panel(2,10,566,1,k===0?'보증금 승계 '+fmt(h.deposit)+'  ·  월 임대료 '+fmt(rent(h)):'광고 단가 '+fmt(a.price)+'  ·  월 제작비 '+fmt(a.budget),0,1);
+   panel(2,11,566,2,buying?(k===0?(reserved?'매입 예약 확인':'아파트 매입 · 대출 조건'):'매체 인수 · 가격 제안'):(k===0?'호실별 임대 · 수리 · 분양':'편성 · 예산 · 영업 관리'),buying?10:11,1,more);
+   if(s.listings[a.owner])panel(2,13,282,2,'소유 회사 주식시장',13,1,()=>{ui.exchange={pick:a.owner};requested=true});
+   else panel(2,13,282,2,'지도 중심 이동',13,1,()=>{camera=u.tile});
+   panel(286,13,282,2,k===0?'호실별 상태 확인':'광고 · 매체 실적',13,1,more)
+  }
+  return finish()
+ }
+ cell(2,0,395,t.name+' · '+caption,1,2);
+ button(397,0,171,'건물 설명으로',()=>{u.detail=false});
+ row(1,explain,0,1);
  if(k===-1){
   const {fair,value,cost,sale}=appraisal(t,a),own=owns(a);
   const code='건물 '+a.tile;
@@ -609,12 +842,7 @@ function assetLayout(width,height){
    let v=a.history.at(-l-1);row(13+l,v?v[0]+'개월차          '+v[1]+'명             '+fmt(v[2])+'              '+pm(v[3]):'실적 집계 전',l?6:0)
   }
  }
- if(u.ask){
-  const z=u.ask;
-  cell(2,15,342,z.label,6,2);cell(344,15,112,'확정',11,1,()=>{u.ask=null;return z.until<s.date||z.owner!==a?.owner?'조건 변경 · 다시 확인':z.fn()},true);
-  cell(456,15,112,'취소',8,1,()=>{u.ask=null},true)
- }else row(15,u.msg||(k<0?'이 건물에만 설정이 적용됩니다. 위쪽 버튼으로 주변 사업장을 열 수 있습니다.':k===0?'임대 수요 '+housingMarket(t).demand+'호 · 적정 월세 '+fmt(housingMarket(t).fair)+' · 호실을 누르면 계약을 볼 수 있습니다.':'위쪽 건물 이름을 누르면 같은 도시의 사업장으로 이동합니다.'),1,2);
- return out
+ return finish()
 }
 function buyStation(a,price){
  if(owns(a)||a.wait>0||!account(a.owner))return '거래할 수 없는 매체입니다';
@@ -977,10 +1205,10 @@ function day(date,month){
   t.recent??=[];t.recent.push(t.traffic);if(t.recent.length>3)t.recent.shift();
   t.traffic=Math.round(sum(t.recent)*100/3)/100;
   for(let a of values(t.lots||{}))lotMonth(t,a);
-  t.brand*=.9;housing(t);audience(t);
+  t.brand*=.9;housing(t);audience(t);taxes(t);
   if(t.home.offer&&t.home.offer.until<s.date)t.home.offer=null
  }
- closeCompanies(regions);for(let x of external())aiBusiness(x,regions);replenish();
+ develop(regions);closeCompanies(regions);for(let x of external())aiBusiness(x,regions);replenish();
  for(let c of values(s.companies)){
   if(!c.ai||c.bankrupt||!regions.length)continue;
   let t=regions[(c.id+s.month)%regions.length];
@@ -1109,7 +1337,9 @@ function build(k,id){
   line(homeTitle,at())
  }else if(k===6){
   line(nextTown,homeTitle,at());line('입주율 '+pc(occupancy(h).length,40)+' · 월 순익 '+fmt(noi(h)));
-  line('인구 '+t.pop+' · 공급 차이 '+(t.pop?((40/Math.max(1,Math.floor(t.pop/4))-1)*100).toFixed(1)+'%':'—'))
+  const m=treasury(t),nationalTown=s.towns[country().capital];
+  const jump=(name,p)=>button(name,()=>{if(!p)return '해당 부지 없음';camera=p;return name+' 위치로 이동'});
+  line(jump('시청',m.hall),jump('대통령 청사',nationalTown?.council?.palace),...(m.port||m.dock?[jump('항구',m.dock||m.port)]:[]))
  }else if(k===7){
   let ev=s.events[u.index%s.events.length];
   line(ev?'경제일 '+ev[0]:'경제 기록 없음',button('이전',()=>{u.index++}));line(ev?ev[1]:'—');line('잔금 '+s.pending.length+'건 · 주문 '+s.orders.length+'건')
@@ -1137,7 +1367,7 @@ function click(k,id,row,x){
  if(pending&&(pending.key!==key||!['+확정','+취소'].includes(target.label)))pending=null;
  let msg=target.fn();if(typeof msg==='string')Object.assign(ui[key],{msg,until:s.date+8});
 }
-const City={paint,anchor,findAsset,openAsset,property,exchangeRequested:()=>{let q=requested;requested=false;return q},scan:()=>{for(let st of values(s.stations))st.missing=true},images:[],height,rows,click,load,prepare,copy:(heap,p)=>heap.set(bytes,p),active,reset,start:()=>{armed=pref;armedCount=defaultCount},initial:()=>s.date<0,player:id=>{local=id},town,company,site,day,drop,station,deliver,charge,
+const City={civic,paint,anchor,findAsset,openAsset,property,exchangeRequested:()=>{let q=requested;requested=false;return q},scan:()=>{for(let st of values(s.stations))st.missing=true},images:[],height,rows,click,load,prepare,copy:(heap,p)=>heap.set(bytes,p),active,reset,start:()=>{armed=pref;armedCount=defaultCount},initial:()=>s.date<0||!ready,player:id=>{local=id},town,company,site,day,drop,station,deliver,charge,
  hold:id=>active()?Math.min(2e9,Math.ceil(frozen(id)/K)):0,focus:()=>{let n=camera;camera=0;return n},
  art:(tile,id)=>active()&&links[tile]?.[0]===id?links[tile][1]:0};
 root.City=City;

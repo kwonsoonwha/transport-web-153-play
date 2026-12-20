@@ -15,6 +15,13 @@ sub('genworld_gui.cpp','/* Generate */',widget(0)+'/* Generate */',2)
 a='NWidget(WWT_PANEL, COLOUR_BROWN, WID_TV_INFO), SetMinimalSize(260, 32), SetResize(1, 0), SetFill(1, 0), EndContainer(),'
 sub('town_gui.cpp',a,a+widget(1))
 before('company_cmd.cpp','#include "safeguards.h"','''#include "station_base.h"
+#include "station_cmd.h"
+#include "station_map.h"
+#include "road_map.h"
+#include "water_map.h"
+#include "bridge_map.h"
+#include "slope_func.h"
+#include "tile_map.h"
 #include "town_map.h"
 #include "house.h"
 #include "gfx_func.h"
@@ -49,6 +56,42 @@ static void CitySync(bool towns)
        need=EM_ASM_INT({return City.site($0,$1,$2,$3);},id,tile.base(),x+a,y+b);
    }
  }
+ EM_ASM({City.walk.start($0);},Map::SizeX());
+ for(const Town *ct : Town::Iterate()){
+  int xc=TileX(ct->xy),yc=TileY(ct->xy);
+  for(int dx=-13;dx<=13;dx++)for(int dy=-13;dy<=13;dy++){
+   if(xc+dx<=0 || yc+dy<=0 || xc+dx>=static_cast<int>(Map::SizeX())-1 || yc+dy>=static_cast<int>(Map::SizeY())-1) continue;
+   auto piece=TileXY(xc+dx,yc+dy);
+   if(IsNormalRoadTile(piece) && IsTileFlat(piece) && !IsBridgeAbove(piece)){
+    int bits=static_cast<int>(GetRoadBits(piece,RTT_ROAD));
+    if(bits && !HasRoadWorks(piece) && static_cast<int>(GetDisallowedRoadDirections(piece))==0)EM_ASM({City.walk.street($0,$1,$2,$3);},piece.base(),bits,ct->index.base(),static_cast<int>(_settings_game.vehicle.road_side));
+   }
+   if(IsTileType(piece,MP_HOUSE) && IsHouseCompleted(piece)) EM_ASM({City.walk.door($0);},piece.base());
+  }
+ }
+ EM_ASM({City.walk.finish();});
+ EM_ASM({City.civic.begin();});
+ for (const Town *t : Town::Iterate()) {
+  int tid=t->index.base(),cx=TileX(t->xy),cy=TileY(t->xy);
+  int need=EM_ASM_INT({return City.civic.need($0);},tid);
+  for(int r=0;r<=32 && need;++r) for(int a=-r;a<=r && need;++a) for(int b=-r;b<=r && need;++b){
+   if(std::max(std::abs(a),std::abs(b))!=r || cx+a<3 || cy+b<3 || cx+a>=static_cast<int>(Map::SizeX())-3 || cy+b>=static_cast<int>(Map::SizeY())-3)continue;
+   auto tile=TileXY(cx+a,cy+b);
+   if((need&1) && IsTileType(tile,MP_CLEAR) && IsTileFlat(tile) && !IsBridgeAbove(tile)){
+    need=EM_ASM_INT({return City.civic.claim($0,$1,0);},tid,tile.base());
+   }else if((need&1) && IsTileType(tile,MP_HOUSE) && GetTownIndex(tile)==t->index && IsHouseCompleted(tile) && HouseSpec::Get(GetHouseType(tile))->building_flags.Test(BuildingFlag::Size1x1)){
+    need=EM_ASM_INT({return City.civic.claim($0,$1,1);},tid,tile.base());
+   }else if((need&2) && IsTileType(tile,MP_WATER) && IsCoast(tile) && !IsBridgeAbove(tile)){
+    DiagDirection dir=GetInclinedSlopeDirection(GetTileSlope(tile));
+    if(dir==INVALID_DIAGDIR)continue;
+    auto delta=TileOffsByDiagDir(ReverseDiagDir(dir));
+    auto berth=tile+delta;
+    if(IsTileType(berth,MP_WATER)&&IsTileFlat(berth)&&IsTileType(berth+delta,MP_WATER)&&IsTileFlat(berth+delta))
+     need=EM_ASM_INT({return City.civic.claim($0,$1,2);},tid,tile.base());
+   }
+  }
+ }
+ EM_ASM({City.civic.end();});
  for (const Station *st : Station::Iterate()) {
    if (st->town != nullptr) EM_ASM({City.station($0,$1,$2,$3);},static_cast<int>(st->index.base()),static_cast<int>(st->town->index.base()),TileX(st->xy),TileY(st->xy));
  }
@@ -83,6 +126,14 @@ void CityEvent(int k,int id,int row,int col)
    CitySync(EM_ASM_INT({return City.initial();}));
  }
  EM_ASM({City.click($0,$1,$2,$3);},k,id,row,col);
+ if(k==11){
+  int port=EM_ASM_INT({return City.civic.request();});
+  if(port>0 && static_cast<uint32_t>(port)<Map::Size()){
+   TileIndex tile{static_cast<uint32_t>(port)};
+   bool ok=IsTileType(tile,MP_WATER) && IsCoast(tile) && Command<CMD_BUILD_DOCK>::Post(STR_ERROR_CAN_T_BUILD_DOCK_HERE,tile,StationID::Invalid(),true);
+   EM_ASM({City.civic.docked($0,$1);},port,static_cast<int>(ok));
+  }
+ }
  if(k!=0) CityPost();
  MarkWholeScreenDirty();
 }
@@ -164,14 +215,15 @@ before('town_cmd.cpp','\t/* Add a house on top of the ground? */',''' if(!IsTran
    ti->tile.base(),town_index.base(),master,GetHouseBuildingStage(ti->tile),GetHouseAge(ti->tile).base(),
    static_cast<int>(GetTownRadiusGroup(city,ti->tile)),city->cache.population,HouseSpec::Get(master)->population,
    static_cast<int>(TimerGameTick::counter/7),origin.x,origin.y,lot.base());
-  if(art>=0 && (art<256 || (art>=704 && art<1280))){
+  if(art>=0 && (art<256 || (art>=704 && (art<1280 || (art>=1840 && art<1852))))){
     SpriteBounds bounds{{}, {16,16,42}, {}};
     AddSortableSpriteToDraw(SPRITE_MASK-17-art,PAL_NONE,ti->x,ti->y,ti->z,bounds,false);
     return;
   }
  }''')
 sub('openttd.cpp','TimerManager<TimerGameTick>::Elapsed(1);','''TimerManager<TimerGameTick>::Elapsed(1);
-  if(TimerGameTick::counter % 7 == 0) MarkWholeScreenDirty();''')
+  if(TimerGameTick::counter % 2 == 0){extern void CityPedestrianTick(); CityPedestrianTick();}
+  if(TimerGameTick::counter % 4 == 0) MarkWholeScreenDirty();''')
 before('vehicle.cpp','#include "safeguards.h"','#include <emscripten.h>')
 before('vehicle.cpp','\tStartSpriteCombine();',''' if(!shadowed && !v->vehstatus.Test(VehState::Crashed) && v->direction < DIR_END &&
    (v->type==VEH_ROAD || v->type==VEH_TRAIN || v->type==VEH_SHIP || (v->type==VEH_AIRCRAFT && v->IsPrimaryVehicle()))){
@@ -183,13 +235,22 @@ before('vehicle.cpp','\tStartSpriteCombine();',''' if(!shadowed && !v->vehstatus
   if(v->type==VEH_AIRCRAFT) model=v->subtype==AIR_HELICOPTER?10:11;
   int phase=v->cur_speed>0 ? 1+((TimerGameTick::counter/7)&1) : 0;
   int code=256+model*24+static_cast<int>(v->direction)*3+phase;
+  if(v->type==VEH_ROAD){
+   uint mix=v->index.base()*2654435761U;
+   int body=people ? (v->cargo_cap<20 ? 12+((mix>>16)%2) : 14+((mix>>16)%6)) : 20+((mix>>16)%12);
+   code=2876+body*24+static_cast<int>(v->direction)*3+phase;
+  }
   AddSortableSpriteToDraw(SPRITE_MASK-17-code,PAL_NONE,v->x_pos,v->y_pos,v->z_pos,v->bounds,false);
   return;
  }''')
 sub('tree_cmd.cpp','te[i].sprite = sprite;','''te[i].sprite = sprite;
     if(!IsTransparencySet(TO_TREES)){
      int stage=(i==trees-1)?static_cast<int>(GetTreeGrowth(ti->tile)):3;
-     te[i].sprite=SPRITE_MASK-17-544-(ti->tile.base()+i)%4*7-std::min(stage,6);
+     uint species=static_cast<uint>(GetTreeType(ti->tile));
+     uint mix=ti->tile.base()*2654435761U + i*1013904223U;
+     uint form=species<12 ? species : species<20 ? (index>=164 ? 12+(species&1) : (species&1)) : species==27 ? 16 : species<32 ? 14+(species&1) : 17+(species%3);
+     uint wind=((TimerGameTick::counter/7)+(mix>>24))&3;
+     te[i].sprite=SPRITE_MASK-17-1280-(form*7+std::min(stage,6))*4-wind;
      pal=PAL_NONE;
     }''')
 before('industry_cmd.cpp','\t\tAddSortableSpriteToDraw(image, SpriteLayoutPaletteTransform(image, dits->building.pal','''  if(!IsTransparencySet(TO_INDUSTRIES) && !IsTileOnWater(ti->tile)){
@@ -202,19 +263,20 @@ before('industry_cmd.cpp','\t\tAddSortableSpriteToDraw(image, SpriteLayoutPalett
   }''')
 before('spritecache.cpp','\tassert(type != SpriteType::MapGen || IsMapgenSpriteID(sprite));',''' if(type==SpriteType::Normal && !encoder && !allocator){
   int id=-1;
-  if(sprite>=SPRITE_MASK-1296 && sprite<=SPRITE_MASK-17) id=static_cast<int>(SPRITE_MASK-17-sprite);
+  if(sprite>=SPRITE_MASK-3660 && sprite<=SPRITE_MASK-17) id=static_cast<int>(SPRITE_MASK-17-sprite);
   if(sprite==SPR_FLAT_GRASS_TILE) id=700;
   if(sprite==SPR_FLAT_BARE_LAND) id=701;
-  if(sprite==SPR_ROAD_X) id=702;
-  if(sprite==SPR_ROAD_Y) id=703;
+
   if(id>=0){
-   static UniquePtrSpriteAllocator art[1280];
+   static UniquePtrSpriteAllocator art[3644];
    if(!art[id].data){
     SpriteLoader::SpriteCollection set{};
     auto &root=set.Root();
-    bool vehicle=id>=256 && id<544, tree=id>=544 && id<572, ground=id>=700 && id<704;
-    root.width=tree?128:256;root.height=ground?128:(vehicle?192:(tree?192:448));
-    root.x_offs=tree?-64:-128;root.y_offs=ground?0:(vehicle?-112:(tree?-168:-320));
+    bool vehicle=id>=256 && id<544, tree=(id>=544 && id<572) || (id>=1280 && id<1840), ground=id>=700 && id<704;
+    root.width=(id>=1280 && id<1840)?160:(tree?128:256);root.height=(id>=1280 && id<1840)?208:(ground?128:(vehicle?192:(tree?192:448)));
+    root.x_offs=(id>=1280 && id<1840)?-80:(tree?-64:-128);root.y_offs=(id>=1280 && id<1840)?-184:(ground?0:(vehicle?-112:(tree?-168:-320)));
+    if(id>=2876){root.width=256;root.height=192;root.x_offs=-128;root.y_offs=-112;}
+    else if(id>=1852){root.width=40;root.height=48;root.x_offs=-20;root.y_offs=-36;}
     root.colours.Set(SpriteComponent::RGB);root.colours.Set(SpriteComponent::Alpha);
     root.AllocateData(ZoomLevel::Min,root.width*root.height);
     EM_ASM({City.modern.draw($0,$1,$2,$3,HEAPU8);},id,root.data,root.width,root.height);
@@ -225,6 +287,22 @@ before('spritecache.cpp','\tassert(type != SpriteType::MapGen || IsMapgenSpriteI
    if(art[id].data) return art[id].data.get();
   }
  }''')
+# Post-process cached normal sprites in native maximum zoom space. Leave mapgen, fonts and recolours intact.
+before('spritecache.cpp','return encoder->Encode(sprite_type, sprite, allocator);','''if (sprite_type == SpriteType::Normal && encoder->Is32BppSupported()) {
+  auto &root = sprite.Root();
+  auto &normal = sprite[ZoomLevel::Normal];
+  if (root.data && normal.data && root.width && root.height && root.width == normal.width * 4 && root.height == normal.height * 4) {
+   int changed = EM_ASM_INT({return globalThis.City && City.detail ? City.detail.paint($0,$1,$2,$3,$4,$5,$6,HEAPU8) : 0;},
+    id,root.data,normal.data,root.width,root.height,root.x_offs,root.y_offs);
+   if (changed) {
+    root.colours.Set(SpriteComponent::RGB);
+    root.colours.Set(SpriteComponent::Alpha);
+    for (ZoomLevel zoom = ZoomLevel::Normal - 1; zoom != ZoomLevel::End; zoom++) ResizeSpriteOut(sprite, zoom);
+   }
+  }
+ }
+ ''')
+
 # Preserve the original palette and transparency in edge-directed enlargement.
 sub('spritecache.cpp','*dst = src_ln[x / scaled_1];','''*dst = src_ln[x / scaled_1];
    int u=x/scaled_1, v=y/scaled_1, w=src_sprite.width;
@@ -300,7 +378,7 @@ struct CityAssetWindow final : Window {
  uint elapsed = 0;
  CityAssetWindow(WindowDesc &desc, WindowNumber n) : Window(desc) { this->InitNested(n); }
  std::string GetWidgetString(WidgetID wid, StringID str) const override {
-  if(wid==0) return "사업장 경영";
+  if(wid==0) return "건물 정보";
   return Window::GetWidgetString(wid,str);
  }
  void UpdateWidgetSize(WidgetID wid,Dimension &sz,const Dimension &,Dimension &,Dimension &) override {
@@ -323,6 +401,10 @@ struct CityAssetWindow final : Window {
   for(int i=0;i<count && i<512;++i){
    const int *p=data+i*40;
    int x=r.left+p[0],y=r.top+p[1];
+   if(p[4]==92){
+    if(p[5]>=0 && p[5]<1852) DrawSprite(SPRITE_MASK-17-p[5],PAL_NONE,x,y,nullptr,ZoomLevel::Normal);
+    continue;
+   }
    if(p[4]==90){GfxDrawLine(x,y,r.left+p[2],r.top+p[3],PC_WHITE,std::max(1,p[5]));continue;}
    Rect cell{x,y,x+p[2]-1,y+p[3]-1};
    if(p[4]==91)GfxFillRect(cell,PC_BLACK);
@@ -359,7 +441,7 @@ before('viewport.cpp','\tbool result = CheckClickOnLandscape(vp, x, y);',''' ext
   int id=EM_ASM_INT({return City.findAsset($0,$1,$2);},px,py,ground);
   if(id>0 && static_cast<uint32_t>(id)<Map::Size()){
    TileIndex tile{static_cast<uint32_t>(id)};
-   if(IsTileType(tile,MP_HOUSE) && EM_ASM_INT({return City.openAsset($0,$1);},id,static_cast<int>(GetTownIndex(tile).base()))){
+   if(EM_ASM_INT({return City.civic.open($0);},id) || (IsTileType(tile,MP_HOUSE) && EM_ASM_INT({return City.openAsset($0,$1);},id,static_cast<int>(GetTownIndex(tile).base())))){
     extern void ShowCityAsset();
     ShowCityAsset();
     MarkWholeScreenDirty();
@@ -367,3 +449,62 @@ before('viewport.cpp','\tbool result = CheckClickOnLandscape(vp, x, y);',''' ext
    }
   }
  }''')
+
+before('town_cmd.cpp','#include "safeguards.h"','#include "network/network.h"')
+# Public buildings on available land. Preserve the original terrain and native dock command.
+before('town_cmd.cpp','static void DrawTile_Town(TileInfo *ti)','''void DrawCityPublicSite(TileInfo *ti)
+{
+ if (_game_mode!=GM_NORMAL || IsTransparencySet(TO_HOUSES)) return;
+ auto origin=RemapCoords(ti->x,ti->y,ti->z);
+ int art=EM_ASM_INT({return globalThis.City ? City.civic.draw($0,$1,$2,$3) : -1;},ti->tile.base(),origin.x,origin.y,static_cast<int>(TimerGameTick::counter/7));
+ if(art>=1840 && art<1852){
+  SpriteBounds bounds{{}, {16,16,42}, {}};
+  AddSortableSpriteToDraw(SPRITE_MASK-17-art,PAL_NONE,ti->x,ti->y,ti->z,bounds,false);
+ }
+}''')
+before('clear_cmd.cpp','\tDrawBridgeMiddle(ti, {});','\textern void DrawCityPublicSite(TileInfo *); DrawCityPublicSite(ti);')
+sub('water_cmd.cpp','DrawShoreTile(ti->tileh);','DrawShoreTile(ti->tileh);\n\t\t\textern void DrawCityPublicSite(TileInfo *); DrawCityPublicSite(ti);')
+before('town_cmd.cpp','\tif (t->flags.Test(TownFlag::IsGrowing)) {',''' if (_game_mode==GM_NORMAL && !_networking && _settings_game.economy.town_growth_rate!=0){
+  int tier=EM_ASM_INT({return globalThis.City ? City.civic.boost($0) : 0;},t->index.base());
+  if(tier>0 && !t->flags.Test(TownFlag::CustomGrowth)){
+   t->fund_buildings_months=std::max<uint8_t>(t->fund_buildings_months,2);
+   t->flags.Set(TownFlag::IsGrowing);
+   t->grow_counter=std::min<uint16_t>(t->grow_counter,std::max(1,static_cast<int>(t->growth_rate)/(tier+1)));
+   if(t->grow_counter>tier)t->grow_counter-=tier;
+  }
+ }''')
+
+# Sidewalk walkers are independent world entities. Their graph is refreshed on the economy timer.
+before('road_cmd.cpp','#include "safeguards.h"','#include <emscripten.h>\n#include "network/network.h"')
+before('roadveh_cmd.cpp','#include "safeguards.h"','#include <emscripten.h>\n#include "network/network.h"')
+before('road_cmd.cpp','static void DrawTile_Road(TileInfo *ti)','''void CityPedestrianTick()
+{
+ if (_networking || _game_mode!=GM_NORMAL) return;
+ static int queue[32];
+ int count=EM_ASM_INT({return globalThis.City && City.walk ? City.walk.step($0,HEAP32) : 0;},queue+0);
+ for (int i=0;i<count && i<32;i++){
+  if(queue[i]<=0 || static_cast<uint32_t>(queue[i])>=Map::Size())continue;
+  TileIndex at{static_cast<uint32_t>(queue[i])};
+  if(!IsNormalRoadTile(at) || !IsTileFlat(at) || HasRoadWorks(at) || static_cast<int>(GetDisallowedRoadDirections(at))!=0)continue;
+  if(HasVehicleOnTile(at,[](const Vehicle *v){return v->type==VEH_ROAD;}))continue;
+  EM_ASM({City.walk.permit($0);},queue[i]);
+ }
+}
+static void DrawPedestrians(TileInfo *ti)
+{
+ if(_networking || _game_mode!=GM_NORMAL || ti->tileh!=SLOPE_FLAT || IsTransparencySet(TO_HOUSES))return;
+ static int people[36];
+ int count=EM_ASM_INT({return globalThis.City && City.walk ? City.walk.draw($0,$1,HEAP32) : 0;},ti->tile.base(),people+0);
+ for(int i=0;i<count && i<12;i++){
+  int *p=people+3*i;
+  if(p[2]<0||p[2]>=1792)continue;
+  SpriteBounds bounds{{},{1,1,5},{}};
+  AddSortableSpriteToDraw(SPRITE_MASK-17-1852-p[2],PAL_NONE,ti->x+p[0],ti->y+p[1],ti->z,bounds,false);
+ }
+}''')
+sub('road_cmd.cpp','\t\t\tDrawRoadBits(ti);','\t\t\tDrawRoadBits(ti);\n\t\t\tDrawPedestrians(ti);')
+sub('roadveh_cmd.cpp','TileIndex tile = v->tile + TileOffsByDiagDir((DiagDirection)(rd.x & 3));','''TileIndex tile = v->tile + TileOffsByDiagDir((DiagDirection)(rd.x & 3));
+  if (!_networking && v->IsFrontEngine() && EM_ASM_INT({return globalThis.City && City.walk && City.walk.stop($0) ? 1 : 0;},tile.base())) {
+   v->cur_speed=0;
+   return false;
+  }''')

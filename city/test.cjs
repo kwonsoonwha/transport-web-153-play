@@ -130,23 +130,23 @@ C.anchor(5,500,400);C.anchor(6,500,430);
 C.images[0][(256*100+128)*5+3]=255;assert.equal(C.findAsset(500,180,2),5);
 C.images[1][(256*70+128)*5+3]=255;assert.equal(C.findAsset(500,180,2),6);
 assert.equal(C.findAsset(500,181,2),2);assert.equal(C.openAsset(5,2),0);
-assert(C.openAsset(5,0));act('아파트 매입 제안');act('취소');assert.equal(s.pending.length,0);
+assert(C.openAsset(5,0));assert(!propertyRows().some(r=>r.label.includes('방송국')));act('아파트 매입 ·');act('아파트 매입 제안');act('취소');assert.equal(s.pending.length,0);
 act('아파트 매입 제안');act('확정');C.day(1,false);assert.equal(t.home.owner,0);
 assert.equal(propertyRows().filter(v=>/^[1-4][0-1][0-9] /.test(v.label)).length,40);act('402 공실');act('입주자 모집');C.day(2,true);assert.equal(t.home.units[31].rent,30000);
-act('주식시장');assert(C.exchangeRequested());
+act('건물 설명으로');act('소유 회사 주식시장');assert(C.exchangeRequested());
 for(let i=0;i<3;i++){
- s=init(2);t=s.towns[0];assert(C.openAsset(6+i,0));act('매체 인수 제안');act('확정');assert.equal(t.media[i].owner,0);
+ s=init(2);t=s.towns[0];assert(C.openAsset(6+i,0));act('매체 인수 ·');act('매체 인수 제안');act('확정');assert.equal(t.media[i].owner,0);
  act('＋ 30');assert.equal(t.media[i].budget,150000);
  if(i===2){act('＋ 100부');assert.equal(t.media[i].print,1100)}
  act('자사 광고');act('확정');assert(t.media[i].ad);
  C.day(1,true);assert(t.media[i].ad?.id!==0);assert(s.events.some(v=>v[1].includes('회 제공')));
  let copy=save();assert(C.load(copy));assert(C.openAsset(6+i,0));assert(propertyRows().some(c=>c.label.includes('내 회사')))
 }
-assert(C.openAsset(98,0));act('라디오 방송국');assert.equal(C.focus(),7);
+assert(C.openAsset(98,0));assert(!propertyRows().some(r=>/방송국|주식시장|인쇄소|아파트/.test(r.label)));act('지도 중심 이동');assert.equal(C.focus(),98);
 console.log('PASS: visible pixels, overlapping roofs, all 40 apartments, lease, buy, media edits, advertising, restore, navigation');
 for(let j=0;j<20;j++){C.rows(0,0);C.click(0,0,0,9000)}
 s=init(2);s.towns[0].home.owner='issuer19';
-assert(C.openAsset(5,0));act('주식시장');assert(C.exchangeRequested());
+assert(C.openAsset(5,0));act('소유 회사 주식시장');assert(C.exchangeRequested());
 assert(screen().some(row=>row.label.includes('3 / 3쪽')));
 assert(screen().some(row=>row.label.includes(s.listings.issuer19.name)));
 console.log('PASS: building owner on third market page');
@@ -159,9 +159,22 @@ act('건물 매입');act('확정');assert.equal(t.lots[98].owner,0);assert(s.com
 act('월세 − 1');act('집중 관리');act('자동 모집');C.day(1,true);assert.equal(t.lots[98].net,-6000);
 act('자동 모집');C.day(2,true);assert.equal(t.lots[98].lease,11);assert(t.lots[98].net>0);
 assert(C.openAsset(99,0));propertyRows();assert.equal(t.lots[99].owner,'public');assert.equal(t.lots[99].care,1);
-act('다음 관심 건물');assert.equal(C.focus(),98);
+assert.equal(t.lots[98].star,true);assert.notEqual(t.lots[99].star,true);
 assert(C.load(save()));t=e.model().towns[0];assert(C.openAsset(98,0));assert.equal(t.lots[98].care,2);
-act('수리');act('확정');assert.equal(t.lots[98].condition,100);
+act('임대 · 수리');act('수리');act('확정');assert.equal(t.lots[98].condition,100);
 act('매각');act('확정');assert.equal(t.lots[98].owner,'public');assert.equal(e.model().people.personal.cash,priv);
 assert(C.openAsset(99,0));e.model().companies[0].cash=0;act('건물 매입');act('확정');assert.equal(t.lots[99].owner,'public');
 console.log('PASS: separate lot selection, bookmarks, buy, rent, care, restore, sale, insufficient funds');
+
+s=init(2);t=s.towns[0];C.town(1,25,25,200,'강릉');
+C.civic.begin();C.civic.claim(0,55,0);C.civic.claim(0,56,0);C.civic.claim(0,57,2);C.civic.claim(1,88,0);C.civic.end();
+assert.equal(s.state.capital,0);assert.equal(t.council.hall,55);assert.equal(s.towns[1].council.hall,88);
+assert(C.civic.open(55));let cashBefore=s.companies[0].cash;
+act('회사 자금으로');act('취소');assert.equal(t.council.cash,0);act('5,000');act('회사 자금으로');act('확정');
+assert.equal(t.council.cash,5000*1000);assert.equal(s.companies[0].cash,cashBefore-5000*1000);
+act('주택 공급');C.day(3,true);assert.equal(C.civic.boost(0),6);assert.equal(C.civic.boost(1),0);
+assert.equal(t.council.cash,5000*1000+t.council.tax-t.council.share+t.council.grant-t.council.spent);
+assert(C.civic.open(56));act('항만 도시');assert.equal(s.state.policy,2);
+assert(C.civic.open(57));act('이 해안');act('확정');assert.equal(C.civic.request(),57);
+let funds=t.council.cash;assert(C.load(save()));assert.equal(e.model().towns[0].council.cash,funds);
+console.log('PASS: separated building screens, city halls, donation confirmation, tax, growth, treasury balances, capital, waterfront permit');

@@ -40,12 +40,12 @@ const html=str('web/openttd.html').replace('lang=en-us','lang=ko').replaceAll('L
 assert(html.includes('installWorld'));
 const page=str('frame.html').replace('__LANGS__',()=>JSON.stringify(packs)).replace('__CITIES__',()=>JSON.stringify(cities));
 for(const s of [page,html])for(const m of s.matchAll(/<script>(.*?)<\/script>/gs))new Function(m[1]);
-write('index.html',page);write('openttd.html',html.replace('<script>'+boot,()=>'<script>'+str('city.js')+'\n'+str('modern.js')+'</script><script>'+boot));
+write('index.html',page);write('openttd.html',html.replace('<script>'+boot,()=>'<script>'+str('city.js')+'\n'+str('modern.js')+'\n'+str('detail.js')+'\n'+str('walk.js')+'</script><script>'+boot));
 for(const file of ['frame.html','boot.js','pack.cjs','README.md','engine.yml','languages.yml'])write(file,read(file));
 for(const f of ['Noto-Core-LICENSE.txt','Noto-CJK-LICENSE.txt'])write(f,read('bundle/'+f));
 for(const file of ['COPYING.md','CREDITS.md','Nanum-LICENSE.txt','source.zip'])write(file,read('web/'+file));
 write('build.yml',read('engine.yml'));
-for(let name of ['gallery.html','city.js','modern.js','signs.jpg','modern_test.cjs','city.py','test.cjs','release.cjs','building0.png','building1.png','building2.png','building3.png'])write(name,read(name));
+for(let name of ['gallery.html','detail.js','detail_test.cjs','walk.js','walk_test.cjs','city.js','modern.js','signs.jpg','modern_test.cjs','city.py','test.cjs','release.cjs','building0.png','building1.png','building2.png','building3.png'])write(name,read(name));
 write('UPSTREAM.md',read('web/README.md'));
 for(const file of ['OpenGFX-8.0-source.zip','OpenGFX-LICENSE.txt','OpenGFX-README.txt'])write(file,read(file));
 write('SHA256SUMS',fs.readdirSync('site').filter(f=>f!=='SHA256SUMS').sort().map(f=>hash(read('site/'+f))+'  '+f).join('\n')+'\n');
