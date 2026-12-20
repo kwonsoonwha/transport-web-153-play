@@ -4134,6 +4134,87 @@ function contours(id,dst,src,w,h,heap){
   }
  }
 }
+// A single isometric office campus split across four ground diamonds.
+// Upper floors use the northern building layer above the campus boundary.
+function officeCampus(id,ox,oy){
+ const level=id<2607?0:id<2611?1:id<2618?2:id<2625?3:4;
+ const index=id-[2603,2607,2611,2618,2625][level];
+ const part=level<2?index:floor(index/2),upper=level>=2&&index%2===1&&index<6;
+ if(upper&&(part!==0||level===2))return false;
+ const dx=[0,128,-128,0][part],dy=[0,64,64,128][part];
+ g.translate(-ox-dx,-oy-dy);
+ const pt=(x,y,z=0)=>[(x-y)*8,(x+y)*4-z];
+ const path=(p,c,b,l)=>poly(p.map(q=>pt(...q)),c,b,l);
+ const stroke=(a,b,c,w)=>line(pt(...a),pt(...b),c,w);
+ const slab=(x,y,w,d,z,h,top,left,right)=>{
+  const r=x+w,s=y+d,t=z+h;
+  path([[x,s,z],[r,s,z],[r,s,t],[x,s,t]],left);
+  path([[r,s,z],[r,y,z],[r,y,t],[r,s,t]],right);
+  path([[x,y,t],[r,y,t],[r,s,t],[x,s,t]],top)
+ };
+ const metal='#e7ede6',accent='#1060cf',lit='#55b4f0';
+ path([[-1,-1],[33,-1],[33,33],[-1,33]],'#6d9373');
+ path([[1,1],[31,1],[31,31],[1,31]],'#adbabc','#4d6b6a',2);
+ for(let k=2;k<31;k+=2){stroke([1,k],[31,k],'#91a3a7',.8);stroke([k,1],[k,31],'#c9d2cf',.85)}
+ path([[3,10],[24,10],[29,24],[9,24]],'#718389');
+ function tree(x,y,h){
+  let [u,v]=pt(x,y);disc(u+3,v,8,'#657b71');line([u,v],[u,v-h],'#654b39',3);
+  for(let j=0;j<9;j++){const t=j*2.4;disc(u+cos(t)*5,v-h+sin(t)*4-j*.55,6-j*.16,['#205c49','#2f7652','#4b935d','#86b963'][j>>1]||'#b5ce77')}
+ }
+ for(let k=9;k<=25;k+=4){tree(k,3,12);tree(3,k,12)}
+ for(let side of [0,1]){
+  const a=side?26:5,b=side?5:26;
+  slab(a,b,side?4:10,side?10:4,0,4,'#466c62','#53615a','#374e51');
+  for(let k=0;k<3;k++)tree(a+2+(side?0:k*3),b+2+(side?k*3:0),14)
+ }
+ function block(x,y,w,d,z,n,h){
+  const r=x+w,s=y+d,top=z+n*h;
+  for(let j=0;j<n;j++){
+   let f=z+j*h;
+   slab(x,y,w,d,f,h,metal,'#407989','#20425b');
+   for(let side of [0,1]){
+    const cnt=floor((side?d:w)*.73);
+    for(let k=0;k<cnt;k++){
+     const t=(side?d:w)/cnt,p=t*k+.09,q=t*(k+1)-.09;
+     const glass=(k*7+j*13+side*11)%23===1?'#f6d394':(side?['#305774','#23455e','#376587']:['#74b4c5','#96c8d1','#5098af'])[(k+floor(j/3))%3];
+     const point=(v,u)=>side?[r,y+v,f+u]:[x+v,s,f+u];
+     path([point(p,2),point(q,2),point(q,h-1.3),point(p,h-1.3)],glass);
+     stroke(point(p,h-2),point(q,h-2),side?'#6892a6':'#c9e0df',.9)
+    }
+   }
+   slab(x-.12,y-.12,w+.24,d+.24,f+h-2,2,metal,j%4===3?lit:'#dae5e1',j%4===3?accent:'#839ca9')
+  }
+  slab(x-.25,y-.25,w+.5,d+.5,top,4,metal,'#f5f3df','#8098a1');
+  slab(x+.45,y+.45,w-.9,d-.9,top+4,1,'#80959d',navy,navy);
+  slab(x+1.2,y+1.2,3,2.8,top+5,6,'#e5e9de','#acbfc0','#5b7583');
+  for(let k=0;k<3;k++)slab(x+w-4.6,y+1.3+k*1.5,3.5,1.2,top+5,1.8,'#25506b','#6793ac',navy);
+  return top
+ }
+ const podium=block(8,8,15,15,0,[2,3,2,2,3][level],14);
+ if(level<=1){
+  slab(11,14,7,5,podium+5,2,'#70947a','#415f56','#34524a');
+  for(let i=0;i<5;i++){let [u,v]=pt(12+i,17,podium+9);disc(u,v,6,'#2d7156');disc(u-1,v-2,4,'#8cb962')}
+  for(let i=0;i<5;i++)slab(10+i*1.5,20,1.15,1.6,podium+5,2,'#285379','#427499','#254353');
+ }
+ if(level===1)block(12,12,7,7,podium+5,2,13);
+ if(level>=2){
+  let top=block(9,9,11,11,podium+5,[0,0,2,6,10][level],level===4?18:15);
+  if(level>2){
+   block(11,11,7,7,top+5,level===4?2:1,12);
+   stroke([14,14,top+30],[14,14,top+(level===4?43:39)],metal,2);
+   disc(...pt(14,14,top+(level===4?51:39)),2,'#f96441')
+  }
+ }
+ slab(18,23,5,1,0,14,metal,'#163852',navy);
+ slab(18,23,5,3,14,3,lit,accent,navy);
+ for(let i=0;i<4;i++)stroke([18.6+i,24.1,1],[18.6+i,24.1,13],'#95bcc6',1.4);
+ stroke([18,26,16],[23,26,16],'#ffc77d',1.4);
+ for(let j=0;j<3;j++)slab(9+j*1.2,23,.85,.35,15,4+j*2,lit,accent,navy);
+ for(let j=0;j<3;j++)slab(17.5,24+j*.7,6,.7,0,3-j,'#f4f2df','#84979e','#566e7c');
+ for(let j=0;j<3;j++)slab(26+j*.8,22-j*.8,1.6,1.6,0,8+j*5,lit,accent,navy);
+ for(let k=0;k<3;k++){slab(24,27+k,4,1,0,1.5,'#d6e0d5',metal,navy)}
+ return true
+}
 function paint(id,dst,src,w,h,offx,offy,heap){
  if(!w||!h||w%4||h%4||w*h>4194304||!(dst>=0&&src>=0)||dst+w*h*5>heap.length||src+w*h*5/16>heap.length)return 0;
  let rail=id>=1005&&id<=1250&&(id-1005)%82>=6&&(id-1005)%82<58,ground=w===256&&h<=192;
@@ -4142,7 +4223,9 @@ function paint(id,dst,src,w,h,offx,offy,heap){
   context(w,h);g.save();
   try{
    let ok=true;
-   if(canvas){
+   if(id>=2603&&id<=2631){
+    deck=true;if(!officeCampus(id,offx,offy)){heap.fill(0,dst,dst+w*h*5);return 1}
+   }else if(canvas){
     if(id>=1313&&id<1370)road(id);
     else if(id>=1370&&id<1406)levelCrossing(id);
     else if(rail)ok=railway(id);
@@ -4156,6 +4239,11 @@ function paint(id,dst,src,w,h,offx,offy,heap){
     let raw=g.getImageData(0,0,w,h).data,nonempty=false;
     for(let i=0,j=dst;i<raw.length;i+=4,j+=5){
      let r=raw[i],v=raw[i+1],b=raw[i+2],alpha=raw[i+3],m=0;
+     if(id>=2603&&id<=2631){
+      const x=(i/4)%w+offx,y=floor(i/(4*w))+offy;
+      const upper=id===2619||id===2626;
+      if(upper?y>=floor(abs(x)/2):abs(x)+2*abs(y-63.5)>139)alpha=0
+     }
      if(alpha)nonempty=true;
      if(deck){
       if(r===16&&v===96&&b===207)m=202;
@@ -4698,7 +4786,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports={...walk,inspect:(
 })(globalThis);
 </script><script>// 2026-12-19. GPL-2.0-only. The original Emscripten game owns save files.
 const params=new URLSearchParams(location.search);
-const revision=(params.get('v')||'153hd14').replace(/[^A-Za-z0-9_-]/g,'');
+const revision=(params.get('v')||'153hd15').replace(/[^A-Za-z0-9_-]/g,'');
 const asset=f=>f+'?v='+revision;
 Module.locateFile=(f,p)=>asset(p+f);
 const chosen=params.get('lang')||'korean',style=params.get('town')||'world_kr';
