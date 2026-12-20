@@ -1530,7 +1530,7 @@ function house(tile,townId,kind,stage,age,zone,pop,occupants,frame,x,y,lot){
  let civic=root.City.civic?.get(tile);
  if(civic)return publicSite(tile,civic.id,civic.k,x,y,frame);
  let key=root.City.art(tile,townId),design;
- if(stage<3)design=4+stage;
+ let rebuilt=root.City.rebuilt?.(tile,townId);if(rebuilt!=null&&!key)design=rebuilt;else if(stage<3)design=4+stage;
  else if(key>0)design=key-1;
  else if(originalSites[kind]!=null)design=originalSites[kind];
  else if(kind===20||kind===32||kind===40)design=(kind===20?16:kind===32?20:24)+(tile===lot?0:tile===lot+1?2:((tile-lot)&1)?3:1);

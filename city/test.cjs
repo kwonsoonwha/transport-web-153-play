@@ -185,3 +185,15 @@ assert(C.civic.open(56));assert(!propertyRows().some(r=>/^(항만 도시|주택 
 assert(C.civic.open(57));act('이 해안');act('확정');assert.equal(C.civic.request(),57);
 let funds=t.council.cash;assert(C.load(save()));assert.equal(e.model().towns[0].council.cash,funds);
 console.log('PASS: separated building screens, city halls, donation confirmation, tax, growth, treasury balances, capital, waterfront permit');
+
+s=init(2);x=s.listings.issuer0;press('회사');press('한결주택');press('지분율');press('5%');press('매수');press('확정');
+C.day(1,false);assert.equal(x.holders[0],500);assert(x.price>s.fills[0].p);assert(screen().some(v=>v.label.includes('보유 5.0%')));
+press('매도');press('확정');C.day(2,false);assert.equal(x.holders[0],0);assert(x.price<s.fills[0].p);
+for(let j=1;j<=36;j++)C.day(j*30,true);
+assert.equal(x.yearEnds.length,3);assert.equal(x.monthEnds.length,30);press('30개월');press('30년');
+s=init(2);t=s.towns[0];C.openAsset(98,0);act('건설 ·');act('호텔');act('착공 검토');act('취소');assert.equal(t.lots[98].owner,'public');
+act('착공 검토');act('확정');assert.equal(t.lots[98].work,8);assert.equal(C.rebuilt(98,0),4);
+C.day(1,true);assert.equal(t.lots[98].net,0);assert(C.load(save()));t=e.model().towns[0];
+for(let j=2;j<=8;j++)C.day(j*30,true);assert.equal(C.rebuilt(98,0),300);
+C.day(270,true);assert(t.lots[98].net>0);C.openAsset(98,0);act('건설 ·');act('착공 검토');assert(!propertyRows().some(v=>v.label==='확정'));
+console.log('PASS 5% trade, market impact, closing prices, reconstruction, lease guard and save/load')
