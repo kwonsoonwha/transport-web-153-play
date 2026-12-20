@@ -4,7 +4,7 @@ function init(mode=1){
  C.reset(false);C.player(0);
  for(let i=0;i<3;i++){
    C.rows(0,0);
-   if(C.rows(0,0).includes(['사용 안 함','표준','경쟁'][mode]))break;
+   if(C.rows(0,0).includes(['사용 안 함','표준','경쟁 모드'][mode]))break;
    C.click(0,0,0,10)
  }
  C.start();C.reset(true);assert.equal(C.active(),mode!==0);if(!mode)return;
@@ -60,3 +60,93 @@ let ms=[];for(let i=1;i<=3600;i++){
  if(i%30===0){ms.push(performance.now()-st);for(let stock of Object.values(s.listings))assert.equal(Object.values(stock.holders).reduce((x,y)=>x+y,0),stock.issued)}
 }
 assert.equal(s.month,120);let sz=C.prepare();assert(sz<20000000);console.log('PASS: cash, lending, contracts, offers, shares, media, transport, restore, 120 months, 5000 units. bytes',sz,'model p95 ms',ms.sort((a,b)=>a-b)[113]);
+
+// Exchange integration, including native paint buffer and hit targets.
+const mem=new ArrayBuffer(512*160),bytes=new Uint8Array(mem),ints=new Int32Array(mem);
+function screen(){
+ const n=C.paint(0,1095,654,ints,bytes);assert(n>1&&n<512);
+ return Array.from({length:n},(_,i)=>{const [x,y,w,h,bg]=ints.slice(40*i,40*i+5);
+ const p=160*i+28;
+ assert(x>=0&&y>=0&&(bg===90||x+w<=1095&&y+h<=654));
+ return {x,y,w,h,label:Buffer.from(bytes.subarray(p,bytes.indexOf(0,p))).toString('utf8')}})
+}
+function press(name){let v=screen().find(c=>c.label===name);assert(v,'missing '+name);C.click(10,0,v.x+Math.floor(v.w/2),v.y+Math.floor(v.h/2))}
+function stock(t,n,owner=0){let z=t.listings.issuer0;z.holders.public-=n;z.holders[owner]=n;z.basis[owner]=n*z.price;e.control(z);return z}
+s=init(2);assert.equal(e.rivals().length,8);
+let companyBalance=s.companies[0].cash,personalBalance=s.people.personal.cash;
+press('한결주택');press('매수');press('확정');assert(e.frozen('personal')>0);assert.equal(e.frozen(0),0);
+C.day(1,false);x=s.listings.issuer0;assert.equal(x.holders.personal,10);assert.equal(s.companies[0].cash,companyBalance);
+let personalNow=s.people.personal.cash;assert(personalNow<personalBalance);
+press('회사');press('매수');press('확정');C.day(2,false);assert.equal(s.people.personal.cash,personalNow);assert.equal(x.holders[0],10);
+assert.equal(C.charge(0),Math.ceil((companyBalance-s.companies[0].cash)/1000));
+press('개인');press('전량 10');press('매도');press('확정');C.day(3,false);assert.equal(x.holders.personal,0);assert.equal(x.holders[0],10);
+e.dividend(x,100);let beforePay=s.companies[0].cash,savePay=save();C.day(8,false);assert.equal(s.companies[0].cash,beforePay+1000);let afterPay=save();C.load(savePay);C.day(8,false);assert.equal(save(),afterPay);
+s=init(2);x=stock(s,5000);assert.equal(x.controller,null);x.holders[0]++;x.holders.public--;e.control(x);assert.equal(x.controller,'0');x.holders[0]--;x.holders.public++;e.control(x);assert.equal(x.controller,'0');x.holders[0]--;x.holders.public++;e.control(x);assert.equal(x.controller,null);
+s=init(2);x=stock(s,4500);x.holders.personal=3000;x.holders.public-=3000;e.control(x);assert(e.mergerQuote(x,0,false).why);assert.equal(x.controller,null);
+s=init(2);x=stock(s,7499);assert(e.mergerQuote(x,0,false).why);x.holders[0]++;x.holders.public--;e.control(x);
+t=s.towns[0];t.media[2].owner=x.id;let bid0=e.mergerQuote(x,0,false);assert(!bid0.why);let cash0=s.companies[0].cash+s.people[x.id].cash-bid0.cash;
+assert.match(e.combine(x,0,bid0),/합병 완료/);assert.equal(s.companies[0].cash,cash0);assert(!s.listings[x.id]);assert.equal(t.media[2].owner,0);assert.equal(e.rivals().length,8);
+s=init(2);x=stock(s,7500);x.price=12000;let stockOffer=e.mergerQuote(x,0,true);assert.equal(stockOffer.issue,3000);
+e.combine(x,0,stockOffer);assert.equal(s.listings[0].issued,13000);assert.equal(s.listings[0].controller,null);
+s=init(2);x=s.listings.issuer3;press('회사');press('온누리전파');press('75%까지');press('＋1%');press('공개매수');press('확정');assert(x.tender);C.day(5,false);assert.equal(x.controller,'0');press('경영권');press('＋ 5%');press('적용');assert.equal(x.policy,40);
+s=init(2);x=s.listings.issuer1;s.people[x.id].cash=-1000000000;s.people[x.id].bankrupt=5;
+e.order(x,'personal',true,2,Math.floor(x.price*.9/10)*10);C.day(1,true);assert(!s.listings[x.id]);assert(s.listings.issuer8);assert(!s.orders.some(o=>o.stock===x.id));assert.equal(e.rivals().length,8);assert.equal(e.frozen('personal'),0);
+for(let goal of [5,20]){
+ for(let j=0;j<20;j++){C.rows(0,0);C.click(0,0,0,goal===5?3000:9000)}
+ s=init(2);assert.equal(e.rivals().length,goal);for(let i=1;i<=48;i++){C.day(i,true);assert(e.rivals().length>=5&&e.rivals().length<=20);for(let a of Object.values(s.listings))assert.equal(a.issued,Object.values(a.holders).reduce((a,b)=>a+b,0))}
+}
+console.log('PASS: market paint, personal/company cash, dividends, 50/75%, merger, policy, liquidation and 5–20 rivals');
+
+// After a split, an issued dividend remains attached to the shareholder of record.
+s=init(2);x=s.listings[0];personalNow=s.people.personal.cash;e.dividend(x,100);e.corporate(x,'분할');C.day(5,false);assert.equal(s.people.personal.cash-personalNow,520000);
+assert.equal(s.paid.personal,520000);C.day(5,false);assert.equal(s.paid.personal,520000);
+s=init(2);x=s.listings.issuer0;let sibling=s.listings.issuer1;
+for(let q of [x,sibling]){q.holders[0]=7500;q.holders.public-=7500;e.control(q)}
+assert.match(e.mergerQuote(sibling,x.id,true).why,/시가총액/);
+let plan=e.mergerQuote(x,sibling.id,true);assert.equal(plan.why,'');
+e.combine(x,sibling.id,plan);assert.equal(sibling.issued,Object.values(sibling.holders).reduce((a,b)=>a+b,0));assert(!s.listings[x.id]);
+s=init(2);x=stock(s,7500);plan=e.mergerQuote(x,0,false);x.price+=10;
+let start=save();assert.match(e.combine(x,0,plan),/변경/);assert.equal(save(),start);
+s=init(2);x=s.listings.issuer0;let previous=s.people.personal.cash;assert.match(e.order(x,'personal',true,1000,x.price),/부족/);assert.equal(s.people.personal.cash,previous);assert.equal(s.companies[0].cash,80000000);
+for(let i=1;i<=12;i++)C.day(i*30,true);
+assert(x.payout>0);assert(s.dividends.some(d=>d.from===x.id));console.log('PASS: annual payout, parent dilution, stale quote rejection, cash limits');
+
+// Native viewport hit testing and contextual business actions.
+function propertyRows(){
+ const n=C.property(0,855,528,ints,bytes);
+ return Array.from({length:n},(_,i)=>{
+  let [x,y,w,h]=ints.slice(i*40,i*40+4),p=i*160+28;
+  assert(x>=0&&y>=0&&x+w<=855&&y+h<=528);
+  return {x,y,w,h,label:Buffer.from(bytes.subarray(p,bytes.indexOf(0,p))).toString('utf8')}
+ })
+}
+function act(label){
+ let row=propertyRows().find(v=>v.label.startsWith(label));
+ assert(row,'no action '+label+' '+propertyRows().map(v=>v.label).slice(-9));
+ C.click(11,0,row.x+Math.floor(row.w/2),row.y+Math.floor(row.h/2))
+}
+s=init(2);t=s.towns[0];C.images=Array.from({length:4},()=>new Uint8Array(256*384*5));
+C.anchor(5,500,400);C.anchor(6,500,430);
+C.images[0][(256*100+128)*5+3]=255;assert.equal(C.findAsset(500,180,2),5);
+C.images[1][(256*70+128)*5+3]=255;assert.equal(C.findAsset(500,180,2),6);
+assert.equal(C.findAsset(500,181,2),2);assert.equal(C.openAsset(5,2),0);
+assert(C.openAsset(5,0));act('아파트 매입 제안');act('취소');assert.equal(s.pending.length,0);
+act('아파트 매입 제안');act('확정');C.day(1,false);assert.equal(t.home.owner,0);
+assert.equal(propertyRows().filter(v=>/^[1-4][0-1][0-9] /.test(v.label)).length,40);act('402 공실');act('입주자 모집');C.day(2,true);assert.equal(t.home.units[31].rent,30000);
+act('주식시장');assert(C.exchangeRequested());
+for(let i=0;i<3;i++){
+ s=init(2);t=s.towns[0];assert(C.openAsset(6+i,0));act('매체 인수 제안');act('확정');assert.equal(t.media[i].owner,0);
+ act('＋ 30');assert.equal(t.media[i].budget,150000);
+ if(i===2){act('＋ 100부');assert.equal(t.media[i].print,1100)}
+ act('자사 광고');act('확정');assert(t.media[i].ad);
+ C.day(1,true);assert(t.media[i].ad?.id!==0);assert(s.events.some(v=>v[1].includes('회 제공')));
+ let copy=save();assert(C.load(copy));assert(C.openAsset(6+i,0));assert(propertyRows().some(c=>c.label.includes('내 회사')))
+}
+assert(C.openAsset(98,0));act('라디오 방송국');assert.equal(C.focus(),7);
+console.log('PASS: visible pixels, overlapping roofs, all 40 apartments, lease, buy, media edits, advertising, restore, navigation');
+for(let j=0;j<20;j++){C.rows(0,0);C.click(0,0,0,9000)}
+s=init(2);s.towns[0].home.owner='issuer19';
+assert(C.openAsset(5,0));act('주식시장');assert(C.exchangeRequested());
+assert(screen().some(row=>row.label.includes('3 / 3쪽')));
+assert(screen().some(row=>row.label.includes(s.listings.issuer19.name)));
+console.log('PASS: building owner on third market page');

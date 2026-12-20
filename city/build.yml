@@ -289,6 +289,140 @@ jobs:
             }
             if(art[id].data) return art[id].data.get();
            }''')
+          
+          # Stock exchange in the standard graphs dropdown, using native window management.
+          before('window_type.h','\tWC_INVALID = 0xFFFF','\tWC_CITY_STOCK,')
+          before('toolbar_gui.cpp','static CallBackFunction ToolbarGraphsClick(Window *w)','''extern bool CityEnabled(int);
+          extern void ShowCityStock();''')
+          before('toolbar_gui.cpp','\tlist.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_OPERATING_PROFIT_GRAPH',''' if(CityEnabled(3)) list.push_back(MakeDropDownListStringItem(std::string("주식시장"), -40));''')
+          before('toolbar_gui.cpp','\t\tcase GRMN_OPERATING_PROFIT_GRAPH:', '\t\tcase -40: ShowCityStock(); break;')
+          before('window_type.h','\tWC_INVALID = 0xFFFF','\tWC_CITY_ASSET,')
+          before('graph_gui.cpp','#include "safeguards.h"','#include <emscripten.h>')
+          with Path('src/graph_gui.cpp').open('a') as out:
+           out.write(r'''
+          extern void CityEvent(int,int,int,int);
+          extern bool CityEnabled(int);
+          struct CityStockWindow final : Window {
+           uint elapsed = 0;
+           CityStockWindow(WindowDesc &desc, WindowNumber n) : Window(desc) { this->InitNested(n); }
+           std::string GetWidgetString(WidgetID wid, StringID str) const override {
+            if(wid==0) return "주식시장";
+            return Window::GetWidgetString(wid,str);
+           }
+           void UpdateWidgetSize(WidgetID wid,Dimension &sz,const Dimension &,Dimension &,Dimension &) override {
+            if(wid!=1) return;
+            sz.width=std::max(300,std::min(ScaleGUITrad(730),static_cast<int>(_screen.width)-8));
+            sz.height=std::max(210,std::min(ScaleGUITrad(436),static_cast<int>(_screen.height)-ScaleGUITrad(65)));
+           }
+           void OnRealtimeTick(uint delta) override { elapsed+=delta; if(elapsed>=360){elapsed=0;this->SetDirty();} }
+           void OnClick(Point pt,WidgetID wid,int) override {
+            if(wid!=1)return;
+            auto r=this->GetWidget<NWidgetBase>(1)->GetCurrentRect();
+            CityEvent(10,0,pt.x-r.left,pt.y-r.top);
+           }
+           void DrawWidget(const Rect &r,WidgetID wid) const override {
+            if(wid!=1||!CityEnabled(3))return;
+            static int data[512*40];
+            int count=EM_ASM_INT({return City.paint($0,$1,$2,HEAP32,HEAPU8);},data+0,r.Width(),r.Height());
+            const Colours colours[]={COLOUR_GREY,COLOUR_DARK_BLUE,COLOUR_ORANGE,COLOUR_GREEN,COLOUR_RED,COLOUR_LIGHT_BLUE,COLOUR_BROWN,COLOUR_PALE_GREEN};
+            const TextColour inks[]={TC_WHITE,TC_BLACK,TC_YELLOW,TC_LIGHT_BLUE,TC_GREEN,TC_RED};
+            for(int i=0;i<count && i<512;++i){
+             const int *p=data+i*40;
+             int x=r.left+p[0],y=r.top+p[1];
+             if(p[4]==90){GfxDrawLine(x,y,r.left+p[2],r.top+p[3],PC_WHITE,std::max(1,p[5]));continue;}
+             Rect cell{x,y,x+p[2]-1,y+p[3]-1};
+             if(p[4]==91)GfxFillRect(cell,PC_BLACK);
+             if(p[4]>=0 && p[4]<16)DrawFrameRect(cell,colours[p[4]%8],p[4]<8?FrameFlags{FrameFlag::Lowered}:FrameFlags{});
+             const char *label=reinterpret_cast<const char *>(p+7);
+             if(*label && cell.Width()>5)DrawString(x+2,cell.right-2,y+std::max(0,(static_cast<int>(cell.Height())-static_cast<int>(GetCharacterHeight(FS_NORMAL)))/2),std::string_view(label),inks[p[5]%6],p[6]==1?SA_LEFT:p[6]==2?SA_RIGHT:SA_CENTER);
+            }
+           }
+          };
+          static constexpr std::initializer_list<NWidgetPart> _city_stock_parts={
+           NWidget(NWID_HORIZONTAL),
+           NWidget(WWT_CLOSEBOX,COLOUR_DARK_BLUE),
+           NWidget(WWT_CAPTION,COLOUR_DARK_BLUE,0),SetStringTip(STR_GRAPH_COMPANY_VALUES_CAPTION,STR_TOOLTIP_WINDOW_TITLE_DRAG_THIS),
+           NWidget(WWT_STICKYBOX,COLOUR_DARK_BLUE),
+           EndContainer(),
+           NWidget(WWT_EMPTY,INVALID_COLOUR,1),SetFill(1,0),
+          };
+          static WindowDesc _city_stock_desc(WDP_CENTER,"city_stock",0,0,WC_CITY_STOCK,WC_NONE,{},_city_stock_parts);
+          void ShowCityStock(){
+           if(CityEnabled(3)) AllocateWindowDescFront<CityStockWindow>(_city_stock_desc,0);
+          }
+          struct CityAssetWindow final : Window {
+           uint elapsed = 0;
+           CityAssetWindow(WindowDesc &desc, WindowNumber n) : Window(desc) { this->InitNested(n); }
+           std::string GetWidgetString(WidgetID wid, StringID str) const override {
+            if(wid==0) return "사업장 경영";
+            return Window::GetWidgetString(wid,str);
+           }
+           void UpdateWidgetSize(WidgetID wid,Dimension &sz,const Dimension &,Dimension &,Dimension &) override {
+            if(wid!=1) return;
+            sz.width=std::max(300,std::min(ScaleGUITrad(570),static_cast<int>(_screen.width)-8));
+            sz.height=std::max(210,std::min(ScaleGUITrad(352),static_cast<int>(_screen.height)-ScaleGUITrad(65)));
+           }
+           void OnRealtimeTick(uint delta) override { elapsed+=delta; if(elapsed>=360){elapsed=0;this->SetDirty();} }
+           void OnClick(Point pt,WidgetID wid,int) override {
+            if(wid!=1)return;
+            auto r=this->GetWidget<NWidgetBase>(1)->GetCurrentRect();
+            CityEvent(11,0,pt.x-r.left,pt.y-r.top);
+           }
+           void DrawWidget(const Rect &r,WidgetID wid) const override {
+            if(wid!=1||!CityEnabled(3))return;
+            static int data[512*40];
+            int count=EM_ASM_INT({return City.property($0,$1,$2,HEAP32,HEAPU8);},data+0,r.Width(),r.Height());
+            const Colours colours[]={COLOUR_GREY,COLOUR_DARK_BLUE,COLOUR_ORANGE,COLOUR_GREEN,COLOUR_RED,COLOUR_LIGHT_BLUE,COLOUR_BROWN,COLOUR_PALE_GREEN};
+            const TextColour inks[]={TC_WHITE,TC_BLACK,TC_YELLOW,TC_LIGHT_BLUE,TC_GREEN,TC_RED};
+            for(int i=0;i<count && i<512;++i){
+             const int *p=data+i*40;
+             int x=r.left+p[0],y=r.top+p[1];
+             if(p[4]==90){GfxDrawLine(x,y,r.left+p[2],r.top+p[3],PC_WHITE,std::max(1,p[5]));continue;}
+             Rect cell{x,y,x+p[2]-1,y+p[3]-1};
+             if(p[4]==91)GfxFillRect(cell,PC_BLACK);
+             if(p[4]>=0 && p[4]<16)DrawFrameRect(cell,colours[p[4]%8],p[4]<8?FrameFlags{FrameFlag::Lowered}:FrameFlags{});
+             const char *label=reinterpret_cast<const char *>(p+7);
+             if(*label && cell.Width()>5)DrawString(x+2,cell.right-2,y+std::max(0,(static_cast<int>(cell.Height())-static_cast<int>(GetCharacterHeight(FS_NORMAL)))/2),std::string_view(label),inks[p[5]%6],p[6]==1?SA_LEFT:p[6]==2?SA_RIGHT:SA_CENTER);
+            }
+           }
+          };
+          static constexpr std::initializer_list<NWidgetPart> _city_asset_parts={
+           NWidget(NWID_HORIZONTAL),
+           NWidget(WWT_CLOSEBOX,COLOUR_DARK_BLUE),
+           NWidget(WWT_CAPTION,COLOUR_DARK_BLUE,0),SetStringTip(STR_GRAPH_COMPANY_VALUES_CAPTION,STR_TOOLTIP_WINDOW_TITLE_DRAG_THIS),
+           NWidget(WWT_STICKYBOX,COLOUR_DARK_BLUE),
+           EndContainer(),
+           NWidget(WWT_EMPTY,INVALID_COLOUR,1),SetFill(1,0),
+          };
+          static WindowDesc _city_asset_desc(WDP_CENTER,"city_asset",0,0,WC_CITY_ASSET,WC_NONE,{},_city_asset_parts);
+          void ShowCityAsset(){
+           if(CityEnabled(3)) AllocateWindowDescFront<CityAssetWindow>(_city_asset_desc,0);
+          }
+          ''')
+          sub("company_cmd.cpp","if(k!=0) CityPost();", """if(k!=0) CityPost();
+           if(EM_ASM_INT({return City.exchangeRequested();})){extern void ShowCityStock(); ShowCityStock();}""")
+          
+          # Hit-test only drawn opaque pixels after normal tool/sign/vehicle handling.
+          before('town_cmd.cpp','    AddSortableSpriteToDraw(SPRITE_MASK-16-art', '''    auto anchor=RemapCoords(ti->x+dcts->origin.x+dcts->offset.x,ti->y+dcts->origin.y+dcts->offset.y,ti->z+dcts->origin.z+dcts->offset.z);
+              EM_ASM({City.anchor($0,$1,$2);},ti->tile.base(),anchor.x,anchor.y);''')
+          before('viewport.cpp','#include "safeguards.h"','#include <emscripten.h>\n#include "town_map.h"')
+          before('viewport.cpp','\tbool result = CheckClickOnLandscape(vp, x, y);',''' extern bool CityEnabled(int);
+           if(v==nullptr && CityEnabled(3) && !IsTransparencySet(TO_HOUSES)){
+            int px=ScaleByZoom(x-vp.left,vp.zoom)+vp.virtual_left;
+            int py=ScaleByZoom(y-vp.top,vp.zoom)+vp.virtual_top;
+            Point base=TranslateXYToTileCoord(vp,x,y);
+            int ground=base.x<0 ? -1 : static_cast<int>(TileVirtXY(base.x,base.y).base());
+            int id=EM_ASM_INT({return City.findAsset($0,$1,$2);},px,py,ground);
+            if(id>0 && static_cast<uint32_t>(id)<Map::Size()){
+             TileIndex tile{static_cast<uint32_t>(id)};
+             if(IsTileType(tile,MP_HOUSE) && EM_ASM_INT({return City.openAsset($0,$1);},id,static_cast<int>(GetTownIndex(tile).base()))){
+              extern void ShowCityAsset();
+              ShowCityAsset();
+              MarkWholeScreenDirty();
+              return true;
+             }
+            }
+           }''')
           CITY
           python3 city.py
       - name: Build toolchain
@@ -314,6 +448,6 @@ jobs:
           cd web && sha256sum *.* lang/*.lng > ../checksums && mv ../checksums SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: city-engine
+          name: property-engine
           path: web/
           retention-days: 7
