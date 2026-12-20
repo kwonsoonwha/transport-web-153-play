@@ -150,3 +150,18 @@ assert(C.openAsset(5,0));act('주식시장');assert(C.exchangeRequested());
 assert(screen().some(row=>row.label.includes('3 / 3쪽')));
 assert(screen().some(row=>row.label.includes(s.listings.issuer19.name)));
 console.log('PASS: building owner on third market page');
+
+s=init(2);t=s.towns[0];
+assert(C.openAsset(98,0));act('관심 건물 등록');
+act('건물 매입');act('취소');assert.equal(t.lots[98].owner,'public');
+let before=s.companies[0].cash,priv=s.people.personal.cash;
+act('건물 매입');act('확정');assert.equal(t.lots[98].owner,0);assert(s.companies[0].cash<before);
+act('월세 − 1');act('집중 관리');act('자동 모집');C.day(1,true);assert.equal(t.lots[98].net,-6000);
+act('자동 모집');C.day(2,true);assert.equal(t.lots[98].lease,11);assert(t.lots[98].net>0);
+assert(C.openAsset(99,0));propertyRows();assert.equal(t.lots[99].owner,'public');assert.equal(t.lots[99].care,1);
+act('다음 관심 건물');assert.equal(C.focus(),98);
+assert(C.load(save()));t=e.model().towns[0];assert(C.openAsset(98,0));assert.equal(t.lots[98].care,2);
+act('수리');act('확정');assert.equal(t.lots[98].condition,100);
+act('매각');act('확정');assert.equal(t.lots[98].owner,'public');assert.equal(e.model().people.personal.cash,priv);
+assert(C.openAsset(99,0));e.model().companies[0].cash=0;act('건물 매입');act('확정');assert.equal(t.lots[99].owner,'public');
+console.log('PASS: separate lot selection, bookmarks, buy, rent, care, restore, sale, insufficient funds');

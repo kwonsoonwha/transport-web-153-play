@@ -64,7 +64,7 @@ function closeOrders(x){
 }
 function moveAssets(x,to){
  for(let t of values(s.towns)){
-  for(let a of [t.home,...t.media,...values(t.startups||{})]){
+  for(let a of [t.home,...t.media,...values(t.startups||{}),...values(t.lots||{})]){
    if(a.ad?.id===x.id)a.ad.id=to;
    if(!owns(a,x.id))continue;
    a.owner=to;a.offer=null;
@@ -409,6 +409,7 @@ function findAsset(x,y,ground){
 }
 function openAsset(tile,townId){
  const t=s.towns[townId];if(!active()||!t)return 0;
+ if(!Number.isSafeInteger(tile)||tile<=0)return 0;
  const entry=links[tile],index=entry?.[0]===townId?entry[1]-1:-1;
  ui.asset={tile,townId,index,unit:30,loan:36000*K,price:100,rate:t.home.rate,term:t.home.term||12,offer:112000*K,msg:'',newFirm:false};
  assetHits=[];return 1
@@ -421,6 +422,29 @@ function pressAsset(x,y){
  const msg=c.run();if(typeof msg==='string')u.msg=msg
 }
 function housingMarket(t){return {demand:Math.min(40,Math.floor(t.pop/4)),fair:30000+Math.round(t.traffic*120+t.brand*55)}}
+// A lease belongs to the selected urban lot, including after municipal redevelopment.
+function lot(t,tile){
+ const lots=t.lots??={};
+ return lots[tile]??={tile,owner:'public',condition:90,rate:24*K,lease:0,rent:0,auto:true,care:1,net:0,total:0,history:[]}
+}
+function appraisal(t,a){
+ const fair=(14+Math.floor(a.condition/10)+Math.min(8,Math.floor(t.pop/1000))+Math.min(8,Math.floor(t.traffic/10)))*K;
+ const value=fair*180;
+ return {fair,value,cost:(2+a.care*2)*K,sale:Math.floor(value*.98)}
+}
+function lotMonth(t,a){
+ if(a.owner==='public'){if(a.lease&&!--a.lease)a.rent=0;return}
+ if(!account(a.owner))return;
+ const {fair,cost}=appraisal(t,a);
+ const id=a.owner,code='건물 '+a.tile;
+ if(!a.lease&&a.auto&&a.condition>=45&&a.rate<=fair&&available('public')>=a.rate){a.lease=12;a.rent=a.rate}
+ const paid=a.lease&&available('public')>=a.rent?a.rent:0;
+ if(paid){transfer('public',-paid,code+' 월세');transfer(id,paid,code+' 임대 수입')}
+ if(a.lease&&!--a.lease)a.rent=0;
+ transfer(id,-cost,code+' 관리비');transfer('public',cost,code+' 관리 수입');
+ a.condition=clamp(a.condition+[-3,-1,1][a.care],0,100);
+ a.net=paid-cost;a.total+=a.net;a.history.unshift([s.month,paid,cost,a.net]);a.history.length=Math.min(3,a.history.length)
+}
 function assetLayout(width,height){
  const u=ui.asset,t=s.towns[u?.townId],out=[];
  const X=v=>Math.round(v*width/570),Y=v=>Math.round(v*height/352);
@@ -433,25 +457,69 @@ function assetLayout(width,height){
  const review=(label,fn)=>{u.ask={label,fn,owner:a?.owner,until:s.date+12}};
  out.push({x:0,y:0,w:width,h:height,label:'',bg:1,ink:0});
  if(!t||!account(local)){row(0,'사업장 정보를 갱신하는 중입니다');return out}
- const h=t.home,k=u.index,base=t.media[k-1],other=t.startups?.[k-1],a=k===0?h:u.newFirm&&other?other:base;
+ const h=t.home,k=u.index,base=t.media[k-1],other=t.startups?.[k-1],a=k<0?lot(t,u.tile):k===0?h:u.newFirm&&other?other:base;
  const names=['아파트','텔레비전 방송국','라디오 방송국','신문 인쇄소'];
  function go(i){
   let p=t.sites[i];if(!p)return '이 도시에 해당 건물이 없습니다';
   openAsset(p.tile,t.id);camera=p.tile
  }
- cell(2,0,305,t.name+'  ·  '+(k<0?'주변 사업장':names[k]+(a===other&&other?' 신설':'')),1,2);
+ cell(2,0,305,t.name+'  ·  '+(k<0?'도시 건물 '+u.tile:names[k]+(a===other&&other?' 신설':'')),1,2);
  cell(307,0,145,'가용 '+fmt(available(local)),1);
  button(452,0,116,'주식시장',()=>{ui.exchange={pick:s.listings[a?.owner]?.id??'issuer0'};requested=true});
  names.forEach((n,i)=>{if(t.sites[i])button(2+i*141.5,1,141.5,n,()=>go(i),k===i);else cell(2+i*141.5,1,141.5,n+' 없음')});
  const owner=o=>o.owner==='public'?'일반 소유자':owns(o)?'내 회사':account(o.owner)?.name||'소유자 변경';
  if(k===-1){
-  row(2,'일반 주택입니다. 이 도시의 사업장을 선택하면 해당 건물로 이동합니다.',1,3);
-  for(let j=0;j<4;j++){
-   const item=j?t.media[j-1]:h,y=3+j*3;
-   cell(2,y,286,names[j]+' · '+owner(item),6);cell(288,y,160,j?'매출 '+fmt(item.sales):'입주 '+occupancy(h).length+'/40');
-   if(t.sites[j])button(448,y,120,'건물 열기',()=>go(j));
-   row(y+1,j?'도달 '+item.reach+'명 · 품질 '+item.quality.toFixed(1)+' · 손익 '+fmt(item.profit):'월세 '+fmt(rent(h))+' · 순영업 '+fmt(noi(h))+' · 교통 '+t.traffic)
+  const {fair,value,cost,sale}=appraisal(t,a),own=owns(a);
+  const code='건물 '+a.tile;
+  function pay(amount,label){
+   const from=amount>0?local:'public',to=amount>0?'public':local;
+   if(available(from)<Math.abs(amount))return false;
+   transfer(from,-Math.abs(amount),code+' '+label);transfer(to,Math.abs(amount),code+' '+label);return true
   }
+  row(2,owner(a)+'   ·   '+(a.lease?'임대 중  '+a.lease+'개월 남음':'공실')+'   ·   건물 상태 '+a.condition+'%   ·   평가액 '+fmt(value),6);
+  cell(2,3,284,'도시 인구 '+t.pop.toLocaleString('ko-KR')+'명 · 교통 '+t.traffic);
+  button(286,3,140,'지도 중심 이동',()=>{camera=u.tile});button(426,3,142,'관심 건물 '+(a.star?'해제':'등록'),()=>{a.star=!a.star},a.star);
+  row(4,'적정 월세 '+fmt(fair)+'   ·   계약 월세 '+fmt(a.rent)+'   ·   월 관리비 '+fmt(cost)+'   ·   지난달 순익 '+pm(a.net),1,3);
+  if(!own){
+   row(5,'매입 조건과 예상 수익',1,2);
+   row(6,'매입가 '+fmt(value)+'   ·   매입 후 회사 잔액 '+pm(available(local)-value));
+   row(7,'적정 월세 기준 월 순익 '+pm(fair-cost)+'   ·   예상 연 수익률 '+pc((fair-cost)*12,value));
+   row(8,'매입하면 이 필지의 임대료와 관리 수준을 직접 조절할 수 있습니다.');
+   cell(2,9,566,'건물 매입 '+fmt(value),10,1,()=>review('매입 '+fmt(value)+' · 회사 자금',()=>{
+    if(a.owner!=='public'||appraisal(t,a).value!==value)return '가격 또는 소유주 변경';
+    if(!pay(value,'매입'))return '회사 가용 자금 부족';
+    Object.assign(a,{owner:local,rate:fair,auto:true,total:0,history:[],net:0});
+    return '매입 완료 · 다음 달부터 입주자를 모집합니다'
+   }))
+  }else{
+   button(2,5,98,'월세 − 1',()=>{a.rate=Math.max(K,a.rate-K)});cell(100,5,148,'신규 월세 '+fmt(a.rate));button(248,5,94,'월세 ＋ 1',()=>{a.rate=Math.min(100*K,a.rate+K)});button(342,5,226,'적정 월세 적용 '+fmt(fair),()=>{a.rate=fair});
+   button(2,6,185,'자동 모집 '+(a.auto?'켜짐':'꺼짐'),()=>{a.auto=!a.auto},a.auto);
+   ['절약','보통','집중'].forEach((label,i)=>button(187+i*127,6,127,label+' 관리 '+(2+2*i),()=>{a.care=i},a.care===i));
+   row(7,'매월 상태 '+['−3','−1','＋1'][a.care]+'%   ·   '+(a.lease?'새 월세는 다음 계약부터 적용':!a.auto?'입주자 모집 중단':a.condition<45?'수리 필요':a.rate>fair?'월세가 높아 모집 불가':'다음 달 12개월 계약 예정'));
+   button(2,8,282,'수리 ＋20% · 비용 120',()=>review('수리비 120',()=>{
+    if(a.condition>=100)return '수리가 필요 없습니다';
+    if(!pay(120*K,'수리'))return '회사 가용 자금 부족';
+    a.condition=Math.min(100,a.condition+20);a.total-=120*K;return '수리 완료'
+   }));
+   cell(284,8,284,'매각 '+fmt(sale)+' · 수수료 2% 포함',12,0,()=>review('매각 수령액 '+fmt(sale),()=>{
+    if(appraisal(t,a).sale!==sale)return '평가액 변경 · 다시 확인';
+    if(!pay(-sale,'매각'))return '매수 자금 부족';
+    a.owner='public';return '매각 완료 · 임대 계약 승계'
+   }));
+   row(9,'누적 운영 손익 '+pm(a.total)+'   ·   임대료 수입에서 관리비와 수리비 차감')
+  }
+  row(10,'월별 결산      |      임대 수입      |      관리비      |      순이익',1,3);
+  for(let j=0;j<3;j++){const v=a.history[j];row(11+j,v?v[0]+'개월차          '+fmt(v[1])+'               '+fmt(v[2])+'               '+pm(v[3]):'결산 전',j===1?6:0)}
+  function nextLot(filter){
+   let choices=values(t.lots).filter(filter);
+   if(!choices.length)return '이 도시에 해당 건물이 없습니다';
+   let next=choices.find(item=>item.tile>u.tile)||choices[0];
+   if(next.tile===u.tile)return '이 도시에서는 현재 건물만 해당합니다';
+   openAsset(next.tile,t.id);camera=next.tile
+  }
+  cell(2,14,242,'재개발 후에도 필지별 설정 유지',1,3);
+  button(244,14,160,'다음 보유 건물',()=>nextLot(o=>owns(o)));
+  button(404,14,164,'다음 관심 건물',()=>nextLot(o=>o.star));
  }else if(k===0){
   const own=owns(h),qUnit=h.units[u.unit],occupied=unit=>unit.rent||unit.deposit;
   const status=v=>v.sold?'분양':v.repair?'수리':occupied(v)?'임대':v.open?'모집':'공실';
@@ -544,7 +612,7 @@ function assetLayout(width,height){
   const z=u.ask;
   cell(2,15,342,z.label,6,2);cell(344,15,112,'확정',11,1,()=>{u.ask=null;return z.until<s.date||z.owner!==a?.owner?'조건 변경 · 다시 확인':z.fn()},true);
   cell(456,15,112,'취소',8,1,()=>{u.ask=null},true)
- }else row(15,u.msg||(k===0?'임대 수요 '+housingMarket(t).demand+'호 · 적정 월세 '+fmt(housingMarket(t).fair)+' · 호실을 누르면 계약을 볼 수 있습니다.':'위쪽 건물 이름을 누르면 같은 도시의 사업장으로 이동합니다.'),1,2);
+ }else row(15,u.msg||(k<0?'이 건물에만 설정이 적용됩니다. 위쪽 버튼으로 주변 사업장을 열 수 있습니다.':k===0?'임대 수요 '+housingMarket(t).demand+'호 · 적정 월세 '+fmt(housingMarket(t).fair)+' · 호실을 누르면 계약을 볼 수 있습니다.':'위쪽 건물 이름을 누르면 같은 도시의 사업장으로 이동합니다.'),1,2);
  return out
 }
 function buyStation(a,price){
@@ -613,7 +681,7 @@ function company(id,cash,ai,bankrupt,name,loan){
 function charge(id){let c=account(id);if(!c)return 0;let n=clamp(Math.ceil(c.due/K),-2000000000,2000000000);c.due-=n*K;return n}
 function drop(id){
  if(!active()||!s.companies[id])return;
- for(let t of values(s.towns))for(let a of [t.home,...t.media,...values(t.startups||{})])if(owns(a,id)){a.owner='public';a.offer=null;a.ad=null}
+ for(let t of values(s.towns))for(let a of [t.home,...t.media,...values(t.startups||{}),...values(t.lots||{})])if(owns(a,id)){a.owner='public';a.offer=null;a.ad=null}
  for(let x of values(s.listings))if(qty(x,id)){x.holders.public+=qty(x,id);delete x.holders[id];delete x.basis[id];control(x)}
  for(let x of values(s.listings))if(x.tender?.id===id)delete x.tender;
  for(let t of values(s.towns))for(let m of [...t.media,...values(t.startups||{})])if(m.ad?.id===id)m.ad=null;
@@ -907,6 +975,7 @@ function day(date,month){
   }
   t.recent??=[];t.recent.push(t.traffic);if(t.recent.length>3)t.recent.shift();
   t.traffic=Math.round(sum(t.recent)*100/3)/100;
+  for(let a of values(t.lots||{}))lotMonth(t,a);
   t.brand*=.9;housing(t);audience(t);
   if(t.home.offer&&t.home.offer.until<s.date)t.home.offer=null
  }
@@ -1075,7 +1144,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports={City,model:()=>s,
 })(globalThis);
 </script><script>// 2026-12-19. GPL-2.0-only. The original Emscripten game owns save files.
 const params=new URLSearchParams(location.search);
-const revision=(params.get('v')||'153market2').replace(/[^A-Za-z0-9_-]/g,'');
+const revision=(params.get('v')||'153lot3').replace(/[^A-Za-z0-9_-]/g,'');
 const asset=f=>f+'?v='+revision;
 Module.locateFile=(f,p)=>asset(p+f);
 const chosen=params.get('lang')||'korean',style=params.get('town')||'world_kr';

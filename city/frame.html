@@ -6,14 +6,14 @@ header{background:#14282d;display:flex;flex-wrap:wrap;align-items:center;gap:7px
 strong{margin-right:auto;color:#ffcb64;letter-spacing:.05em}label{display:flex;align-items:center;gap:7px;color:#c2d4d6;font-size:13px}button,select{background:#243c41;border:1px solid #537276;border-radius:5px;color:white;height:33px;padding:0 9px;font:inherit;cursor:pointer}button:hover,select:hover{border-color:#ffcc69}select{width:165px}#apply{background:#ffc55f;color:#241901;font-weight:700;border-color:#fabe50}iframe{border:0;flex:1;width:100%;min-height:0}dialog{background:#172d32;border:1px solid #68888c;color:#fff;padding:22px;border-radius:10px;max-width:min(90vw,390px);line-height:1.55}dialog::backdrop{background:#0009}dialog p{color:#d7e7ea}dialog form{display:flex;justify-content:flex-end;gap:10px}#yes{background:#ffca67;color:#182422}a{color:#bcd9d9;font-size:12px}
 @media(max-width:940px){strong,header a{display:none}header{justify-content:center;padding:5px;gap:5px}select{width:137px}}@media(max-width:715px){header{display:grid;grid-template-columns:1fr 1fr auto auto}label{min-width:0;gap:3px}select{min-width:0;width:100%}label span{display:none}button,select{padding:0 5px;font-size:12px}}@media(max-width:450px){header{grid-template-columns:1fr 1fr}button,select{height:28px}}
 </style></head><body>
-<header><strong>OpenTTD <small>15.3 주식시장</small></strong><label><span>언어</span><select id="language" aria-label="화면 언어 / Language"></select></label>
+<header><strong>OpenTTD <small>15.3 건물 경영</small></strong><label><span>언어</span><select id="language" aria-label="화면 언어 / Language"></select></label>
 <label><span>도시 이름</span><select id="town" aria-label="도시 이름 방식 / Town names"></select></label>
 <button id="apply">적용</button><button id="fresh" title="저장 게임은 그대로 두고 최신 파일 다시 받기">캐시 새로고침</button>
 <a href="https://github.com/kwonsoonwha/transport-web-153-play/tree/main/city" target="_blank" rel="noopener">소스·라이선스</a></header>
 <iframe id="game" title="OpenTTD" allow="fullscreen; autoplay"></iframe>
 <dialog id="confirm"><b id="caption"></b><p id="detail"></p><p>저장된 게임은 유지됩니다. 진행 중인 게임은 먼저 저장하세요.</p><form method="dialog"><button value="cancel">취소</button><button id="yes" value="ok">계속</button></form></dialog>
 <script>
-const $=s=>document.getElementById(s),langs=__LANGS__,cities=__CITIES__,build='153market2',q=new URLSearchParams(location.search);
+const $=s=>document.getElementById(s),langs=__LANGS__,cities=__CITIES__,build='153lot3',q=new URLSearchParams(location.search);
 const current=(key,def)=>{try{return localStorage.getItem('ttd-world-'+key)||def}catch{return def}};
 const selected=(el,value)=>{if([...el.options].some(o=>o.value===value))el.value=value};
 const names=new Intl.DisplayNames(['ko'],{type:'language'}),lang=$('language'),town=$('town');
