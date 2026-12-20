@@ -435,14 +435,35 @@ function appraisal(t,a){
  const value=fair*180;
  return {fair,value,cost:(2+a.care*2+(plan?.[5]||0))*K,sale:Math.floor(value*.98)}
 }
+const goods=[['커피',180,310,150],['카메라',3600,5600,8],['필름',330,560,65],['통조림',120,210,200],['차',150,280,160],['초콜릿',220,400,125]];
+function sources(t,i){
+ const [,base]=goods[i],port=treasury(t).port||treasury(t).dock;
+ return [['지역 도매',base,Math.ceil(base*.04),70],['전문 공급',Math.ceil(base*1.14),Math.ceil(base*.07),92],...(port?[['항구 수입',Math.ceil(base*.78),Math.ceil(base*.15),78]]:[])]
+}
+function retailMonth(t,a){
+ let revenue=0,expenses=appraisal(t,a).cost,id=a.owner;
+ for(let line of a.shop){
+  const [,base,list,volume]=goods[line.i],source=sources(t,line.i)[line.vendor];
+  const unit=source?source[1]+source[2]:0;
+  let bought=unit?Math.max(0,Math.min(line.target-line.stock,Math.floor((available(id)-expenses)/unit))):0;
+  line.stock+=bought;expenses+=bought*unit+K;
+  line.demand=Math.max(0,Math.floor(volume*Math.min(2,.28+t.pop/9000+t.traffic/90)*(line.quality/75)*clamp(2.6-1.6*line.price/list,0,2)));
+  line.sold=Math.max(0,Math.min(line.stock,line.demand,Math.floor((available('public')-revenue)/line.price)));
+  line.stock-=line.sold;line.bought=bought;revenue+=line.sold*line.price;
+ }
+ a.net=revenue-expenses;a.total+=a.net;
+ transfer(id,a.net,'직영점 '+a.tile+' 순현금흐름');transfer('public',-a.net,'상품 거래 및 점포 유지');
+ a.history.unshift([s.month,revenue,expenses,a.net]);a.history.length=Math.min(12,a.history.length)
+}
 function lotMonth(t,a){
  if(a.work>0){
   a.net=0;a.history.unshift([s.month,0,0,0]);a.history.length=Math.min(3,a.history.length);
-  if(!--a.work){a.built=a.project;a.condition=100;a.rate=appraisal(t,a).fair;a.auto=true;a.completed=s.month;note(t.name+' '+a.tile+'번지 '+projects[a.built][0]+' 준공')}
+  if(!--a.work){a.built=a.project;a.condition=100;a.rate=appraisal(t,a).fair;a.auto=a.built!==7;a.completed=s.month;note(t.name+' '+a.tile+'번지 '+projects[a.built][0]+' 준공')}
   return
  }
  if(a.owner==='public'){if(a.lease&&!--a.lease)a.rent=0;return}
  if(!account(a.owner))return;
+ if(a.shop?.length)return retailMonth(t,a);
  const {fair,cost}=appraisal(t,a);
  const id=a.owner,code='건물 '+a.tile;
  if(!a.lease&&a.auto&&a.condition>=45&&a.rate<=fair&&available('public')>=a.rate){a.lease=12;a.rent=a.rate}
@@ -663,12 +684,52 @@ function assetLayout(width,height){
   }else row(15,u.msg||(k<0?'선택한 필지에만 적용됩니다.':k===0?'아파트의 기존 임대 계약은 유지됩니다.':'선택한 매체에만 적용됩니다.'),1,2);
   return out
  }
+ if(k<0&&!a.work&&owns(a)&&(a.shop?.length||u.retail)){
+  const lines=a.shop||[];
+  row(0,t.name+' · '+caption+' 직영점  |  가용 자금 '+fmt(available(local)),1,2);
+  if(u.supply||!lines.length){
+   const i=u.good??0;
+   row(1,'상품을 고르고 공급처를 선택하세요. 매입과 판매 부서가 함께 열립니다.');
+   goods.forEach(([name],j)=>button(2+j*94,2,94,name,()=>{u.good=j},i===j));
+   row(4,'공급처    /    매입가    /    개당 운임    /    품질    /    입고 원가',1,3);
+   sources(t,i).forEach(([label,cost,ship,quality],v)=>button(2,5+v,566,label+'     '+fmt(cost)+'     '+fmt(ship)+'     '+quality+'     '+fmt(cost+ship),()=>{
+    if(a.lease||lines.length>=4||lines.some(z=>z.i===i))return '임대 계약, 중복 상품 또는 진열 한도를 확인하세요';
+    review(goods[i][0]+' 부서 설치비 50',()=>{
+     if(a.lease||a.work||!owns(a)||available(local)<50*K||!sources(t,i)[v])return '자금 또는 계약 조건 확인';
+     transfer(local,-50*K,'점포 부서 설치');transfer('public',50*K,'부서 설치');
+     (a.shop??=[]).push({i,vendor:v,price:goods[i][2],stock:0,target:goods[i][3]*2,quality,sold:0,bought:0,demand:0});
+     a.auto=false;a.total-=50*K;u.slot=a.shop.length-1;u.supply=false;return '부서 연결 완료 · 다음 달 입고'
+    })
+   }));
+   row(9,'권장가 '+fmt(goods[i][2])+' · 목표 재고 '+goods[i][3]*2+'개 · 설치비 50 · 월 부서비 1');
+   row(10,'직영 중 임대가 중지됩니다. 상품은 매월 회사 자금으로 매입합니다.');
+   button(2,13,566,'돌아가기',()=>{u.retail=false;u.supply=false})
+  }else{
+   const slot=Math.min(u.slot||0,lines.length-1),z=lines[slot],name=goods[z.i][0];
+   lines.forEach((l,j)=>button(2+j*113,1,113,goods[l.i][0],()=>{u.slot=j},slot===j));
+   if(lines.length<4)button(454,1,114,'상품 추가',()=>{u.good=goods.findIndex((_,j)=>!lines.some(l=>l.i===j));u.supply=true});
+   const src=sources(t,z.i)[z.vendor];
+   row(2,name+' · '+(src?src[0]+' · 매입 '+fmt(src[1])+' · 운임 '+fmt(src[2]):'공급 중단')+' · 품질 '+z.quality);
+   for(let j=0;j<9;j++){
+    const l=lines[j>>1],r=4+2*Math.floor(j/3);
+    if(l)button(2+j%3*188,r,188,(j%2?'판매 ':'구매 ')+goods[l.i][0]+' '+(l===z?'●':''),()=>{u.slot=j>>1},l===z);
+    else cell(2+j%3*188,r,188,'빈 부서',6)
+   }
+   row(9,'입고 '+z.bought+' · 수요 '+z.demand+' · 판매 '+z.sold+' · 잔여 재고 '+z.stock,1,3);
+   button(2,10,85,'가격 −',()=>{z.price=Math.max(1,Math.floor(.95*z.price))});cell(87,10,115,'판매 '+fmt(z.price));button(202,10,80,'가격 ＋',()=>{z.price=Math.min(100000,Math.ceil(1.05*z.price))});
+   button(282,10,90,'재고 −',()=>{z.target=Math.max(0,z.target-10)});cell(372,10,106,'목표 '+z.target);button(478,10,90,'재고 ＋',()=>{z.target=Math.min(5000,z.target+10)});
+   let v=a.history[0];row(11,'지난달 매출 '+fmt(v?.[1]||0)+' · 지출 '+fmt(v?.[2]||0)+' · 순현금흐름 '+pm(a.net));
+   button(2,13,280,'지도 중심 이동',()=>{camera=u.tile});
+   button(282,13,286,'상품 철수 · 잔여 재고 폐기',()=>review(name+' 철수 · 남은 재고 폐기',()=>{lines.splice(slot,1);u.slot=0;if(!lines.length){delete a.shop;u.retail=false;u.detail=true}return '철수 완료'}))
+  }
+  return finish()
+ }
  if(k<0&&a.work>0){
   const plan=projects[a.project];row(0,t.name+' · '+a.tile+'번지 · '+caption,1,2);
   row(3,'시공 기간 '+plan[3]+'개월 · 준공까지 '+a.work+'개월');
   for(let j=0;j<plan[3];j++)cell(2+j*566/plan[3],5,566/plan[3],(j+1)+'개월',j<plan[3]-a.work?11:6,1);
   row(8,'공사비 '+fmt(plan[2]*K)+' 지급 완료 · 공사 중 임대 중단');
-  row(10,'준공 시 적정 월세로 자동 모집을 시작합니다.');
+  row(10,a.project===7?'준공 후 임대 관리에서 직영점을 열 수 있습니다.':'준공 시 적정 월세로 자동 모집을 시작합니다.');
   button(2,13,566,'지도 중심 이동',()=>{camera=u.tile});return finish()
  }
  if(k<0&&u.build){
@@ -683,7 +744,7 @@ function assetLayout(width,height){
   cell(2,9,450,'예상 월세 '+fmt(estimate.fair)+' · 관리비 '+fmt(estimate.cost)+' · 순익 '+fmt(estimate.fair-estimate.cost));
   if(width>=450&&height>=340)out.push({x:X(510),y:Y(190),w:1,h:1,label:'',bg:92,ink:p[1]*4,align:0});
   const blocked=()=>a.owner!=='public'&&!owns(a)?'다른 회사 소유':a.lease?'임대 계약 '+a.lease+'개월 남음 · 계약 종료 후 가능':available(local)<total?'회사 가용 자금 부족':'';
-  row(11,blocked()||'공사 중 월세 수입 없음 · 준공 후 자동 모집',6,2);
+  row(11,blocked()||'공사 중 월세 없음 · 백화점은 준공 후 직영 또는 임대 선택',6,2);
   button(2,13,182,'돌아가기',()=>{u.build=false});
   button(184,13,384,'착공 검토 '+fmt(total),()=>blocked()||review(p[0]+' 착공 · '+fmt(total),()=>{
    if(t.lots[u.tile]!==a||a.work||(buying&&land!==appraisal(t,a).value)||projects[u.plan]!==p)return '조건 변경 · 다시 확인';
@@ -781,7 +842,7 @@ function assetLayout(width,height){
     if(!pay(-sale,'매각'))return '매수 자금 부족';
     a.owner='public';return '매각 완료 · 임대 계약 승계'
    }));
-   cell(2,9,350,'누적 운영 손익 '+pm(a.total));button(352,9,216,'건설 · 재건축',()=>{u.build=true;u.plan=0})
+   cell(2,9,204,'누적 손익 '+pm(a.total));if(a.built===7||caption.includes('백화점')||caption.includes('상가')||caption.includes('시장'))button(206,9,146,'직영점 개설',()=>{if(a.lease)return '임대 계약 종료 후 가능';u.retail=true});button(352,9,216,'건설 · 재건축',()=>{u.build=true;u.plan=0})
   }
   row(10,'월별 결산      |      임대 수입      |      관리비      |      순이익',1,3);
   for(let j=0;j<3;j++){const v=a.history[j];row(11+j,v?v[0]+'개월차          '+fmt(v[1])+'               '+fmt(v[2])+'               '+pm(v[3]):'결산 전',j===1?6:0)}
@@ -951,7 +1012,7 @@ function company(id,cash,ai,bankrupt,name,loan){
 function charge(id){let c=account(id);if(!c)return 0;let n=clamp(Math.ceil(c.due/K),-2000000000,2000000000);c.due-=n*K;return n}
 function drop(id){
  if(!active()||!s.companies[id])return;
- for(let t of values(s.towns))for(let a of [t.home,...t.media,...values(t.startups||{}),...values(t.lots||{})])if(owns(a,id)){a.owner='public';a.offer=null;a.ad=null}
+ for(let t of values(s.towns))for(let a of [t.home,...t.media,...values(t.startups||{}),...values(t.lots||{})])if(owns(a,id)){a.owner='public';delete a.shop;a.offer=null;a.ad=null}
  for(let x of values(s.listings))if(qty(x,id)){x.holders.public+=qty(x,id);delete x.holders[id];delete x.basis[id];control(x)}
  for(let x of values(s.listings))if(x.tender?.id===id)delete x.tender;
  for(let t of values(s.towns))for(let m of [...t.media,...values(t.startups||{})])if(m.ad?.id===id)m.ad=null;
@@ -4620,7 +4681,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports={...walk,inspect:(
 })(globalThis);
 </script><script>// 2026-12-19. GPL-2.0-only. The original Emscripten game owns save files.
 const params=new URLSearchParams(location.search);
-const revision=(params.get('v')||'153hd12').replace(/[^A-Za-z0-9_-]/g,'');
+const revision=(params.get('v')||'153hd13').replace(/[^A-Za-z0-9_-]/g,'');
 const asset=f=>f+'?v='+revision;
 Module.locateFile=(f,p)=>asset(p+f);
 const chosen=params.get('lang')||'korean',style=params.get('town')||'world_kr';

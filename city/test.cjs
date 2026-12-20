@@ -197,3 +197,10 @@ C.day(1,true);assert.equal(t.lots[98].net,0);assert(C.load(save()));t=e.model().
 for(let j=2;j<=8;j++)C.day(j*30,true);assert.equal(C.rebuilt(98,0),300);
 C.day(270,true);assert(t.lots[98].net>0);C.openAsset(98,0);act('건설 ·');act('착공 검토');assert(!propertyRows().some(v=>v.label==='확정'));
 console.log('PASS 5% trade, market impact, closing prices, reconstruction, lease guard and save/load')
+
+s=init(2);t=s.towns[0];C.openAsset(111,0);act('건설 ·');act('백화점');act('착공 검토');act('확정');
+for(let j=1;j<=10;j++)C.day(j*30,true);
+C.openAsset(111,0);act('임대 ·');act('직영점 개설');act('카메라');act('지역 도매');act('확정');act('가격 ＋');
+C.day(330,true);let product=t.lots[111].shop[0];assert(product.sold>0);assert.equal(product.stock+product.sold,product.bought);
+assert(C.load(save()));C.openAsset(111,0);act('상품 추가');act('커피');act('전문 공급');act('확정');assert.equal(e.model().towns[0].lots[111].shop.length,2);
+console.log('PASS retail stock, replenishment, sales, price and second product')
