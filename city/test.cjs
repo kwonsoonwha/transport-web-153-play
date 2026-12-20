@@ -204,3 +204,9 @@ C.openAsset(111,0);act('임대 ·');act('직영점 개설');act('카메라');act
 C.day(330,true);let product=t.lots[111].shop[0];assert(product.sold>0);assert.equal(product.stock+product.sold,product.bought);
 assert(C.load(save()));C.openAsset(111,0);act('상품 추가');act('커피');act('전문 공급');act('확정');assert.equal(e.model().towns[0].lots[111].shop.length,2);
 console.log('PASS retail stock, replenishment, sales, price and second product')
+
+act('구매 중지');C.day(360,true);assert.equal(e.model().towns[0].lots[111].shop[1].bought,0);
+act('공급처 변경');act('지역 도매');assert.equal(e.model().towns[0].lots[111].shop[1].vendor,0);
+s=init(2);press('회사');press('한결주택');press('과반까지');press('매수');assert(screen().some(r=>r.label.includes('예약 후 가용')));press('취소');press('체결·배당');press('주주 구성');
+assert(screen().some(r=>r.label.includes('주당순자산')));assert(screen().some(r=>r.label.includes('일반 주주')));
+console.log('PASS supplier switch, stop purchases, stake preview and tabs')
