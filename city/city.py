@@ -1,0 +1,178 @@
+# GPL-2.0-only. OpenTTD 15.3 city economy, 2026-12-20.
+from pathlib import Path
+def sub(f,a,b,count=1):
+ p=Path('src/'+f);s=p.read_text()
+ assert a in s,(f,a)
+ p.write_text(s.replace(a,b,count))
+def before(f,a,b):sub(f,a,b+'\n'+a)
+for f in ['company_cmd.cpp','widget.cpp','town_cmd.cpp','window.cpp','misc.cpp','spritecache.cpp','economy.cpp','saveload/misc_sl.cpp','timer/timer_game_economy.cpp']:
+ before(f,'#include "'+('../' if '/' in f else '')+'safeguards.h"','#include <emscripten.h>')
+def widget(i):return f'\n\tNWidget(WWT_EMPTY, INVALID_COLOUR, {7800+i}), SetFill(1, 0),\n'
+for f,k,i in [('company_gui','company_finances_widgets',2),('company_gui','company_widgets',3),('industry_gui','industry_directory_widgets',4),('station_gui','station_view_widgets',5),('town_gui','town_directory_widgets',6),('news_gui','message_history',7),('graph_gui','company_value_graph_widgets',8),('industry_gui','build_industry_widgets',9)]:
+ p=Path('src/'+f+'.cpp');s=p.read_text();pos=s.index('\n};',s.index('> _nested_'+k+' = {'))
+ p.write_text(s[:pos]+widget(i)+s[pos:])
+sub('genworld_gui.cpp','/* Generate */',widget(0)+'/* Generate */',2)
+a='NWidget(WWT_PANEL, COLOUR_BROWN, WID_TV_INFO), SetMinimalSize(260, 32), SetResize(1, 0), SetFill(1, 0), EndContainer(),'
+sub('town_gui.cpp',a,a+widget(1))
+before('company_cmd.cpp','#include "safeguards.h"','''#include "station_base.h"
+#include "town_map.h"
+#include "house.h"
+#include "gfx_func.h"
+#include "viewport_func.h"''')
+sub('company_cmd.cpp','return Company::Get(company)->money;', '''int hold = EM_ASM_INT({return globalThis.City ? City.hold($0) : 0;}, static_cast<int>(company.base()));
+ return Company::Get(company)->money - hold;''')
+sub('company_cmd.cpp','Company::~Company()\n{','Company::~Company()\n{\n EM_ASM({if(globalThis.City) City.drop($0);}, static_cast<int>(this->index.base()));')
+before('company_cmd.cpp','void SubtractMoneyFromCompany(const CommandCost &cost)',r'''
+static bool CityReady()
+{
+ return !_networking && _game_mode == GM_NORMAL && Company::IsValidID(_local_company);
+}
+static void CitySync(bool towns)
+{
+ EM_ASM({City.player($0);}, static_cast<int>(_local_company.base()));
+ for (const Company *c : Company::Iterate()) {
+   const auto name = GetString(STR_COMPANY_NAME, c->index);
+   EM_ASM({City.company($0,$1,$2,$3,UTF8ToString($4),$5);}, static_cast<int>(c->index.base()), static_cast<double>(static_cast<int64_t>(c->money)), static_cast<int>(c->is_ai), static_cast<int>(c->months_of_bankruptcy), name.c_str(),static_cast<double>(static_cast<int64_t>(c->current_loan)));
+ }
+ if (!towns) return;
+ EM_ASM({City.scan();});
+ for (const Town *t : Town::Iterate()) {
+   int id=t->index.base();
+   const auto name = GetString(STR_TOWN_NAME, t->index);
+   int x=TileX(t->xy), y=TileY(t->xy);
+   int need=EM_ASM_INT({return City.town($0,$1,$2,$3,UTF8ToString($4));},id,x,y,t->cache.population,name.c_str());
+   if (!need) continue;
+   for(int d=0;d<=16 && need;d++) for(int a=-d;a<=d && need;a++) for(int b=-d;b<=d && need;b++){
+     if (std::max(std::abs(a),std::abs(b))!=d || x+a<=0 || y+b<=0 || x+a>=static_cast<int>(Map::SizeX())-1 || y+b>=static_cast<int>(Map::SizeY())-1) continue;
+     auto tile=TileXY(x+a,y+b);
+     if (IsTileType(tile,MP_HOUSE) && GetTownIndex(tile)==t->index && IsHouseCompleted(tile) && HouseSpec::Get(GetHouseType(tile))->building_flags.Test(BuildingFlag::Size1x1))
+       need=EM_ASM_INT({return City.site($0,$1,$2,$3);},id,tile.base(),x+a,y+b);
+   }
+ }
+ for (const Station *st : Station::Iterate()) {
+   if (st->town != nullptr) EM_ASM({City.station($0,$1,$2,$3);},static_cast<int>(st->index.base()),static_cast<int>(st->town->index.base()),TileX(st->xy),TileY(st->xy));
+ }
+}
+static void CityPost()
+{
+ for(Company *c : Company::Iterate()){
+   int cost=EM_ASM_INT({return City.charge($0);},static_cast<int>(c->index.base()));
+   if(cost) SubtractMoneyFromAnyCompany(c,CommandCost(EXPENSES_OTHER,Money{cost}));
+ }
+ int tile=EM_ASM_INT({return City.focus();});
+ if(tile>0 && static_cast<uint32_t>(tile)<Map::Size()) ScrollMainWindowToTile(TileIndex{static_cast<uint32_t>(tile)});
+}
+void CityDay(bool month)
+{
+ if(!CityReady() || !EM_ASM_INT({return globalThis.City && City.active();})) return;
+ bool init=EM_ASM_INT({return City.initial();});
+ CitySync(init || month);
+ EM_ASM({City.day($0,$1);},TimerGameEconomy::date.base(),static_cast<int>(month));
+ CityPost();
+ if(month || init) MarkWholeScreenDirty();
+}
+bool CityEnabled(int n)
+{
+ return !_networking && (n==0 || (_game_mode==GM_NORMAL && EM_ASM_INT({return globalThis.City && City.active();})));
+}
+void CityEvent(int k,int id,int row,int col)
+{
+ if(!CityEnabled(k)) return;
+ if(k!=0){
+   if(!CityReady()) return;
+   CitySync(EM_ASM_INT({return City.initial();}));
+ }
+ EM_ASM({City.click($0,$1,$2,$3);},k,id,row,col);
+ if(k!=0) CityPost();
+ MarkWholeScreenDirty();
+}
+''')
+before('timer/timer_game_economy.cpp','\t/* Make a temporary copy of the timers','\textern void CityDay(bool);\n\tCityDay(new_month);')
+sub('misc.cpp','if (reset_settings) MakeNewgameSettingsLive();','''if (reset_settings) MakeNewgameSettingsLive();
+ EM_ASM({if(globalThis.City) City.reset($0);},static_cast<int>(_game_mode==GM_NORMAL));''')
+sub('genworld_gui.cpp','case WID_GL_GENERATE_BUTTON: { // Generate','case WID_GL_GENERATE_BUTTON: { // Generate\n\t\t\textern void CityStart(); CityStart();')
+sub('misc.cpp','#include <emscripten.h>','#include <emscripten.h>\nvoid CityStart() { EM_ASM({if(globalThis.City) City.start();}); }')
+before('economy.cpp','\tst->town->received[cs->town_acceptance_effect].new_act += accepted_total;', ''' if (!_networking && accepted_total && distance && (cs->town_acceptance_effect==TAE_MAIL || IsCargoInClass(cargo_type,CargoClass::Passengers))) {
+ EM_ASM({if(globalThis.City) City.deliver($0,$1,$2,$3,$4,$5);},static_cast<int>(st->index.base()),static_cast<int>(st->town->index.base()),accepted_total,static_cast<int>(cs->town_acceptance_effect==TAE_MAIL),TileX(st->xy),TileY(st->xy));
+ }''')
+before('saveload/misc_sl.cpp','static const SaveLoad _view_desc[]','static std::string city_data;')
+sub('saveload/misc_sl.cpp','static const SaveLoad _view_desc[] = {','static const SaveLoad _view_desc[] = {\n SLEG_SSTR("city_v1",city_data,SLE_STR),')
+before('saveload/misc_sl.cpp','\t\tSlTableHeader(_view_desc);','''  int len=EM_ASM_INT({return globalThis.City ? City.prepare() : 0;});
+  city_data.resize(len);
+  if(len) EM_ASM({City.copy(HEAPU8,$0);},city_data.data());''')
+sub('saveload/misc_sl.cpp','SlCompatTableHeader(_view_desc, _view_sl_compat);','SlCompatTableHeader(_view_desc, _view_sl_compat);\\n'.replace('\\n','\n')+'  city_data.clear();')
+s='if (!IsSavegameVersionBefore(SLV_RIFF_TO_ARRAY) && SlIterateArray() != -1) SlErrorCorrupt("Too many DATE entries");'
+p=Path('src/saveload/misc_sl.cpp');txt=p.read_text();i=txt.rindex(s)
+p.write_text(txt[:i]+'''if(!EM_ASM_INT({return City.load(UTF8ToString($0));},city_data.c_str())) SlErrorCorrupt("Invalid economy records");
+  '''+txt[i:])
+
+before('widget.cpp','void NWidgetLeaf::Draw(const Window *w)',r'''
+static void CityDrawRow(const Window *w,int k,Rect r)
+{
+ int rows=EM_ASM_INT({return City.height($0);},k);
+ char buf[4096]={};
+ EM_ASM({stringToUTF8(City.rows($0,$1),$2,4096);},k,static_cast<int>(w->window_number),buf+0);
+ std::string_view rest(buf);
+ for(int row=0;row<rows && !rest.empty();row++){
+   auto split=rest.find('\n');
+   auto line=rest.substr(0,split);
+   rest=split==std::string_view::npos ? std::string_view{} : rest.substr(split+1);
+   int n=1+std::count(line.begin(),line.end(),'|');
+   for(int i=0;i<n;i++){
+     auto end=line.find('|');
+     auto label=line.substr(0,end);
+     if(end!=std::string_view::npos) line.remove_prefix(end+1);
+     Rect part{r.left+r.Width()*i/n,r.top+r.Height()*row/rows,r.left+r.Width()*(i+1)/n-1,r.top+r.Height()*(row+1)/rows-1};
+     bool button=label.starts_with("+");
+     bool warn=label.starts_with("!");
+     if(button || warn) label.remove_prefix(1);
+     DrawFrameRect(part,button?COLOUR_ORANGE:warn?COLOUR_RED:COLOUR_GREY,button?FrameFlags{}:FrameFlags{FrameFlag::Lowered});
+     DrawString(part.left+2,part.right-2,part.top+(part.Height()-GetCharacterHeight(FS_NORMAL))/2,label,button?TC_BLACK:TC_WHITE,SA_CENTER);
+   }
+ }
+}
+''')
+p=Path('src/widget.cpp');s=p.read_text()
+a='if (this->index >= 0) w->UpdateWidgetSize(this->index, size, padding, fill, resize);'
+i=s.rindex(a)
+s=s[:i]+'''if (this->index>=7800 && this->index<7810 && this->type==WWT_EMPTY) {
+  extern bool CityEnabled(int);
+  int k=this->index-7800;
+  if(CityEnabled(k)){
+    size.width=ScaleGUITrad(k==0?220:276);
+    size.height=(GetCharacterHeight(FS_NORMAL)+ScaleGUITrad(5))*EM_ASM_INT({return City.height($0);},k);
+  }else size={0,0};
+ }else '''+s[i:]
+a='if (this->index >= 0) w->DrawWidget(r, this->index);';i=s.rindex(a)
+p.write_text(s[:i]+'if(this->index>=7800 && this->index<7810 && this->type==WWT_EMPTY) CityDrawRow(w,this->index-7800,r); else '+s[i:])
+before('window.cpp','\tw->OnClick(pt, widget_index, click_count);', ''' if(widget_index>=7800 && widget_index<7810 && widget_type==WWT_EMPTY){
+  extern void CityEvent(int,int,int,int);
+  auto r=nw->GetCurrentRect();
+  int k=widget_index-7800;
+  int rows=EM_ASM_INT({return City.height($0);},k);
+  CityEvent(k,static_cast<int>(w->window_number),(y-r.top)*rows/r.Height(),(x-r.left)*10000/r.Width());
+  return;
+ }''')
+before('town_cmd.cpp','\t/* Add a house on top of the ground? */',''' if(!IsTransparencySet(TO_HOUSES) && IsHouseCompleted(ti->tile)){
+  int art=EM_ASM_INT({return globalThis.City ? City.art($0,$1) : 0;},ti->tile.base(),static_cast<int>(GetTownIndex(ti->tile).base()));
+  if(art>0 && art<=4){
+    AddSortableSpriteToDraw(SPRITE_MASK-16-art,PAL_NONE,*ti,*dcts,false);
+    return;
+  }
+ }''')
+before('spritecache.cpp','\tassert(type != SpriteType::MapGen || IsMapgenSpriteID(sprite));',''' if(type==SpriteType::Normal && sprite>=SPRITE_MASK-20 && sprite<=SPRITE_MASK-17 && !encoder && !allocator){
+  static UniquePtrSpriteAllocator art[4];
+  int id=SPRITE_MASK-17-sprite;
+  if(!art[id].data){
+    SpriteLoader::SpriteCollection set{};
+    auto &root=set.Root();
+    root.width=256;root.height=384;root.x_offs=-128;root.y_offs=-320;
+    root.colours.Set(SpriteComponent::RGB);root.colours.Set(SpriteComponent::Alpha);
+    root.AllocateData(ZoomLevel::Min,256*384);
+    EM_ASM({HEAPU8.set(City.images[$0],$1);},id,root.data);
+    auto enc=BlitterFactory::GetCurrentBlitter();
+    ZoomLevels avail;avail.Set(ZoomLevel::Min);
+    if(ResizeSprites(set,avail,enc)) enc->Encode(type,set,art[id]);
+  }
+  if(art[id].data) return art[id].data.get();
+ }''')

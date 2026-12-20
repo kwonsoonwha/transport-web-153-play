@@ -1,0 +1,52 @@
+/* OpenTTD web package, 2026-12-19, GPL-2.0-only. Run: node pack.cjs */
+const fs=require('node:fs'),crypto=require('node:crypto'),zlib=require('node:zlib'),assert=require('node:assert/strict');
+const read=p=>fs.readFileSync(p),str=p=>read(p).toString('utf8'),hash=b=>crypto.createHash('sha256').update(b).digest('hex');
+fs.mkdirSync('site',{recursive:true});
+const write=(name,b)=>fs.writeFileSync('site/'+name,b);
+const base=read('web/openttd.data'),gfx=read('gfx/opengfx-8.0.tar'),wasm=read('web/openttd.wasm'),lang=read('bundle/world.gz');
+assert(WebAssembly.validate(wasm));
+assert.equal(hash(gfx),'9389bcb0807058c80bd95121e978f05d9ef86b4b1bc3ac2da8da8bb02456043c');
+const unpack=zlib.gunzipSync(lang),nl=unpack.indexOf(10),list=JSON.parse(unpack.subarray(0,nl).toString());
+const packs=JSON.parse(str('bundle/languages.json'));
+const langs=new Set(),ids=new Set();
+for(const [file,pos,len] of list){
+ const b=unpack.subarray(nl+1+pos,nl+1+pos+len);
+ assert.equal(len,b.length);
+ if(file.endsWith('.lng')){
+  assert.equal(b.toString('ascii',0,4),'LANG');assert(b.subarray(4,8).equals(read('web/lang/english.lng').subarray(4,8)));
+  langs.add(file);ids.add(b[182]);
+ }
+}
+assert.equal(langs.size,86);assert.equal(ids.size,86);
+assert.equal(packs.length,86);assert.equal(packs.filter(p=>p[4]).length,20);
+for(const [k] of packs)assert(langs.has('/lang/'+k+'.lng'));
+const towns=str('web/towns.txt').trim().split(/\r?\n/).map(l=>l.split('|'));
+const cities=towns.map(([c,en,ko])=>['world_'+c.toLowerCase(),ko+' · '+en]);
+assert.equal(cities.length,28);
+const old='english french german american latin silly swedish dutch finnish polish slovak norwegian hungarian austrian romanian czech swiss danish turkish italian catalan'.split(' ');
+const labels='영국(기본)|프랑스|독일|영국(추가)|라틴아메리카|익살스러운 이름|스웨덴|네덜란드|핀란드|폴란드|슬로바키아|노르웨이|헝가리|오스트리아|루마니아|체코|스위스|덴마크|튀르키예|이탈리아|카탈루냐'.split('|');
+old.forEach((v,i)=>cities.push([v,'원본 · '+labels[i]]));
+const data=Buffer.concat([base,gfx]);
+const marker='],"remote_package_size":'+base.length;
+let js=str('web/openttd.js').replace('], "remote_package_size": '+base.length,marker).replace("Module.removeRunDependency('syncfs')",'Module.removeRunDependency("syncfs")');
+assert(js.includes(marker));assert(js.includes('Module.removeRunDependency("syncfs")'));
+js=js.replace(marker,',{"filename":"/baseset/opengfx-8.0.tar","start":'+base.length+',"end":'+data.length+'}],"remote_package_size":'+data.length)
+ .replace('Module.removeRunDependency("syncfs")','installWorld(FS,cfg);Module.removeRunDependency("syncfs")');
+new Function(js);
+write('openttd.js','/* Web language and town-name edition 2026-12-19. */\n'+js);
+write('openttd.data',data);write('openttd.wasm',wasm);write('world.bin',lang);
+const boot=str('boot.js').replace('__STYLES__',JSON.stringify(cities.map(c=>c[0])));
+const html=str('web/openttd.html').replace('lang=en-us','lang=ko').replaceAll('Loading ...','불러오는 중…').replaceAll('Preparing game ...','게임 준비 중…').replace('<script async src=openttd.js></script>',()=>'<script>'+boot+'</script>');
+assert(html.includes('installWorld'));
+const page=str('frame.html').replace('__LANGS__',()=>JSON.stringify(packs)).replace('__CITIES__',()=>JSON.stringify(cities));
+for(const s of [page,html])for(const m of s.matchAll(/<script>(.*?)<\/script>/gs))new Function(m[1]);
+write('index.html',page);write('openttd.html',html.replace('<script>'+boot,()=>'<script>'+str('city.js')+'</script><script>'+boot));
+for(const file of ['frame.html','boot.js','pack.cjs','README.md','engine.yml','languages.yml'])write(file,read(file));
+for(const f of ['Noto-Core-LICENSE.txt','Noto-CJK-LICENSE.txt'])write(f,read('bundle/'+f));
+for(const file of ['COPYING.md','CREDITS.md','Nanum-LICENSE.txt','source.zip'])write(file,read('web/'+file));
+write('build.yml',read('engine.yml'));
+for(let name of ['city.js','city.py','test.cjs','release.cjs','building0.png','building1.png','building2.png','building3.png'])write(name,read(name));
+write('UPSTREAM.md',read('web/README.md'));
+for(const file of ['OpenGFX-8.0-source.zip','OpenGFX-LICENSE.txt','OpenGFX-README.txt'])write(file,read(file));
+write('SHA256SUMS',fs.readdirSync('site').filter(f=>f!=='SHA256SUMS').sort().map(f=>hash(read('site/'+f))+'  '+f).join('\n')+'\n');
+console.log('Checked',langs.size,'language packs and',cities.length,'town name styles',data.length,wasm.length,lang.length);
