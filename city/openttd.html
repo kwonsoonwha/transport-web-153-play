@@ -1,4 +1,175 @@
-<!doctypehtml><html lang=ko><head><meta charset=utf-8><meta content="text/html; charset=utf-8"http-equiv=Content-Type><title>OpenTTD</title><style>body{font-family:Tahoma,Arial,Helvetica,sans-serif;font-size:14px;margin:0;padding:0}div.background{background-image:url("data:image/png;base64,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");border:0 none;display:flex;height:100%;position:absolute;width:100%;z-index:1}div.overlay{height:40px;margin:0 auto;opacity:0;pointer-events:none;position:absolute;text-align:center;transition:opacity .3s;width:100%;z-index:3}div.overlay>div{pointer-events:none}div.background>div,div.overlay>div{margin:auto}#filesystem{background-color:#e00000;border:1px solid #fc6458;color:#fcf880;display:none;outline:#a00000;padding:0 4px;width:600px}#message,#title{background-color:#838383;border:1px solid #a8a8a8;outline:1px solid #626262;padding:0 4px;min-width:260px}#box.error #message,#box.error #title{background-color:#e00000;border:1px solid #fc6458;outline:#a00000}#box.error #message{color:#fcf880}#title{color:#fcfcfc;height:20px;text-shadow:1px 1px #101010}#message{color:#101010;padding:4px 4px}canvas.emscripten{border:0 none;height:100%;position:absolute;width:100%;z-index:2;cursor:none!important}</style></head><body><div class=background><div id=box><div id=title>불러오는 중…</div><div id=message></div></div></div><div id=overlay class=overlay><div id=filesystem>Warning: savegames are stored in the Indexed DB of your browser.<br>Your browser can delete savegames without notice!</div></div><div><canvas class=emscripten id=canvas oncontextmenu=event.preventDefault() tabindex=-1></canvas></div><script>var statusElement=document.getElementById("status"),progressElement=document.getElementById("progress"),spinnerElement=document.getElementById("spinner"),Module={preRun:[],postRun:[],arguments:[],totalDependencies:42,doneDependencies:0,lastDependencies:1,print:function(e){arguments.length>1&&(e=Array.prototype.slice.call(arguments).join(" ")),console.log(e)},printErr:function(e){arguments.length>1&&(e=Array.prototype.slice.call(arguments).join(" ")),console.error(e)},canvas:function(){var e=document.getElementById("canvas");return e.addEventListener("webglcontextlost",(function(e){alert("WebGL context lost. You will need to reload the page."),e.preventDefault()}),!1),e}(),setStatus:function(e){if("none"!=document.getElementById("canvas").style.display){var n=e.match(/^([^(]+)\((\d+(\.\d+)?)\/(\d+)\)$/);n&&(e="("+n[2]+" / "+n[4]+") "+n[1]),document.getElementById("message").innerHTML=e}},monitorRunDependencies:function(e){e<Module.lastDependencies&&(Module.doneDependencies+=1),Module.lastDependencies=e,total=Module.totalDependencies,doing=Module.doneDependencies+1,doing>total&&(doing=total),document.getElementById("title").innerHTML="("+doing+" / "+total+") 불러오는 중…",document.getElementById("message").innerHTML="게임 준비 중…"},onBootstrap:function(e,n){document.getElementById("canvas").style.display="none",document.getElementById("title").innerHTML="Missing base graphics",document.getElementById("message").innerHTML="OpenTTD is downloading base graphics.<br/><br/>"+e+" / "+n+" bytes downloaded."},onBootstrapFailed:function(e,n){document.getElementById("canvas").style.display="none",document.getElementById("title").innerHTML="Missing base graphics",document.getElementById("message").innerHTML="Failed to download base graphics.<br/>The game cannot start without base graphics.<br/><br/>Please check your Internet connection and/or the console log.<br/>Reload your browser to try again."},onBootstrapReload:function(){document.getElementById("canvas").style.display="none",document.getElementById("title").innerHTML="Missing base graphics",document.getElementById("message").innerHTML="Downloading base graphics done.<br/><br/>Your browser will reload to start the game."},onExit:function(){document.getElementById("canvas").style.display="none",document.getElementById("title").innerHTML="Thank you for playing!",document.getElementById("message").innerHTML="We hope you enjoyed OpenTTD!<br/><br/>Reload your browser to restart the game."},onAbort:function(){document.getElementById("canvas").style.display="none",document.getElementById("box").className="error",document.getElementById("title").innerHTML="Crash :(",document.getElementById("message").innerHTML="The game crashed!<br/><br/>Please reload your browser to restart the game."},onWarningFs:function(){document.getElementById("filesystem").style.display="inline-block",document.getElementById("overlay").style.opacity=1,setTimeout((function(){document.getElementById("overlay").style.opacity=0,setTimeout((function(){document.getElementById("filesystem").style.display="none"}),300)}),1e4)}};window.onerror=function(){Module.onAbort()}</script><script>// SPDX-License-Identifier: GPL-2.0-only
+<!doctypehtml><html lang=ko><head><meta charset=utf-8><meta content="text/html; charset=utf-8"http-equiv=Content-Type><title>OpenTTD</title><style>body{font-family:Tahoma,Arial,Helvetica,sans-serif;font-size:14px;margin:0;padding:0}div.background{background-image:url("data:image/png;base64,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");border:0 none;display:flex;height:100%;position:absolute;width:100%;z-index:1}div.overlay{height:40px;margin:0 auto;opacity:0;pointer-events:none;position:absolute;text-align:center;transition:opacity .3s;width:100%;z-index:3}div.overlay>div{pointer-events:none}div.background>div,div.overlay>div{margin:auto}#filesystem{background-color:#e00000;border:1px solid #fc6458;color:#fcf880;display:none;outline:#a00000;padding:0 4px;width:600px}#message,#title{background-color:#838383;border:1px solid #a8a8a8;outline:1px solid #626262;padding:0 4px;min-width:260px}#box.error #message,#box.error #title{background-color:#e00000;border:1px solid #fc6458;outline:#a00000}#box.error #message{color:#fcf880}#title{color:#fcfcfc;height:20px;text-shadow:1px 1px #101010}#message{color:#101010;padding:4px 4px}canvas.emscripten{border:0 none;height:100%;position:absolute;width:100%;z-index:2;cursor:none!important}</style></head><body><div class=background><div id=box><div id=title>불러오는 중…</div><div id=message></div></div></div><div id=overlay class=overlay><div id=filesystem>Warning: savegames are stored in the Indexed DB of your browser.<br>Your browser can delete savegames without notice!</div></div><div><canvas class=emscripten id=canvas oncontextmenu=event.preventDefault() tabindex=-1></canvas></div><script>var statusElement=document.getElementById("status"),progressElement=document.getElementById("progress"),spinnerElement=document.getElementById("spinner"),Module={preRun:[],postRun:[],arguments:[],totalDependencies:42,doneDependencies:0,lastDependencies:1,print:function(e){arguments.length>1&&(e=Array.prototype.slice.call(arguments).join(" ")),console.log(e)},printErr:function(e){arguments.length>1&&(e=Array.prototype.slice.call(arguments).join(" ")),console.error(e)},canvas:function(){var e=document.getElementById("canvas");return e.addEventListener("webglcontextlost",(function(e){alert("WebGL context lost. You will need to reload the page."),e.preventDefault()}),!1),e}(),setStatus:function(e){if("none"!=document.getElementById("canvas").style.display){var n=e.match(/^([^(]+)\((\d+(\.\d+)?)\/(\d+)\)$/);n&&(e="("+n[2]+" / "+n[4]+") "+n[1]),document.getElementById("message").innerHTML=e}},monitorRunDependencies:function(e){e<Module.lastDependencies&&(Module.doneDependencies+=1),Module.lastDependencies=e,total=Module.totalDependencies,doing=Module.doneDependencies+1,doing>total&&(doing=total),document.getElementById("title").innerHTML="("+doing+" / "+total+") 불러오는 중…",document.getElementById("message").innerHTML="게임 준비 중…"},onBootstrap:function(e,n){document.getElementById("canvas").style.display="none",document.getElementById("title").innerHTML="Missing base graphics",document.getElementById("message").innerHTML="OpenTTD is downloading base graphics.<br/><br/>"+e+" / "+n+" bytes downloaded."},onBootstrapFailed:function(e,n){document.getElementById("canvas").style.display="none",document.getElementById("title").innerHTML="Missing base graphics",document.getElementById("message").innerHTML="Failed to download base graphics.<br/>The game cannot start without base graphics.<br/><br/>Please check your Internet connection and/or the console log.<br/>Reload your browser to try again."},onBootstrapReload:function(){document.getElementById("canvas").style.display="none",document.getElementById("title").innerHTML="Missing base graphics",document.getElementById("message").innerHTML="Downloading base graphics done.<br/><br/>Your browser will reload to start the game."},onExit:function(){document.getElementById("canvas").style.display="none",document.getElementById("title").innerHTML="Thank you for playing!",document.getElementById("message").innerHTML="We hope you enjoyed OpenTTD!<br/><br/>Reload your browser to restart the game."},onAbort:function(){document.getElementById("canvas").style.display="none",document.getElementById("box").className="error",document.getElementById("title").innerHTML="Crash :(",document.getElementById("message").innerHTML="The game crashed!<br/><br/>Please reload your browser to restart the game."},onWarningFs:function(){document.getElementById("filesystem").style.display="inline-block",document.getElementById("overlay").style.opacity=1,setTimeout((function(){document.getElementById("overlay").style.opacity=0,setTimeout((function(){document.getElementById("filesystem").style.display="none"}),300)}),1e4)}};window.onerror=function(){Module.onAbort()}</script><script>// GPL-2.0-only. Monetary balances are thousandths. Rates are annual percentages.
+(() => {
+ 'use strict';
+ const K=1000, clamp=(n,l,h)=>Math.max(l,Math.min(h,n));
+ const is=name=>/^(저축\s*)?은행$/.test(name);
+ function market(t,savings){
+  const traffic=clamp(t.traffic||0,0,100)/100;
+  const population=clamp(t.pop||0,0,100000);
+  const size=Math.round((80000+1800*Math.sqrt(population))*(1+traffic*.35)*(savings?.58:1)*K);
+  return {traffic,size,loan:savings?9.25:6.25,deposit:savings?3.5:2.5};
+ }
+ function init(t,a,name=a.name){
+  if(a.bank)return a.bank;
+  const savings=/저축/.test(name),m=market(t,savings);
+  const deposits=m.size,equity=Math.round(deposits*(savings?.18:.15));
+  const loans=Math.round(deposits*(savings?.91:.87));
+  return a.bank={name:savings?'저축 은행':'은행',savings,deposits,loans,equity,
+   loanRate:m.loan,depositRate:m.deposit,interest:0,expense:0,fees:0,loss:0,cost:0,
+   net:0,dividend:0,history:[],cash:deposits+equity-loans};
+ }
+ // Depositors and borrowers switch gradually. Liquid reserves and capital both
+ // limit lending. The two rates affect new balances before the loan book reprices.
+ function forecast(t,b){
+  const m=market(t,b.savings);
+  const depositRate=clamp(b.depositRate,0,8),loanRate=clamp(b.loanRate,3,15);
+  const premium=loanRate-m.loan;
+  const depositTarget=m.size*clamp(1+.22*(depositRate-m.deposit),.35,1.65);
+  const loanTarget=m.size*(b.savings?.91:.87)*clamp(1-.16*premium,.18,1.55);
+  const deposits=Math.round(.78*b.deposits+.22*depositTarget);
+  const loans=Math.max(0,Math.floor(Math.min(.83*b.loans+.17*loanTarget,
+   deposits*.85+b.equity,b.equity/(b.savings?.14:.11))));
+  const base=(b.loans+loans)/2,funds=(b.deposits+deposits)/2;
+  const interest=Math.round(base*loanRate/1200),expense=Math.round(funds*depositRate/1200);
+  const fees=Math.round(funds*((b.savings?.32:.47)+m.traffic*.25)/1200);
+  const lossRate=(b.savings?2.05:.62)+.22*(1-m.traffic)+.24*Math.max(0,premium)**2;
+  const loss=Math.round(base*lossRate/1200);
+  const cost=Math.round(12*K+(m.size*.48+funds*.38+base*.17)/1200);
+  return {loans,deposits,loanRate,depositRate,interest,expense,fees,loss,lossRate,cost,
+   net:interest+fees-expense-loss-cost};
+ }
+ function month(t,a,maxDividend=Infinity){
+  const b=init(t,a);
+  if(b.equity<=0)return 0;
+  Object.assign(b,forecast(t,b));
+  b.equity+=b.net;
+  // Retain at least 40% of earnings and all capital needed to support loans.
+  const reserve=Math.ceil(b.loans*(b.savings?.14:.11));
+  b.dividend=Math.max(0,Math.floor(Math.min(b.net*.6,b.equity-reserve,maxDividend)));
+  b.equity-=b.dividend;
+  b.cash=b.equity+b.deposits-b.loans;
+  b.history.unshift([b.net,b.loans,b.deposits,b.dividend,b.interest,b.expense,b.fees,b.loss,b.cost]);
+  if(b.history.length>12)b.history.pop();
+  return b.dividend;
+ }
+ function quote(t,a){
+  const b=init(t,a);
+  if(b.equity<=0)return {value:0,sale:0,net:0};
+  // Only settled profits affect the franchise premium. A rate change must
+  // never raise today's sale price without first operating for a month.
+  const m=market(t,b.savings);
+  const normal=forecast(t,{...b,loanRate:m.loan,depositRate:m.deposit}).net;
+  const average=(b.history.reduce((sum,row)=>sum+row[0],0)+(12-b.history.length)*normal)/12;
+  const value=Math.round(clamp(b.equity*.65+average*36,b.equity*.4,b.equity*1.8));
+  return {value,sale:Math.floor(value*.98),net:forecast(t,b).net};
+ }
+ const api={is,init,month,quote};
+ globalThis.CityBank=api;
+ if(typeof module!=='undefined'&&module.exports)module.exports=api;
+})();
+
+/* GPL-2.0-only. Monthly operating model. Currency is kept in thousandths.
+ * Each row describes a normal month's available inventory, unit price, direct
+ * cost, fixed overhead, secondary receipt per sale, site capital and sensitivity
+ * to traffic vs local population. Different product groups clear independently.
+ */
+(function(root){
+'use strict';
+const K=1000;
+const specs={
+// sector, quantity, price, direct cost, secondary income, capacity, price, cost, fixed, secondary, capital, traffic share
+'식당':['food','식사 수','식사 단가','식재료비','주류 판매',540,350,147,47,54,4900,.40],
+'카페':['food','음료 수','음료 단가','원두·우유','디저트 판매',760,180,61,37,33,3700,.54],
+'제과점':['bakery','판매 수','빵 단가','재료·폐기','주문 케이크',960,150,58,34,21,4100,.32],
+'호텔':['stay','숙박 박수','객실 요금','객실 정비','조식·연회',720,540,136,134,82,14300,.73],
+'여관':['stay','숙박 박수','객실 요금','세탁·청소','장기 숙박권',270,490,119,37,18,5100,.61],
+'야영장':['stay','야영 박수','사이트 요금','시설 정비','장비 대여',450,250,60,27,58,4600,.64],
+'설원 쉼터':['stay','숙박 박수','숙박 요금','제설·난방','장비 보관',180,660,195,31,49,4100,.63],
+'호텔 정원':['event','행사 수','행사 요금','행사 인력','연회 판매',14,8600,3100,24,3100,5300,.53],
+'축구 경기장':['event','관중 수','입장권','경기 운영','광고·후원',2400,185,83,104,56,16800,.48],
+'야구장':['event','관중 수','입장권','구단 정산','식음료 판매',2800,142,65,85,43,14100,.44],
+'공연장':['event','관객 수','관람료','출연료','기획 상품',860,350,178,55,44,9100,.57],
+'컨벤션센터':['event','대관 일수','하루 대관료','행사 설치','전시 부스',26,11900,3520,78,2800,12900,.69],
+'영화관':['cinema','관객 수','영화표','배급 정산','매점 판매',1120,215,102,47,64,8100,.41],
+'쇼핑몰 영화관':['cinema','관객 수','영화표','배급 정산','매점 판매',880,230,110,40,59,7300,.55],
+'전통시장':['market','입점 점포','점포 사용료','공용 관리','판매 수수료',52,2850,1030,28,850,6900,.38],
+'백화점':['market','입점 매장','매장 사용료','매장 관리','판매 수수료',70,3710,1050,74,1800,15500,.54],
+'쇼핑몰 본관':['market','입점 매장','매장 사용료','공용 관리','판매 수수료',62,3880,1020,70,1680,14800,.58],
+'쇼핑몰 식당가':['market','입점 점포','점포 사용료','위생 관리','매출 수수료',32,4100,1370,33,1250,6500,.59],
+'쇼핑몰 주차장':['traffic','주차 대수','주차 요금','차량 관리','정기 주차권',1580,72,12,22,20,4100,.89],
+'물류 창고':['logistics','보관 물량','보관 단가','상하차비','출고 수수료',1140,140,55,39,67,7800,.84],
+'주유소':['traffic','주유 대수','주유 단가','연료 매입','세차 판매',710,550,430,31,71,6300,.93],
+'사우나':['bath','이용객 수','입장료','수도·난방','찜질방 판매',830,218,87,48,49,6100,.25],
+'수영장':['bath','이용객 수','입장료','수질 관리','수영 강습',960,176,54,53,57,7400,.21],
+'체육관':['member','회원 수','월 회비','강사 급여','개인 강습',260,638,198,39,115,5400,.18],
+'놀이공원':['event','방문객 수','입장료','기구 가동','놀이기구 이용권',1340,310,104,115,117,18700,.69],
+'미술관':['event','관람객 수','관람료','전시 비용','기념품 판매',680,237,69,42,49,6700,.35],
+'병원':['medical','진료 건수','진료비','의약품비','검사 수입',720,440,144,108,126,12500,.17]
+};
+const fixedLabels={
+ '식당':'주방 인건비','카페':'바리스타 급여','제과점':'제빵 설비비','호텔':'시설·상근 인력','여관':'관리 인건비','야영장':'안전·시설 관리','설원 쉼터':'관리 인건비','호텔 정원':'조경 유지비',
+ '축구 경기장':'잔디·경비','야구장':'구장 유지비','공연장':'무대 장비비','컨벤션센터':'전시장 유지비','영화관':'상영 설비비','쇼핑몰 영화관':'영사실 운영비',
+ '전통시장':'장터 운영비','백화점':'보안·냉난방','쇼핑몰 본관':'시설 인건비','쇼핑몰 식당가':'청소·환기비','쇼핑몰 주차장':'관제 설비비','물류 창고':'창고 유지비','주유소':'안전 점검비',
+ '사우나':'보일러 유지비','수영장':'안전 요원 급여','체육관':'기구 유지비','놀이공원':'안전·정비비','미술관':'소장품 관리비','병원':'의료진 급여'
+};
+const clean=n=>String(n||'').split(' · ')[0].trim();
+const is=n=>Object.hasOwn(specs,clean(n));
+const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
+function quote(t,a){
+ const b=a.business;
+ if(!b||!is(b.name))return {value:0,net:0};
+ const [kind,,,,,capacity,base,unitCost,overhead,addon,capital,weight]=specs[b.name];
+ const service=clamp(Math.round(b.service),0,2),price=clamp(Math.round(b.price),b.minPrice,b.maxPrice);
+ const pop=Math.max(0,+t.pop||0),traffic=Math.max(0,+t.traffic||0);
+ const local=pop/(pop+3200),access=traffic/(traffic+43),flow=(1-weight)*local+weight*access;
+ const condition=clamp((a.condition??90)/100,0,1),brand=clamp((t.brand||0)/100,0,1);
+ const m=((b.months||0)+(a.tile||0))%12;
+ const calendar=Math.cos((m-6)*Math.PI/6);
+ let demand=.48+.65*flow,elasticity=1.38;
+ if(kind==='stay'){demand+=.14*calendar*(b.name==='설원 쉼터'?-1:1);elasticity=1.72}
+ if(kind==='event'){demand+=(m%3===0?.17:-.04);elasticity=1.48}
+ if(kind==='bath')demand+=.10*calendar*(b.name==='수영장'?1:-1);
+ if(kind==='cinema')demand+=m%4===0?.16:-.03;
+ if(kind==='traffic'){elasticity=2.18;demand+=.09*access}
+ if(kind==='logistics'){demand+=(t.council?.port||t.council?.dock)?.14:0;elasticity=1.25}
+ if(kind==='medical'){elasticity=.85;demand+=.08}
+ if(kind==='market')elasticity=1.16;
+ demand*= (.64+.4*condition)*(1+.09*brand+.13*(service-1))*clamp(1+elasticity*(1-price/base),0,1.85);
+ // Memberships and shop agreements renew in cohorts, unlike single-use tickets.
+ if((kind==='member'||kind==='market')&&b.months)demand=.7*b.units/capacity+.3*demand;
+ const units=clamp(Math.round(demand*capacity),0,capacity);
+ const extra=Math.round(addon*units*(.85+service*.15)*(kind==='market'?.6+flow:1));
+ const revenue=units*price+extra;
+ const production=kind==='bakery'?Math.max(units,Math.ceil(capacity*.56)):units;
+ const variable=Math.round((kind==='cinema'?units*price*unitCost/base:production*unitCost)*(1+.065*(service-1)));
+ const fixed=Math.round(overhead*K*(1+.19*(service-1)+.22*(1-condition)));
+ const cost=fixed+variable,net=revenue-cost;
+ // An unsold rate change must never instantly raise a property's resale value.
+ const value=Math.round(capital*K*(.61+.31*condition+.42*flow));
+ return {price,service,units,capacity,revenue,extra,variable,fixed,cost,net,value};
+}
+function init(t,a,name){
+ name=clean(name);
+ if(!is(name))return null;
+ if(a.business?.name===name)return a.business;
+ const [,unitLabel,priceLabel,costLabel,extraLabel,capacity,price]=specs[name];
+ const step=Math.max(1,Math.round(price*.05));
+ a.business={name,fixedLabel:fixedLabels[name],unitLabel,priceLabel,costLabel,extraLabel,capacity,price,service:1,step,
+  minPrice:price-7*step,maxPrice:price+10*step,months:0,summary:priceLabel+' · '+extraLabel+' 수입에서 '+costLabel+' 및 고정비 차감',
+  units:0,revenue:0,extra:0,variable:0,fixed:0,cost:0,net:0};
+ return a.business;
+}
+function month(t,a){
+ const b=a.business,figures=quote(t,a);
+ if(!b||!is(b.name))return 0;
+ Object.assign(b,figures);b.months++;
+ return figures.net;
+}
+root.CityBusiness={is,init,quote,month};
+if(typeof module!=='undefined')module.exports=root.CityBusiness;
+})(globalThis);
+
+// SPDX-License-Identifier: GPL-2.0-only
 // Values in scenario tables are whole currency units. Inventories are batches.
 (function(root){
 'use strict';
@@ -1378,6 +1549,7 @@ function lot(t,tile){
 // Design number, construction price, months, rent premium, operating overhead.
 const projects=[['카페',304,800,2,8,2],['식당',298,1200,3,13,4],['제과점',305,950,2,10,3],['여관',299,1500,4,16,5],['호텔',300,5000,8,46,16],['영화관',297,3000,6,30,10],['사우나',320,2200,4,23,8],['백화점',307,6500,9,55,18],['주유소',316,1700,3,17,5],['주택',176,600,2,6,1],['연립주택',207,1100,3,10,2],['공연장',303,3500,6,33,11]];
 function appraisal(t,a){
+ const m=a.bank?root.CityBank:a.business?root.CityBusiness:null;if(m&&!a.shop?.length&&!a.industry){const q=m.quote(t,a);return {...q,sale:Math.floor(q.value*.98)}}
  const plan=projects[a.built];const fair=((plan?.[4]||0)+14+Math.floor(a.condition/10)+Math.min(8,Math.floor(t.pop/1000))+Math.min(8,Math.floor(t.traffic/10)))*K;
  const value=fair*180;
  return {fair,value,cost:(2+a.care*2+(plan?.[5]||0))*K,sale:Math.floor(value*.98)}
@@ -1412,6 +1584,27 @@ function retailMonth(t,a){
  transfer(id,a.net,'직영점 '+a.tile+' 순현금흐름');transfer('public',-a.net,'상품 거래 및 점포 유지');
  a.history.unshift([s.month,revenue,expenses,a.net]);a.history.length=Math.min(12,a.history.length)
 }
+function operator(t,a,title=''){
+ if(a.work||a.shop?.length||a.industry||s.listings[a.owner]?.sector)return;
+ const name=projects[a.built]?.[0]||title.split(' · ')[0];
+ if(a.owner==='public'&&name&&name!=='도시 건물'&&(a.bank||a.business)&&name!==(a.bank||a.business).name){delete a.bank;delete a.business;a.history=[]}
+ const model=a.bank?root.CityBank:a.business?root.CityBusiness:root.CityBank?.is(name)?root.CityBank:root.CityBusiness?.is(name)?root.CityBusiness:null;
+ if(!model)return;
+ if(!a.bank&&!a.business){
+  model.init(t,a,name);
+  if(a.owner!=='public'&&a.built==null){const pic=root.City?.modern?.preview?.(a.tile);if(pic!=null)a.design=pic>>2}
+  if(a.owner!=='public'||a.lease){a.history=[];a.lease=0;a.rent=0;a.net=0;a.auto=false}
+ }
+ return model
+}
+function runVenue(t,a,m){
+ const income=a.bank?m.month(t,a,Math.max(0,available('public'))):m.month(t,a);
+ const b=a.bank||a.business;
+ transfer('public',-income,b.name+' 결산');transfer(a.owner,income,b.name+(a.bank?' 배당금':' 영업손익'));
+ a.net=income;a.total+=income;
+ a.history.unshift([s.month,a.bank?b.interest+b.fees:b.revenue,a.bank?b.expense+b.loss+b.cost:b.cost,b.net,b.units||0]);
+ a.history.length=Math.min(12,a.history.length)
+}
 function lotMonth(t,a){
  if(a.work>0){
   a.net=0;a.history.unshift([s.month,0,0,0]);a.history.length=Math.min(3,a.history.length);
@@ -1422,6 +1615,7 @@ function lotMonth(t,a){
  if(!account(a.owner))return;
  if(a.industry&&globalThis.CityIndustry)return globalThis.CityIndustry.month({a,t,s,transfer,available,K});
  if(a.shop?.length)return retailMonth(t,a);
+ const m=operator(t,a,root.City?.modern?.description?.(a.tile)||'');if(m)return runVenue(t,a,m);
  const {fair,cost}=appraisal(t,a);
  const id=a.owner,code='건물 '+a.tile;
  if(!a.lease&&a.auto&&a.condition>=45&&a.rate<=fair&&available('public')>=a.rate){a.lease=12;a.rent=a.rate}
@@ -1473,7 +1667,7 @@ function taxes(t,accounts){
   if(book){book[category]+=net||0;book.tax+=v;book.count++}
  }
  levy(t.home,t.home.net,'rent');
- for(let a of values(t.lots||{}))levy(a,a.net,a.industry?'production':a.shop?.length?'retail':'rent');
+ for(let a of values(t.lots||{}))levy(a,a.net,a.industry?'production':a.shop?.length||a.bank||a.business?'retail':'rent');
  for(let a of [...t.media,...values(t.startups||{})])if(!a.wait)levy(a,a.profit,'media');
  rivalSites.operate(t,levy);m.tax=business+base;m.business=business;m.resident=base;
  m.share=Math.floor(m.tax*nation.rate/100);nation.cash+=m.share;m.cash+=m.tax-m.share;
@@ -1765,31 +1959,90 @@ function assetLayout(width,height){
   const plan=projects[a.project];row(0,t.name+' · '+a.tile+'번지 · '+caption,1,2);
   row(3,'시공 기간 '+plan[3]+'개월 · 준공까지 '+a.work+'개월');
   for(let j=0;j<plan[3];j++)cell(2+j*566/plan[3],5,566/plan[3],(j+1)+'개월',j<plan[3]-a.work?11:6,1);
-  row(8,'공사비 '+fmt(plan[2]*K)+' 지급 완료 · 공사 중 임대 중단');
-  row(10,a.project===7?'준공 후 임대 관리에서 직영점을 열 수 있습니다.':'준공 시 적정 월세로 자동 모집을 시작합니다.');
+  row(8,'공사비 '+fmt(plan[2]*K)+' 지급 완료 · 공사 중 영업 중단');
+  row(10,root.CityBusiness?.is(plan[0])?'준공 후 다음 달부터 영업을 시작합니다.':'준공 시 적정 월세로 자동 모집을 시작합니다.');
   button(2,13,566,'지도 중심 이동',()=>{camera=u.tile});return finish()
  }
  if(k<0&&u.build){
   const p=projects[u.plan],cost=p[2]*K,land=buying?appraisal(t,a).value:0,total=land+cost;
   const estimate=appraisal(t,{condition:100,care:a.care,built:u.plan});
   row(0,t.name+' · '+a.tile+'번지 재건축',1,2);
-  row(1,'기존 건물을 철거하고 임대용 건물을 짓습니다. 철거비 포함');
+  row(1,'기존 건물을 철거하고 새 사업장을 짓습니다. 철거비 포함');
   projects.forEach(([name],i)=>button(2+i%4*141,2+Math.floor(i/4),141,name,()=>{u.plan=i},i===u.plan));
   cell(2,6,450,p[0]+' · 공사 기간 '+p[3]+'개월',1,2);
   cell(2,7,450,'필지 매입 '+fmt(land)+'  ＋  건축 '+fmt(cost)+'  =  '+fmt(total));
   cell(2,8,450,'회사 가용액 '+fmt(available(local))+' · 공사 후 '+pm(available(local)-total));
-  cell(2,9,450,'예상 월세 '+fmt(estimate.fair)+' · 관리비 '+fmt(estimate.cost)+' · 순익 '+fmt(estimate.fair-estimate.cost));
+  const temp={condition:100};const forecast=root.CityBusiness?.is(p[0])&&root.CityBusiness.init(t,temp,p[0])&&root.CityBusiness.quote(t,temp);
+  cell(2,9,450,forecast?'매출 '+fmt(forecast.revenue)+' · 비용 '+fmt(forecast.cost)+' · 순익 '+pm(forecast.net):'예상 월세 '+fmt(estimate.fair)+' · 관리비 '+fmt(estimate.cost)+' · 순익 '+fmt(estimate.fair-estimate.cost));
   if(width>=450&&height>=340)out.push({x:X(510),y:Y(190),w:1,h:1,label:'',bg:92,ink:p[1]*4,align:0});
   const blocked=()=>a.owner!=='public'&&!owns(a)?'다른 회사 소유':a.lease?'임대 계약 '+a.lease+'개월 남음 · 계약 종료 후 가능':available(local)<total?'회사 가용 자금 부족':'';
-  row(11,blocked()||'공사 중 월세 없음 · 백화점은 준공 후 직영 또는 임대 선택',6,2);
+  row(11,blocked()||'공사 중 수입 없음 · 준공 후 다음 달부터 결산',6,2);
   button(2,13,182,'돌아가기',()=>{u.build=false});
   button(184,13,384,'착공 검토 '+fmt(total),()=>blocked()||review(p[0]+' 착공 · '+fmt(total),()=>{
    if(t.lots[u.tile]!==a||a.work||(buying&&land!==appraisal(t,a).value)||projects[u.plan]!==p)return '조건 변경 · 다시 확인';
    if(blocked())return blocked();
    transfer(local,-total,'재건축 '+a.tile);transfer('public',total,'부지 및 시공 대금');
-   Object.assign(a,{project:u.plan,work:p[3],owner:local,auto:false,rent:0,net:0,total:buying?0:a.total,history:buying?[]:a.history});
+   delete a.bank;delete a.business;delete a.design;
+   Object.assign(a,{project:u.plan,work:p[3],owner:local,auto:false,rent:0,net:0,total:buying?0:a.total,history:[]});
    u.build=false;u.detail=false;return '착공 완료'
   }));return finish()
+ }
+ if(k<0&&!a.work&&!u.industry){
+  const m=operator(t,a,caption),publicSite=['학교','도서관','소방서','경찰서','우체국','기념 조형물','분수 광장','시민 공원','예배당'].includes(caption.split(' · ')[0]);
+  if(publicSite&&a.owner==='public'){
+   row(0,t.name+' · '+caption,1,2);row(4,'지역 공공시설 · 매매 대상에서 제외됩니다.',1,3);
+   button(2,12,566,'지도 중심 이동',()=>{camera=u.tile});return finish()
+  }
+  if(m){
+   const q=m.quote(t,a),b=a.bank||a.business,bank=!!a.bank,trail=a.history.slice().reverse(),actual=trail.length>0;
+   if(q.sale==null)q.sale=Math.floor(q.value*.98);
+   const field=(i,label,v)=>{cell(2+i*189,1,187,label,1,3);cell(2+i*189,2,187,v,91,2)};
+   const pair=(r,l,v,h,w)=>{cell(2,r,282,l+'  '+v,6);cell(286,r,282,h+'  '+w,6)};
+   row(0,t.name+' '+a.tile+'번지  ·  '+b.name+'   |   '+owner(a),1,2);
+   field(0,'사업체 가치',fmt(q.value));field(1,'다음 달 예상 순익',pm(q.net));field(2,bank?'자기자본':'회사 가용액',fmt(bank?b.equity:available(local)));
+   chart(2,3,282,3,bank?'이자 및 수수료':'월 매출',trail.map(z=>z[1]));
+   chart(286,3,282,3,'월 순이익',trail.map(z=>z[3]));
+   const adjust=(x,r,w,key,label,step,low,high,format)=>{
+    const move=d=>()=>{b[key]=clamp(b[key]+d*step,low,high);return '다음 월말 결산에 적용됩니다'};
+    if(!buying){button(x,r,42,'−',move(-1));button(x+w-42,r,42,'＋',move(1))}
+    cell(x+42,r,w-84,label+' '+format(b[key]),1,2)
+   };
+   if(bank){
+    pair(6,'예금 잔액',fmt(b.deposits),'대출 잔액',fmt(b.loans));
+    pair(7,'대출이자 수익',fmt(b.interest),'수수료 수익',fmt(b.fees));
+    pair(8,'예금이자 비용',fmt(b.expense),'대손 비용',fmt(b.loss));
+    pair(9,'운영비',fmt(b.cost),'회사 수령 배당',fmt(b.dividend||0));
+    adjust(2,10,282,'depositRate','예금 연',.25,0,8,v=>v.toFixed(2)+'%');
+    adjust(286,10,282,'loanRate','대출 연',.25,3,15,v=>v.toFixed(2)+'%');
+    row(11,'순이익 중 최대 60%를 배당합니다. 나머지는 은행 자본에 반영됩니다.',0,3)
+   }else{
+    const d=actual?b:q;
+    row(6,(actual?'지난달  ':'예상  ')+b.unitLabel+' '+d.units.toLocaleString('ko-KR')+(b.name==='카페'?'잔':'')+'   ·   매출 '+fmt(d.revenue)+'   ·   총비용 '+fmt(d.cost),1,2);
+    pair(7,b.costLabel,fmt(d.variable),b.fixedLabel||'고정비',fmt(d.fixed));
+    row(8,(b.extraLabel?b.extraLabel+' '+fmt(d.extra||0)+'  ·  ':'')+(b.summary||b.name+' 영업'),0,3);
+    adjust(2,9,566,'price',b.priceLabel,b.step,b.minPrice,b.maxPrice,fmt);
+    ['절약','표준','고급'].forEach((label,i)=>{if(buying)cell(2+i*189,10,187,label,b.service===i?1:0,b.service===i?2:0);else button(2+i*189,10,187,label,()=>{b.service=i},b.service===i)});
+    row(11,'다음 달 예상 매출 '+fmt(q.revenue)+'   ·   예상 비용 '+fmt(q.cost),6,3)
+   }
+   row(12,'회사 가용액 '+fmt(available(local))+'   ·   '+(buying?'인수 후 '+pm(available(local)-q.value):'누적 수령액 '+pm(a.total)),1);
+   if(buying&&a.owner==='public'&&q.value>0)button(2,13,566,'사업체 인수  '+fmt(q.value),()=>review('인수 대금 '+fmt(q.value),()=>{
+    if(a.owner!=='public'||m.quote(t,a).value!==q.value||t.lots[u.tile]!==a)return '가격 또는 소유주 변경';
+    if(available(local)<q.value)return '회사 가용 자금 부족';
+    transfer(local,-q.value,b.name+' 인수');transfer('public',q.value,b.name+' 양도');
+    Object.assign(a,{owner:local,net:0,total:0,auto:false,lease:0,rent:0});a.design=u.picture==null?undefined:u.picture>>2;
+    return '인수 완료 · 다음 월말부터 결산합니다'
+   }));
+   else if(!buying)button(2,13,566,'사업체 매각  '+fmt(q.sale)+' · 수수료 2% 반영',()=>review('매각 수령액 '+fmt(q.sale),()=>{
+    if(!owns(a)||m.quote(t,a).value!==q.value||available('public')<q.sale)return '거래 조건 변경';
+    transfer('public',-q.sale,b.name+' 인수');transfer(local,q.sale,b.name+' 매각');a.owner='public';a.net=0;return '매각 완료'
+   }));
+   else row(13,'인수 불가');
+   button(2,14,180,'지도 이동',()=>{camera=u.tile});
+   if(!bank&&!buying&&!/백화점|시장|쇼핑몰/.test(b.name)&&globalThis.CityIndustry)button(182,14,188,'생산·연구 전환',()=>{u.industry=true});
+   if(!bank&&!buying&&/백화점|시장|쇼핑몰/.test(b.name))button(182,14,188,'상품 직접 운영',()=>{u.retail=true});
+   if(!buying||a.owner==='public')button(370,14,198,'건설 · 재건축',()=>{u.build=true;u.plan=0});
+   return finish()
+  }
  }
  if(!u.detail){
   function panel(x,y,w,rows,label,bg=0,ink=0,run=null){
@@ -2494,7 +2747,7 @@ function headOffice(x,u,line,button,action){
   if(!b){line('첫 월말부터 사업 실적이 표시됩니다');return}
   const v=q.months.at(-1-((u.back||0)%q.months.length));
   line(button('이전 달',()=>{u.back=((u.back||0)+1)%q.months.length}),v.month+'개월차',button('최근',()=>{u.back=0}));
-  line('임대 '+pm(v.rent),'직영점 '+pm(v.retail));
+  line('임대 '+pm(v.rent),'사업·배당 '+pm(v.retail));
   line('생산·연구 '+pm(v.production),'매체 '+pm(v.media));
   line('도시 사업세 '+fmt(v.tax),'세후 '+pm(v.net));
   const gains=q.months.filter(a=>a.net>0).length;
@@ -2651,7 +2904,7 @@ const City={civic,paint,anchor,findAsset,openAsset,property,exchangeRequested:()
   const a=s.towns[id]?.lots?.[tile],x=a&&s.listings[a.owner];
   return x?.sector&&x.branch?.tile===tile&&!x.branch.tenant?(x.series<2?0:x.series<5?1:x.series===5?2:3):-1
  },
- rebuilt(tile,id){const a=s.towns[id]?.lots?.[tile];return !active()||!a?null:a.work?4+Math.min(2,Math.floor(3*(1-a.work/projects[a.project][3]))):projects[a.built]?.[1]},
+ rebuilt(tile,id){const a=s.towns[id]?.lots?.[tile];return !active()||!a?null:a.work?4+Math.min(2,Math.floor(3*(1-a.work/projects[a.project][3]))):projects[a.built]?.[1]??a.design},
  art:(tile,id)=>active()&&links[tile]?.[0]===id?links[tile][1]:0};
 root.City=City;
 if(typeof module!=='undefined'&&module.exports)module.exports={City,model:()=>s,order,issue,dividend,match,bid,available,sale,quote,sell,rent,tradeMedia,campaign,transfer,fee,frozen,noi,control,parcel,commute,terms,corporate,propose,listedMedia,exchangeInit,exitFirm,combine,mergerQuote,rivals,position,layout,pressMarket};
@@ -2852,6 +3105,22 @@ function floorUnit(x,y,w,d,z,h,level,mode){
     let lit=(j*7+level*5+variant+side*3)%13===0;
     rect(X-1,Y-1,W+2,H+2,side?dark:trim);
     rect(X,Y,W,H,grad([X,Y],[X+W,Y+H],lit?'#fff2a5':side?'#507489':'#99d4df',lit?'#ef9543':side?'#203d56':'#34577a'));
+    // In one dwelling per block a curtain parts or a blind rolls up.
+    // Draw the folds inside the glass, behind the window mullion.
+    if(variant>=176&&variant<296&&side===variant%2&&level===0&&j===0){
+     const part=[.08,.22,.39,.26][phase];
+     if(variant%3===0){
+      const fall=H*(.27+part);
+      rect(X,Y,W,fall,'#ead8b3');
+      for(let r=2;r<fall;r+=3)rect(X,Y+r,W,.75,'#ad926c');
+     }else{
+      const hem=W*part;
+      for(const start of [X,X+W-hem]){
+       rect(start,Y,hem,H,'#f9e6c6de');
+       rect(start,Y,max(.35,hem*.25),H,'#b9a082b5')
+      }
+     }
+    }
     rect(X,Y,W,1.6,'#18334992');rect(X+W*.48,Y,1,H,'#dedfc6a0');
     if(!glass)rect(X-1,Y+H,W+2,1.3,white);
     if(door){rect(X+W-3,Y+H/2,1.7,4,gold);rect(X-4,0,W+8,4,accent)}
@@ -3176,6 +3445,10 @@ function districtLot(k){
   box(10,10.8,1.7,.91,49,154,'#925d3c');
   for(let j=0;j<3;j++)link([10.15+j*.6,11.73,49],[10.15+j*.6,11.73,202],'#eac985',1.7);
   sign(4,10.8,193,5.8,20,'호텔','#264957','#f4d586');
+  // A glass lift between the two vertical brass rails.
+  const lift=[55,103,149,101][phase];
+  box(10.22,11.76,.98,.42,lift,21,'#895a37');
+  panel(10.22,12.18,lift+19,8,17,0,()=>{rect(0,0,8,17,'#ffe5a7');rect(3.5,0,1,17,post)});
   door(6.05,12.11,0,3.45,32,slate);box(4.5,11.8,6,2.45,29,4,'#c49853');
   for(let x of [4.7,10.1])box(x,13.64,.2,.2,0,29,'#edcd86');
   for(let j=0;j<5;j++)dot(...P(5.7+j*.88,14.25,29),1.45,1.35,'#ffecb3');
@@ -3194,6 +3467,15 @@ function districtLot(k){
   panel(12.5,8.2,43,28,28,1,()=>{dot(13,13,13,13,teal,ivory);dot(19,14,3,3,null,ivory,2);
    rect(6,10,11,7,ivory);rect(5,19,15,1.4,ivory);for(let j=0;j<3;j++)line([8+j*3,8],[8+j*3+sin(q+j),4],foam,1.4)});
   dinerTable(3.4,12.8,teal);dinerTable(10.8,12.8,teal);
+  // A single warm drink on the terrace, with a fading plume.
+  const [cx,cy]=P(10.8,12.8,13);
+  dot(cx+6,cy-5,2.8,2.4,null,ivory,1.5);
+  rect(cx,cy-8,6,6,ivory);dot(cx+3,cy-8,3.3,1.6,post,ivory,.9);
+  for(let i=0;i<6;i++){
+   const offset=i*1.5+q;
+   line([cx+3+sin(offset)*2,cy-10-i*2],[cx+3+sin(offset+1.5)*2,cy-12-i*2],
+    'rgba(255,249,223,'+(.85-i*.1)+')',2.4)
+  }
   garden(12.5,9.2,1.7);tree(...P(14,4),1.1,4);
   for(let i=0;i<6;i++)slab(6.3,10.25+i*.7,1.9,.59,.5,ivory)
  }else if(k===9){
@@ -3417,7 +3699,11 @@ function venue(k){
   }dot(a,b,9,9,gold,ink);marquee(4,13,23,8,venues[k])
  }else if(k===20){
   hall(2,2,11,4,1,32);for(let x of [4,8,12]){box(x,10,1,1,0,40,white);box(x-1,10,1,1,0,14,'#d44534');box(x-1,10,1,1,8,4,ink)}
-  box(2,7,12,5,40,7,'#dc4332');marquee(2,12,49,8,venues[k])
+  box(2,7,12,5,40,7,'#dc4332');marquee(2,12,49,8,venues[k]);
+  panel(12.2,12.6,34,17,34,0,()=>{
+   rect(0,0,17,34,ink);rect(2,2,13,6,'#df7654');
+   for(let j=0;j<3;j++)rect(3,11+7*j,phase===j?11:7,3,'#b2e8c6')
+  })
  }else if(k===10){
   for(let j=0;j<3;j++)for(let i=0;i<3;i++){
    let x=1.5+i*4,y=1+j*4;
@@ -3437,7 +3723,10 @@ function venue(k){
   else {roofUnit(3,4,z);solar(7,3,5,5,z+2)}
   if(k===1||k===7||k===11){
    for(let i=0;i<3;i++)display(2+i*3.75,12,z-5,27,36,(i+k)%4);
-   for(let j=0;j<23;j++)dot(...P(2+j*.5,12,29),1.65,1.65,j%3===0?'#ffcf72':white)
+   for(let j=0;j<23;j++){
+    const active=(j+phase)%4===0;
+    dot(...P(2+j*.5,12,29),active?2.2:1.55,active?2.2:1.55,active?'#ffd47b':white)
+   }
   }
   if(k===12){box(3,4,7,1,z,39,white);panel(3,5,z+39,56,39,0,()=>{rect(23,4,10,31,'#d9322e');rect(12,14,32,10,'#d9322e')})}
   if([2,8,9].includes(k)){
@@ -3450,8 +3739,28 @@ function venue(k){
    antenna(4,5,z,49);
    for(let j=0;j<3;j++){box(2+j*3.8,12,3.2,.5,0,25,k===16?'#c7442b':'#3173ab');dot(...P(3+j*3.8,12.6,25),4,2,sky)}
   }
-  if(k===13||k===18){let [a,b]=P(7.5,12,z-14);dot(a,b,12,12,white,ink,2);line([a,b],[a+5,b+3],ink,2);line([a,b],[a,b-8],ink,2)}
-  marquee(x+1,y+d+.1,k===1||k===7||k===11?26:k===3?52:k===4?49:min(z,42),w-2,venues[k],k===3?'#9d483a':trim)
+  if(k===13||k===18){let [a,b]=P(7.5,12,z-14);dot(a,b,12,12,white,ink,2);line([a,b],[a+5,b+3],ink,2);line([a,b],[a+8*sin(phase*PI/2),b-8*cos(phase*PI/2)],ink,2)}
+  const savings=k===19&&variant===15;
+  if(k===19){
+   // Branch lobby with an automatic sliding door and a cash machine.
+   const brass=savings?'#b27545':'#c99e5c',frame=savings?'#305e58':'#1d405e';
+   slab(5.7,12.4,4.4,2.6,1,'#b6c1c5',ink,.8);
+   panel(6.3,12.8,24,29,24,0,()=>{
+    const gap=[0,4,8,5][phase];
+    rect(0,0,29,24,frame);rect(2,2,25,22,'#efd292');
+    for(const start of [1-gap,15+gap]){
+     rect(start,1,13,23,'#42798b');rect(start+2,3,8,18,'#80b7c8');
+     rect(start,13,13,2,brass)
+    }
+    rect(-8,0,45,3,brass)
+   });
+   box(11,12.9,1.9,.8,0,20,frame);
+   panel(11,13.7,19,15,19,0,()=>{
+    rect(2,1,11,8,'#90dcc1');rect(3,3,4+phase*1.7,1.7,frame);
+    rect(2,11,11,2,ink);rect(4,15,7,1.8,brass)
+   })
+  }
+  marquee(x+1,y+d+.1,k===1||k===7||k===11?26:k===3?52:k===4?49:min(z,42),w-2,savings?'저축 은행':venues[k],k===3?'#9d483a':trim)
  }
  tree(...P(1.5,13),.9,1);
 }
@@ -4205,7 +4514,9 @@ function house(tile,townId,kind,stage,age,zone,pop,occupants,frame,x,y,lot){
  let civic=root.City.civic?.get(tile);
  if(civic)return publicSite(tile,civic.id,civic.k,x,y,frame);
  let key=root.City.art(tile,townId),design;
- let rebuilt=root.City.rebuilt?.(tile,townId);if(rebuilt!=null&&!key)design=rebuilt;else if(stage<3)design=4+stage;
+ let rebuilt=root.City.rebuilt?.(tile,townId);
+ if(rebuilt!=null&&!key)design=rebuilt===320?29:rebuilt;
+ else if(stage<3)design=4+stage;
  else if(key>0)design=key-1;
  else if(originalSites[kind]!=null)design=originalSites[kind];
  else if(kind===20||kind===32||kind===40)design=(kind===20?16:kind===32?20:24)+(tile===lot?0:tile===lot+1?2:((tile-lot)&1)?3:1);
@@ -4220,15 +4531,16 @@ function house(tile,townId,kind,stage,age,zone,pop,occupants,frame,x,y,lot){
   design=176+level*24+v%24
  }
  let speed=design>=176&&design<296?5+(v%8):design>=296?2+v%5:design<8?2+v%3:3;
- let phaseIndex=floor((frame+(v>>>8))/speed)&3;
+ if([15,315,300,304,309,314].includes(design))speed=6+v%5;
+ let step=floor((frame+(v>>>8))/speed),phaseIndex=step&3;
  // Limit active effects to irregular, local cycles. Quiet facades share one frame.
  if(design>=176&&design<296){
   let type=(design-176)%24;
-  if(![0,5,6,8,9,13,15,18,20,21].includes(type))phaseIndex=0;
-  if([0,5,9,20,21].includes(type)&&v%4!==1)phaseIndex=0
+  if(![6,8,13,15,18].includes(type))phaseIndex=min(step%(12+(v>>>16)%15),4)&3
  }
+ if(design===315||design===15)phaseIndex=min(step%(8+v%7),4)&3;
  const branch=root.City.branchStyle?.(tile,townId)??-1;
- let id=branch>=0?28+branch:design*4+phaseIndex;
+ let id=branch>=0&&rebuilt==null?28+branch:design*4+phaseIndex;
  roofs.set(tile,{id,x,y,frame,lot,townId,age,occupants});
  return id
 }
@@ -5979,7 +6291,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports={...walk,inspect:(
 })(globalThis);
 </script><script>// 2026-12-19. GPL-2.0-only. The original Emscripten game owns save files.
 const params=new URLSearchParams(location.search);
-const revision=(params.get('v')||'153hd21').replace(/[^A-Za-z0-9_-]/g,'');
+const revision=(params.get('v')||'153hd22').replace(/[^A-Za-z0-9_-]/g,'');
 const asset=f=>f+'?v='+revision;
 Module.locateFile=(f,p)=>asset(p+f);
 const chosen=params.get('lang')||'korean',style=params.get('town')||'world_kr';

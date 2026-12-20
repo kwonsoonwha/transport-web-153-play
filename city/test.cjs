@@ -1,3 +1,4 @@
+require('./business.js');require('./bank.js');
 // GPL-2.0-only. Run with Node 22+
 require('./industry.js');
 const assert=require("node:assert/strict"),e=require('./city.js'),C=e.City;
@@ -206,12 +207,12 @@ s=init(2);t=s.towns[0];C.openAsset(98,0);act('건설 ·');act('호텔');act('착
 act('착공 검토');act('확정');assert.equal(t.lots[98].work,8);assert.equal(C.rebuilt(98,0),4);
 C.day(1,true);assert.equal(t.lots[98].net,0);assert(C.load(save()));t=e.model().towns[0];
 for(let j=2;j<=8;j++)C.day(j*30,true);assert.equal(C.rebuilt(98,0),300);
-C.day(270,true);assert(t.lots[98].net>0);C.openAsset(98,0);act('건설 ·');act('착공 검토');assert(!propertyRows().some(v=>v.label==='확정'));
-console.log('PASS 5% trade, market impact, closing prices, reconstruction, lease guard and save/load')
+C.day(270,true);assert(t.lots[98].net>0);assert.equal(t.lots[98].business.name,'호텔');assert.equal(t.lots[98].lease,0);C.openAsset(98,0);act('건설 ·');act('착공 검토');act('취소');assert.equal(t.lots[98].business.name,'호텔');
+console.log('PASS 5% trade, market impact, closing prices, reconstruction, hotel operations and save/load')
 
 s=init(2);t=s.towns[0];C.openAsset(111,0);act('건설 ·');act('백화점');act('착공 검토');act('확정');
 for(let j=1;j<=10;j++)C.day(j*30,true);
-C.openAsset(111,0);act('임대 ·');act('직영점 개설');act('카메라');act('지역 도매');act('확정');act('가격 ＋');
+C.openAsset(111,0);act('상품 직접 운영');act('카메라');act('지역 도매');act('확정');act('가격 ＋');
 C.day(330,true);let product=t.lots[111].shop[0];assert(product.sold>0);assert.equal(product.stock+product.sold,product.bought);
 assert(C.load(save()));C.openAsset(111,0);act('상품 추가');act('커피');act('전문 공급');act('확정');assert.equal(e.model().towns[0].lots[111].shop.length,2);
 console.log('PASS retail stock, replenishment, sales, price and second product')
@@ -283,3 +284,20 @@ C.company(1,80000,1,0,'Bus',0);
 assert.equal(s.tape.filter(z=>z[1]===1&&z[2].includes('Bus')).length,1);
 assert(s.tape.some(z=>z[1]==='issuer0'&&z[2].includes('한결주택')&&z[2].includes('상장가')));
 console.log('PASS IPO headlines and duplicate suppression');
+
+for(const [kind,art] of [['카페',304],['은행',315],['저축 은행',15],['영화관',297],['식당',298]]){
+ s=init(2);t=s.towns[0];
+ C.modern={reset(){},description:()=>kind+' · 3년',preview:()=>art*4};
+ C.openAsset(950,0);
+ const view=()=>propertyRows().map(z=>z.label).join(' ');
+ assert(!view().includes('월세'));act('사업체 인수');act('확정');
+ const a=t.lots[950];assert.equal(a.owner,0);assert.equal(C.rebuilt(950,0),art);
+ const b=a.business||a.bank;
+ if(a.bank){assert(view().includes('대손 비용'));const old=b.depositRate;act('＋');assert.equal(b.depositRate,old+.25)}
+ else{const old=b.price;act('＋');assert(b.price>old);act('고급');assert.equal(b.service,2)}
+ C.day(30,true);assert(!a.lease);assert.equal(a.net,a.bank?b.dividend:b.revenue-b.variable-b.fixed);assert(b.cost>0);
+ assert(C.load(save()));C.openAsset(950,0);assert(!view().includes('월세'));
+ act('사업체 매각');act('확정');assert.equal(e.model().towns[0].lots[950].owner,'public');
+ delete C.modern
+}
+console.log('PASS operating venues, both banks, controls, sale, restore');

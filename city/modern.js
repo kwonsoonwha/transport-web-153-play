@@ -193,6 +193,22 @@ function floorUnit(x,y,w,d,z,h,level,mode){
     let lit=(j*7+level*5+variant+side*3)%13===0;
     rect(X-1,Y-1,W+2,H+2,side?dark:trim);
     rect(X,Y,W,H,grad([X,Y],[X+W,Y+H],lit?'#fff2a5':side?'#507489':'#99d4df',lit?'#ef9543':side?'#203d56':'#34577a'));
+    // In one dwelling per block a curtain parts or a blind rolls up.
+    // Draw the folds inside the glass, behind the window mullion.
+    if(variant>=176&&variant<296&&side===variant%2&&level===0&&j===0){
+     const part=[.08,.22,.39,.26][phase];
+     if(variant%3===0){
+      const fall=H*(.27+part);
+      rect(X,Y,W,fall,'#ead8b3');
+      for(let r=2;r<fall;r+=3)rect(X,Y+r,W,.75,'#ad926c');
+     }else{
+      const hem=W*part;
+      for(const start of [X,X+W-hem]){
+       rect(start,Y,hem,H,'#f9e6c6de');
+       rect(start,Y,max(.35,hem*.25),H,'#b9a082b5')
+      }
+     }
+    }
     rect(X,Y,W,1.6,'#18334992');rect(X+W*.48,Y,1,H,'#dedfc6a0');
     if(!glass)rect(X-1,Y+H,W+2,1.3,white);
     if(door){rect(X+W-3,Y+H/2,1.7,4,gold);rect(X-4,0,W+8,4,accent)}
@@ -517,6 +533,10 @@ function districtLot(k){
   box(10,10.8,1.7,.91,49,154,'#925d3c');
   for(let j=0;j<3;j++)link([10.15+j*.6,11.73,49],[10.15+j*.6,11.73,202],'#eac985',1.7);
   sign(4,10.8,193,5.8,20,'호텔','#264957','#f4d586');
+  // A glass lift between the two vertical brass rails.
+  const lift=[55,103,149,101][phase];
+  box(10.22,11.76,.98,.42,lift,21,'#895a37');
+  panel(10.22,12.18,lift+19,8,17,0,()=>{rect(0,0,8,17,'#ffe5a7');rect(3.5,0,1,17,post)});
   door(6.05,12.11,0,3.45,32,slate);box(4.5,11.8,6,2.45,29,4,'#c49853');
   for(let x of [4.7,10.1])box(x,13.64,.2,.2,0,29,'#edcd86');
   for(let j=0;j<5;j++)dot(...P(5.7+j*.88,14.25,29),1.45,1.35,'#ffecb3');
@@ -535,6 +555,15 @@ function districtLot(k){
   panel(12.5,8.2,43,28,28,1,()=>{dot(13,13,13,13,teal,ivory);dot(19,14,3,3,null,ivory,2);
    rect(6,10,11,7,ivory);rect(5,19,15,1.4,ivory);for(let j=0;j<3;j++)line([8+j*3,8],[8+j*3+sin(q+j),4],foam,1.4)});
   dinerTable(3.4,12.8,teal);dinerTable(10.8,12.8,teal);
+  // A single warm drink on the terrace, with a fading plume.
+  const [cx,cy]=P(10.8,12.8,13);
+  dot(cx+6,cy-5,2.8,2.4,null,ivory,1.5);
+  rect(cx,cy-8,6,6,ivory);dot(cx+3,cy-8,3.3,1.6,post,ivory,.9);
+  for(let i=0;i<6;i++){
+   const offset=i*1.5+q;
+   line([cx+3+sin(offset)*2,cy-10-i*2],[cx+3+sin(offset+1.5)*2,cy-12-i*2],
+    'rgba(255,249,223,'+(.85-i*.1)+')',2.4)
+  }
   garden(12.5,9.2,1.7);tree(...P(14,4),1.1,4);
   for(let i=0;i<6;i++)slab(6.3,10.25+i*.7,1.9,.59,.5,ivory)
  }else if(k===9){
@@ -758,7 +787,11 @@ function venue(k){
   }dot(a,b,9,9,gold,ink);marquee(4,13,23,8,venues[k])
  }else if(k===20){
   hall(2,2,11,4,1,32);for(let x of [4,8,12]){box(x,10,1,1,0,40,white);box(x-1,10,1,1,0,14,'#d44534');box(x-1,10,1,1,8,4,ink)}
-  box(2,7,12,5,40,7,'#dc4332');marquee(2,12,49,8,venues[k])
+  box(2,7,12,5,40,7,'#dc4332');marquee(2,12,49,8,venues[k]);
+  panel(12.2,12.6,34,17,34,0,()=>{
+   rect(0,0,17,34,ink);rect(2,2,13,6,'#df7654');
+   for(let j=0;j<3;j++)rect(3,11+7*j,phase===j?11:7,3,'#b2e8c6')
+  })
  }else if(k===10){
   for(let j=0;j<3;j++)for(let i=0;i<3;i++){
    let x=1.5+i*4,y=1+j*4;
@@ -778,7 +811,10 @@ function venue(k){
   else {roofUnit(3,4,z);solar(7,3,5,5,z+2)}
   if(k===1||k===7||k===11){
    for(let i=0;i<3;i++)display(2+i*3.75,12,z-5,27,36,(i+k)%4);
-   for(let j=0;j<23;j++)dot(...P(2+j*.5,12,29),1.65,1.65,j%3===0?'#ffcf72':white)
+   for(let j=0;j<23;j++){
+    const active=(j+phase)%4===0;
+    dot(...P(2+j*.5,12,29),active?2.2:1.55,active?2.2:1.55,active?'#ffd47b':white)
+   }
   }
   if(k===12){box(3,4,7,1,z,39,white);panel(3,5,z+39,56,39,0,()=>{rect(23,4,10,31,'#d9322e');rect(12,14,32,10,'#d9322e')})}
   if([2,8,9].includes(k)){
@@ -791,8 +827,28 @@ function venue(k){
    antenna(4,5,z,49);
    for(let j=0;j<3;j++){box(2+j*3.8,12,3.2,.5,0,25,k===16?'#c7442b':'#3173ab');dot(...P(3+j*3.8,12.6,25),4,2,sky)}
   }
-  if(k===13||k===18){let [a,b]=P(7.5,12,z-14);dot(a,b,12,12,white,ink,2);line([a,b],[a+5,b+3],ink,2);line([a,b],[a,b-8],ink,2)}
-  marquee(x+1,y+d+.1,k===1||k===7||k===11?26:k===3?52:k===4?49:min(z,42),w-2,venues[k],k===3?'#9d483a':trim)
+  if(k===13||k===18){let [a,b]=P(7.5,12,z-14);dot(a,b,12,12,white,ink,2);line([a,b],[a+5,b+3],ink,2);line([a,b],[a+8*sin(phase*PI/2),b-8*cos(phase*PI/2)],ink,2)}
+  const savings=k===19&&variant===15;
+  if(k===19){
+   // Branch lobby with an automatic sliding door and a cash machine.
+   const brass=savings?'#b27545':'#c99e5c',frame=savings?'#305e58':'#1d405e';
+   slab(5.7,12.4,4.4,2.6,1,'#b6c1c5',ink,.8);
+   panel(6.3,12.8,24,29,24,0,()=>{
+    const gap=[0,4,8,5][phase];
+    rect(0,0,29,24,frame);rect(2,2,25,22,'#efd292');
+    for(const start of [1-gap,15+gap]){
+     rect(start,1,13,23,'#42798b');rect(start+2,3,8,18,'#80b7c8');
+     rect(start,13,13,2,brass)
+    }
+    rect(-8,0,45,3,brass)
+   });
+   box(11,12.9,1.9,.8,0,20,frame);
+   panel(11,13.7,19,15,19,0,()=>{
+    rect(2,1,11,8,'#90dcc1');rect(3,3,4+phase*1.7,1.7,frame);
+    rect(2,11,11,2,ink);rect(4,15,7,1.8,brass)
+   })
+  }
+  marquee(x+1,y+d+.1,k===1||k===7||k===11?26:k===3?52:k===4?49:min(z,42),w-2,savings?'저축 은행':venues[k],k===3?'#9d483a':trim)
  }
  tree(...P(1.5,13),.9,1);
 }
@@ -1546,7 +1602,9 @@ function house(tile,townId,kind,stage,age,zone,pop,occupants,frame,x,y,lot){
  let civic=root.City.civic?.get(tile);
  if(civic)return publicSite(tile,civic.id,civic.k,x,y,frame);
  let key=root.City.art(tile,townId),design;
- let rebuilt=root.City.rebuilt?.(tile,townId);if(rebuilt!=null&&!key)design=rebuilt;else if(stage<3)design=4+stage;
+ let rebuilt=root.City.rebuilt?.(tile,townId);
+ if(rebuilt!=null&&!key)design=rebuilt===320?29:rebuilt;
+ else if(stage<3)design=4+stage;
  else if(key>0)design=key-1;
  else if(originalSites[kind]!=null)design=originalSites[kind];
  else if(kind===20||kind===32||kind===40)design=(kind===20?16:kind===32?20:24)+(tile===lot?0:tile===lot+1?2:((tile-lot)&1)?3:1);
@@ -1561,15 +1619,16 @@ function house(tile,townId,kind,stage,age,zone,pop,occupants,frame,x,y,lot){
   design=176+level*24+v%24
  }
  let speed=design>=176&&design<296?5+(v%8):design>=296?2+v%5:design<8?2+v%3:3;
- let phaseIndex=floor((frame+(v>>>8))/speed)&3;
+ if([15,315,300,304,309,314].includes(design))speed=6+v%5;
+ let step=floor((frame+(v>>>8))/speed),phaseIndex=step&3;
  // Limit active effects to irregular, local cycles. Quiet facades share one frame.
  if(design>=176&&design<296){
   let type=(design-176)%24;
-  if(![0,5,6,8,9,13,15,18,20,21].includes(type))phaseIndex=0;
-  if([0,5,9,20,21].includes(type)&&v%4!==1)phaseIndex=0
+  if(![6,8,13,15,18].includes(type))phaseIndex=min(step%(12+(v>>>16)%15),4)&3
  }
+ if(design===315||design===15)phaseIndex=min(step%(8+v%7),4)&3;
  const branch=root.City.branchStyle?.(tile,townId)??-1;
- let id=branch>=0?28+branch:design*4+phaseIndex;
+ let id=branch>=0&&rebuilt==null?28+branch:design*4+phaseIndex;
  roofs.set(tile,{id,x,y,frame,lot,townId,age,occupants});
  return id
 }

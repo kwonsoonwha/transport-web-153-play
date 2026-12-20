@@ -13,7 +13,7 @@ for(let id=0;id<3644;id++){
  assert(result.length>5,'empty '+id);drawn++;
  if(id<256||id>=572&&id<700||id>=704&&id<1280||id>=1840&&id<1852){
   cycle.add(require('node:crypto').createHash('sha256').update(JSON.stringify(result)).digest('hex'));
-  if(id%4===3){if([29,298,299,300,304,305,460,461,462].includes(id>>2))assert(cycle.size>=2,'animation '+(id>>2));cycle.clear()}
+  if(id%4===3){if([15,29,297,298,299,300,304,305,307,315,316,460,461,462].includes(id>>2)||id>=704&&id<1184)assert(cycle.size>=2,'animation '+(id>>2));cycle.clear()}
  }
  if(id<256||id>=704&&id<1280)frames.add(require('node:crypto').createHash('sha256').update(JSON.stringify(result)).digest('hex'))
 }
@@ -28,6 +28,20 @@ for(let tile=1;tile<1800;tile++){
  for(let i=0;i<5;i++)levels.add(Math.floor(((art.house(tile,0,5,3,i*4,4,9000,5,2,128,320,tile)>>2)-176)/24))
 }
 assert.equal(levels.size,5);assert.equal(types.size,24);assert.equal(facilities.size,25);
+{
+ const {rebuilt,branchStyle}=City;
+ City.branchStyle=()=>1;
+ for(const design of [15,315,304,300,320,176]){
+  City.rebuilt=()=>design;
+  const poses=new Set();
+  for(let tick=0;tick<410;tick++){
+   const sprite=art.house(220,0,5,3,tick,4,9000,90,tick,128,320,220);
+   assert.equal(sprite>>2,design===320?29:design);poses.add(sprite%4);
+  }
+  assert.equal(poses.size,4);
+ }
+ Object.assign(City,{rebuilt,branchStyle});
+}
 console.log('PASS',types.size,'home designs and',facilities.size,'civic / commercial categories');
 for(let [kind,expected] of [[20,16],[32,20],[40,24]]){
  let map=[0,256,1,257].map(o=>art.house(400+o,0,kind,3,8,3,5000,0,3,128,320,400)>>2);
