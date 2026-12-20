@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>도시 경제 HD23 · OpenTTD 15.3</title>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>도시 경제 HD24 · OpenTTD 15.3</title>
 <style>
 *{box-sizing:border-box}body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:#122429;color:#fff;font:14px system-ui,sans-serif}
 header{background:#11282f;display:flex;align-items:center;gap:6px;padding:6px 12px;border-bottom:1px solid #40616a;white-space:nowrap}
@@ -15,12 +15,12 @@ label{display:grid;grid-template-columns:90px minmax(0,1fr);align-items:center;g
 @media(max-width:840px){header{padding:5px;gap:4px}header button,#gallery{font-size:12px;padding:0 7px}#hint{font-size:12px}}
 @media(max-width:700px){header{display:grid;grid-template-columns:auto auto 1fr auto;gap:4px}#hint{text-align:right}#backup{grid-row:1;grid-column:4}header button,#gallery{height:29px}strong{font-size:14px}}
 @media(max-width:365px){header button,#gallery{padding:0 4px}#hint{font-size:11px}#edition{padding:2px 4px}}
-</style></head><body>
-<header><strong title="OpenTTD 15.3">도시 경제</strong><b id="edition" title="도시 경제 배포 버전">HD23</b>
+#poll{width:min(94vw,460px);white-space:normal}#pollForm{display:block}#poll fieldset{margin:0 0 12px;border:0;padding:0;display:flex;justify-content:space-between}#poll legend{margin-bottom:6px}#poll label{display:flex;gap:3px;align-items:center;cursor:pointer;margin:0;background:#203e47;padding:6px;border-radius:4px}#poll input{margin:0;accent-color:#ffca67}#answers{width:100%;height:116px}#poll p{font-size:13px;margin:10px 0}.pollActions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#pollCopy{color:#182422;background:#ffca67}#feedback{color:#ffda95}@media(max-width:795px){#hint{display:none}#feedback{margin-left:auto}}@media(max-width:700px){#feedback{grid-row:1;grid-column:3;margin:auto}#poll label{font-size:12px;padding:5px 3px}}</style></head><body>
+<header><strong title="OpenTTD 15.3">도시 경제</strong><b id="edition" title="도시 경제 배포 버전">HD24</b>
 <span id="hint"><span id="saveKey">게임 저장</span> <kbd>F3</kbd></span>
-<button id="backup" title="게임 안에서 F3으로 저장한 파일을 내려받습니다" disabled>저장 파일</button>
+<button id="feedback" aria-haspopup="dialog">화면 평가</button><button id="backup" title="게임 안에서 F3으로 저장한 파일을 내려받습니다" disabled>저장 파일</button>
 <button id="settings" aria-haspopup="dialog">게임 설정</button>
-<a id="gallery" href="gallery.html?v=153hd23" target="_blank" rel="noopener" title="새 탭에서 도감 열기">도시 도감</a>
+<a id="gallery" href="gallery.html?v=153hd24" target="_blank" rel="noopener" title="새 탭에서 도감 열기">도시 도감</a>
 <button id="viewMode">전체 화면</button><button id="fresh">캐시 새로고침</button>
 <dialog id="prefs" aria-labelledby="heading"><h2 id="heading">게임 설정</h2>
 <label><span>언어</span><select id="language" aria-label="화면 언어 / Language"></select></label>
@@ -32,7 +32,7 @@ label{display:grid;grid-template-columns:90px minmax(0,1fr);align-items:center;g
 <iframe id="game" title="OpenTTD" allow="fullscreen; autoplay"></iframe>
 <dialog id="confirm"><b id="caption"></b><p id="detail"></p><p>저장된 게임은 유지됩니다. 진행 중인 게임은 먼저 저장하세요.</p><form method="dialog"><button value="cancel">취소</button><button id="yes" value="ok">계속</button></form></dialog>
 <script>
-const $=s=>document.getElementById(s),langs=__LANGS__,cities=__CITIES__,build='153hd23',q=new URLSearchParams(location.search);
+const $=s=>document.getElementById(s),langs=__LANGS__,cities=__CITIES__,build='153hd24',q=new URLSearchParams(location.search);
 const current=(key,def)=>{try{return localStorage.getItem('ttd-world-'+key)||def}catch{return def}};
 const selected=(el,value)=>{if([...el.options].some(o=>o.value===value))el.value=value};
 const names=new Intl.DisplayNames(['ko'],{type:'language'}),lang=$('language'),town=$('town');
@@ -148,4 +148,39 @@ async function checkEdition(){
  }catch{}
 }
 checkEdition();document.addEventListener('visibilitychange',checkEdition);setInterval(checkEdition,300000);
+</script><dialog id="poll" aria-labelledby="pollTitle"><form id="pollForm" method="dialog">
+<h2 id="pollTitle">게임 화면 평가</h2>
+<p>원하는 분만 참여해 주세요. 1점은 전혀 그렇지 않다, 5점은 매우 그렇다입니다.</p>
+<div id="pollItems"></div>
+<p>답변은 자동으로 전송되지 않습니다. 공개 댓글로 등록하면 GitHub 계정명과 내용이 공개됩니다. 개인정보를 쓰지 마세요.</p>
+<textarea readonly id="answers" aria-label="복사할 답변" hidden></textarea>
+<div class="pollActions"><button type="button" id="pollClose">닫기</button><button id="pollCopy" type="submit">답변 복사</button>
+<a id="pollLink" href="https://github.com/kwonsoonwha/transport-web-153-play/issues/1#new_comment_field" target="_blank" rel="noopener noreferrer">GitHub에 댓글 남기기</a></div>
+<p role="status" id="pollStatus"></p>
+</form></dialog><script>
+(()=>{
+ const el=id=>document.getElementById(id);
+ const titles=['화면이 깔끔하게 정리되어 있다','필요한 버튼을 쉽게 찾을 수 있다','가격과 손익이 한눈에 들어온다','게임 화면에 전반적으로 만족한다'];
+ const items=el('pollItems');
+ titles.forEach((text,i)=>{
+  const group=document.createElement('fieldset'),legend=document.createElement('legend');
+  legend.textContent=text;group.append(legend);
+  for(let n=1;n<=5;n++){
+   const label=document.createElement('label'),input=document.createElement('input');
+   input.type='radio';input.name='rating'+i;input.value=n;input.required=true;
+   label.append(input,n+'점');group.append(label)
+  }
+  items.append(group)
+ });
+ el('feedback').onclick=()=>el('poll').showModal();
+ el('pollClose').onclick=()=>el('poll').close();
+ el('pollForm').onchange=()=>{el('answers').hidden=true;el('pollStatus').textContent=''};
+ el('pollForm').onsubmit=async e=>{
+  e.preventDefault();const data=new FormData(el('pollForm')),out=el('answers');
+  out.value='도시 경제 '+el('edition').textContent+'\n'+titles.map((text,i)=>text+' '+data.get('rating'+i)+'점').join('\n');
+  out.hidden=false;out.select();
+  try{await navigator.clipboard.writeText(out.value);el('pollStatus').textContent='복사했습니다. GitHub에 로그인한 뒤 댓글에 붙여넣고 등록하세요.'}
+  catch{el('pollStatus').textContent='선택된 답변을 복사한 뒤 GitHub 댓글에 붙여넣고 등록하세요.'}
+ };
+})();
 </script></body></html>

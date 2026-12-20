@@ -122,7 +122,7 @@ function propertyRows(){
  const n=C.property(0,855,528,ints,bytes);
  return Array.from({length:n},(_,i)=>{
   let [x,y,w,h]=ints.slice(i*40,i*40+4),p=i*160+28;
-  assert(x>=0&&y>=0&&x+w<=855&&y+h<=528);
+  assert(x>=0&&y>=0&&(ints[i*40+4]===90?w<855&&h<528:x+w<=855&&y+h<=528));
   return {x,y,w,h,label:Buffer.from(bytes.subarray(p,bytes.indexOf(0,p))).toString('utf8')}
  })
 }
@@ -324,3 +324,27 @@ C.openAsset(987,0);act('건설 ·');act('여가 ·');act('카지노');act('착�
 assert(propertyRows().some(v=>v.label.includes('도시당 카지노')));assert(!propertyRows().some(v=>v.label==='확정'));
 assert(C.load(save()));s=e.model();t=s.towns[0];survey23(true);C.day(330,true);assert(t.lots[park23.tile].business.revenue>0);assert.equal(all23().filter(a=>a.built===12).length,1);
 console.log('PASS tourism zoning, disconnected spur, road link, zoo construction, closures, reload, casino cap');
+
+// Simulate the town replacing the house underneath a paid zoo.
+const oldZone=t.lots[park23.tile],oldAddress=oldZone.tile;
+C.scan();C.town(0,5,5,30000,'대구');walk.start(64);
+for(let j=5;j<=16;j++){
+ walk.street(5*64+j,10,0);
+ if(6*64+j===oldAddress)continue;
+ C.site(0,6*64+j,j,6);walk.door(6*64+j)
+}
+walk.finish();C.civic.begin();C.civic.end();
+assert.notEqual(oldZone.tile,oldAddress);assert(!t.lots[oldAddress]);
+assert.equal(t.lots[oldZone.tile],oldZone);assert.equal(oldZone.owner,0);
+assert(oldZone.connected);assert.equal(oldZone.business.name,'동물원');
+assert.equal(all23().filter(a=>a.tourism).length,1);
+assert.equal(all23().filter(a=>a.built===12).length,1);
+console.log('PASS town redevelopment preserves paid attraction, owner and single casino');
+
+s=init(2,false);t=s.towns[0];C.modern={reset(){},description:()=>'은행 · 2년',preview:()=>1260};
+C.openAsset(920,0);let card24=propertyRows();assert(card24.some(z=>z.label==='예상 손익'));assert(!card24.some(z=>z.label==='월말부터 표시'));
+act('사업체 인수');s.listings[0].controller='issuer5';act('확정');assert.equal(t.lots[920].owner,'public');
+s.listings[0].controller='personal';act('사업체 인수');act('확정');C.day(30,true);
+assert(propertyRows().some(z=>z.label==='지난달 손익'));act('월별 실적');act('손익 요약');
+delete C.modern;
+console.log('PASS no empty earnings before launch, operating dashboard, authority recheck and trends');

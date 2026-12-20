@@ -40,7 +40,7 @@
  }
  function month(t,a,maxDividend=Infinity){
   const b=init(t,a);
-  if(b.equity<=0)return 0;
+  if(b.equity<=0){Object.assign(b,{dividend:0,interest:0,fees:0,expense:0,loss:0,cost:0,net:0});return 0;}
   Object.assign(b,forecast(t,b));
   b.equity+=b.net;
   // Retain at least 40% of earnings and all capital needed to support loans.
@@ -54,14 +54,14 @@
  }
  function quote(t,a){
   const b=init(t,a);
-  if(b.equity<=0)return {value:0,sale:0,net:0};
+  if(b.equity<=0)return {value:0,sale:0,net:0,interest:0,fees:0,expense:0,loss:0,cost:0};
   // Only settled profits affect the franchise premium. A rate change must
   // never raise today's sale price without first operating for a month.
   const m=market(t,b.savings);
   const normal=forecast(t,{...b,loanRate:m.loan,depositRate:m.deposit}).net;
   const average=(b.history.reduce((sum,row)=>sum+row[0],0)+(12-b.history.length)*normal)/12;
   const value=Math.round(clamp(b.equity*.65+average*36,b.equity*.4,b.equity*1.8));
-  return {value,sale:Math.floor(value*.98),net:forecast(t,b).net};
+  return {...forecast(t,b),value,sale:Math.floor(value*.98)};
  }
  const api={is,init,month,quote};
  globalThis.CityBank=api;

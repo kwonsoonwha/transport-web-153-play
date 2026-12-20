@@ -19,19 +19,36 @@ let bays=new Map(),unknown=new Set(),dirty=false;
 let berths=new Set(),restore=null;
 let width=0, tick=0, roads, homes, scan, agents, paint, pending, vehicleLocks, cooldown, entries, changes,footLocks;
 
-// Enumerate frontages connected to the town's nearest central road.
+// Choose the largest connected stretch inside the town centre. A two-tile
+// driveway nearer the centre must not steal access from the whole city.
 const accessCache=new Map();
 function access(x,y){
  const center=x+y*width;
  if(accessCache.has(center))return accessCache.get(center);
- const result=new Set(),queue=[],visited=new Set();
- let best=Infinity,anchor;
+ const result=new Set(),central=new Map(),marked=new Set();
  for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++){
   const tile=center+i+j*width,d=i*i+j*j;
-  if(x+i<0||x+i>=width||d>=best||!roads.has(tile))continue;
-  if([0,1,2,3].some(k=>connected(tile,k))){best=d;anchor=tile}
+  if(x+i>=0&&x+i<width&&roads.has(tile))central.set(tile,d);
  }
- if(anchor!=null){visited.add(anchor);queue.push(anchor)}
+ let queue=[],nearest=Infinity;
+ for(const start of central.keys()){
+  if(marked.has(start))continue;
+  const nodes=[start];marked.add(start);
+  let distance=central.get(start),valid=false;
+  for(let i=0;i<nodes.length;i++){
+   const tile=nodes[i];distance=min(distance,central.get(tile));
+   for(let d=0;d<4;d++){
+    if(!connected(tile,d))continue;
+    valid=true;
+    const next=near(tile,d);
+    if(central.has(next)&&!marked.has(next)){marked.add(next);nodes.push(next)}
+   }
+  }
+  if(valid&&(nodes.length>queue.length||nodes.length===queue.length&&distance<nearest)){
+   queue=nodes;nearest=distance
+  }
+ }
+ const visited=new Set(queue);
  for(let i=0;i<queue.length;i++){
   const tile=queue[i];
   for(let d=0;d<4;d++){
@@ -64,7 +81,8 @@ function street(tile,bits,town,side=1){
 function door(tile){if(scan)scan.homes.add(tile)}
 const near=(tile,d)=>tile+dx[d]+width*dy[d];
 function connected(tile,d){
- return bit(roads.get(tile)?.bits||0,d)&&bit(roads.get(near(tile,d))?.bits||0,opposite(d));
+ const next=near(tile,d);
+ return bit(roads.get(tile)?.bits||0,d)&&abs(next%width-tile%width)<=1&&bit(roads.get(next)?.bits||0,opposite(d));
 }
 function doorway(tile,d){
  return roads.has(tile)&&!bit(roads.get(tile).bits,d)&&homes.has(near(tile,d));

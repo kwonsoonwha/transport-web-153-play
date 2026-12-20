@@ -231,3 +231,17 @@ for(const side of [0,1]){
  assert(moved);assert(far>=8,'new road was ignored: '+far);
  console.log('PASS new T-junction, permanent car identities, outlying road traversed',far);
 }
+
+// A freshly built local driveway must not orphan a connected attraction.
+w.reset();
+for(const link of [false,true,false]){
+ w.start(64);
+ for(let x=6;x<=17;x++)w.street(12*64+x,x===10&&link?11:10,0);
+ w.street(10*64+10,link?6:2,0);w.street(10*64+11,8,0);
+ if(link)w.street(11*64+10,5,0);
+ w.door(13*64+15);w.door(9*64+10);w.finish();
+ const access=w.access(10,10);
+ assert(access.has(13*64+15));
+ assert.equal(access.has(9*64+10),link);
+}
+console.log('PASS central road keeps access when disconnected spur is added or removed');
