@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#051b2a"><title>해풍 편대 2.2판 · 작전 01</title>
+<meta name="theme-color" content="#051b2a"><title>해풍 편대 2.2.1판 · 작전 01</title>
 <style>
 *{box-sizing:border-box}body{margin:0;display:grid;place-items:center;min-height:100vh;height:100dvh;overflow:hidden;color:#fff;background:radial-gradient(ellipse at center,#13495c,#061c2c 62%,#031019);font-family:"Malgun Gothic",sans-serif;user-select:none;touch-action:none}
 body:before{content:"";position:fixed;inset:0;opacity:.22;pointer-events:none;background-size:52px 52px;background-image:linear-gradient(#55869b50 1px,transparent 1px),linear-gradient(90deg,#55869b50 1px,transparent 1px)}
@@ -1501,6 +1501,10 @@ global.SkyArt={background,plane,ship,pickup};
           // Capital-ship plating resists splash damage and shotgun pellets.
           // Ordinary guns retain their full per-projectile damage.
           const impact=!e.boss?1:b.kind==='rocket'?.57:b.kind==='spread'?.84:1;
+          if(e.ship){
+            const x=b.x,y=b.y,weak=!!part||e.exposed>0;
+            this.emit('impact',{x,y},{weak});
+          }
           this.damage(e,b.damage*penetration*impact);
           if(b.seen)b.seen.add(e.uid);
           else{
@@ -1829,7 +1833,7 @@ let mode='title',count=1,m,clock=0,best=0,muted=false,trauma=0,notice='',timer=0
 const keys=new Set(),edges=new Set(),flares=[],labels=[],touches={},launch=$('#launch'),wing=$('#wing'),names=['비취 해협','산호 군도','폭풍 전선'],weapons={gun:'쌍열포',spread:'산탄포',rocket:'유도탄',beam:'관통포',bomb:'폭탄',power:'강화',fuel:'연료'};
 const pad=n=>String(floor(n)).padStart(7,'0');
 function remember(){try{best=max(best,Number(localStorage.getItem('sky:score'))||0,m?.score||0);localStorage.setItem('sky:score',best)}catch{best=max(best,m?.score||0)}$('#best').textContent=pad(best)}
-function route(){document.querySelectorAll('li').forEach((el,i)=>el.classList.toggle('active',i===(m?.stage||1)-1));document.title='해풍 편대 2.2판 · '+names[(m?.stage||1)-1]}
+function route(){document.querySelectorAll('li').forEach((el,i)=>el.classList.toggle('active',i===(m?.stage||1)-1));document.title='해풍 편대 2.2.1판 · '+names[(m?.stage||1)-1]}
 function modeSet(next){
  mode=next;keys.clear();edges.clear();for(const id in touches)delete touches[id];
  $('#choices').hidden=mode==='play';$('#hold').hidden=mode!=='play';$('#mobile').hidden=mode!=='play';
@@ -1897,7 +1901,8 @@ function simulate(dt){
    case 'fire': spark({x:e.x,y:e.y-35},2,45);break;
    case 'kill':case 'down':spark(e,e.boss?115:e.size>80?42:23,e.boss?415:220);trauma=max(trauma,e.boss?8:1);
     if(e.score)popup(e.x,e.y-19,'+'+e.score,'#ffdf82');break;
-   case 'hit':spark(e,3,117);break;
+   case 'hit':if(!['carrier','patrol','battleship'].includes(e.kind))spark(e,3,117);break;
+   case 'impact':spark(e,e.weak?5:3,e.weak?154:100);break;
    case 'hurt':spark(e,21,205);trauma=6;flash=.42;break;
    case 'pickup':spark(e,12,95);break;
    case 'surge':spark({x:e.x,y:e.y-32},12,108);S.fx({type:'pickup'});break;
@@ -1967,7 +1972,7 @@ function fleet(){
   g.restore()
  }
  for(const e of m.enemies)if(e.ship){
-  A.ship(g,e.x,e.y,e.size,e.kind,t+e.phase,e.hit);
+  A.ship(g,e.x,e.y,e.size,e.kind,t+e.phase,e.hit*(e.boss?.14:.3));
   if(e.boss&&e.phaseIndex>=2){
    const fires=e.phaseIndex===3?3:1;
    for(let j=0;j<fires;j++){
@@ -1993,7 +1998,7 @@ function fleet(){
    const mark=e.plan?.rays.find(q=>abs(q.x-x)<26&&abs(q.y-y)<26);
    const aim=mark?PI/2-mark.angle:m.lead?Math.atan2(m.lead.y-y,m.lead.x-x):PI/2;
    g.save();g.translate(x,y);g.rotate(aim);
-   circle(2,4,r*.8,'#081824');circle(0,0,r*.76,turret.hit>0?'white':'#773c34');
+   circle(2,4,r*.8,'#081824');circle(0,0,r*.76,turret.hit>.4?'#efa347':'#773c34');
    circle(0,0,r*.78,'#ffae51',2);
    for(const d of [-1,1]){rect(0,d*4-3,r*1.37,6,'#17232b');rect(0,d*4-2,r*1.33,2,'#b8c5c9')}
    circle(0,0,r*.35,'#b7472d');circle(-1,-1,r*.24,'#ffdc66');
@@ -2182,7 +2187,7 @@ function title(){
  for(const sn of [-1,1]){g.save();g.scale(sn,1);for(let n=0;n<3;n++)rect(38,6+n*10,92-n*15,5,gold);g.restore()}
  g.beginPath();for(let i=0;i<10;i++){let q=i*PI/5-PI/2,r=i%2?11:25;g.lineTo(cos(q)*r,17+sin(q)*r)}g.closePath();g.fillStyle=gold;g.fill();
  for(let i=12;i>=0;i-=2)txt('해풍 편대',0,106+i,116,i>0?'#b83e1e':'#ffdd77','center',900,undefined,i===12?14:0);
- txt('해 상   요 격   작 전    ·    2.2판',0,199,28,'#edfbff','center',900,undefined,7);g.restore();
+ txt('해 상   요 격   작 전    ·    2.2.1판',0,199,28,'#edfbff','center',900,undefined,7);g.restore();
  for(let i of [-1,1]){let x=360+i*163+29*sin(t),y=605+sin(t*2+i)*14;
   A.plane(g,x,y,99,'hero',cos(t)*.48,t+i,0)}
  A.plane(g,360+31*sin(t),513+8*cos(t*1.7),200,'hero',cos(t)*.54,t);
