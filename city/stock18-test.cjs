@@ -113,6 +113,7 @@ init();
 const view=()=>engine.layout(730,436);
 const item=text=>view().find(z=>z.label===text);
 const press=text=>{const v=item(text);assert(v?.run,text);return v.run()};
+press('종합 분석');
 const dualCash=()=>{
  const labels=view();
  for(const [header,amount] of [['개인 가용액','2,000'],['회사 가용액','80,000']]){
@@ -196,6 +197,7 @@ assert(item('간편 거래'));
 console.log('PASS stock dashboard ownership warning, protected majority, self-trade, stale sale and news');
 
 init();
+press('종합 분석');
 const firm=model().listings[company];
 firm.holders={personal:5001,public:2999,issuer0:2000};
 assert(item('50.01%')&&item('29.99%')&&item('20.00%'));

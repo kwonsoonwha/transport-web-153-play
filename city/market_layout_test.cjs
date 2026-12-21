@@ -83,6 +83,7 @@ for(const dims of [[300,210],[560,330],[730,436],[1095,654],[1460,872]]){
  assert(!paint().some(c=>c.label==='한결주택'));
  s=init(20);
  assert.equal(Object.keys(s.listings).length,21);
+ press('종합 분석');
  const first=paint();overview(first,dims[0]);
  const names=Object.values(s.listings).map(x=>x.name??s.companies[x.id]?.name);
  assert(first.filter(c=>names.includes(c.label)&&c.x<dims[0]*.3).length>=9,'nine visible listings');
@@ -115,5 +116,15 @@ for(const dims of [[300,210],[560,330],[730,436],[1095,654],[1460,872]]){
   press(l);overview(paint(),dims[0]);
   assert(paint().some(z=>/^매수/.test(z.label)),'order controls lost under long chart')
  }
+}
+for(const dims of [[300,210],[560,330],[730,436],[1095,654],[1460,872]]){
+ const world=init(),{paint,press,select}=desk(...dims);
+ for(const t of ['주주명','투자자 선택','주당순자산','주가 추이','매수','매도','PER'])assert(paint().some(c=>c.label===t),t);
+ select('한결주택');select('회사');
+ for(const t of ['30개월','30년','30일','5%','＋'])press(t);
+ assert(paint().some(c=>c.label==='6.00%'));
+ press('−');press('매수');press('취소');assert.equal(world.orders.length,0);
+ press('매수');press('확정');assert.equal(world.orders.length,1);assert.equal(world.orders[0].id,0);
+ C.day(1,false);paint()
 }
 console.log('PASS native stock market · 5 sizes · '+frames+' screens · max '+peak+'/512 cells · personal/company trades and cancellation');
