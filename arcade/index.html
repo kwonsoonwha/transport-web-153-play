@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a1924">
+<title>레트로 아케이드 · 게임 목록</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--text:#fff6de;--muted:#b6cbd0;--sun:#ffca62;--mint:#6adfcd;--rule:#335061}
+body{margin:0;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;min-height:100vh;color:var(--text);background:#081620 radial-gradient(ellipse at top left,#123544,transparent 69%) no-repeat;word-break:keep-all}
+button,input,summary{font:inherit}button,a,summary{cursor:pointer;touch-action:manipulation}
+a{text-decoration:none;color:inherit}svg{display:block}
+:focus-visible{outline:3px solid var(--mint);outline-offset:5px}
+.page{width:min(1120px,90%);margin:auto}
+header,.tools,.brand,.toggle,.meta,.launch,.select{display:flex;align-items:center}
+header{padding:26px 0;border-bottom:1px solid var(--rule);justify-content:space-between}
+.brand{gap:12px;font-weight:900;font-size:clamp(20px,2.4vw,26px);letter-spacing:-.06em}
+.brand svg{width:39px;color:var(--sun)}
+.stripe{width:74px;height:14px;background:repeating-linear-gradient(115deg,var(--mint) 0 6px,transparent 6px 11px)}
+.tools{margin:clamp(32px,6vh,66px) 0 24px;gap:14px;flex-wrap:wrap}
+h1,h2,p{margin:0}
+h1{font-size:clamp(24px,3.3vw,34px);letter-spacing:-.07em}
+#count{color:var(--mint);font-weight:800;font-variant-numeric:tabular-nums}
+.select{margin-left:auto;gap:12px}
+input{min-width:0;width:200px;padding:11px 14px;color:var(--text);border:1px solid var(--rule);background:#0a1924;border-radius:9px}
+.toggle{padding:3px;border-radius:10px;background:#081a24;border:1px solid var(--rule)}
+button{color:var(--muted);background:none;border:none;font-weight:700}
+.toggle button{display:flex;align-items:center;gap:7px;font-size:14px;min-height:38px;padding:0 14px;border-radius:7px}
+button[aria-pressed=true]{background:#244653;color:white}
+.toggle svg{width:17px}
+#shelf{display:grid;gap:28px;padding-bottom:64px}
+article{display:grid;grid-template-columns:56% 1fr;background:#102631;border:1px solid var(--rule);border-radius:20px;overflow:hidden;box-shadow:0 20px 38px #020b122e}
+.cover{position:relative;display:grid;overflow:hidden;min-height:340px;isolation:isolate;background:linear-gradient(140deg,#0c5875,#0e2231)}
+.cover>svg,.cover>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cover:focus-visible{outline-offset:-6px}
+.num{position:absolute;top:20px;left:20px;z-index:1;display:flex;align-items:center;gap:7px;padding:7px 13px;background:#071d2eeb;color:white;border-radius:6px;font-size:15px;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:.05em}
+.num:before{content:"";width:6px;height:13px;background:var(--sun);transform:skewX(-15deg)}
+.info{padding:clamp(24px,4vw,48px);align-self:center;min-width:0}
+.meta{gap:10px;color:var(--mint);font-size:15px;font-weight:750;flex-wrap:wrap}
+.meta span+span:before{content:"·";margin-right:10px;color:#86a4ad}
+.version{font-size:14px;color:var(--muted);font-weight:600}
+h2{font-weight:900;font-size:clamp(38px,4.5vw,58px);letter-spacing:-.08em;line-height:1.18;margin:18px 0}
+.desc{color:#c1d5d9;line-height:1.8;font-size:16px;letter-spacing:-.025em;overflow-wrap:anywhere}
+.launch{background:var(--sun);color:#142220;border-radius:10px;box-shadow:0 4px 0 #ae6929;justify-content:center;font-size:19px;font-weight:900;letter-spacing:-.045em;min-height:56px;padding:10px 24px;gap:12px;margin-top:31px}
+.launch:hover{background:#ffda85}.launch:active{transform:translateY(3px);box-shadow:0 1px 0 #ae6929}
+.launch:before{content:"";border-left:13px solid;border-top:8px solid transparent;border-bottom:8px solid transparent}
+details{margin-top:19px;font-size:15px}summary{text-align:center;list-style:none;color:var(--muted);font-weight:700;padding:8px 4px}
+summary::-webkit-details-marker{display:none}summary:after{content:"";display:inline-block;border-right:2px solid;border-bottom:2px solid;width:6px;height:6px;margin:0 0 4px 10px;transform:rotate(45deg)}
+details[open] summary:after{transform:rotate(225deg);margin-bottom:0}
+summary:hover{color:white}
+dl{margin:12px 0 0;display:grid;grid-template-columns:auto 1fr;gap:10px 16px;border-top:1px solid var(--rule);padding-top:16px;line-height:1.6;font-size:14px}
+dt{color:var(--mint);font-weight:700}dd{margin:0;color:#d6e6e7}
+#shelf.compact{gap:12px}.compact article{grid-template-columns:150px 1fr;border-radius:12px}
+.compact .num{left:6px;top:6px;font-size:12px;padding:4px 7px}
+.compact .cover{min-height:106px}
+.compact .info{padding:20px 26px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px}
+.compact h2{grid-column:1;grid-row:1;font-size:26px;margin:0}
+.compact .launch{grid-column:2;grid-row:1/3;margin:0;font-size:16px;min-height:44px}
+.compact .meta{font-size:14px}.compact .desc,.compact details{display:none}
+.plain{font:900 9em/1 monospace;color:#76e7da;align-self:center;justify-self:center}
+#message{color:#e7dbb8}.retry{color:var(--sun);padding:10px}
+@media(max-width:830px){
+ article{grid-template-columns:1fr}.cover{aspect-ratio:10/6;min-height:0}
+ .info{padding:26px}.desc{line-height:1.7}h2{margin:12px 0}.launch{margin-top:21px}
+ .compact article{grid-template-columns:103px 1fr}.compact .info{padding:15px}
+ .compact .launch{padding:7px 11px}.compact .meta{gap:6px}
+}
+@media(max-width:600px){
+ header{padding:16px 0}.stripe{width:48px}.page{width:92%}.tools{margin:25px 0 16px;gap:8px}
+ .toggle button{padding:0 9px;font-size:13px;gap:5px}.toggle svg{width:14px}
+ .select{display:contents}.toggle{margin-left:auto}input{order:2;width:100%}
+ .info{padding:23px 20px 17px}.desc{font-size:15px}.num{top:13px;left:13px}
+ .compact article{grid-template-columns:77px 1fr}.compact .cover{min-height:115px}
+ .compact h2{font-size:21px}.compact .info{padding:13px 10px;gap:6px}
+ .compact .launch{min-height:42px;font-size:14px;white-space:nowrap;padding:6px 12px}
+ .compact .launch:before{display:none}.compact .meta{grid-column:1/-1;font-size:12px}
+ .compact .launch{grid-row:1}.compact .version{font-size:12px}
+}
+</style>
+<div class="page">
+<header><div class="brand">
+<svg viewBox="0 0 44 40" aria-hidden="true"><path fill="currentColor" d="M5 21h34l5 8v9H0v-9z"/><path fill="#ff7d49" d="M0 30h44v8H0z"/><path stroke="#d8e9ec" stroke-width="4" d="M15 23 11 9"/><circle cx="10" cy="8" r="8" fill="#ff744b"/><circle cx="8" cy="5" r="2" fill="#fff2c2"/><path stroke="#103042" stroke-width="3" d="M9 25h12m4 0h5m2 0h5M5 34h34"/><rect x="26" y="18" width="9" height="4" rx="1" fill="#6adfcd"/></svg>
+레트로 아케이드</div><div class="stripe" aria-hidden="true"></div></header>
+<main>
+ <div class="tools"><h1>게임 목록</h1><span id="count" aria-live="polite"></span>
+ <div class="select"><input id="search" type="search" aria-label="게임 이름 또는 장르 검색" placeholder="이름 또는 장르 검색" hidden>
+ <div class="toggle" role="group" aria-label="보기 방식">
+ <button id="cards" aria-pressed="true"><svg viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M1 1h7v7H1zM10 1h7v7h-7zM1 10h7v7H1zM10 10h7v7h-7z"/></svg>카드</button>
+ <button id="list" aria-pressed="false"><svg viewBox="0 0 18 18" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 3h3m2 0h11M1 9h3m2 0h11M1 15h3m2 0h11"/></svg>목록</button>
+ </div></div></div>
+ <div id="message" role="status">게임 목록을 불러오는 중입니다.</div>
+ <noscript>게임 목록을 보려면 자바스크립트를 켜 주세요.</noscript>
+ <section id="shelf" aria-label="등록된 게임"></section>
+</main></div>
+
+<template id="skyguard">
+<svg viewBox="0 0 800 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient id="dawn" x2="0" y2="1"><stop stop-color="#193b65"/><stop offset=".37" stop-color="#4a98aa"/><stop offset=".74" stop-color="#ffc47d"/><stop offset="1" stop-color="#fc7654"/></linearGradient>
+  <linearGradient id="tide" x2=".2" y2="1"><stop stop-color="#39cfc9"/><stop offset=".42" stop-color="#126e90"/><stop offset="1" stop-color="#092947"/></linearGradient>
+  <linearGradient id="body" x2=".12" y2="1"><stop stop-color="#fff9dd"/><stop offset=".34" stop-color="#e5f1e8"/><stop offset=".5" stop-color="#85b6c3"/><stop offset=".62" stop-color="#39758e"/><stop offset="1" stop-color="#14364d"/></linearGradient>
+  <linearGradient id="hatch" x2=".4" y2="1"><stop stop-color="#fff5a0"/><stop offset=".38" stop-color="#ee975a"/><stop offset=".5" stop-color="#7ae5e0"/><stop offset=".67" stop-color="#287a95"/><stop offset="1" stop-color="#0e233a"/></linearGradient>
+  <radialGradient id="sun"><stop stop-color="#fffbd7"/><stop offset=".53" stop-color="#ffe298"/><stop offset=".54" stop-color="#ffcd74" stop-opacity=".56"/><stop offset="1" stop-color="#ffd35c" stop-opacity="0"/></radialGradient>
+  <path id="escort" d="M-43 1 -9 -4 -7 -38 3 -37 8 -6 24 -5 30 0 24 5 8 5 1 38 -7 38 -8 4 -28 2 -35 10 -37 9Z"/>
+ </defs>
+ <rect width="800" height="346" fill="url(#dawn)"/><circle cx="617" cy="212" r="195" fill="url(#sun)"/>
+ <g fill="#fff3c9" opacity=".72"><path d="M421 156h250l-69 5H445zM574 186h229v-13l-43 2-24-9-56 16zM89 236l75-10 33 3 88-4 51 11zM480 287h295l-59-11-55 7z"/>
+ <path d="M0 119 38 112 66 99 114 105 170 71 197 74 210 83 248 76 281 92 311 94 379 121 274 119 221 129 153 130 198 123 65 127 0 136Z" opacity=".68"/></g>
+ <path d="M0 291 52 246 139 270 199 305 256 295 371 322 480 301 532 312 652 285 677 294 740 254 800 266V366H0Z" fill="#7d727d"/>
+ <path d="M0 300 58 270 166 317 195 298 281 327 434 318 515 340 641 304 691 310 800 276V364H0Z" fill="#245067"/>
+ <path d="M0 333H800V560H0Z" fill="url(#tide)"/>
+ <path d="M0 347 130 352 86 342 110 345 72 334 51 316 0 286ZM800 287 739 327 617 346 727 349 676 359 800 373Z" fill="#09334a"/>
+ <path d="M0 371 130 361 184 364 245 359 176 368 0 380ZM423 420l225-25-62 13 38 2-122 8zM569 459l231-39v8zM0 474 175 451 77 471 111 471 0 495ZM157 505l366-62-214 49zM800 480l-120 29 120-40zM299 554l207-54-53 21z" fill="#68d6df" opacity=".42"/>
+ <path d="M552 333h74l-65 4 92 1-57 4-53 1 84 3-48 2-50 4 83-1-57 5 88 1-125 4 67 3-55 2-31 7 79-3-77 9 90-3-108 13 40 3-65 6 56-12-54 1 68-10-58-2 36-7-37-1 71-9-14-2 32-6-61-6 55-3-42-5z" fill="#ffe494" opacity=".95"/>
+ <g fill="none" stroke-linecap="round">
+  <path d="M-20 552Q242 457 361 289M125 568Q309 449 413 327" stroke="#e8ffff" stroke-width="15" opacity=".6"/>
+  <path d="M-24 557Q242 457 361 289M125 568Q309 449 413 327" stroke="#fff7da" stroke-width="5"/>
+  <path d="M702 431Q670 465 418 576M744 430Q732 462 597 563" stroke="#b1e5db" stroke-width="3" opacity=".55"/>
+  <path d="m48 287 187-72m-128 85 30-12M367 141 539 56M574 52l63-30M575 295l180-84" stroke="#fee699" stroke-width="3"/>
+  <path d="M136 102Q286 94 376 45M93 167Q211 182 289 136" stroke="#cceeff" stroke-width="2"/>
+ </g>
+ <g fill="#102c43"><use href="#escort" transform="translate(369 51) rotate(-31) scale(.68 .22)"/><use href="#escort" transform="translate(289 136) rotate(-32) scale(.89 .31)"/></g>
+ <g transform="translate(706 422) rotate(-22) skewX(-10)">
+  <path d="M-93 0 82-3 60 15-63 15zM-53-12h91V0H-53zM-21-23h32v13h-32zM-8-51h4v39h-4zM-16-41h21v3h-21zM19-26h9v17h-9z" fill="#09243b"/>
+  <path d="M-68 13Q-86 18-129 31L58 16Z" fill="#8de5de"/>
+  <path d="M-10-12l-23-62 27 36L7-102 13-43 35-66 17-12z" fill="#ff713e"/>
+  <path d="M-3-11 -14-50 1-36 9-63 14-24 6-12z" fill="#fff29c"/>
+ </g>
+ <g transform="translate(392 268) rotate(-26) scale(.96)" stroke="#09283d" stroke-linejoin="round" stroke-width="4">
+  <path d="M-64-8 -179-200 -172-218 -116-208 -65-173 94-46 124-18Z" fill="#9dc7cf"/>
+  <path d="M-134-147 -91-175 -114-198 -151-175Z" fill="#ff8037" stroke="none"/>
+  <path d="M-65-19 -157-180 -78-83 33-28Z" fill="#34667e" stroke="none"/>
+  <path d="M-195 0 -272-70 -244-72 -129-5Z" fill="#72a8bc"/>
+  <path d="M-24 3C-54-32-26-79 35-83Q89-80 106-34Z" fill="url(#hatch)"/>
+  <path d="M-4-68Q27-59 20-31M58-79Q78-63 72-40" fill="none" stroke-width="6"/>
+  <path d="M-219 6Q54-76 167-42L195-21 193 33 156 50Q73 67-104 34L-222 25Z" fill="url(#body)"/>
+  <path d="M-204 16 5 8 167 36 130 57 6 54 -204 24Z" fill="#1b4b65" stroke="none"/>
+  <path d="M-142 16 -90 10 -70 33 -118 29Z" fill="#ff8c3d" stroke="none"/>
+  <path d="M-210 14 -250-86 -218-84 -194-66 -144 5Z" fill="#f4efe0"/>
+  <path d="M-241-69 -207-67 -175-22 -228-28Z" fill="#f16a36" stroke="none"/>
+  <path d="M-226-23 -173-19 -146 6 -213 13Z" fill="#1b516b" stroke="none"/>
+  <path d="M-207 12 -271 80 -239 86 -129 22Z" fill="url(#body)"/>
+  <path d="M-195 12 -228 66 -212 56 -149 21Z" fill="#427b95" stroke="none"/>
+  <path d="M131-49Q154-34 142 53L177 46Q201 16 188-27L163-47Z" fill="#f17e3a"/>
+  <path d="M141-35 179-33 188-12 149-17Z" fill="#ffdf7e" stroke="none"/>
+  <ellipse cx="186" cy="0" rx="24" ry="41" fill="#14283c"/>
+  <ellipse cx="187" cy="0" rx="18" ry="34" fill="#27536a" stroke="#8bb6bc" stroke-width="2"/>
+  <path d="M195 0Q174-59 224-146Q242-113 201 0Q233 69 177 151Q164 121 195 0Z" fill="#112b40" stroke="none" opacity=".84"/>
+  <ellipse cx="201" cy="0" rx="55" ry="155" transform="rotate(9 201 0)" stroke="#f9fbda" stroke-opacity=".35" stroke-width="5" fill="#fffedd" fill-opacity=".13"/>
+  <path d="M191-14Q219-21 236 0 219 24 191 14Z" fill="#ffad51"/>
+  <path d="M-46 5Q19-3 113 22L-60 203Q-87 225-122 219L-181 210Z" fill="url(#body)"/>
+  <path d="M-173 206 -131 144 -43 178 -75 211 -118 216Z" fill="#f77835" stroke="none"/>
+  <path d="M-176 209 -148 170 -61 196 -77 211 -124 216Z" fill="#1a4d6b" stroke="none"/>
+  <path d="M-137 149 -41 184M67 21 -96 209M-85 71 25 104M-98 92 3 126" stroke-width="1.7" fill="none" opacity=".67"/>
+  <circle cx="-55" cy="107" r="23" fill="#133952" stroke="#f8f0d9"/>
+  <path d="M-69 108 -43 93 -52 106 -43 107 -68 123 -60 110Z" fill="#ffc856" stroke="none"/>
+  <path d="M-66 4 117-14M102-40 107 13" fill="none" stroke-width="2" opacity=".62"/>
+  <path d="M-29-21 65-34 99-33 24-25Z" fill="#fffde0" stroke="none"/>
+  <path d="M71-1 91-3 100 11 78 10Z" fill="#ff8238" stroke="none"/>
+ </g>
+</svg>
+</template>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const shelf=$('shelf'),message=$('message'),search=$('search');
+const element=(tag,cls,text)=>{
+ const node=document.createElement(tag);
+ if(cls)node.className=cls;
+ if(text!==undefined)node.textContent=text;
+ return node;
+};
+let games=[];
+function card(game){
+ const art=element('a','cover'),go=element('a','launch','게임 시작');
+ const number=String(game.number).padStart(3,'0');
+ for(const link of [art,go]){
+  link.href=game.url;
+  link.setAttribute('aria-label',game.title+' 시작');
+ }
+ if(game.id==='skyguard')art.append($('skyguard').content.cloneNode(true));
+ else{
+  const fallback=element('span','plain',number);
+  if(game.cover){
+   const img=element('img');
+   img.alt='';img.loading='lazy';img.onerror=()=>img.replaceWith(fallback);
+   img.src=game.cover;art.append(img);
+  }else art.append(fallback);
+ }
+ art.append(element('span','num',number));
+ const article=element('article'),info=element('div','info'),meta=element('div','meta');
+ meta.append(element('span','',game.genre),element('span','',game.players),element('span','version',game.version+'판'));
+ info.append(meta,element('h2','',game.title));
+ if(game.description)info.append(element('p','desc',game.description));
+ info.append(go);
+ if(game.controls?.length){
+  const details=element('details'),dl=element('dl');
+  for(const [who,action] of game.controls)dl.append(element('dt','',who),element('dd','',action));
+  details.append(element('summary','','조작 방법'),dl);info.append(details);
+ }
+ article.append(art,info);return article;
+}
+function render(){
+ const query=search.value.trim().toLowerCase();
+ const shown=games.filter(g=>[g.title,g.id,g.genre].some(v=>v.toLowerCase().includes(query)));
+ $('count').textContent=query?shown.length+' / '+games.length+'개':games.length+'개';
+ shelf.replaceChildren(...shown.map(card));
+ message.hidden=shown.length>0;
+ message.textContent=games.length?'검색 결과가 없습니다.':'등록된 게임이 없습니다.';
+}
+function view(compact){
+ shelf.classList.toggle('compact',compact);
+ $('list').setAttribute('aria-pressed',String(compact));
+ $('cards').setAttribute('aria-pressed',String(!compact));
+ try{localStorage.setItem('arcade.view',compact?'list':'cards')}catch{}
+}
+async function load(){
+ try{
+  const res=await fetch('./games.json',{cache:'no-cache'});
+  if(!res.ok)throw Error();
+  games=await res.json();
+  const ids=new Set(),numbers=new Set();
+  for(const game of games){
+   const url=new URL(game.url,location.href);
+   if(url.origin!==location.origin||!game.title||!game.id||!game.genre||!game.players||!game.version||
+      !Number.isInteger(game.number)||game.number<1||ids.has(game.id)||numbers.has(game.number))throw Error();
+   ids.add(game.id);numbers.add(game.number);
+  }
+  games.sort((a,b)=>a.number-b.number);search.hidden=games.length<3;
+  render();
+ }catch{
+  message.hidden=false;message.textContent='게임 목록을 불러오지 못했습니다. ';
+  const retry=element('button','retry','다시 시도');
+  retry.onclick=load;message.append(retry);
+ }
+}
+search.oninput=render;
+$('cards').onclick=()=>view(false);$('list').onclick=()=>view(true);
+try{view(localStorage.getItem('arcade.view')==='list')}catch{view(false)}
+load();
+</script>
+</html>
