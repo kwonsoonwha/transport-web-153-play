@@ -24,8 +24,14 @@ function overlaps(cells){
 }
 const mem=new ArrayBuffer(512*160),bytes=new Uint8Array(mem),ints=new Int32Array(mem);
 const decode=new TextDecoder('utf-8',{fatal:true});
-let frames=0,peak=0;
+let frames=0,peak=0,railClicks=0;
+const railLabels=['주식시장','종합 분석','회사 보고서','상세 거래','미체결','체결·배당','보유 손익','시장 소식','배당','경영권','인수·합병'];
+const menuName=c=>c.label.replace(/^미체결 \d+$/,'미체결');
+const sizes=[[300,210],[560,330],[730,436],[1095,654],[1460,872]];
 function desk(w,h){
+ const boundary=Math.round(w*104/730);
+ const sidebar=cells=>cells.filter(c=>c.run&&c.x<boundary).sort((a,b)=>a.y-b.y);
+ let original;
  function paint(){
   const n=C.paint(0,w,h,ints,bytes),cells=e.layout(w,h);
   assert(n>1&&n<=512&&n===cells.length,'native paint overflow');
@@ -41,7 +47,24 @@ function desk(w,h){
    if(c.label||c.run)assert(width>0&&height>0,'empty control '+c.label)
   }
   assert.deepEqual(overlaps(cells),[],w+'×'+h+' overlapping labels or buttons');
+  const rail=sidebar(cells);
+  assert.deepEqual(rail.map(menuName),railLabels,'complete left menu, independent of content');
+  const geometry=rail.map(c=>[c.x,c.y,c.w,c.h]);
+  original??=geometry;
+  assert.deepEqual(geometry,original,'left menu must never move or resize');
+  assert(rail.every(c=>c.x===rail[0].x&&c.x+c.w<=boundary));
+  assert.equal(rail.filter(c=>c.bg===1).length,1,'one selected menu');
+  for(const c of cells)if(c.label&&!rail.includes(c)&&!/^HD\d+$/.test(c.label))
+   assert(c.x>=boundary,'content escaped into the menu: '+c.label);
   return cells
+ }
+ function navigate(label){
+  const i=railLabels.indexOf(label);assert(i>=0,label);
+  const c=sidebar(paint())[i];
+  C.click(10,0,c.x+(c.w>>1),c.y+(c.h>>1));railClicks++;
+  const after=paint();
+  assert.equal(sidebar(after)[i].bg,1,'one click must select '+label);
+  return after.filter(c=>c.x>=boundary)
  }
  function press(pattern){
   const cells=paint();
@@ -56,7 +79,7 @@ function desk(w,h){
   assert(cells.some(c=>c.run&&x>=c.x&&y>=c.y&&x<c.x+c.w&&y<c.y+c.h),'unreachable '+name);
   C.click(10,0,x,y)
  }
- return {paint,press,select}
+ return {paint,press,select,navigate}
 }
 // The same screen must expose the quote, financials, position and order desk.
 // For each header verify the paired value, not just a matching string elsewhere.
@@ -76,7 +99,33 @@ function overview(cells,w){
  assert(cells.some(c=>c.run&&c.label==='30일'),'chart period missing');
  for(const side of ['매수','매도'])assert(cells.some(c=>c.x>=desk.x&&c.x+c.w<=w&&c.label.startsWith(side)),side);
 }
-for(const dims of [[300,210],[560,330],[730,436],[1095,654],[1460,872]]){
+// Click the same physical targets on every page, without returning home.
+for(const dims of sizes){
+ const world=init(),{navigate,press,select,paint}=desk(...dims);
+ const stock=world.listings.issuer0;
+ select(stock.name);select('회사');
+ for(const label of [...railLabels,...railLabels.slice(0,-1).reverse()]){
+  const content=navigate(label);
+  assert(content.some(c=>c.label.includes(stock.name)),label+' lost selected issuer');
+  if(label==='주식시장')assert(content.some(c=>c.label==='투자자 선택'));
+  if(label==='체결·배당'||label==='미체결')assert(!content.some(c=>!c.label&&(c.bg===0||c.bg===6)),'empty log row has a visible fill');
+  if(label==='종합 분석')assert(content.some(c=>c.label==='회사 개요'));
+  if(label==='회사 보고서')assert(content.some(c=>c.label==='주가 차트'));
+  if(label==='상세 거래')assert(content.some(c=>c.label==='주주 구성'));
+  if(label==='배당')assert(content.some(c=>c.label.includes('주당 배당')));
+  if(label==='경영권')assert(content.some(c=>c.label.includes('지배 주주')));
+  if(label==='인수·합병')assert(content.some(c=>c.label==='현금 지급'));
+ }
+ // Sidebar shortcuts also work during order review and in an empty filter.
+ press('1%');press('＋');press('매수');assert(paint().some(c=>c.label==='확정'));
+ navigate('시장 소식');assert(!paint().some(c=>c.label==='확정'));
+ assert.equal(world.orders.length,0);assert.equal(e.frozen(0),0);
+ navigate('종합 분석');press('관심');assert(paint().some(c=>c.label==='전체 종목 보기'));
+ navigate('주식시장');navigate('종합 분석');press('주가 비교');
+ navigate('회사 보고서');navigate('상세 거래');press('지분율');
+ navigate('주식시장');assert(paint().some(c=>c.label==='투자자 선택'));
+}
+for(const dims of sizes){
  const {paint,press,select}=desk(...dims);
  let s=init(0);
  assert.equal(Object.keys(s.listings).length,1);
@@ -86,7 +135,8 @@ for(const dims of [[300,210],[560,330],[730,436],[1095,654],[1460,872]]){
  press('종합 분석');
  const first=paint();overview(first,dims[0]);
  const names=Object.values(s.listings).map(x=>x.name??s.companies[x.id]?.name);
- assert(first.filter(c=>names.includes(c.label)&&c.x<dims[0]*.3).length>=9,'nine visible listings');
+ const quoteX=first.find(c=>c.label==='회사명').x;
+ assert(first.filter(c=>names.includes(c.label)&&c.x===quoteX).length>=9,'nine visible listings');
  press('다음');overview(paint(),dims[0]);press('이전');
  select('한결주택');
  const stock=s.listings.issuer0;
@@ -120,7 +170,7 @@ for(const dims of [[300,210],[560,330],[730,436],[1095,654],[1460,872]]){
   assert(paint().some(z=>/^매수/.test(z.label)),'order controls lost under long chart')
  }
 }
-for(const dims of [[300,210],[560,330],[730,436],[1095,654],[1460,872]]){
+for(const dims of sizes){
  const world=init(),{paint,press,select}=desk(...dims);
  // HD32 keeps the selected stock, financials, owners, cash and orders visible together.
  function table(cells,who){
@@ -187,4 +237,4 @@ for(const dims of [[300,210],[560,330],[730,436],[1095,654],[1460,872]]){
  assert.equal(world.orders.length,0);assert.equal(e.frozen(0),0);
  press('간편 거래');exchange();pending(0);
 }
-console.log('PASS native stock market · 5 sizes · '+frames+' screens · max '+peak+'/512 cells · personal/company trades and cancellation');
+console.log('PASS native stock market · 5 sizes · '+frames+' screens · '+railClicks+' sidebar clicks · max '+peak+'/512 cells · personal/company trades and cancellation');

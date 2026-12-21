@@ -137,9 +137,13 @@ assert.equal(fact('부채·예수금'),'1,234');
 assert.equal(fact('추정 순자산'),'78,766');
 model().companies[company].loan=0;
 const chooseLine=label=>{
- const cells=view(),tag=cells.find(z=>z.label===label&&z.x===11);
+ const cells=view(),header=cells.find(z=>z.label.startsWith('회사명'));
+ assert(header,'issuer column is missing');
+ const tag=cells.find(z=>z.label===label&&z.x===header.x&&z.y>=header.y+header.h);
  assert(tag,label);
- cells.find(z=>z.y===tag.y&&z.x===6&&z.run).run()
+ const row=cells.find(z=>z.run&&z.y===tag.y&&z.x<=tag.x&&z.x+z.w>=tag.x+tag.w);
+ assert(row,'unreachable listing '+label);
+ row.run()
 };
 const branch=model().towns[stock().branch.town].lots[stock().branch.tile];
 branch.history.unshift([model().month,135000,65000,70000,0]);
@@ -202,7 +206,7 @@ const firm=model().listings[company];
 firm.holders={personal:5001,public:2999,issuer0:2000};
 assert(item('50.01%')&&item('29.99%')&&item('20.00%'));
 assert(item(model().people.issuer0.name));
-press('주주 구성 ›');
+press('주주 구성 >');
 assert(item('5001주'));
 press('간편 거래');
 assert(item('주주명')&&item('주가 추이')&&item('종합 분석'));
