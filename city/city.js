@@ -69,12 +69,17 @@ function zoneTown(t){
 function roadRequired(a,i){return a.tourism||[14,17,18,19,20,21,25,26,27].includes(i)}
 function linked(t,a){return !!root.City?.walk?.access?.(t.x,t.y).has(a.tile)}
 const rivalSites=(()=>{
- const candidates=new Map(),monthly=new Map();
+ const candidates=new Map(),monthly=new Map(),locations=new Map();
  const shared=new Map(),pendingTiles=new Map(),seen=new Set();let scanning=false;
  let count=0,changed=true,serial=-1,surveyed=false;
  function scan(){surveys.clear();scanning=true;seen.clear();pendingTiles.clear();for(const x of values(s?.listings||{})){const b=x.branch;if(!b)continue;if(!pendingTiles.has(b.town))pendingTiles.set(b.town,new Set());pendingTiles.get(b.town).add(b.tile)}candidates.clear();shared.clear();count=0;changed=true;surveyed=false}
- function reset(){scan();scanning=false;serial=-1;monthly.clear()}
+ function reset(){scan();scanning=false;serial=-1;monthly.clear();locations.clear()}
  function begin(t){
+  if(scanning&&root.City?.walk?.access&&t.sites.length){
+   locations.set(t.id,{missing:new Set(t.sites.map(p=>p.tile)),free:[]});
+   if(!pendingTiles.has(t.id))pendingTiles.set(t.id,new Set());
+   for(const p of t.sites)pendingTiles.get(t.id).add(p.tile)
+  }
   // Keep scanning for bases already owned even after the rival pool fills.
   for(const a of values(t.lots||{}))if(specialLot(a)){
    if(!pendingTiles.has(t.id))pendingTiles.set(t.id,new Set());
@@ -86,15 +91,41 @@ const rivalSites=(()=>{
   return 1
  }
  function observe(t,tile){
+  const check=locations.get(t.id);
+  if(check)check.missing.delete(tile);
   if(pendingTiles.get(t.id)?.delete(tile))seen.add(tile);
   if(links[tile]?.[0]===t.id)shared.set(tile,t.id);
   const pool=candidates.get(t.id);
   if(!pool)return +(t.sites.length<4);
   const a=t.lots?.[tile];
+  if(check?.missing.size&&check.free.length<8&&!a&&!links[tile]&&ui.asset?.tile!==tile)check.free.push(tile);
   if(count<60&&pool.size<24&&!links[tile]&&!offices.has(tile)&&!pool.has(tile)&&(!a||a.owner==='public'&&!specialLot(a)&&!a.bank&&!a.business&&!a.work&&!a.shop?.length&&!a.industry&&!a.lease)){
    pool.add(tile);count++
   }
   return +(t.sites.length<4||count<60&&pool.size<24||!!pendingTiles.get(t.id)?.size)
+ }
+ function relocate(){
+  // The engine reports only completed one-tile houses belonging to this town.
+  // Keep each slot's lease, staff and finances while changing its address.
+  for(const [id,{missing,free}] of locations){
+   const t=s.towns[id],width=root.City.walk?.mapWidth?.();if(!t||!width)continue;
+   for(const [i,p] of t.sites.entries()){
+    if(!missing.has(p.tile))continue;
+    const next=free.find(n=>!links[n]&&!t.lots?.[n]&&!offices.has(n));
+    if(!next)continue;
+    const old=p.tile;delete links[old];shared.delete(old);
+    Object.assign(p,{tile:next,x:next%width,y:Math.floor(next/width)});
+    links[next]=[id,i+1];shared.set(next,id);candidates.get(id)?.delete(next);
+    for(const x of external())if(x.branch?.tenant&&x.branch.tile===old){
+     x.branch.tile=next;seen.add(next)
+    }
+    if(ui.asset?.townId===id&&ui.asset.tile===old){
+     ui.asset.tile=next;ui.asset.ask=null;ui.asset.msg='도시 정비로 이전했습니다';assetHits=[]
+    }
+    note(t.name+' '+(i?t.media[i-1].name:'아파트')+' 이전 · '+old+'번지 → '+next+'번지')
+   }
+  }
+  locations.clear()
  }
  function allocate(complete=false){
   if(complete){
@@ -188,7 +219,7 @@ const rivalSites=(()=>{
    if(a.owner===x.id)total+=appraisal(t,a).sale;
   return total
  }
- return {ready:()=>surveyed,reset,scan,begin,observe,allocate,operate,record,profit,estate}
+ return {ready:()=>surveyed,reset,scan,begin,observe,relocate,allocate,operate,record,profit,estate}
 })();
 
 const listingNews=(()=>{
@@ -238,11 +269,13 @@ const bookCost=(x,id)=>x.basis[id]||0;
 
 const external=()=>values(s.listings).filter(x=>x.sector);
 const keyId=v=>/^\d+$/.test(v)?+v:v;
-const controlled=x=>!!x&&(x.controller==='personal'||String(x.controller)===String(local));
+const managesParent=()=>s.listings[local]?.controller==null||s.listings[local].controller==='personal';
+const throughParent=x=>x?.controller!=null&&String(x.controller)===String(local);
+const controlled=x=>!!x&&(x.controller==='personal'||throughParent(x)&&managesParent());
 const strictMajority=(x,id)=>qty(x,id)*2>x.issued;
 const majority75=(x,id)=>qty(x,id)*4>=3*x.issued;
 const rivals=()=>values(s.listings).filter(x=>x.id!==local&&!controlled(x));
-const canAct=who=>who==='personal'||(who===local?(!s.listings[local]?.controller||s.listings[local].controller==='personal'):controlled(s.listings[who])&&!!s.listings[who].sector);
+const canAct=who=>who==='personal'||(who===local?managesParent():controlled(s.listings[who])&&!!s.listings[who].sector);
 function exchangeInit(){
  if(!active())return;
  s.tape??=[];s.fills??=[];s.realized??={};s.paid??={};s.serial??=0;
@@ -521,7 +554,7 @@ function layout(width=730,height=436){
   if(i===active)draw(4,y,4,32,'',10,0)
  });
  for(const y of [142,288])draw(14,y,74,1,'',1,0);
- draw(4,405,94,25,'HD37',-1,3);draw(101,4,2,428,'',1,0);
+ draw(4,405,94,25,'HD38',-1,3);draw(101,4,2,428,'',1,0);
  // Content background must precede the rail, but interactive rail rows take
  // priority over duplicate labels in the detailed panel.
  return [cells[0],...rail,...cells.slice(1)]
@@ -1133,7 +1166,8 @@ function pressAsset(x,y){
  let c=assetHits.find(c=>x>=c.x&&y>=c.y&&x<c.x+c.w&&y<c.y+c.h);if(!c)return;
  assetHits=[];u.msg='';
  if(u.ask&&!c.confirm){u.ask=null;u.msg='기존 확인을 취소했습니다';return}
- const msg=c.run();if(typeof msg==='string')u.msg=msg
+ const msg=c.run();if(typeof msg==='string')u.msg=msg;
+ if(camera&&/^지도( 중심)?( 이동)?$/.test(c.label))u.msg='지도 중심을 옮겼습니다. 왼쪽 위 ×로 창을 닫으면 위치가 보입니다.'
 }
 function repairUnit(h,unit,condition){
  if(!canAct(local)||!owns(h)||!h.units.includes(unit)||unit.sold||unit.repair||unit.rent||unit.deposit||unit.condition!==condition||condition>=100)return '수리 조건 변경';
@@ -1187,10 +1221,15 @@ function retailMonth(t,a){
   // Preserve the cost of older inventory across supplier switches. Old saves
   // have no cost basis, so wait for that stock to clear before reporting it.
   if(!line.stock)line.stockCost=0;
+  // Old stock retains its quality until sold, including across supplier changes.
+  const prior=line.stockQuality??line.quality;
+  if(bought)line.stockQuality=(prior*line.stock+source[3]*bought)/(line.stock+bought);
+  else if(line.stock)line.stockQuality=prior;
   if(Number.isFinite(line.stockCost))line.stockCost+=bought*unit;
   line.shortOrder=!!unit&&!line.stop&&line.stock+bought<line.target;
   line.stock+=bought;expenses+=bought*unit+K;
-  line.demand=Math.max(0,Math.floor(volume*Math.min(2,.28+t.pop/9000+t.traffic/90)*(line.quality/75)*clamp(2.6-1.6*line.price/list,0,2)));
+  const quality=line.stock?line.stockQuality:line.quality;
+  line.demand=Math.max(0,Math.floor(volume*Math.min(2,.28+t.pop/9000+t.traffic/90)*(quality/75)*clamp(2.6-1.6*line.price/list,0,2)));
   line.sold=Math.max(0,Math.min(line.stock,line.demand,Math.floor((available('public')-revenue)/line.price)));
   const soldCost=!line.sold?0:Number.isFinite(line.stockCost)?Math.round(line.stockCost*line.sold/line.stock):null;
   line.receipts=line.sold*line.price;
@@ -1404,7 +1443,7 @@ const civic={
   if(!schoolSites.has(id))schoolSites.set(id,new Map());
   schoolSites.get(id).set(tile,{tile,x,y,road})
  },
- end(){assignSchools();for(const t of values(s.towns)){if(!surveys.has(t.id)&&district(t))surveys.set(t.id,new Map());zoneTown(t)}rivalSites.allocate(true);for(const x of external())x.listed=!!x.branch},
+ end(){rivalSites.relocate();assignSchools();for(const t of values(s.towns)){if(!surveys.has(t.id)&&district(t))surveys.set(t.id,new Map());zoneTown(t)}rivalSites.allocate(true);for(const x of external())x.listed=!!x.branch},
  get(tile){return active()?offices.get(tile):null},
  draw(tile,x,y,frame){
   const key=civic.get(tile);if(!key||!root.City.modern)return -1;
@@ -1694,7 +1733,12 @@ function assetLayout(width,height){
    if(u.replace!=null)row(2,goods[i][0]+' · 보유 재고는 유지됩니다',1,2);else goods.forEach(([name],j)=>button(2+j*94,2,94,name,()=>{u.good=j},i===j));
    row(4,'공급처    /    매입가    /    개당 운임    /    품질    /    입고 원가',1,3);
    sources(t,i).forEach(([label,cost,ship,quality],v)=>button(2,5+v,566,label+'     '+fmt(cost)+'     '+fmt(ship)+'     '+quality+'     '+fmt(cost+ship),()=>{
-    if(u.replace!=null){const z=lines[u.replace];if(!z||z.i!==i)return '상품 변경';z.vendor=v;z.quality=quality;z.stop=false;u.replace=null;u.supply=false;return '다음 입고부터 적용'}
+    if(u.replace!=null){
+     const z=lines[u.replace];if(!z||z.i!==i)return '상품 변경';
+     if(z.stock)z.stockQuality??=z.quality;
+     z.vendor=v;z.quality=quality;u.replace=null;u.supply=false;
+     return z.stop?'구매 중지 유지 · 재개 후 첫 입고부터 적용':'다음 입고부터 적용'
+    }
     if(a.lease||lines.length>=4||lines.some(z=>z.i===i))return '임대 계약, 중복 상품 또는 진열 한도를 확인하세요';
     review(goods[i][0]+' 부서 설치비 50',()=>{
      if(a.lease||a.work||!owns(a)||available(local)<50*K||!sources(t,i)[v])return '자금 또는 계약 조건 확인';
@@ -1711,7 +1755,7 @@ function assetLayout(width,height){
    lines.forEach((l,j)=>button(2+j*113,1,113,goods[l.i][0],()=>{u.slot=j},slot===j));
    if(lines.length<4)button(454,1,114,'상품 추가',()=>{u.good=goods.findIndex((_,j)=>!lines.some(l=>l.i===j));u.supply=true});
    const src=sources(t,z.i)[z.vendor];
-   row(2,name+' · '+(src?src[0]+' · 매입 '+fmt(src[1])+' · 운임 '+fmt(src[2]):'공급 중단')+' · 품질 '+z.quality);
+   row(2,name+' · '+(src?src[0]+' · 매입 '+fmt(src[1])+' · 운임 '+fmt(src[2])+' · 입고 품질 '+z.quality:'공급 중단')+' · 재고 품질 '+(z.stock?Math.round(z.stockQuality??z.quality):'—'));
    for(let j=0;j<9;j++){
     const link=[0,1,2,5,8,7,6,3,4][j],l=lines[link>>1],r=4+Math.floor(j/3);
     if(l){
@@ -2207,7 +2251,7 @@ function assetLayout(width,height){
    }));
    cell(2,8,415,'장르를 누르면 다른 장르에서 5%씩 가져옵니다');button(417,8,151,'균등 편성',()=>{a.share=[25,25,25,25]});
    if(j===2){
-    button(2,9,115,'− 100부',()=>{a.print=Math.max(100,a.print-100)});cell(117,9,336,'인쇄 '+a.print+'부 · 예상 인쇄비 '+fmt(a.print*140));button(453,9,115,'＋ 100부',()=>{a.print=Math.min(50000,a.print+100)})
+    button(2,9,115,'− 100부',()=>{a.print=Math.max(100,a.print-100)});cell(117,9,336,'인쇄 '+a.print+'부 · 예상 인쇄비 '+fmt(a.print*printCost));button(453,9,115,'＋ 100부',()=>{a.print=Math.min(50000,a.print+100)})
    }else row(9,'광고 지면 '+(a.space||0)+'회 · 지역 광고 '+(a.local||0)+'회 · 피로도 '+pc(a.fatigue,1));
    button(2,10,284,'자사 광고 1만 회',()=>review('자사 광고 · 지면만 차감',()=>campaign(a,local)));
    cell(286,10,282,listedMedia(a)?'매물 등록 취소':'매물 등록 · 실수령 '+fmt(Math.floor(.99*a.cost)),12,0,()=>review(listedMedia(a)?'매물 등록 취소':'3개월 등록 · 수수료 1%',()=>sellMedia(a)))
@@ -2222,7 +2266,7 @@ function assetLayout(width,height){
    row(9,'인수 후 제작비와 광고 단가, 편성 비율'+(j===2?', 인쇄 부수':'')+'를 조절할 수 있습니다.');
    row(10,'지면 '+(a.space||0)+'회 · 지역 광고 '+(a.local||0)+'회 · 피로도 '+pc(a.fatigue,1),1,3)
   }
-  row(11,'지역 인지도 '+t.brand.toFixed(1)+' · 지난달 우편 '+t.mail+' · '+(a.ad?'광고 집행 예약 '+a.ad.count+'회':'예약 중인 광고 없음'));
+  row(11,'인지도 '+t.brand.toFixed(1)+' · 우편 '+t.mail+' · '+(a.ad?'광고 예약 '+a.ad.count+'회':a.expense!=null?'지난달 광고 '+fmt(a.ads)+(j===2?' · 구독 '+fmt(a.subscriptions):'')+' · 지출 '+fmt(a.expense):'예약 중인 광고 없음'));
   chart(2,12,188,3,'도달 인원',a.history.map(v=>v[1]),n=>n+'명');
   chart(190,12,188,3,'광고 단가',a.history.map(v=>v[2]));
   chart(378,12,190,3,'월 손익',a.history.map(v=>v[3]));
@@ -2347,7 +2391,7 @@ function town(id,x,y,pop,name){
  Object.assign(t,{x,y,pop,name:name.replace(/[|\n]/g,' ')});
  const need=rivalSites.begin(t);if(root.City?.walk?.access&&(!district(t)||!casino(t)||!fishingLot(t)||need)){surveys.set(id,new Map());return 1}return need
 }
-function site(id,tile,x,y){let t=s.towns[id];if(!links[tile]&&t.sites.length<4){t.sites.push({tile,x,y});links[tile]=[id,t.sites.length]}const pool=surveys.get(id);if(pool)pool.set(tile,Math.abs(x-t.x)+Math.abs(y-t.y));return +(rivalSites.observe(t,tile)||!!pool&&pool.size<36)}
+function site(id,tile,x,y){let t=s.towns[id];if(!links[tile]&&!t.lots?.[tile]&&t.sites.length<4){t.sites.push({tile,x,y});links[tile]=[id,t.sites.length]}const pool=surveys.get(id);if(pool)pool.set(tile,Math.abs(x-t.x)+Math.abs(y-t.y));return +(rivalSites.observe(t,tile)||!!pool&&pool.size<36)}
 function station(id,town,x,y){
  let st=s.stations[id];if(!st||st.x!==x||st.y!==y||st.town!==town)s.stations[id]={town,x,y,visits:0,mail:0,last:0};
  s.stations[id].missing=false;
@@ -2454,13 +2498,14 @@ function housing(t){
  }
  t.history.push([s.month,t.pop,occupancy(h).length,rent(h),t.traffic,40-(h.sold||0),noi(h)]);if(t.history.length>60)t.history.shift()
 }
+const printCost=30;
 function audience(t){
  const roster=[...t.media,...values(t.startups||{})],ready=roster.filter(m=>!(m.wait>0));
  const pop=[.3,.35,.2].map(f=>Math.floor(t.pop*f));pop.push(t.pop-sum(pop));
  for(let m of ready){
   const q=100*m.budget/(m.budget+[500,240,120][m.j]*K);
   m.quality=.8*m.quality+.2*q;
-  m.distributed=m.j===2?Math.min(m.print,Math.floor(m.print*.3+.7*t.mail)):0;
+  m.distributed=m.j===2?Math.min(m.print,Math.floor(m.print*.3+.7*t.mail),Math.floor(t.pop*.6)):0;
   m.fit=m.share.map(v=>.6+.006*v);
   m.scores=m.fit.map(v=>m.quality*v*(m.j===2?m.distributed/m.print:1)*(1-.5*m.fatigue));
  }
@@ -2471,12 +2516,18 @@ function audience(t){
   if(m.j===2&&n>m.distributed*1.5)m.groups=m.groups.map(g=>Math.floor(g*m.distributed*1.5/n));
   m.reach=sum(m.groups)
  }
- let budget=t.pop*60;
- for(let m of ready.sort((a,b)=>b.reach/b.price-a.reach/a.price)){
-  const cap=Math.max(...m.fit)>=1.1?12000:8000;
-  m.space=m.reach*[16,10,6][m.j];
-  m.local=m.price<=cap?Math.min(Math.max(0,m.space-(m.ad?.count||0)),Math.floor(budget*1000/m.price)):0;
-  budget-=Math.round(m.local*m.price/1000);
+ // Separate monthly local ad pools. An identical outlet cannot double the
+ // market, and array order cannot give a single broadcaster every advertiser.
+ const budget=Math.floor(400*t.pop/(1+t.pop/3500));
+ const demand=m=>m.price<=(Math.max(...m.fit)>=1.1?12000:8000)?m.reach/m.price:0;
+ for(const j of [0,1,2]){
+  const pool=ready.filter(m=>m.j===j),weights=sum(pool.map(demand));
+  const spend=Math.floor(budget*[.39,.32,.29][j]);
+  for(const m of pool){
+   const share=weights?Math.floor(spend*demand(m)/weights):0;
+   m.space=m.reach*[38,26,48][j];
+   m.local=Math.min(Math.max(0,m.space-(m.ad?.count||0)),Math.floor(share*1000/m.price))
+  }
  }
  for(let m of roster)broadcast(t,m)
 }
@@ -2491,10 +2542,11 @@ function broadcast(t,m){
   t.brand=Math.min(100,t.brand+20*Math.min(1,own/Math.max(1,t.pop)));
   note(m.name+' 광고 '+own+'회 제공 · '+(ad.count-own)+'회 미달');m.ad=null
  }
- placed=Math.min(placed,space-own);m.sales=Math.round(placed*m.price/1000)+earned;
- const subscription=j===2?Math.round(m.distributed*12):0;
- const expense=[350,160,90][j]*K+m.budget+(j===2?m.print*140:0);
- m.profit=m.sales+subscription-expense;
+ placed=Math.min(placed,space-own);m.ads=Math.round(placed*m.price/1000)+earned;
+ m.subscriptions=j===2?Math.min(m.distributed,m.reach)*85:0;
+ m.sales=m.ads+m.subscriptions;
+ m.expense=[55,33,16][j]*K+m.budget+(j===2?m.print*printCost:0);
+ m.profit=m.sales-m.expense;
  if(paid)transfer(m.owner,m.profit,m.name+' 영업');
  m.history.push([s.month,m.reach,m.price,m.profit]);if(m.history.length>36)m.history.shift();
  m.fatigue=space?clamp(.5*(placed+own)/space+.5*Math.max(...m.share)/100,0,1):0;m.price=m.next
@@ -2571,9 +2623,14 @@ function order(x,id,buy,n,price,days=30,cap=0){
 }
 function control(x){
  const old=x.controller;
+ const hadParent=x.id===local&&managesParent();
  let who=Object.keys(x.holders).find(id=>id!=='public'&&qty(x,id)*2>x.issued);
  if(who)x.controller=who;else if(x.controller==='public'||qty(x,x.controller)*2<x.issued)x.controller=null;
- if(x.controller!==old){if(old&&controlled({controller:old})&&!controlled(x))s.orders=s.orders.filter(o=>o.id!==x.id);
+ if(x.controller!==old){
+   if(hadParent&&!managesParent()){
+    const lost=new Set([local,...external().filter(throughParent).map(y=>y.id)]);
+    s.orders=s.orders.filter(o=>!lost.has(o.id))
+   }else if(old!=null&&controlled({controller:old})&&!controlled(x))s.orders=s.orders.filter(o=>o.id!==x.id);
    bulletin(x,x.controller?'경영권 인수 · '+(x.controller==='personal'?'개인':account(x.controller)?.name||'법인'):'과반 상실 · 독립 경영');if(!controlled(x)&&x.sector)x.policy=35}
 }
 function match(x){
@@ -2736,7 +2793,13 @@ function day(date,month){
    const {students,demand}=enrollment(t,info);
    a.history.push([students,demand]);if(a.history.length>12)a.history.shift()
   }
-  for(let a of values(t.lots||{}))lotMonth(t,a);
+  // The same month's research and material deliveries must be available to
+  // all factories regardless of their numeric tile IDs. Settle each lot once.
+  const factories=[];
+  for(const a of values(t.lots||{})){
+   if(a.industry?.kind===4)factories.push(a);else lotMonth(t,a)
+  }
+  for(const a of factories)lotMonth(t,a);
   t.brand*=.9;housing(t);audience(t);taxes(t,accounts);mediaMarket(t);
   if(t.home.offer&&t.home.offer.until<s.date)t.home.offer=null
  }
@@ -2921,7 +2984,7 @@ function build(k,id){
    line(owns(m)?'내 회사':listedMedia(m)?action('인수 '+fmt(q.price),()=>tradeMedia(m,local,q)):'매물 등록 시 인수 가능')
   }else if(owns(m)){
    line('현재 단가 '+fmt(m.price),button('다음 달 단가 '+fmt(m.next),()=>{m.next=m.next===8000?10000:m.next===10000?6000:8000}));
-   line(button('제작비 '+fmt(m.budget),()=>{m.budget=m.budget>=480*K?60*K:m.budget*2}),action(listedMedia(m)?'등록 취소':'매물 등록',()=>sellMedia(m)));
+   line(button('제작비 '+fmt(m.budget),()=>{m.budget=m.budget>=480*K||!m.budget?60*K:m.budget*2}),action(listedMedia(m)?'등록 취소':'매물 등록',()=>sellMedia(m)));
    if(k===4){
     const genres=[['보도','드라마','운동','교양'],['교통','음악','시사','지역'],['지역','경제','문화','체육']][m.j];
     line(...genres.map((v,i)=>button(v+' '+m.share[i],()=>{let j=(i+1)%4;if(m.share[j]<5)return '다음 칸 비중 부족';m.share[i]+=5;m.share[j]-=5})));

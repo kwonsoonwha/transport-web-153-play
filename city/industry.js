@@ -99,7 +99,7 @@ function panel({u,t,a,local,cell,row,button,review,available,transfer,fmt,pm,K,c
  if(!f){
   const k=u.projectKind??0,p=plans[k],cost=p[1]*K,d=ground(a,k);
   row(0,t.name+' · '+a.tile+'번지  |  생산·연구 사업장 개설',1,2);
-  row(1,'빈 건물을 직영 사업장으로 전환합니다. 운영 중에는 임대를 중단합니다.');
+  row(1,a.business?a.business.name+' 영업이 중단됩니다. 사업장을 닫으면 기존 영업을 재개합니다.':'직영 사업장으로 전환합니다. 운영 중에는 임대를 중단합니다.');
   plans.forEach(([n],i)=>button(2+(i%3)*188,3+Math.floor(i/3),188,n,()=>{u.projectKind=i},i===k));
   row(6,p[0]+'  |  '+p[5],1,3);
   row(7,'초기 투자 '+fmt(cost)+' · 월 고정비 '+(k===5?5:4)+' · 가용액 '+fmt(available(local)));
@@ -126,15 +126,15 @@ function panel({u,t,a,local,cell,row,button,review,available,transfer,fmt,pm,K,c
  const setup=()=>{u.industryPage='settings'};
  if(u.industryPage==='close'){
   row(2,p[0]+' 운영을 종료할까요?',1,2);
-  row(4,'건물은 회사가 계속 보유합니다. 임차인 자동 모집은 꺼집니다.');
+  row(4,'건물은 회사가 계속 보유합니다. '+(a.business?'다음 달부터 '+a.business.name+' 영업을 재개합니다.':'임차인 자동 모집은 꺼집니다.'));
   row(5,k===5?'연구원 배치는 해제됩니다. 도시의 기존 기술은 유지됩니다.':
     '장비와 재고 '+f.stock+'묶음'+(f.crop?' 및 재배 중인 작물':'')+'을 폐기합니다. 보상금은 없습니다.',1,5);
-  row(7,'필지 누적 손익  '+pm(a.total)+'   ·   철거 없이 임대 관리로 전환합니다.');
+  row(7,'필지 누적 손익  '+pm(a.total)+'   ·   '+(a.business?'기존 영업 설정은 유지됩니다.':'철거 없이 임대 관리로 전환합니다.'));
   row(10,'아래에서 종료를 선택한 뒤 마지막으로 확정해야 합니다.');
   button(2,13,260,'운영 설정으로',setup);
-  button(264,13,304,'사업 종료 후 임대 관리로 전환',()=>review(p[0]+' 종료 · 설비 폐기',()=>{
+  button(264,13,304,a.business?'사업 종료 후 '+a.business.name+' 영업 재개':'사업 종료 후 임대 관리로 전환',()=>review(p[0]+' 종료 · 설비 폐기',()=>{
    if(a.industry!==f||a.owner!==local||t.lots[a.tile]!==a)return '사업장 변경';
-   delete a.industry;back();u.industry=false;u.detail=true;a.net=0;return '사업 종료 · 자동 모집 꺼짐'
+   delete a.industry;back();u.industry=false;u.detail=true;a.net=0;return a.business?a.business.name+' 영업 재개 · 다음 달 결산':'사업 종료 · 자동 모집 꺼짐'
   }));
   return true
  }

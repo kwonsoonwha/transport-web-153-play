@@ -6,7 +6,7 @@ const {sin,cos,PI,abs,min,max}=Math,tau=PI*2;
 let base,key,ctx;
 const images={};
 if(typeof Image!=='undefined')for(const name of ['angler-pole','angler-rest','angler-cast','angler-net','catch','tackle','reservoir','reservoir-night','fisher','lake-day','lake-night','lake-rock','angler-poses']){
- const img=new Image();img.src=name+'.png?v=153hd37';images[name]=img
+ const img=new Image();img.src=name+'.png?v=153hd38';images[name]=img
 }
 function lakePlate(g,img,n,spot,time){
  // The shoreline stays still. Below it draw separate small surface reflections.

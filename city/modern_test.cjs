@@ -33,6 +33,7 @@ for(let id=0;id<3644+24*air.catalog.length;id++){
   cycle.add(require('node:crypto').createHash('sha256').update(JSON.stringify(result)).digest('hex'));
   if(id%4===3){
    if([33,46,47].includes(id>>2))assert.equal(cycle.size,4,'playable venue '+(id>>2));
+   if([8,9,11,13,14,26,306,311,317,319].includes(id>>2))assert.equal(cycle.size,4,'local motion '+(id>>2));
    if(id>=120&&id<192||[15,29,297,298,299,300,304,305,307,315,316,460,461,462].includes(id>>2)||id>=704&&id<1184)assert(cycle.size>=2,'animation '+(id>>2));cycle.clear()
   }
  }

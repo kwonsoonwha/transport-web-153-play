@@ -387,3 +387,24 @@ w.street(639,5,0);w.street(575,5,0);
 w.door(640);w.door(576);w.finish();
 assert.equal(w.inspect().agents.filter(a=>!a.car).length,0,'pedestrians cannot reach the opposite map edge');
 console.log('PASS vehicle access matches driving side at bridge ramps and map boundaries');
+
+// Extending the road behind a walker must not reset them to their front door.
+for(const side of [0,1]){
+ function streetWork(junction){
+  w.start(64);
+  for(let t=645;t<=651;t++)w.street(t,t===junction?11:10,1,side,true);
+  if(junction)w.street(junction-64,4,1,side);
+  w.door(709);w.door(715);w.finish()
+ }
+ w.reset();streetWork();
+ const walker=w.inspect().agents.find(a=>!a.car);
+ for(let j=0;j<600&&!(walker.route&&walker.i>=7);j++)frame();
+ assert(walker.route&&walker.i>=7);
+ const pos=[walker.x,walker.y,walker.i],trip=walker.route;
+ streetWork(Math.floor(walker.at/16));
+ assert(w.inspect().agents.includes(walker),'street extension teleported a pedestrian');
+ assert.equal(walker.route,trip);assert.deepEqual([walker.x,walker.y,walker.i],pos);
+ for(let j=0;j<600&&walker.route;j++)frame();
+ assert.equal(walker.at,trip.target)
+}
+console.log('PASS pedestrian continues past a new junction behind them');

@@ -112,7 +112,16 @@ function doorway(tile,d){
 function validTrip(a){
  if(!a.route)return true;
  if(a.car)return validRoadPath(a.route.path);
- for(const [tile,bits] of a.route.tiles)if(roads.get(tile)?.bits!==bits||roads.get(tile).span)return false;
+ // Only remaining pavement edges matter. A junction built behind somebody
+ // must not reset them to the front door, even if their old street changed.
+ const points=a.route.points;
+ for(let i=a.i;i<points.length-1;i++){
+  const p=points[i].node,q=points[i+1].node;
+  if(!roads.has(tileOf(p))||roads.get(tileOf(p)).span)return false;
+  let valid=false;
+  follow(p,next=>{if(next===q)valid=true});
+  if(!valid)return false
+ }
  return true;
 }
 function validRoadPath(path){
@@ -289,7 +298,7 @@ function footTrip(a){
   let t=tileOf(k),prev=path[j-1];tiles.set(t,roads.get(t).bits);
   const [x,y]=coords(k,a.pad);
   const cross=j>0&&tileOf(prev)===t&&(prev&15)<4&&(k&15)<4;
-  return {x,y,cross:cross?t:0};
+  return {x,y,node:k,cross:cross?t:0};
  });
  return {points,tiles,target,locks:path};
 }
@@ -502,7 +511,14 @@ function updateFoot(a){
   // actual path to the last entrance rather than jumping to another road.
   if(a.queued&&tick-a.queued>165&&a.route.target!==a.at){
    const back=[];
-   for(let j=a.i;j>=0;j--)back.push({...points[j],cross:j===a.i?0:points[j+1].cross});
+   for(let j=a.i;j>=0;j--){
+    if(j<a.i){
+     let valid=false;
+     follow(points[j+1].node,next=>{if(next===points[j].node)valid=true});
+     if(!valid){request(a,[b.cross]);a.moving=false;return}
+    }
+    back.push({...points[j],cross:j===a.i?0:points[j+1].cross});
+   }
    a.route.points=back;a.i=0;a.queued=0;a.route.target=a.at;
    return;
   }

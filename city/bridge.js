@@ -8,6 +8,7 @@
   gap:'다리 끝과 도로 사이 한 칸을 연결하세요',
   half:'도로를 다리 입구까지 이어 주세요',
   stub:'다리에서 바깥쪽으로 도로를 반 칸 더 이으세요',
+  dead:'진입로 다음 칸에 연결되는 도로를 이으세요',
   side:'도로의 통행 방향을 확인하세요',
   missing:'다리 끝에 양방향 도로를 이어 주세요'
  };
@@ -22,7 +23,17 @@
   const road=near(next)&&roads.get(next),inbound=1<<((d+2)&3);
   if(road&&connected(tile,d)){
    if(road.side!==roads.get(tile).side)return 'side';
-   return road.bits&~inbound?'ok':'stub'
+   if(!(road.bits&~inbound))return 'stub';
+   // An outward bit alone may face grass, a missing half or an incompatible
+   // road. Follow a real reciprocal edge, including curves and junctions.
+   let state='dead';
+   for(let turn=0;turn<4;turn++){
+    if((1<<turn)===inbound||!connected(next,turn))continue;
+    const out=road.inward===turn?road.span:next+[-width,1,width,-1][turn];
+    if(roads.get(out)?.side===road.side)return 'ok';
+    state='side'
+   }
+   return state
   }
   if(road&&!road.span)return 'half';
   if(!road&&near(other)&&(roads.get(other)?.bits&inbound))return 'gap';

@@ -1118,6 +1118,17 @@ function districtLot(k){
  return true
 }
 
+// The cloth is fixed to the line at two points. Offset the free corners
+// independently along the span so the wave passes through each pennant.
+function bunting(x,y,z,length,colours){
+ const u=(i)=>P(x+i*length/6,y,z-4*sin(i*PI/6));
+ for(const j of [x,x+length])line(P(j,y),P(j,y,z+2),ink,1.6);
+ for(let i=0;i<6;i++){
+  const a=u(i),b=u(i+1),wave=phase*PI/2-i*.86;
+  line(a,b,ink,1.2);
+  path([a,b,[(a[0]+b[0])/2+3*sin(wave),(a[1]+b[1])/2+9+cos(wave)*1.6]],colours[i%colours.length],ink,.5)
+ }
+}
 function venue(k){
  if([2,3,4,8,9,24].includes(k)){specialty(k);return}
  let [wall,trim,accent]=style;
@@ -1186,7 +1197,8 @@ function venue(k){
    let x=1.5+i*4,y=1+j*4;
    box(x,y,3.5,3,0,12,'#976443');for(let t=0;t<5;t++)dot(...P(x+.5+t*.56,y+2,14),3,3,[gold,'#ca4a3b','#83c456'][j]);
    gable(x,y,3.8,3.2,23,11,[accent,trim,'#ce5545'][(i+j)%3])
-  }marquee(4,13,18,8,venues[k])
+  }marquee(4,13,18,8,venues[k]);
+  bunting(2.2,12.6,46,10,[gold,'#eb7255',white,'#6dc9cc'])
  }else{
   const n=[0,2,1,2,8,0,0,2,1,1,0,4,5,3,3,2,2,3,1,3,0,2,0,3][k];
   let x=k===4?3:1.6,y=2,w=k===4?10:11.8,d=[2,3,8,9].includes(k)?7:10,h=n>=5?27:33;
@@ -1218,6 +1230,34 @@ function venue(k){
   }
   if(k===13||k===18){let [a,b]=P(7.5,12,z-14);dot(a,b,12,12,white,ink,2);line([a,b],[a+5,b+3],ink,2);line([a,b],[a+8*sin(phase*PI/2),b-8*cos(phase*PI/2)],ink,2)}
   const savings=k===19&&variant===15;
+  if(k===15){
+   // A split ring sculpture spins around a vertical post in the forecourt.
+   box(11.4,12.4,1.8,1.8,0,6,'#b9bfbb');
+   const [u,v]=P(12.3,13.3,22);line([u,v+16],[u,v-10],ink,2);
+   for(let j=0;j<2;j++){
+    const a=phase*PI/4+j*PI/2+.12;
+    const curve=t=>[u+12*sin(t)*cos(a),v+12*cos(t)+5*sin(t)*sin(a)];
+    for(let i=0;i<12;i++)line(curve(i*PI/6),curve((i+1)*PI/6),j?'#5cbac7':gold,2.7)
+   }
+  }
+  if(k===21){
+   // Roof exhaust fan under a stationary guard.
+   const [u,v]=P(9.8,8.7,z+5);
+   dot(u,v,14,8,dark,white,1.4);
+   for(let j=0;j<3;j++){
+    const a=phase*PI/6+j*TAU/3;
+    const p=(r,b)=>[u+r*cos(a+b),v+r*.55*sin(a+b)];
+    path([[u,v],p(10,-.3),p(12,.3),p(8,.68)],'#cedce0')
+   }
+   dot(u,v,3,1.8,ink);line([u-13,v],[u+13,v],ink,1)
+  }
+  if(k===23)panel(3.2,12.1,z-8,68,14,0,()=>{
+   rect(0,0,68,14,'#162d41');
+   for(let j=0;j<4;j++){
+    const x=6+j*15;
+    rect(x,3,10,3,'#68b9bf');rect(x,8,j===phase?10:4,3,j===phase?gold:'#62879f')
+   }
+  });
   if(k===19){
    // Branch lobby with an automatic sliding door and a cash machine.
    const brass=savings?'#b27545':'#c99e5c',frame=savings?'#305e58':'#1d405e';
@@ -1304,19 +1344,49 @@ function landmark(k){
    let x=2+j*3,y=2+i*7;line(P(x-.4,y),P(x-.4,y+5),white,2);
    if((i+j)%3){box(x,y,2,4,0,8,palettes[j+i][2]);box(x+.1,y+.8,1.8,2.2,8,6,sky);slab(x+.1,y+1.2,1.8,1.4,14,trimColor())}
   }
+  // Entrance barrier keeps its pivot on the ticket machine throughout.
+  box(9.8,13.5,.8,.9,0,13,'#e6bb49');
+  const a=[0,.48,1.15,.71][phase];
+  const arm=i=>P(10.2+i*.56*cos(a),14,11+i*5*sin(a));
+  line(arm(0),arm(8),ink,5);
+  for(let j=0;j<8;j++)line(arm(j),arm(j+1),j%2?white:'#e45138',3);
  }else if(k===8){
   yard(true);floorUnit(2,3,9,9,0,49,0,0);gable(1.5,2.5,10,10,49,41,trimColor());
   box(9,7,4,5,0,104,white);hip(8.7,6.7,4.6,5.6,104,45,trimColor());line(P(11,9.5,144),P(11,9.5,170),ink,3);line(P(10,9.5,160),P(12,9.5,160),ink,3);
-  dot(...P(11,12,88),10,10,sky,ink,2);line(P(11,12,88),P(11,12,96),ink,2)
+  const [u,v]=P(11,12,88);dot(u,v,10,10,white,ink,2);
+  line([u,v],[u+4,v+2],ink,2);
+  line([u,v],[u+8*sin(phase*PI/2),v-8*cos(phase*PI/2)],'#a64526',1.6);
+  dot(u,v,1.6,1.6,ink)
  }else if(k===13||k===14){
   yard(true);
   if(k===13){dot(...P(7,7,11),58,46,white,ink);box(6,10,4,3,0,23,white);box(7,12.5,2,.6,0,16,ink)}
-  else for(let i=0;i<3;i++)gable(2+i*3.8,3+i%2*4,4,6,0,42,palettes[i][2])
+  else for(let i=0;i<3;i++)gable(2+i*3.8,3+i%2*4,4,6,0,42,palettes[i][2]);
+  if(k===13){
+   box(6,6,1.2,1.2,46,22,'#849397');smoke(6.6,6.6,68)
+  }else{
+   const [u,v]=P(11.7,12.2,2);dot(u,v,12,6,'#453e35',sand,2);
+   for(let j=0;j<3;j++){
+    const a=phase*PI/2+j*2,x=u+(j-1)*4;
+    path([[x-4,v],[x+2*sin(a),v-12+cos(a)*4],[x+4,v]],j===1?gold:'#df6426')
+   }
+  }
  }else{
   yard(true);slab(1,7,13,2,0,sand);slab(7,1,2,13,0,sand);
   for(let x of [3,12])for(let y of [3,12])tree(...P(x,y),y===3?1.6:.86,x+y);
-  if(k===9){box(6,6,4,4,0,22,'#869899');for(let j=0;j<6;j++)box(6+j*.45,6+j*.45,1.7,1.7,22+j*13,15,j%2?gold:'#4d907f')}
-  else if(k===11){box(5,5,6,.8,5,6,'#a26936');tree(...P(6,8),2.1,2);tree(...P(10,7),1.7,1)}
+  if(k===9){
+   box(6,6,4,4,0,22,'#869899');for(let j=0;j<6;j++)box(6+j*.45,6+j*.45,1.7,1.7,22+j*13,15,j%2?gold:'#4d907f');
+   bunting(5.8,11.2,21,5.3,['#3c8a8e',white,gold])
+  }else if(k===11){
+   box(5,5,6,.8,5,6,'#a26936');tree(...P(6,8),2.1,2);tree(...P(10,7),1.7,1);
+   for(let i=0;i<2;i++){
+    const a=phase*PI/4+i*PI;
+    for(let j=1;j<9;j++){
+     let r=j*.31;
+     dot(...P(9.7+r*cos(a),11.3+r*sin(a),2+9*sin(PI*j/9)),1.3,1.5,j%2?white:sky)
+    }
+   }
+   box(9.5,11.1,.4,.4,0,5,ink)
+  }
   else{
    dot(...P(8,8,5),43,21,'#50bcd6',white,4);
    for(let i=0;i<9;i++){let t=i*TAU/9;
