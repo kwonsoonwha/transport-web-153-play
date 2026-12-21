@@ -107,7 +107,8 @@ for(const dims of [[300,210],[560,330],[730,436],[1095,654],[1460,872]]){
  press('개인');overview(paint(),dims[0]);press('전량');press(/^매도\s/);press('확정');
  C.day(3,false);assert.equal(stock.holders.personal,0);assert.equal(stock.holders[0],10);
  C.day(30,true);paint();press('상세 거래');paint();press('간편 거래');
- if(paint().some(c=>c.run&&c.label==='종합 분석'))press('종합 분석');
+ assert(paint().some(c=>c.label==='매수'),'간편 거래 must reopen the exchange');
+ press('종합 분석');
  overview(paint(),dims[0]);
  // A late-game chart must leave enough native cells for the order controls.
  for(const x of Object.values(s.listings)){
@@ -121,30 +122,69 @@ for(const dims of [[300,210],[560,330],[730,436],[1095,654],[1460,872]]){
 }
 for(const dims of [[300,210],[560,330],[730,436],[1095,654],[1460,872]]){
  const world=init(),{paint,press,select}=desk(...dims);
- // HD31 keeps the same issuer strip and left navigation on all four pages.
- function page(...labels){
-  const cells=paint(),nav=['회사 개요','주주 현황','주가 차트','주식 거래'].map(t=>{
-   const item=cells.find(c=>c.run&&c.label===t);assert(item,t);return item
+ // HD32 keeps the selected stock, financials, owners, cash and orders visible together.
+ function table(cells,who){
+  const names=['회사명','현재가','등락률','PER','내 지분','평가액'];
+  const first=cells.find(c=>c.label===names[0]);assert(first,'company table missing');
+  const heads=names.map(t=>{
+   const header=cells.find(c=>c.label===t&&c.y===first.y);assert(header,t);return header
   });
-  assert(nav.every(c=>c.x===nav[0].x)&&new Set(nav.map(c=>c.y)).size===4,'vertical navigation');
-  for(const t of labels)assert(cells.some(c=>c.label===t&&c.x>=nav[0].x+nav[0].w),t);
+  assert(heads.every((c,i)=>!i||c.x>heads[i-1].x),'ordered market columns');
+  const under=(h,c)=>c.x+c.w/2>=h.x&&c.x+c.w/2<h.x+h.w;
+  const prices=new Set(),rows=new Set();
+  for(const a of Object.values(world.listings)){
+   const label=a.name??world.companies[a.id]?.name;
+   const name=cells.find(c=>c.label===label&&under(first,c)&&c.y>first.y);
+   if(!name)continue;
+   assert(!rows.has(name.y),'one issuer per row');rows.add(name.y);
+   const row=heads.map(h=>{
+    const v=cells.find(c=>c.label&&under(h,c)&&c.y===name.y);
+    assert(v,label+' missing '+h.label);return v.label
+   });
+   const number=t=>Number(t.replaceAll(',','').replace('%',''));
+   const qty=a.holders[who]||0;
+   assert.equal(number(row[1]),a.price/1000,label+' price');prices.add(row[1]);
+   assert.equal(number(row[4]),qty*100/a.issued,label+' owned percentage');
+   assert.equal(number(row[5]),qty*a.price/1000,label+' stock value');
+  }
+  assert.equal(rows.size,5,'five visible stock rows');
+  assert(prices.size>=3,'distinct quotes for simultaneous comparison')
+ }
+ function exchange(){
+  const cells=paint();
+  const need=t=>{const c=cells.find(z=>z.label===t);assert(c,'missing '+t);return c};
+  const nav=['종합 분석','상세 거래','체결·배당','시장 소식'].map(need);
+  assert(nav.every(c=>c.run&&c.x===nav[0].x)&&new Set(nav.map(c=>c.y)).size===nav.length,'fixed menu');
+  const firms=Object.values(world.listings).filter(x=>x.sector&&cells.some(c=>c.label===x.name));
+  assert(firms.length>=4,'multiple stocks must be visible for comparison');
+  const quote=need(firms[0].name),metrics=need('주당순자산'),holders=need('주주명'),graph=need('주가 추이'),accounts=need('투자자 선택');
+  assert(quote.x<metrics.x&&holders.x<graph.x&&quote.y<holders.y&&holders.y<accounts.y);
+  need('주가수익비율');
+  for(const key of ['개인','회사','30일','30개월','30년','매수','매도','최대'])need(key);
+  assert(need('매수').x>accounts.x&&need('매도').x>accounts.x);
   return cells
  }
- page('주당순자산','주가 추이','주가수익비율');
- const target=/한결주택/,visible=()=>paint().some(c=>c.run&&target.test(c.label));
- for(let i=1;i<Math.ceil(Object.keys(world.listings).length/5)&&!visible();i++)press('다음');
- const issuer=paint().find(c=>c.run&&target.test(c.label));
- assert(issuer&&issuer.y<paint().find(c=>c.label==='주당순자산').y,'issuer selector above panel');
- press(target);press('더보기');page('회사 보고서','시장 소식');press('주주 현황');page('주주명');
- press('주가 차트');page('30개월','30년','30일');
- for(const t of ['30개월','30년','30일'])press(t);
- press('회사 개요');page('주당순자산','주가 추이','주가수익비율');
- press('주식 거래');page('투자자 선택','매수','매도');select('회사');
- press('5%');press('＋');
- assert(paint().some(c=>c.label==='6.00%'));
- press('−');press('매수');press('취소');assert.equal(world.orders.length,0);
- press('매수');press('확정');assert.equal(world.orders.length,1);assert.equal(world.orders[0].id,0);
- assert.equal(world.orders[0].stock,world.listings.issuer0.id);
- C.day(1,false);paint()
+ const pending=n=>assert(paint().some(c=>c.run&&c.label==='미체결 '+n),'unreachable pending count '+n);
+ const stock=world.listings.issuer0;
+ const initial=exchange();table(initial,'personal');
+ // Buy using a company account, changing one control only. Never sell a phantom holding.
+ select(stock.name);select('회사');
+ assert.notDeepEqual(exchange().map(c=>c.label),initial.map(c=>c.label));
+ for(const t of ['30개월','30년','30일']){press(t);exchange()}
+ press('1%');press('＋');press('매수');table(paint(),0);press('취소');
+ assert.equal(world.orders.length,0);assert.equal(e.frozen(0),0);pending(0);
+ select(stock.name);press('1%');press('＋');press('매수');press('확정');
+ assert.equal(world.orders.length,1);assert.equal(world.orders[0].id,0);
+ assert.equal(world.orders[0].stock,stock.id);assert.equal(world.orders[0].left,100);pending(1);
+ C.day(1,false);pending(0);assert.equal(stock.holders[0],100);
+ assert(!paint().some(c=>c.label.includes('주문 접수 100주')),'stale acceptance after settlement');
+ table(paint(),0);press('전량');press('매도');table(paint(),0);press('확정');
+ assert.equal(world.orders[0].left,100);assert.equal(world.orders[0].buy,false);pending(1);
+ C.day(2,false);pending(0);assert.equal(stock.holders[0],0);
+ select(stock.name);press('0.1%');press('＋');press('매수');press('확정');
+ assert.equal(world.orders[0].left,10);pending(1);press('미체결 1');
+ press(/한결주택.*매수.*10주.*취소/);
+ assert.equal(world.orders.length,0);assert.equal(e.frozen(0),0);
+ press('간편 거래');exchange();pending(0);
 }
 console.log('PASS native stock market · 5 sizes · '+frames+' screens · max '+peak+'/512 cells · personal/company trades and cancellation');

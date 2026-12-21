@@ -274,7 +274,7 @@ function fishing({townId,tile,townName,shortcut}={}){
  function close(){
   if(ended)return;ended=true;cancelAnimationFrame(frame);sound?.close();observer.disconnect();
   window.removeEventListener('blur',stop);for(const k of ['keydown','keyup'])window.removeEventListener(k,keys,true);
-  host.close();host.remove();active=null;if(standalone)location.href='./?lang=korean&town=world_kr&v=153hd31'
+  host.close();host.remove();active=null;if(standalone)location.href='./?lang=korean&town=world_kr&v=153hd32'
  }
  host.oncancel=e=>{e.preventDefault();close()};$('leave').onclick=close;
  document.body.appendChild(host);host.showModal();active=host;
