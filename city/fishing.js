@@ -7,6 +7,8 @@ let active;
 function fishing({townId,tile,townName,shortcut}={}){
  if(active)return true;
  const s=createAngler(),host=document.createElement('dialog'),root=document.createElement('div');
+ const methods=['릴낚시','들낚시 · 민장대'];
+ s.method=0;
  if(!host.showModal||!root.attachShadow)return false;
  host.style.cssText='position:fixed;inset:0;box-sizing:border-box;margin:auto;width:100vw;height:100dvh;max-width:none;max-height:none;border:none;background:#0c2026;padding:0;overflow:auto;color:white;';
  host.appendChild(root);const sh=root.attachShadow({mode:'open'});
@@ -25,11 +27,15 @@ function fishing({townId,tile,townName,shortcut}={}){
  #book{display:grid;grid-template-columns:repeat(4,1fr);gap:.5em}#book div{padding:.7em;border-radius:.6em;background:#183942}#book span{display:block;color:#b8d7cc}
  [hidden]{display:none!important}@media(max-width:760px){main{width:100%}.tools{grid-template-columns:repeat(3,1fr)}#book{grid-template-columns:repeat(2,1fr)}button{padding:.5em .6em}.bar,.actions{gap:.3em}#action{min-width:7em}.badge{font-size:12px;top:.4em;left:.4em}header strong{font-size:1.1em}footer{padding:.55em 0}.actions{width:100%}.actions button:first-child{flex:1}}
  @media(max-height:520px) and (orientation:landscape){section{display:block}main{width:100%}figure{width:59%;float:left;margin-right:1%}.tools{grid-template-columns:repeat(3,1fr)}footer{display:grid;padding:.25em 0}.actions{gap:.2em}button,select,#action{font-size:13px;padding:.4em}header,.bar{margin:0;padding:.25em 0}.record{clear:both}}
+ #methods,#spots{display:flex;gap:.3em;flex-wrap:wrap}#methods{background:#09242b;border-radius:.65em;padding:3px}
+ #methods button:not(.selected){background:transparent;border-color:transparent}#methods button:focus-visible{outline:2px solid #ffdb8a}
+ #meters{flex-wrap:wrap;gap:.45em}#meters progress{width:clamp(3.5em,11vw,8em)}
+ @media(max-width:640px){#spots{width:100%}#spots button{flex:1}#methods button,#night{padding:.42em .48em;font-size:.93em}}
  </style><section><main>
  <header><strong>여울낚시　<small id="place"></small></strong><div><button id="artmode">실사풍</button> <button id="audio">소리 끔</button> <button id="leave">건물 관리</button></div></header>
- <div class="bar"><div id="spots"></div><button id="night">낮 · 밤으로 변경</button></div>
+ <div class="bar"><div id="spots"></div><div id="methods" role="group" aria-label="낚시 방식"></div><button id="night">낮 · 밤으로 변경</button></div>
  <figure><canvas width="960" height="480" aria-label="물 위를 눌러 낚싯대를 던지세요"></canvas><div class="badge" id="badge"></div></figure>
- <footer><div><div id="message" role="status"></div><div id="status"></div><div id="meters" hidden>장력 <progress max="100"></progress> 남은 거리 <progress max="100"></progress></div></div>
+ <footer><div><div id="message" role="status"></div><div id="status"></div><div id="meters" hidden>장력 <progress max="100" aria-label="장력"></progress> 남은 거리 <progress max="100" aria-label="남은 거리"></progress><span id="lift" hidden></span></div></div>
  <div class="actions"><button id="action"></button><button id="net" hidden>뜰채</button><button id="reset">회수</button></div></footer>
  <div class="tools"></div><div class="record"><span id="score"></span><button id="log">도감 · 낚시 일지</button></div><div id="book" hidden></div><div id="journal" hidden></div>
  <small id="save"></small>
@@ -52,15 +58,17 @@ function fishing({townId,tile,townName,shortcut}={}){
  
  const rig=['bait','line','hook','float','depth'];
  scores.trips=Array.isArray(scores.trips)?scores.trips.filter(r=>r&&fish.includes(r.fish)&&Number.isInteger(r.spot)&&spots[r.spot]&&typeof r.night==='boolean'&&[r.time,r.x,r.y,r.bottom,r.length,r.weight].every(Number.isFinite)&&rig.every((k,i)=>i===4?r[k]>=.5&&r[k]<=5&&Number.isInteger(2*r[k]):Number.isInteger(r[k])&&r[k]>=0&&r[k]<3)).slice(0,20):[];
+ // HD28 records predate method selection and were caught with a reel.
+ for(const r of scores.trips)r.method=r.method===1?1:0;
  function showBook(){
   const journal=$('journal');journal.replaceChildren();
   journal.textContent=scores.trips.length?'최근 조과 · 최대 20건':'물고기를 잡으면 위치와 채비가 여기에 기록됩니다.';
   for(const r of scores.trips){
    const row=document.createElement('div'),btn=document.createElement('button'),desc=document.createElement('span');
    row.className='record';desc.style.whiteSpace='pre-line';
-   desc.textContent=new Date(r.time).toLocaleString('ko-KR')+' · '+r.fish+' '+r.length+'㎝ / '+r.weight+'g · '+spots[r.spot]+' '+(r.night?'밤':'낮')+' · 바닥 '+r.bottom.toFixed(1)+'m'+'\n'+rig.map((k,i)=>controls[5+i].options[i===4?r.depth*2-1:r[k]].text).join(' · ');
+   desc.textContent=new Date(r.time).toLocaleString('ko-KR')+' · '+r.fish+' '+r.length+'㎝ / '+r.weight+'g · '+spots[r.spot]+' '+(r.night?'밤':'낮')+' · 바닥 '+r.bottom.toFixed(1)+'m'+'\n'+methods[r.method]+' · '+rig.map((k,i)=>controls[5+i].options[i===4?r.depth*2-1:r[k]].text).join(' · ');
    btn.textContent='자리와 채비 적용';btn.disabled=!idle();
-   btn.onclick=()=>{if(!idle())return;for(const k of ['x','y','spot','night',...rig])s[k]=r[k];rig.forEach((k,i)=>controls[5+i].value=s[k]);reset();$('log').click();canvas.scrollIntoView({block:'center'});$('status').textContent='기록한 자리와 채비를 불러왔습니다. 던지기를 누르세요.'};
+   btn.onclick=()=>{if(!idle())return;for(const k of ['x','y','spot','night','method',...rig])s[k]=r[k];rig.forEach((k,i)=>controls[5+i].value=s[k]);reset();$('log').click();canvas.scrollIntoView({block:'center'});$('status').textContent=methods[r.method]+' 자리와 채비를 불러왔습니다. 던지기를 누르세요.'};
    row.append(desc,btn);journal.append(row)
   }
   let n=0,best=0;$('book').replaceChildren();
@@ -79,6 +87,11 @@ function fishing({townId,tile,townName,shortcut}={}){
   const label=document.createElement('label'),sel=document.createElement('select');label.textContent=title;
   opts.forEach((o,i)=>sel.add(new Option(o,key==='depth'?(i+1)/2:i)));sel.value=s[key];sel.onchange=()=>{s[key]=Number(sel.value);reset()};controls.push(sel);label.appendChild(sel);sh.querySelector('.tools').appendChild(label)
  }
+ methods.forEach((name,i)=>{
+  const el=document.createElement('button');el.textContent=name;
+  el.onclick=()=>{if(idle()&&s.method!==i){s.method=i;reset()}};
+  $('methods').appendChild(el);controls.push(el)
+ });
  function update(){
   const p=s.phase,changed=p!==phase;
   if(changed){
@@ -87,26 +100,34 @@ function fishing({townId,tile,townName,shortcut}={}){
    if(p==='bite'){tone(880);tone(1120,.12)}
    if(p==='lost')tone(220);
    if(p==='landed'){
-    session++;scores.trips.unshift({time:Date.now(),...Object.fromEntries([...rig,"night","spot","x","y","bottom","length","weight","fish"].map(k=>[k,s[k]]))});scores.trips.length=Math.min(scores.trips.length,20);const rec=scores[s.fish]||{n:0,cm:0,g:0};
+    session++;scores.trips.unshift({time:Date.now(),...Object.fromEntries([...rig,"method","night","spot","x","y","bottom","length","weight","fish"].map(k=>[k,s[k]]))});scores.trips.length=Math.min(scores.trips.length,20);const rec=scores[s.fish]||{n:0,cm:0,g:0};
     scores[s.fish]={n:rec.n+1,cm:Math.max(s.length,rec.cm),g:Math.max(rec.g,s.weight)};
     try{localStorage.setItem(storage,JSON.stringify(scores))}catch{local=false}
     tone(660);tone(880,.12);tone(1320,.25)
    }
    controls.forEach(c=>c.disabled=!idle());
+   [...$('methods').children].forEach((c,i)=>{c.classList.toggle('selected',i===s.method);c.setAttribute('aria-pressed',i===s.method)});
+   $('lift').hidden=s.method!==1;
    [...$('spots').children].forEach((c,i)=>{c.classList.toggle('selected',i===s.spot);c.setAttribute('aria-pressed',i===s.spot)});
    $('night').textContent=s.night?'밤 · 낮으로 변경':'낮 · 밤으로 변경';
    $('action').disabled=p==='cast';$('reset').hidden=idle();$('net').hidden=p!=='fight';$('meters').hidden=p!=='fight';
-   $('action').textContent=({ready:'던지기',cast:'던지는 중',wait:'챔질',nibble:'챔질',bite:'지금 챔질!',fight:'꾹 눌러 감기',landed:'다시 던지기',lost:'다시 던지기'})[p];
-   $('status').textContent=({ready:'물 위를 눌러 위치 선택 · 위쪽은 깊은 물',cast:'',wait:'찌의 움직임을 살피세요',nibble:'아직 기다리세요',bite:'화면을 누르거나 스페이스 키',fight:'',landed:s.weight+'g · 놓아주었습니다',lost:'채비를 바꾸거나 다시 던지세요'})[p];
+   $('action').textContent=({ready:'던지기',cast:'던지는 중',wait:'챔질',nibble:'챔질',bite:'지금 챔질!',fight:s.method?'꾹 눌러 대 세우기':'꾹 눌러 감기',landed:'다시 던지기',lost:'다시 던지기'})[p];
+   $('status').textContent=({ready:s.method?'릴 없이 가까운 곳에 던집니다. 챔질 후 누르면 대를 세우고 놓으면 낮춥니다.':'물 위를 눌러 위치 선택 · 위쪽은 깊은 물',cast:'',wait:'찌의 움직임을 살피세요',nibble:'아직 기다리세요',bite:'화면을 누르거나 스페이스 키',fight:'',landed:s.weight+'g · 놓아주었습니다',lost:'채비를 바꾸거나 다시 던지세요'})[p];
    showBook()
   }
   if($('message').textContent!==s.message)$('message').textContent=s.message;
   if(p==='fight'){
    const [a,b]=sh.querySelectorAll('progress');a.value=s.tension;b.value=s.remaining;a.classList.toggle('hot',s.tension>72);
    $('net').disabled=s.remaining>15;$('net').classList.toggle('selected',s.remaining<=15);
+   if(s.method){
+    const height='대 높이 '+Math.round((s.lift||0)*100)+'%';
+    if($('lift').textContent!==height)$('lift').textContent=height
+   }
+   const action=s.remaining<=15?'뜰채로 건지기':s.method?'꾹 눌러 대 세우기':'꾹 눌러 감기';
+   if($('action').textContent!==action)$('action').textContent=action;
   }
   if(['wait','nibble','bite','fight'].includes(p)){
-   const status=p==='fight'?'저항 '+Math.round(s.pull*100)+'% · '+(s.tension>72?'줄을 풀어 주세요':s.remaining<=15?'뜰채를 쓰세요':'눌러서 감기'):'바닥 '+s.bottom.toFixed(1)+'m · 미끼 '+s.level.toFixed(1)+'m · 바람 '+s.wind.toFixed(1)+'m/s'+(s.biteStyle?' · '+s.biteStyle:'');
+   const status=p==='fight'?'저항 '+Math.round(s.pull*100)+'% · '+(s.remaining<=15?'뜰채를 쓰세요':s.method?'누르면 대 세우기 · 놓으면 낮추기':s.tension>72?'줄을 풀어 주세요':'눌러서 감기'):'바닥 '+s.bottom.toFixed(1)+'m · 미끼 '+s.level.toFixed(1)+'m · 바람 '+s.wind.toFixed(1)+'m/s'+(s.biteStyle?' · '+s.biteStyle:'');
    if($('status').textContent!==status)$('status').textContent=status
   }
   const hint=p==='fight'?s.fish+' · 장력 '+Math.round(s.tension)+'% · 남은 거리 '+Math.ceil(s.remaining)+'%':spots[s.spot]+' · '+(s.night?'밤':'낮')+' · '+['떡밥','지렁이','새우'][s.bait]+' · '+s.depth+'미터';
@@ -139,7 +160,7 @@ function fishing({townId,tile,townName,shortcut}={}){
  function close(){
   if(ended)return;ended=true;cancelAnimationFrame(frame);sound?.close();observer.disconnect();
   window.removeEventListener('blur',stop);for(const k of ['keydown','keyup'])window.removeEventListener(k,keys,true);
-  host.close();host.remove();active=null;if(standalone)location.href='./?lang=korean&town=world_kr&v=153hd27'
+  host.close();host.remove();active=null;if(standalone)location.href='./?lang=korean&town=world_kr&v=153hd28'
  }
  host.oncancel=e=>{e.preventDefault();close()};$('leave').onclick=close;
  document.body.appendChild(host);host.showModal();active=host;
@@ -152,7 +173,7 @@ function fishing({townId,tile,townName,shortcut}={}){
   if(ended)return;
   const dt=Math.min(.1,(now-last)/1000);last=now;elapsed+=dt;
   s.tick(dt,held);update();const d=canvas.width/960;ctx.setTransform(d,0,0,d,0,0);
-  s.time=elapsed;s.reeling=held;drawLake(ctx,s);
+  s.time=elapsed;s.reeling=held&&s.method===0;drawLake(ctx,s);
   if(['wait','nibble','bite'].includes(s.phase)){
    ctx.save();ctx.beginPath();ctx.arc(859,93,68,0,Math.PI*2);ctx.clip();
    ctx.drawImage(canvas,(s.x-34)*d,(s.y-38)*d,68*d,68*d,791,25,136,136);

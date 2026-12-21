@@ -33,11 +33,11 @@ function sample(points,ratio){
 }
 function createAngler(random=Math.random){
  let timer,rod,catchData,stress,slack,pulse,tug,feints,pattern;
- const s={spot:0,night:false,bait:0,line:1,hook:1,float:1,depth:1.5,
+ const s={method:0,spot:0,night:false,bait:0,line:1,hook:1,float:1,depth:1.5,
   x:490,y:316,cast,strike,tick,net,reset};
  function reset(){
   Object.assign(s,{phase:'ready',tension:0,fish:'',length:0,weight:0,
-   bottom:0,level:0,dip:0,biteStyle:'',wind:0,elapsed:0,pull:0,
+   shortCast:false,lift:0,stamina:1,bottom:0,level:0,dip:0,biteStyle:'',wind:0,elapsed:0,pull:0,tailPhase:0,
    progress:0,remaining:100,message:'물 위를 눌러 채비를 던지세요.'});
   timer=stress=slack=pulse=tug=0;
   catchData=rod=null;
@@ -47,8 +47,16 @@ function createAngler(random=Math.random){
   if(s.phase!=='ready'||!Number.isFinite(x)||!Number.isFinite(y))return false;
   s.x=clamp(x,180,780);s.y=clamp(y,242,395);
   const choice=(n,k)=>clamp(Math.round(Number(n)||0),0,k);
-  rod={spot:choice(s.spot,3),bait:choice(s.bait,2),line:choice(s.line,2),
+  rod={pole:s.method===1,spot:choice(s.spot,3),bait:choice(s.bait,2),line:choice(s.line,2),
    hook:choice(s.hook,2),float:choice(s.float,2),depth:clamp(+s.depth||.5,.5,5),night:!!s.night};
+  // Fixed line from the near bank. Project off-range casts onto the
+  // reachable ellipse so aiming left still selects the far edge of the swim.
+  if(rod.pole){
+   const dx=s.x-800,dy=s.y-352,range=Math.hypot(dx/330,dy/96);
+   if(range>1){
+    s.shortCast=true;s.x=800+dx/range;s.y=352+dy/range;
+   }
+  }
   const bottom=clamp([1.4,2.3,2,3.8][rod.spot]+(320-s.y)/65+.4*Math.cos(s.x/57),.6,5);
   const level=Math.min(bottom,rod.depth);
   s.bottom=bottom;rod.target=level;
@@ -65,7 +73,7 @@ function createAngler(random=Math.random){
   rod.delay=rod.sinkTime+1.3+random()*2.6+1.8*sink+2/(1+total/25)+
    .55*Math.abs(rod.float-(level<1.4?0:level<3?1:2));
   feints=random()<.35?2:1;
-  s.phase='cast';s.message='채비를 던지는 중입니다.';return true;
+  s.phase='cast';s.message=s.shortCast?'민장대가 닿는 곳으로 당겨 던집니다.':rod.pole?'민장대 채비를 앞쪽에 내립니다.':'채비를 던지는 중입니다.';return true;
  }
  function strike(){
   if(s.phase==='wait'||s.phase==='nibble'){
@@ -77,19 +85,43 @@ function createAngler(random=Math.random){
   s.weight=Math.round(k*s.length**3*(.9+.2*random()));
   rod.power=catchData[9]*(.75+.35*s.length/hi);
   s.phase='fight';s.tension=37;s.remaining=100;s.dip=0;
+  if(rod.pole){s.lift=.34;s.message='눌러 대를 세우고 놓아 낮추세요. 장력 30~70%를 유지하세요.';return true}
   s.message='릴을 감으세요. 장력이 높아지면 잠시 놓으세요.';return true;
  }
  function net(){
   if(s.phase!=='fight')return false;
   if(s.remaining>15){s.message='아직 멉니다. 남은 거리가 15% 이하면 뜰채를 쓰세요.';return false}
-  s.phase='landed';s.remaining=0;s.tension=0;s.pull=s.dip=s.level=0;
+  s.phase='landed';s.remaining=0;s.tension=0;s.pull=s.dip=s.level=0;s.lift=0;
   s.message=s.fish+' '+s.length+'㎝를 낚았습니다!';return true;
+ }
+ // Fixed line: the angler trades rod elevation for spring pressure.
+ // A flexed pole tires the fish. Lowering it gives the fish room to run
+ // even after it has come near the bank. No line is reeled in.
+ function poleFight(dt,raising,pull){
+  s.lift=clamp(s.lift+dt*(raising?.69:-.78),0,1);
+  const load=2+s.lift*(103-rod.line*2+pull*17);
+  s.tension=clamp(s.tension+(load-s.tension)*(1-Math.exp(-dt*8)),0,100);
+  stress=s.tension>92?stress+dt:0;
+  slack=s.tension<9?slack+dt:0;
+  if(s.tension>=100||stress>.48){lost('대를 너무 높이 세워 줄이 끊어졌습니다. 당길 때는 대를 낮추세요.');return}
+  if(slack>1.32-.18*Math.abs(rod.hook-catchData[8])){lost('줄이 느슨해져 바늘이 빠졌습니다. 대를 조금 세우세요.');return}
+  const pressure=clamp(1-Math.abs(s.tension-53)/37,0,1);
+  s.stamina=clamp(s.stamina-dt*(pressure/(2.4+rod.power*2.6)-(s.tension<15?.07:0)),0,1);
+  const reach=clamp(23+77*s.stamina-32*s.lift+6*s.pull,0,100);
+  s.remaining+=(reach-s.remaining)*(1-Math.exp(-dt*3.6));
+  s.level=Math.min(s.bottom,rod.target*(1-.8*s.lift)*(.4+.6*s.stamina));
+  s.message=s.remaining<=15?'지금 뜰채를 쓰세요!':s.tension>70?'손을 놓아 대를 낮추세요.':
+   s.tension<30?'눌러 대를 세우세요. 줄이 느슨해집니다.':
+   s.stamina<.08?'힘이 빠졌습니다. 대를 조금 더 세워 가까이 끌어오세요.':
+   '대의 탄력으로 버티세요. 장력 30~70%를 유지하세요.';
  }
  function fight(dt,reeling){
   pulse+=dt;
   if(!tug||pulse>=tug){pulse=0;tug=pattern[3]*(.85+.3*random())}
   const pull=rod.power*sample(pattern[4],pulse/tug)*(.7+.003*s.remaining);
   s.pull=clamp(pull/2.55,0,1);
+  s.tailPhase+=dt*(5+12*s.pull+85/(s.length+12));
+  if(rod.pole){poleFight(dt,reeling,pull);return}
   const rate=reeling?(14+pull*17)/(1+rod.line*.33):(-39+pull*9);
   s.tension=clamp(s.tension+dt*rate,0,100);
   if(s.tension>=100){lost('줄이 끊어졌습니다. 장력이 높아지면 릴을 놓으세요.');return}

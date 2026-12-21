@@ -10,7 +10,7 @@
  function smooth(x){x=clamp(x);return x*x*(3-2*x)}
  // Projected wave number falls toward the near bank. Each row shares its
  // sampling boundaries with its neighbours; no independent tile jitter.
- function refract(g,img,t,scale,left,zoom,sx,sy){
+ function refract(g,img,t,scale,left,zoom,sx,sy,wind){
   const cut=round(shore*scale),bottom=round(480*scale);
   const count=min(bottom-cut,336);
   const edge=round((146-left)*zoom*scale)/scale;
@@ -26,7 +26,7 @@
    const z=468*depth/(1+1.55*depth);
    const main=sin(.58*z-2.25*t),ripple=sin(1.43*z-3.66*t+.45*main);
    const cross=cos(.84*z+1.62*t+.5*sin(.63*t+depth*16));
-   const amplitude=mask*(.68+depth*1.52)*(.86+.14*sin(.23*z-.69*t));
+   const amplitude=(.87+.16*min(2.5,wind))*mask*(.68+depth*1.52)*(.86+.14*sin(.23*z-.69*t));
    const dx1=step*amplitude*(.83*main+.62*ripple+.47*cross);
    const dx2=step*amplitude*(.79*sin(.58*z-2.25*t+1.9)-.55*ripple+.89*cross);
    const dy=min(480-next,max(shore-y,amplitude*(.41*main+.16*ripple+.29*cross)));
@@ -80,7 +80,7 @@
   try{
    g.globalAlpha=1;
    g.drawImage(img,left*sx,(shore-shore/zoom)*sy,w/zoom,h/zoom,0,0,960,480);
-   refract(g,img,t,scale,left,zoom,sx,sy);
+   refract(g,img,t,scale,left,zoom,sx,sy,s.wind||.8);
    highlights(g,t,!!s.night,zoom,left)
   }finally{g.restore()}
  };

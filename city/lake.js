@@ -5,8 +5,8 @@
 const {sin,cos,PI,abs,min,max}=Math,tau=PI*2;
 let base,key,ctx;
 const images={};
-if(typeof Image!=='undefined')for(const name of ['reservoir','reservoir-night','fisher','lake-day','lake-night','lake-rock','angler-poses']){
- const img=new Image();img.src=name+'.png?v=153hd27';images[name]=img
+if(typeof Image!=='undefined')for(const name of ['angler-pole','angler-rest','angler-cast','angler-net','catch','tackle','reservoir','reservoir-night','fisher','lake-day','lake-night','lake-rock','angler-poses']){
+ const img=new Image();img.src=name+'.png?v=153hd28';images[name]=img
 }
 function lakePlate(g,img,n,spot,time){
  // The shoreline stays still. Below it draw separate small surface reflections.
@@ -46,7 +46,7 @@ function drawPose(g,s,pose,hx,hy,tipX,tipY,elapsed){
   line(hx,hy,nx+18,ny,ink,6);line(hx,hy-1,nx+18,ny-1,'#b9c8bd',2);
   for(let i=-4;i<=4;i++)for(const d of [-1,1])line(nx+8*i,ny,nx+d*4*i,ny+24-abs(i)*3,'#d4eee6ac',1.3);
   oval(nx,ny,33,12,'#17354840','#fbb856',3);
-  if(f)oval(nx,ny,21,7,'#dec184',ink);
+  if(f)hooked(s,nx+19,ny,s.phase==='landed');
   return
  }
  const angle=Math.atan2(tipY-hy,tipX-hx),dx=cos(angle),dy=sin(angle);
@@ -191,6 +191,30 @@ const markings={
  '누치':[32,'#475e55','#b4c4b0','#a96842'],
  '가물치':[29,'#263622','#837c40','#394131']
 };
+// A segmented body follows the hooked mouth. Propulsion travels down the
+// spine. Deep fish lose contrast and only disturb the surface faintly.
+function hooked(s,x,y,net=false){
+ const [h,dark,side,fin]=markings[s.fish]||markings['붕어'];
+ const z=net?0:s.level,phase=s.tailPhase||0;
+ const len=(net?24:21)+s.length*(net?.36:.68),w=len*h/400;
+ const strength=.42+.8*s.pull,flat=/가물치|메기|동자개/.test(s.fish);
+ ctx.save();ctx.translate(x,y+z*3);ctx.scale(-1,1);
+ ctx.rotate(net?0:.24*sin(phase*.27)+.13);
+ ctx.globalAlpha=net?1:(s.night?.52:.85)*Math.exp(-z*1.86);
+ const centre=u=>len*strength*u*u*.16*sin(phase-5.7*u);
+ const point=(u,v=0)=>[u*len,centre(u)+v*w];
+ const flank=[];
+ for(let j=0;j<=22;j++){
+  const u=.8*j/22,r=(.16+.84*Math.pow(max(0,sin(PI*u/.8)),.7))*(1-.5*u);
+  flank.push(point(u,-r));flank.unshift(point(u,r))
+ }
+ poly([point(.71),point(1,-1.06),point(flat?1.02:.92),point(1,1.06)],fin,dark,.65);
+ poly([point(.26),point(.4,1.6+.2*sin(phase)),point(.49)],fin,dark,.65);
+ poly(flank,grad(-w,w*2,dark,side,dark),dark,.75);
+ for(let i=1;i<15;i++)line(...point(i*.048,-.24),...point((i+1)*.048,-.24),'#fff4bb66',.8);
+ oval(.095*len,-.09*w,max(1,w*.16),max(.7,w*.12),'#131f21','#d8b673',.5);
+ ctx.restore()
+}
 function catchArt(name,t){
  ctx.save();ctx.translate(480,221);ctx.rotate(-.11);
  const [h,dark,side,fin]=markings[name]||markings['붕어'];
@@ -322,6 +346,89 @@ function fisherman(s,hx,hy,tipX,tipY,lean,elapsed){
  poly([[895,347],[941,342],[935,383],[896,387]],'#243f40',ink,1.5);
  line(898,350,938,346,'#83a797',3);
 }
+const polePins=[[298,117,19],[611,117,19],[926,109,21],[1239,110,21],[297,420,22],[610,420,22],[922,421,19],[1244,421,18],[305,731,21],[604,702,26],[906,667,39],[1188,630,51],[235,944,49],[519,944,51],[882,985,36],[1218,1041,22]];
+// End of the photographed shaft in atlas pixels and upward angle.
+// The fingers, reel seat and grip are always in the same exposure.
+const restPins=[[293,129,19],[606,126,19],[919,127,19],[1232,122,19],
+ [291,433,19],[605,432,19],[914,430,19],[1229,430,18],
+ [292,744,18],[609,744,18],[925,740,17],[1240,740,17],
+ [304,1054,18],[614,1054,17],[927,1058,18],[1234,1062,18]];
+const castPins=[[263,164,1],[576,110,19],[883,71,36],[1196,48,44],
+ [224,338,66],[481,316,89],[884,330,44],[1235,376,16],
+ [262,777,5],[585,701,22],[883,670,30],[1196,643,34],
+ [241,947,36],[507,943,49],[872,972,31],[1205,1024,18]];
+const netPins=[[337,225],[764,277],[1215,328],[365,720],[783,750],[1207,760],[355,1100],[746,1025],[1170,976]];
+const clamp01=v=>min(1,max(0,v));
+const ping=(v,n)=>{let u=Math.floor(v)%(n*2);return u<=n?u:n*2-u};
+function motion(s,elapsed){
+ const t=s.time,p=s.phase,cast=p==='cast',fight=p==='fight',pole=s.method===1;
+ const net=p==='landed'||fight&&s.remaining<=15;
+ let k='angler-rest',pins=restPins,i=ping(t*4,15);
+ if(net){
+  k='angler-net';pins=netPins;
+  i=p==='landed'?min(8,Math.floor((t-netStart)*7)):min(5,Math.floor((t-netStart)*8))
+ }else if(pole){
+  k='angler-pole';pins=polePins;
+  i=cast?[8,9,10,11,10,9,8,6][min(7,Math.floor(s.progress*8))]:fight?[8,9,10,14,13,12][Math.round(clamp01(s.lift||0)*5)]:ping(t*3,7)
+ }else if(cast||fight){
+  k='angler-cast';pins=castPins;
+  i=cast?min(7,Math.floor(s.progress*9)):elapsed<.56?8+Math.floor(elapsed*7.1):
+   [15,14,12,13,12,14][Math.floor((s.tailPhase||0)*.64)%6]
+ }
+ let img=images[k];if(!img?.naturalWidth){img=images["angler-rest"];pins=restPins;i=0}if(!img?.naturalWidth||!images.tackle?.naturalWidth)return null;
+ const [px,py,deg]=pins[i],row=Math.floor(i/(net?3:4)),col=i%(net?3:4);
+ const left=net?[0,415,828][col]:[0,313,627,940][col];
+ const top=net?[0,426,812][row]:[0,313,627,940][row];
+ const right=net?[415,828,1254][col]:[313,627,940,1254][col];
+ const bottom=net?[426,812,1254][row]:[313,627,940,1254][row];
+ const chairX=net?[20,424,837,19,417,827,15,420,834][i]:left+(k==='angler-rest'?43:k==='angler-pole'?22:36);
+ const baseY=k==='angler-pole'?[311,624,937,1253][row]:net?[413,413,413,790,790,790,1236,1236,1236][i]:[306,620,933,1246][row];
+ const q=net?[.55,.60,.58][row]:.745;
+ const X=u=>936-(u-chairX)*q,Y=v=>454+(v-baseY)*q;
+ const ax=X(px),ay=Y(py);
+ const angle=(deg||0)*PI/180;
+ const length=pole?200:156,load=fight?s.tension/100:0;
+ const bend=load*.98+(cast?.19:.065)+.014*sin(3*t);
+ const points=[[ax+cos(angle)*4,ay+sin(angle)*4],[ax,ay]];
+ for(let j=1;j<=36;j++){
+  const a=angle-bend*(j/36)**1.7;
+  const [u,v]=points[points.length-1];
+  points.push([u-length*cos(a)/36,v-length*sin(a)/36])
+ }
+ return {img,i,net,left,top,w:right-left,h:bottom-top,x:X(left),y:Y(top),q,points,ax,ay,tip:points.at(-1)}
+}
+function photoAngler(g,s,m){
+ const {img,left,top,w,h,x,y,q,points,net}=m;
+ g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+ if(s.night)g.filter='brightness(63%) saturate(72%)';
+ g.save();g.beginPath();g.moveTo(771,416);g.lineTo(960,416);g.lineTo(960,480);g.lineTo(730,480);g.closePath();g.clip();
+ g.drawImage(images.tackle,2,631,620,340,725,415,237,111);g.restore();
+ oval(853,445,98,12,'#0f100e66');
+ g.save();g.translate(x,y);g.scale(-1,1);g.drawImage(img,left,top,w,h,0,0,w*q,h*q);g.restore();
+ if(!net){
+  for(let j=1;j<points.length;j++){
+   const f=j/points.length,[a,b]=points[j-1],[u,v]=points[j];
+   line(a,b,u,v,j%11===2?'#4b3924':'#171918',3.3-2.46*f);
+   line(a,b-.56,u,v-.56,'#afbfbe77',.56-.32*f);
+   if(!s.method&&j%9===1)oval(u,v+1.5,1.1,1.7,null,'#37342f',.68)
+  }
+ }else if(s.phase==='landed'&&m.i>=6&&s.fish==='붕어'){
+  const width=min(52,22+s.length*.48);
+  g.drawImage(images.tackle,630,739,624,370,m.ax-width/2,m.ay-4,width,width*.49)
+ }
+ g.restore()
+}
+function trophy(g,s,t){
+ if(!images.catch?.naturalWidth)return catchArt(s.fish,t);
+ const i=Object.keys(markings).indexOf(s.fish),row=Math.floor(i/2);
+ g.save();g.beginPath();g.roundRect(306,93,348,277,16);g.clip();
+ rect(306,93,348,277,'#10232b');
+ g.drawImage(images.catch,i%2*512,[72,439,802,1170][row],512,318,306,93,348,216);
+ g.fillStyle='#fff4cf';g.font='bold 20px system-ui';g.textAlign='center';
+ g.fillText(s.fish+'   '+s.length+'㎝   '+s.weight+'g',480,345);g.restore()
+}
+let netStart=0,inNet=false;
+
 globalThis.drawLake=(g,s)=>{
  const scale=min(8,max(1,Math.ceil(g.getTransform?.().a||1)));
  const {time:t,night:n,spot,phase:p}=s,k=spot*2+Number(n)+10*scale;
@@ -339,7 +446,8 @@ globalThis.drawLake=(g,s)=>{
  if(cast){x=549+(x-549)*u;y=218+(y-218)*u-145*sin(PI*u)}
  if(fight){
   const pull=min(1,max(0,(100-(s.remaining??100))/85));
-  x+=(731-x)*pull+sin(t*7)*8;y+=(407-y)*pull+cos(t*9)*3
+  const swing=(1-pull)*(5+18*s.pull),beat=s.tailPhase||0;
+  x+=(726-x)*pull+sin(beat*.28)*swing;y+=(405-y)*pull+sin(beat*.47)*swing*.36
  }
  if(lastPhase!==p){lastPhase=p;started=t}
  const elapsed=t-started;
@@ -352,8 +460,21 @@ globalThis.drawLake=(g,s)=>{
  const painted=(!s.pixel&&images.fisher?.naturalWidth)||images['angler-poses']?.naturalWidth===512;
  if(painted){const [gx,gy]=(real?[[185,128],[202,40],[156,75],[218,172]]:[[189,124],[202,42],[153,73],[227,165]])[pose];hx=966-gx*244/256;hy=222+gy*244/256}
  const bx=638+(s.x-480)*.31,by=216+sin(t*1.8)*2;
- const tipX=bx+(cast?175*wind:fight?sin(23*t)*3+strike*55:0);
- const tipY=by+(cast?-119*wind:fight?38*load-100*strike:p==='bite'?13:0);
+ let tipX=bx+(cast?175*wind:fight?sin(23*t)*3+strike*55:0);
+ let tipY=by+(cast?-119*wind:fight?38*load-100*strike:p==='bite'?13:0);
+ const scoop=p==='landed'||fight&&s.remaining<=15;
+ if(scoop&&(!inNet||t<netStart))netStart=t;
+ inNet=scoop;
+ const m=real?motion(s,elapsed):null;
+ if(m){
+  [tipX,tipY]=m.tip;
+  if(cast){
+   const flight=clamp01((u-.62)/.38);
+   x=tipX+(s.x-tipX)*flight;
+   y=tipY+(s.y-tipY)*flight+48*(1-flight)-48*sin(flight*PI)
+  }
+  if(fight&&scoop){x+=clamp01((t-netStart)*1.8)*(m.ax-x);y+=clamp01((t-netStart)*1.8)*(m.ay-y)}
+ }
  if(real&&p==='wait'&&elapsed<1.8){
   for(let j=0;j<4;j++){
    const z=elapsed-j*.13;
@@ -378,25 +499,41 @@ globalThis.drawLake=(g,s)=>{
   }
   g.globalAlpha=1
  }
- if(!cast&&p!=='landed'){
+ if(fight)hooked(s,x,y);
+ if(!cast&&p!=='landed'&&p!=='lost'&&p!=='ready'){
   for(let i=0;i<3;i++){
    const f=(i/3+t*(fight?1.6:p==='nibble'?.99:.48))%1;
    g.globalAlpha=1-f;oval(x,y,4+f*(fight?74:28),2+f*(fight?19:8),null,'#e7fffdd1',1.2)
   }
   g.globalAlpha=1;
-  if(fight)for(let j=0;j<13;j++){
-   const f=(t*2+j*.27)%1;oval(x+(j-6)*8*f,y-60*f*(1-f)*(j%4),2,2,'#efffffc9')
+  if(fight&&s.level<1)for(let j=0;j<13;j++){
+   g.globalAlpha=(1-s.level)*(.32+s.pull*.68);
+   const f=(t*2+j*.27)%1;oval(x+(j-6)*8*f,y-60*f*(1-f)*(j%4),1.4,1.8,'#efffffc9');g.globalAlpha=1
   }
  }
  const dy=(s.dip||0)+sin(t*3)*1.2;
- if(p!=='landed'){
+ if(p!=='landed'&&p!=='lost'&&p!=='ready'&&!(fight&&s.remaining<=15)){
   g.beginPath();g.moveTo(tipX,tipY);g.quadraticCurveTo((tipX+x)/2,(tipY+y)/2+(fight?1:29),x,y+dy-11);
-  shape(null,'#16384c77',2.3);shape(null,'#f4ffffda',1);
-  g.save();g.translate(x,y+dy);g.rotate(.08*sin(2*t));
-  oval(0,-4,5,10,'#fff8cf','#1d3643',1.5);rect(-4,-11,8,7,'#f03b25');rect(-1,-20,2,10,'#231f18');rect(-2,-22,4,6,'#f9ff69');g.restore()
+  shape(null,'#15314470',1.4);shape(null,'#f4ffffc7',.63);
+  g.save();
+  if(!cast){
+   g.beginPath();g.rect(x-19,y-64,38,66);g.clip();
+   if(n){
+    const halo=g.createRadialGradient(x,y+dy-19,0,x,y+dy-19,14);
+    halo.addColorStop(0,'#e9ff9bcc');halo.addColorStop(1,'#ceff7600');
+    oval(x,y+dy-19,14,14,halo)
+   }
+  }
+  g.translate(x,y+dy);g.rotate(.08*sin(2*t));
+  if(m){g.drawImage(images.tackle,282,2,65,619,-3,-26,6,56)}else{
+  oval(0,-4,5,10,'#fff8cf','#1d3643',1.5);rect(-4,-11,8,7,'#f03b25');rect(-1,-20,2,10,'#231f18');rect(-2,-22,4,6,'#f9ff69')}g.restore()
  }
- if(painted)drawPose(g,s,pose,hx,hy,tipX,tipY,elapsed);else fisherman(s,hx,hy,tipX,tipY,lean,elapsed);
- if(p==='landed')catchArt(s.fish,t);
+ if(p==='ready'||p==='lost'){
+  oval(x,y,16,5,null,'#173d4699',3);oval(x,y,16,5,null,'#fff8cc',1.3);
+  line(x-4,y,x+4,y,'#fff8cc',1);line(x,y-3,x,y+3,'#fff8cc',1)
+ }
+ if(m)photoAngler(g,s,m);else if(painted)drawPose(g,s,pose,hx,hy,tipX,tipY,elapsed);else fisherman(s,hx,hy,tipX,tipY,lean,elapsed);
+ if(p==='landed'&&(!m||m.i>=7))trophy(g,s,t);
  g.restore()
 };
 })();

@@ -133,6 +133,7 @@ jobs:
           #include "road_map.h"
           #include "water_map.h"
           #include "bridge_map.h"
+          #include "tunnelbridge_map.h"
           #include "slope_func.h"
           #include "tile_map.h"
           #include "town_map.h"
@@ -146,6 +147,39 @@ jobs:
           static bool CityReady()
           {
            return !_networking && _game_mode == GM_NORMAL && Company::IsValidID(_local_company);
+          }
+          static bool city_roads_dirty=false;
+          void CityRoadChanged(){ city_roads_dirty=true; }
+          static void CityRescanRoads()
+          {
+           city_roads_dirty=false;
+           EM_ASM({City.walk.start($0);},Map::SizeX());
+           for(const Town *ct : Town::Iterate()){
+            int xc=TileX(ct->xy),yc=TileY(ct->xy);
+            for(int dx=-13;dx<=13;dx++)for(int dy=-13;dy<=13;dy++){
+             if(xc+dx<=0 || yc+dy<=0 || xc+dx>=static_cast<int>(Map::SizeX())-1 || yc+dy>=static_cast<int>(Map::SizeY())-1) continue;
+             auto piece=TileXY(xc+dx,yc+dy);
+             if(IsNormalRoadTile(piece)){
+              int bits=static_cast<int>(GetRoadBits(piece,RTT_ROAD));
+              if(bits && !HasRoadWorks(piece) && static_cast<int>(GetDisallowedRoadDirections(piece))==0)EM_ASM({City.walk.street($0,$1,$2,$3,!!$4);},piece.base(),bits,ct->index.base(),static_cast<int>(_settings_game.vehicle.road_side),static_cast<int>(!IsTileFlat(piece) || IsBridgeAbove(piece)));
+             }
+             if(IsTileType(piece,MP_HOUSE) && IsHouseCompleted(piece)) EM_ASM({City.walk.door($0);},piece.base());
+            }
+           }
+           for (TileIndex piece : Map::Iterate()) {
+            if(IsBridgeTile(piece) && GetTunnelBridgeTransportType(piece)==TRANSPORT_ROAD && HasRoadTypeRoad(piece)){
+             auto end=GetOtherBridgeEnd(piece);
+             if(piece<end) EM_ASM({City.walk.bridge($0,$1,$2);},piece.base(),end.base(),static_cast<int>(_settings_game.vehicle.road_side),static_cast<int>(!IsTileFlat(piece) || IsBridgeAbove(piece)));
+             continue;
+            }
+            if (!IsNormalRoadTile(piece) || HasRoadWorks(piece)) continue;
+            int bits=static_cast<int>(GetRoadBits(piece,RTT_ROAD));
+            if(bits && static_cast<int>(GetDisallowedRoadDirections(piece))==0) EM_ASM({City.walk.street($0,$1,-1,$2,!!$3);},piece.base(),bits,static_cast<int>(_settings_game.vehicle.road_side),static_cast<int>(!IsTileFlat(piece) || IsBridgeAbove(piece)));
+           }
+           EM_ASM({City.walk.finish();});
+          }
+          void CityRefreshRoads(){
+           if(city_roads_dirty && CityReady() && EM_ASM_INT({return globalThis.City && City.active() && !City.initial();})) CityRescanRoads();
           }
           static void CitySync(bool towns)
           {
@@ -169,25 +203,7 @@ jobs:
                  need=EM_ASM_INT({return City.site($0,$1,$2,$3);},id,tile.base(),x+a,y+b);
              }
            }
-           EM_ASM({City.walk.start($0);},Map::SizeX());
-           for(const Town *ct : Town::Iterate()){
-            int xc=TileX(ct->xy),yc=TileY(ct->xy);
-            for(int dx=-13;dx<=13;dx++)for(int dy=-13;dy<=13;dy++){
-             if(xc+dx<=0 || yc+dy<=0 || xc+dx>=static_cast<int>(Map::SizeX())-1 || yc+dy>=static_cast<int>(Map::SizeY())-1) continue;
-             auto piece=TileXY(xc+dx,yc+dy);
-             if(IsNormalRoadTile(piece) && IsTileFlat(piece) && !IsBridgeAbove(piece)){
-              int bits=static_cast<int>(GetRoadBits(piece,RTT_ROAD));
-              if(bits && !HasRoadWorks(piece) && static_cast<int>(GetDisallowedRoadDirections(piece))==0)EM_ASM({City.walk.street($0,$1,$2,$3);},piece.base(),bits,ct->index.base(),static_cast<int>(_settings_game.vehicle.road_side));
-             }
-             if(IsTileType(piece,MP_HOUSE) && IsHouseCompleted(piece)) EM_ASM({City.walk.door($0);},piece.base());
-            }
-           }
-           for (TileIndex piece : Map::Iterate()) {
-            if (!IsNormalRoadTile(piece) || !IsTileFlat(piece) || IsBridgeAbove(piece) || HasRoadWorks(piece)) continue;
-            int bits=static_cast<int>(GetRoadBits(piece,RTT_ROAD));
-            if(bits && static_cast<int>(GetDisallowedRoadDirections(piece))==0) EM_ASM({City.walk.street($0,$1,-1,$2);},piece.base(),bits,static_cast<int>(_settings_game.vehicle.road_side));
-           }
-           EM_ASM({City.walk.finish();});
+           CityRescanRoads();
            EM_ASM({City.civic.begin();});
            for (const Town *t : Town::Iterate()) {
             int tid=t->index.base(),cx=TileX(t->xy),cy=TileY(t->xy);
@@ -595,32 +611,54 @@ jobs:
           # Sidewalk walkers are independent world entities. Their graph is refreshed on the economy timer.
           before('road_cmd.cpp','#include "safeguards.h"','#include <emscripten.h>\n#include "network/network.h"')
           before('roadveh_cmd.cpp','#include "safeguards.h"','#include <emscripten.h>\n#include "network/network.h"')
+          before('road_cmd.cpp','CommandCost ret = Command<CMD_BUILD_ROAD>::Do(flags, tile, bits, rt, drd, TownID::Invalid());','''/* Snap a two-way surface road to the outward-facing end of an adjacent
+                   * compatible road bridge, including single-click and cross-axis construction.
+                   * Never extend the drag, touch another tile, change signs, or bypass costs. */
+                  if (!is_ai && drd == DRD_NONE && bits != ROAD_NONE && GetRoadTramType(rt) == RTT_ROAD &&
+                          (IsTileType(tile, MP_CLEAR) || IsTileType(tile, MP_TREES) ||
+                           (IsNormalRoadTile(tile) && GetDisallowedRoadDirections(tile) == DRD_NONE))) {
+                      RoadBits joined = bits;
+                      for (DiagDirection side = DIAGDIR_BEGIN; side < DIAGDIR_END; side++) {
+                          TileIndex head = tile + TileOffsByDiagDir(side);
+                          if (!IsValidTile(head) || !IsBridgeTile(head) || GetTunnelBridgeTransportType(head) != TRANSPORT_ROAD) continue;
+                          if (GetTunnelBridgeDirection(head) != side || !CanConnectToRoad(tile, rt, side)) continue;
+                          joined |= DiagDirToRoadBits(side);
+                      }
+                      if (joined != bits) {
+                          DoCommandFlags probe = flags;
+                          probe.Reset(DoCommandFlag::Execute);
+                          if (Command<CMD_BUILD_ROAD>::Do(probe, tile, joined, rt, drd, TownID::Invalid()).Succeeded()) bits = joined;
+                      }
+                  }''')
           before('road_cmd.cpp','static void DrawTile_Road(TileInfo *ti)','''void CityPedestrianTick()
           {
            if (_networking || _game_mode!=GM_NORMAL) return;
+           extern void CityRefreshRoads(); CityRefreshRoads();
            static int queue[32];
            int count=EM_ASM_INT({return globalThis.City && City.walk ? City.walk.step($0,HEAP32) : 0;},queue+0);
            for (int i=0;i<count && i<32;i++){
             if(queue[i]<=0 || static_cast<uint32_t>(queue[i])>=Map::Size())continue;
             TileIndex at{static_cast<uint32_t>(queue[i])};
-            if(!IsNormalRoadTile(at) || !IsTileFlat(at) || HasRoadWorks(at) || static_cast<int>(GetDisallowedRoadDirections(at))!=0)continue;
+            if(IsBridgeTile(at)){
+             if(GetTunnelBridgeTransportType(at)!=TRANSPORT_ROAD || !HasRoadTypeRoad(at))continue;
+            }else if(!IsNormalRoadTile(at) || HasRoadWorks(at) || static_cast<int>(GetDisallowedRoadDirections(at))!=0)continue;
             if(HasVehicleOnTile(at,[](const Vehicle *v){return v->type==VEH_ROAD;}))continue;
             EM_ASM({City.walk.permit($0);},queue[i]);
            }
           }
-          static void DrawPedestrians(TileInfo *ti)
+          void DrawCityTraffic(const TileInfo *ti, int deck)
           {
-           if(_networking || _game_mode!=GM_NORMAL || ti->tileh!=SLOPE_FLAT || IsTransparencySet(TO_HOUSES))return;
+           if(_networking || _game_mode!=GM_NORMAL || IsTransparencySet(TO_HOUSES))return;
            static int people[36];
-           int count=EM_ASM_INT({return globalThis.City && City.walk ? City.walk.draw($0,$1,HEAP32) : 0;},ti->tile.base(),people+0);
+           int count=EM_ASM_INT({return globalThis.City && City.walk ? City.walk.draw($0,$1,HEAP32,!!$2) : 0;},ti->tile.base(),people+0,static_cast<int>(deck>=0));
            for(int i=0;i<count && i<12;i++){
             int *p=people+3*i;
             if(p[2]<0||p[2]>=1792)continue;
             SpriteBounds bounds{{},{1,1,5},{}};
-            AddSortableSpriteToDraw(SPRITE_MASK-17-1852-p[2],PAL_NONE,ti->x+p[0],ti->y+p[1],ti->z,bounds,false);
+            AddSortableSpriteToDraw(SPRITE_MASK-17-1852-p[2],PAL_NONE,ti->x+p[0],ti->y+p[1],deck>=0 ? deck : GetSlopePixelZ(ti->x+p[0],ti->y+p[1],true),bounds,false);
            }
           }''')
-          sub('road_cmd.cpp','\t\t\tDrawRoadBits(ti);','\t\t\tDrawRoadBits(ti);\n\t\t\tDrawPedestrians(ti);')
+          sub('road_cmd.cpp','\t\t\tDrawRoadBits(ti);','\t\t\tDrawRoadBits(ti);\n\t\t\tDrawCityTraffic(ti,-1);')
           sub('roadveh_cmd.cpp','TileIndex tile = v->tile + TileOffsByDiagDir((DiagDirection)(rd.x & 3));','''TileIndex tile = v->tile + TileOffsByDiagDir((DiagDirection)(rd.x & 3));
             if (!_networking && v->IsFrontEngine() && EM_ASM_INT({return globalThis.City && City.walk && City.walk.stop($0) ? 1 : 0;},tile.base())) {
              v->cur_speed=0;
@@ -653,6 +691,15 @@ jobs:
           }
           ''')
           before('genworld.cpp','\t\t\t\tGenerateIndustries();','\t\t\t\textern void CityRankNewTowns(); CityRankNewTowns();')
+          
+          sub('road_cmd.cpp',"static CommandCost RemoveRoad(TileIndex tile, DoCommandFlags flags, RoadBits pieces, RoadTramType rtt, bool town_check)\n{","static CommandCost RemoveRoad(TileIndex tile, DoCommandFlags flags, RoadBits pieces, RoadTramType rtt, bool town_check)\n{\n if(flags.Test(DoCommandFlag::Execute)){extern void CityRoadChanged();CityRoadChanged();}")
+          sub('road_cmd.cpp',"CommandCost CmdBuildRoad(DoCommandFlags flags, TileIndex tile, RoadBits pieces, RoadType rt, DisallowedRoadDirections toggle_drd, TownID town_id)\n{","CommandCost CmdBuildRoad(DoCommandFlags flags, TileIndex tile, RoadBits pieces, RoadType rt, DisallowedRoadDirections toggle_drd, TownID town_id)\n{\n if(flags.Test(DoCommandFlag::Execute)){extern void CityRoadChanged();CityRoadChanged();}")
+          before('road_cmd.cpp','#include "safeguards.h"','#include "bridge_map.h"')
+          before('tunnelbridge_cmd.cpp','#include "safeguards.h"','extern void DrawCityTraffic(const TileInfo *,int);')
+          before('tunnelbridge_cmd.cpp','BridgePillarFlags blocked_pillars;','if(transport_type==TRANSPORT_ROAD && HasRoadTypeRoad(ti->tile) && !IsInvisibilitySet(TO_BRIDGES)) DrawCityTraffic(ti,-1);')
+          before('tunnelbridge_cmd.cpp','/* draw roof, the component of the bridge which is logically between the vehicle and the camera */','if(transport_type==TRANSPORT_ROAD && HasRoadTypeRoad(rampsouth) && !IsInvisibilitySet(TO_BRIDGES)) DrawCityTraffic(ti,bridge_z);')
+          before('tunnelbridge_cmd.cpp','MarkBridgeDirty(tile_start, tile_end, AxisToDiagDir(direction), z_start);','if(transport_type==TRANSPORT_ROAD){extern void CityRoadChanged();CityRoadChanged();}')
+          before('tunnelbridge_cmd.cpp','UpdateCompanyRoadInfrastructure(GetRoadTypeRoad(tile), GetRoadOwner(tile, RTT_ROAD), -(int)(len * 2 * TUNNELBRIDGE_TRACKBIT_FACTOR));','{extern void CityRoadChanged();CityRoadChanged();}')
           CITY
           python3 city.py
       - name: Build toolchain
@@ -678,7 +725,7 @@ jobs:
           cd web && sha256sum *.* lang/*.lng > ../checksums && mv ../checksums SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: city-hd27
+          name: city-hd28
           path: |
             web/openttd.js
             web/openttd.wasm

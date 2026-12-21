@@ -218,7 +218,7 @@ const listingNews=(()=>{
  }
  return {clear,publish}
 })();
-function reset(isNew){listingNews.clear();located=0;rivalSites.reset();root.City?.modern?.reset();root.City?.walk?.reset();root.City?.civic?.reset();s=blank(isNew?armed:0);armed=0;ui={};links={};rendered={};pending=null;camera=0;hit=[];requested=false;if(s.mode){s.target=armedCount;s.foundingVersion=1;exchangeInit()}}
+function reset(isNew){root.CityBridgeReport?.reset();listingNews.clear();located=0;rivalSites.reset();root.City?.modern?.reset();root.City?.walk?.reset();root.City?.civic?.reset();s=blank(isNew?armed:0);armed=0;ui={};links={};rendered={};pending=null;camera=0;hit=[];requested=false;if(s.mode){s.target=armedCount;s.foundingVersion=1;exchangeInit()}}
 reset(false);
 // Independent fictional listed firms. Their operating data comes from the current map.
 const universe=[

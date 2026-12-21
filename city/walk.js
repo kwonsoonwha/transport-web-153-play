@@ -40,7 +40,7 @@ function access(x,y){
    for(let d=0;d<4;d++){
     if(!connected(tile,d))continue;
     valid=true;
-    const next=near(tile,d);
+    const next=hop(tile,d);
     if(central.has(next)&&!marked.has(next)){marked.add(next);nodes.push(next)}
    }
   }
@@ -52,9 +52,8 @@ function access(x,y){
  for(let i=0;i<queue.length;i++){
   const tile=queue[i];
   for(let d=0;d<4;d++){
-   const next=near(tile,d);
-   if(Math.abs(next%width-tile%width)>1)continue;
-   if(homes.has(next))result.add(next);
+   const next=hop(tile,d);
+   if(!roads.get(tile).span&&abs(next%width-tile%width)<=1&&homes.has(next))result.add(next);
    if(!visited.has(next)&&connected(tile,d)){visited.add(next);queue.push(next)}
   }
  }
@@ -73,52 +72,88 @@ function start(w){
  if(width&&width!==w)reset();
  dirty=false;width=w;scan={roads:new Map(),homes:new Set()};
 }
-function street(tile,bits,town,side=1){
+function street(tile,bits,town,side=1,slope=false){
  if(!scan||tile<=0||!(bits&15))return;
  if(scan.roads.has(tile)&&(town<0||scan.roads.get(tile).town>=0))return;
- scan.roads.set(tile,{bits:bits&15,town,side:side?1:0});
+ scan.roads.set(tile,{bits:bits&15,town,side:side?1:0,slope:!!slope});
 }
 function door(tile){if(scan)scan.homes.add(tile)}
 const near=(tile,d)=>tile+dx[d]+width*dy[d];
+// Bridge heads form one graph edge. The underlying road keeps its own
+// neighbours, reservations and drawing pass, including at grade separations.
+const upper=t=>-t-1;
+function bridge(a,b,side=1){
+ if(!scan||!Number.isSafeInteger(a)||!Number.isSafeInteger(b)||a<=0||b<=0||a===b)return;
+ const x=a%width===b%width?false:floor(a/width)===floor(b/width)?true:null;
+ if(x==null)return;
+ const dir=x?(a<b?1:3):(a<b?2:0),bits=x?10:5;
+ for(const [tile,span,inward] of [[a,b,dir],[b,a,opposite(dir)]]){
+  scan.roads.set(tile,{bits,town:-1,side:side?1:0,span,inward});
+ }
+}
+function hop(t,d){
+ const r=roads.get(t);
+ return r?.inward===d?r.span:near(t,d)
+}
 function connected(tile,d){
- const next=near(tile,d);
- return bit(roads.get(tile)?.bits||0,d)&&abs(next%width-tile%width)<=1&&bit(roads.get(next)?.bits||0,opposite(d));
+ const r=roads.get(tile);
+ if(!r||!bit(r.bits,d))return false;
+ const next=hop(tile,d),v=roads.get(next);
+ return !!v&&bit(v.bits,opposite(d))&&hop(next,opposite(d))===tile&&
+  (r.inward===d||abs(next%width-tile%width)<=1);
 }
 function doorway(tile,d){
- return roads.has(tile)&&!bit(roads.get(tile).bits,d)&&homes.has(near(tile,d));
+ return roads.has(tile)&&!roads.get(tile).span&&!bit(roads.get(tile).bits,d)&&homes.has(near(tile,d));
 }
 function validTrip(a){
  if(!a.route)return true;
  if(a.car)return validRoadPath(a.route.path);
- for(const [tile,bits] of a.route.tiles)if(roads.get(tile)?.bits!==bits)return false;
+ for(const [tile,bits] of a.route.tiles)if(roads.get(tile)?.bits!==bits||roads.get(tile).span)return false;
  return true;
 }
 function validRoadPath(path){
  if(!Array.isArray(path)||path.length<2||path.length>32)return false;
  const r=roads.get(path[0]);
- if(!r)return false;
+ if(!r||r.span||roads.get(path.at(-1))?.span)return false;
  for(let i=1;i<path.length;i++){
-  let from=path[i-1],to=path[i],d=dx.findIndex((_,d)=>near(from,d)===to);
+  let from=path[i-1],to=path[i],d=dx.findIndex((_,d)=>hop(from,d)===to);
   if(d<0||!connected(from,d)||roads.get(to).side!==r.side)return false;
  }
  return true;
 }
-// Multi-source breadth-first search. Retaining the two nearest distinct
+// Multi-source search in units of real road length. Retaining two distinct
 // towns at each junction gives the next hop for both outbound and return
 // journeys, without doing a map-wide search per car or per frame.
 function linkTowns(){
- const queue=[];
+ const queue=[],delayed=new Map();
+ let distance=0;
+ // A bridge is one permit edge, but pricing it as a single *tile* sends
+ // taxis and buses over distant rivers instead of toward nearer towns.
  function offer(tile,town,next){
   let r=roads.get(tile),dest=r.dest??=[];
   if(dest.length===2||dest.some(z=>z.town===town))return;
   dest.push({town,next});queue.push([tile,town]);
  }
  for(const [town,list] of bays)for(const k of list)offer(tileOf(k),town,0);
- for(let i=0;i<queue.length;i++){
-  const [tile,town]=queue[i];
-  for(let d=0;d<4;d++)if(connected(tile,d)){
-   const v=near(tile,d);
-   if(roads.get(v).side===roads.get(tile).side)offer(v,town,tile);
+ let i=0;
+ while(i<queue.length||delayed.size){
+  const count=queue.length;
+  for(;i<count;i++){
+   const [tile,town]=queue[i],r=roads.get(tile);
+   for(let d=0;d<4;d++)if(connected(tile,d)){
+    const v=hop(tile,d),other=roads.get(v);
+    if(other.side!==r.side)continue;
+    if(v!==r.span){offer(v,town,tile);continue}
+    if(other.dest?.some(z=>z.town===town)||other.dest?.length===2)continue;
+    const arrival=distance+abs(v-tile)/(dx[d]?1:width);
+    if(!delayed.has(arrival))delayed.set(arrival,[]);
+    delayed.get(arrival).push([v,town,tile]);
+   }
+  }
+  distance++;
+  if(delayed.has(distance)){
+   for(const item of delayed.get(distance))offer(...item);
+   delayed.delete(distance);
   }
  }
 }
@@ -126,6 +161,7 @@ function finish(){
  if(!scan)return;
  accessCache.clear();const old=roads;
  roads=scan.roads;homes=scan.homes;scan=null;
+ globalThis.CityBridgeReport?.(roads, connected, width);
  entries=new Map();bays=new Map();
  const sizes=new Map();
  for(const [tile,r] of roads){
@@ -135,7 +171,7 @@ function finish(){
   if(r.town<0)continue; // Links carry traffic, but never spawn a town fleet.
   sizes.set(r.town,(sizes.get(r.town)||0)+1);
   // Public kerb stops can serve shops across a side street without a private driveway.
-  if(r.bits===5||r.bits===10){
+  if(!r.slope&&(r.bits===5||r.bits===10)){
    if(!bays.has(r.town))bays.set(r.town,[]);
    for(let d=0;d<4;d++)if(!bit(r.bits,d)&&(connected(tile,(d+1)&3)||connected(tile,(d+3)&3)))
     bays.get(r.town).push(key(tile,8+d));
@@ -218,7 +254,7 @@ function follow(node,visit){
  for(const side of [d,(d+3)&3]){
   if(!bit(r.bits,side)){visit(key(t,4+side));continue}
   if(degree[r.bits]>=3)visit(key(t,side===d?(d+1)&3:(d+3)&3));
-  if(connected(t,side))visit(key(near(t,side),side===d?(side+3)&3:(side+2)&3));
+  if(connected(t,side)&&!roads.get(near(t,side))?.span)visit(key(near(t,side),side===d?(side+3)&3:(side+2)&3));
  }
 }
 function coords(node,pad){
@@ -257,7 +293,7 @@ function footTrip(a){
 // Left-hand traffic mirrors those lanes at 5, as in roadveh_movement.h.
 function parkingDirection(k){
  const r=roads.get(tileOf(k)),d=k&3;
- if(!r||![5,10].includes(r.bits)||bit(r.bits,d))return -1;
+ if(!r||r.span||r.slope||![5,10].includes(r.bits)||bit(r.bits,d))return -1;
  return (d+(r.side?1:3))&3;
 }
 // Street parking is outside the driving lanes. Facing follows the kerb,
@@ -266,7 +302,7 @@ function parkingDirection(k){
  // This does not authorize parking at any new intersection.
 function departure(k){
  const r=roads.get(tileOf(k)),d=k&3;
- if(!r)return -1;
+ if(!r||r.span)return -1;
  const dir=(d+(r.side?1:3))&3;
  return bit(r.bits,dir)||bit(r.bits,opposite(dir))?dir:-1
 }
@@ -285,19 +321,20 @@ function intercity(a){
   a.to=r.dest?.find(z=>z.town!==r.town)?.town;
  }
  if(a.to==null)return;
- const path=[t];let option=null;
+ const path=[t];let option=null,overBridge=false;
  // Each independent permit covers a short, complete stretch and ends on
  // a shoulder, never inside a junction. The destination persists across
  // stretches, even when two towns are hundreds of tiles apart.
  while(path.length<32){
   const u=path.at(-1),next=roads.get(u).dest?.find(z=>z.town===a.to)?.next;
   if(!next)break;
-  const v=roads.get(next),d=dx.findIndex((_,j)=>near(u,j)===next);
+  const v=roads.get(next),d=dx.findIndex((_,j)=>hop(u,j)===next);
   path.push(next);
-  if(v.bits!==5&&v.bits!==10)continue;
+  if(v.span)overBridge=true;
+  if(v.span||v.slope||v.bits!==5&&v.bits!==10)continue;
   const target=key(next,8+((d+(r.side?3:1))&3));
   if(availableBay(target))option={path:path.slice(),target};
-  if(option&&(v.town===a.to||path.length>=6))break;
+  if(option&&(v.town===a.to||overBridge||path.length>=6))break;
  }
  if(!option){a.to=null;return}
  return roadGeometry(a,option.path,option.target);
@@ -311,15 +348,18 @@ function carTrip(a){
  // Reserve a short complete corridor atomically. Cars never wait inside an
  // intersection for downstream space and cannot hold each other in a cycle.
  for(let j=0;j<todo.length&&j<75;j++){
-  const item=todo[j],d=item.dir,tiles=item.path,u=tiles.at(-1),v=near(u,d);
+  const item=todo[j],d=item.dir,tiles=item.path,u=tiles.at(-1),v=hop(u,d);
   if(!connected(u,d)||tiles.includes(v)||roads.get(v).side!==side)continue;
   let route=tiles.concat(v),r=roads.get(v);
   let drop=(d+(side?3:1))&3;
   const target=key(v,8+drop);
-  if((r.town>=0||r.dest?.length)&&[5,10].includes(r.bits)&&!vehicleLocks.has(v)&&availableBay(target)){
+  if(!r.span&&!r.slope&&(r.town>=0||r.dest?.length)&&[5,10].includes(r.bits)&&!vehicleLocks.has(v)&&availableBay(target)){
    candidates.push({path:route,target,forward:route[1]===near(t,dir)});
   }
-  if(route.length>=6)continue;
+  // A T junction just beyond the ramp cannot take a parked vehicle.
+  // Search for the first clear shoulder instead of ending on the junction.
+  if(route.length>=32)continue;
+  if(route.length>=6&&!r.span&&!r.slope&&([5,10].includes(r.bits)||route.length>=10||!route.some(t=>roads.get(t).span)))continue;
   for(let b=0;b<4;b++)if(b!==opposite(d)&&connected(v,b))todo.push({path:route,dir:b});
  }
  if(!candidates.length)return;
@@ -338,7 +378,7 @@ function carTrip(a){
 function roadGeometry(a,path,target){
  const side=roads.get(path[0]).side,origin=parked(a.at),destination=parked(target);
  let points=[],tiles=new Map();
- const exits=path.slice(1).map((v,i)=>dx.findIndex((x,d)=>near(path[i],d)===v));
+ const exits=path.slice(1).map((v,i)=>dx.findIndex((x,d)=>hop(path[i],d)===v));
  // World X grows to the south-west. For a SW-bound driver, the right
  // kerb lies at low Y. For a NW-bound driver it lies at low X.
  const lateral=d=>(side?[5,5,9,9]:[9,9,5,5])[d];
@@ -362,6 +402,13 @@ function roadGeometry(a,path,target){
    if(i===0&&j===0)heading=origin.dir;
    if(i===path.length-1&&j===length)heading=destination.dir;
    points.push({x:round(x),y:round(y),dir:heading,index:i});
+  }
+  // Expand the bridge edge into one world unit per sample, preserving the
+  // lane and both ramp locks until the driver has crossed the entire deck.
+  if(i+1<path.length&&roads.get(u).span===path[i+1]){
+   const first=points.at(-1),distance=abs(path[i+1]-u)/(dx[leave]?1:width);
+   for(let j=1;j<=(distance-1)*16;j++)
+    points.push({x:first.x+j*dx[leave],y:first.y+j*dy[leave],dir:first.dir,index:i});
   }
  }
  return {points,target,tiles,path,locks:[a.at,a.at-4,target,target-4]};
@@ -414,6 +461,9 @@ function permit(tile){
 function lookAhead(a,p){
  const route=a.route,last=route.path.length-1;
  if(a.to==null||p.index<last-2||p.index<= (route.via?.index||0)||p.index>=last||roads.get(route.path[last]).town===a.to)return;
+ // The entire span shares its entry index. Only reserve the next
+ // stretch when close to the exit, not hundreds of ticks before arrival.
+ if(roads.get(route.path[p.index])?.span&&route.points.length-a.i>40)return;
  if(!route.extension||!availableBay(route.extension.target)){
   route.extension=intercity({at:route.target,to:a.to});
  }
@@ -507,7 +557,10 @@ function rebuild(){
    code=(a.type*4+dir)*32+frame*4+sub;
   }
   let t=floor(y/16)*width+floor(x/16);
-  if(!roads.has(t))continue;
+  const head=a.car&&a.route?a.route.path[a.pose.index]:0;
+  const end=head&&roads.get(head)?.span;
+  if(end&&end===a.route.path[a.pose.index+1]&&t!==head&&t!==end)t=upper(t);
+  if(t>=0&&!roads.has(t))continue;
   let list=paint.get(t);if(!list)paint.set(t,list=[]);
   list.push(x&15,y&15,code);
  }
@@ -516,6 +569,11 @@ function step(ptr,heap){
  tick++;pending.clear();
  for(let [t,until] of cooldown)if(tick>=until)cooldown.delete(t);
  if(!agents.length)return 0;
+ // An in-flight vehicle restored over water gets first refusal on both
+ // approaches before any parked vehicle can start a conflicting trip.
+ for(const a of agents)if(a.car&&a.route&&a.i&&!a.held){
+  request(a,a.route.path.slice(max(0,a.route.points[a.i].index-1)));
+ }
  let planned=0;
  for(let j=0;j<agents.length;j++){
   const a=agents[(j+tick)%agents.length];
@@ -538,9 +596,10 @@ function step(ptr,heap){
  for(let tile of pending.keys())heap[i++]=tile;
  return pending.size;
 }
-function draw(tile,ptr,heap){
+function draw(tile,ptr,heap,deck=false){
+ if(deck)tile=upper(tile);
  // Visible newly built roads request a survey; ineligible roads must not trigger endless scans.
- if(width&&!roads.has(tile)&&!unknown.has(tile)){unknown.add(tile);dirty=true}
+ if(!deck&&width&&!roads.has(tile)&&!unknown.has(tile)){unknown.add(tile);dirty=true}
 
  let list=paint.get(tile);if(!list)return 0;
  const n=min(36,list.length);
@@ -579,7 +638,7 @@ function restoreCars(records){
   agents.push(a);
  }
 }
-const walk={mapWidth:()=>width,ready:()=>width>0,house:tile=>homes.has(tile),access,dirty:()=>dirty,start,street,door,finish,step,permit,stop,draw,reset,save,load};
+const walk={mapWidth:()=>width,ready:()=>width>0,house:tile=>homes.has(tile),access,dirty:()=>dirty,start,street,bridge,door,finish,step,permit,stop,draw,reset,save,load};
 if(root.City)root.City.walk=walk;
 if(typeof module!=='undefined'&&module.exports)module.exports={...walk,inspect:()=>({agents,roads,paint,tick,vehicleLocks,changes})};
 })(globalThis);

@@ -245,3 +245,125 @@ for(const link of [false,true,false]){
  assert.equal(access.has(9*64+10),link);
 }
 console.log('PASS central road keeps access when disconnected spur is added or removed');
+
+// Cross a bridge longer than the native 32-tile permit queue. A separate
+// surface street threads underneath, without becoming a ramp or a shortcut.
+for(const side of [0,1])for(const step of [1,128]){
+ w.reset();
+ const pos=i=>128*9+9+step*i,first=pos(8),last=pos(53),mid=pos(30);
+ const survey=(linked=true)=>{
+  w.start(128);
+  for(let i=0;i<=61;i++)if(i<8||i>53)
+   w.street(pos(i),step===1?10:5,i<8?0:1,side,i===7||i===54);
+  const perpendicular=step===1?128:1;
+  for(let i=-5;i<=5;i++)w.street(mid+i*perpendicular,step===1?5:10,2,side);
+  if(linked)w.bridge(last,first,side);
+  w.door(pos(59)+perpendicular);w.finish();
+ };
+ survey(false);assert(!w.access(9,9).has(pos(59)+(step===1?128:1)));
+ survey();assert(w.access(9,9).has(pos(59)+(step===1?128:1)));
+ assert(w.inspect().roads.get(mid).dest.every(d=>d.town===2));
+ for(let i=0;i<130;i++){
+  frame(t=>t!==last);
+  assert(!w.stop(first),'occupied span granted without far ramp clearance');
+ }
+ let restored=false,passed=false,seen=new Set(),prev=new Map(),deckFrames=0;
+ let lastPose=null,speedSamples=0;
+ for(let i=0;i<3500;i++){
+  if(i%125===0)survey();
+  frame();
+  let onDeck=0;
+  for(const a of w.inspect().agents){
+   if(!a.car||a.town===2)continue;
+   const {x,y}=a.pose,t=Math.floor(y/16)*128+Math.floor(x/16);
+   const old=prev.get(a.seed);
+   if(old)assert(Math.hypot(x-old.x,y-old.y)<=4,'vehicle jumped over bridge edge');
+   prev.set(a.seed,{x,y});
+   assert.notEqual(Math.floor(a.at/16),first);
+   assert.notEqual(Math.floor(a.at/16),last);
+   if(t>first&&t<last){
+    assert.equal(++onDeck,1,'second vehicle admitted while bridge still occupied');
+    assert(w.stop(first)&&w.stop(last));
+    if(lastPose&&lastPose.seed===a.seed&&lastPose.epoch===restored&&lastPose.tick===i-1){
+     assert.equal(a.pose.dir,lastPose.dir);
+     if(lastPose.dir===1||lastPose.dir===7)assert(x<=lastPose.x&&y<=lastPose.y);
+     else assert(x>=lastPose.x&&y>=lastPose.y);
+     const speed=Math.hypot(x-lastPose.x,y-lastPose.y);
+     assert(speed>=1&&speed<=2,'jerk, stall or teleport on bridge');
+     speedSamples++;
+    }
+    lastPose={seed:a.seed,epoch:restored,tick:i,x,y,dir:a.pose.dir};
+    assert(w.draw(t,ptr,heap,true)>0,'missing car on deck');
+    if(t!==mid)assert(!w.inspect().paint.has(t),'car duplicated below deck');
+    else assert.equal(w.draw(t,ptr,heap),(w.inspect().paint.get(t)?.length||0)/3);
+    seen.add(a.seed);deckFrames++;
+   }
+   if(seen.has(a.seed)&&(a.town===0?t>last:t<first))passed=true;
+  }
+  if(!restored&&deckFrames>130){
+   const poses=()=>w.inspect().agents.filter(a=>a.car).map(a=>[a.seed,a.type,a.pose.x,a.pose.y,a.pose.dir]);
+   const data=JSON.parse(JSON.stringify(w.save())),previous=poses();
+   w.reset();w.load(data);survey();assert.deepEqual(poses(),previous);
+   restored=true;
+  }
+  if(restored&&passed)break;
+ }
+ assert(restored&&passed,'crossing failed');
+ assert(speedSamples>325,'insufficient uninterrupted deck movement');
+ assert(!w.dirty(),'rendering known bridge deck requested a redundant map survey');
+ console.log('PASS continuous bridge deck, both ramps locked, restore and underpass isolation',side,step);
+}
+
+// A one-span bridge with a missing road half at either approach must remain
+// disconnected until the native street survey actually supplies that half.
+for(const right of [0,1]){
+ w.reset();
+ const base=64*10+5,first=base+6,last=base+8;
+ function scan(leftBits,rightBits){
+  w.start(64);
+  for(let i=0;i<=14;i++)if(i<6||i>8)w.street(base+i,i===5?leftBits:i===9?rightBits:10,0,right);
+  w.bridge(first,last,right);w.door(base+13+64);w.finish();
+ }
+ for(const [l,r] of [[8,10],[10,2],[8,2],[10,10]]){
+  scan(l,r);
+  assert.equal(w.access(5,10).has(base+13+64),l===10&&r===10);
+ }
+ let outbound=false,inbound=false;
+ for(let i=0;i<2400;i++){
+  frame();
+  if(!w.draw(first+1,ptr,heap,true))continue;
+  const heading=Math.floor((heap[off+2]-1024)%24/3);
+  if(heading===5)outbound=true;
+  if(heading===1)inbound=true;
+  if(outbound&&inbound)break;
+ }
+ assert(outbound&&inbound,'local vehicles failed to use short bridge in both directions');
+ console.log('PASS half-tile approach checks and short local bridge in both directions',right);
+}
+
+// A long bridge may be short in the permit graph. It must not incorrectly
+// rank a distant town ahead of a much closer overland destination.
+w.reset();
+{
+ const pos=x=>128*6+x, first=pos(22), last=pos(99);
+ let calls=0;
+ globalThis.CityBridgeReport=(roads,connected,width)=>{
+  assert.equal(width,128);
+  for(const t of [first,last]){
+   const ramp=roads.get(t);
+   assert.equal(ramp.span,t===first?last:first);
+   assert(connected(t,ramp.inward));
+   assert(connected(t,(ramp.inward+2)&3));
+  }
+  calls++;
+ };
+ w.start(128);
+ for(let x=4;x<22;x++)w.street(pos(x),10,x<9?0:x>=19?1:-1);
+ for(let x=100;x<108;x++)w.street(pos(x),10,2);
+ w.bridge(first,last);w.finish();
+ delete globalThis.CityBridgeReport;
+ assert.equal(calls,1);
+ assert.deepEqual(w.inspect().roads.get(pos(21)).dest.map(d=>d.town),[1,0]);
+ assert.deepEqual(w.inspect().roads.get(last).dest.map(d=>d.town),[2,1]);
+}
+console.log('PASS actual bridge lengths used for town routing and complete ramp callback');

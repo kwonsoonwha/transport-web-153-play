@@ -51,3 +51,34 @@ for(let i=0;i<648;i++){
 }
 assert.equal(species.size,8);assert.equal(styles.size,8);
 console.log('PASS angler: 648 setups, 8 species and bite patterns, depth, wind, early/late strike, slack, overload and net');
+
+assert.equal(s.method,0);
+s.method=1;s.reset();
+assert(s.cast(180,242)&&s.shortCast);
+assert(Math.abs(Math.hypot((s.x-800)/330,(s.y-352)/96)-1)<1e-9);
+s.reset();assert(s.cast(640,330)&&!s.shortCast);
+assert.equal(s.x,640);assert.equal(s.y,330);
+until('nibble');assert(!s.strike());assert.equal(s.phase,'lost');
+for(const held of [true,false]){
+ s.reset();s.cast(500,300);until('bite');assert(s.strike());assert(!s.net());
+ s.tick(6,held);assert.equal(s.phase,'lost');assert.match(s.message,held?/끊어/:/느슨/);
+}
+const poleFish=new Set();
+for(let i=0;i<648;i++){
+ Object.assign(s,{spot:i%4,night:!!(i%8>=4),bait:Math.floor(i/8)%3,
+  hook:Math.floor(i/24)%3,line:Math.floor(i/72)%3,float:Math.floor(i/216)%3,depth:.5+i%10*.5});
+ s.reset();assert.equal(s.method,1);assert.equal(s.lift,0);assert.equal(s.stamina,1);
+ s.cast(180+i%520,242+i%154);until('bite');assert(s.strike());
+ poleFish.add(s.fish);let raising=true;
+ for(let n=0;n<500&&s.remaining>15;n++){
+  assert.equal(s.phase,'fight',s.message);assert(!s.message.includes('릴'));
+  const before=s.lift,tail=s.tailPhase;
+  if(s.tension>70)raising=false;if(s.tension<30)raising=true;
+  s.tick(.05,raising);
+  assert(raising?s.lift>=before:s.lift<=before);
+  assert(s.tailPhase>tail&&s.stamina>=0&&s.stamina<=1&&s.lift>=0&&s.lift<=1);
+ }
+ assert(s.stamina<.25);assert(s.net());assert.equal(s.phase,'landed');
+}
+assert.equal(poleFish.size,8);
+console.log('PASS fixed-line pole: 648 setups, 8 species, range, spring, fatigue, raising, lowering, slack, overload and net');
