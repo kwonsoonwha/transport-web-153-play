@@ -1,6 +1,6 @@
 // 2026-12-19. GPL-2.0-only. The original Emscripten game owns save files.
 const params=new URLSearchParams(location.search);
-const revision=(params.get('v')||'153hd39').replace(/[^A-Za-z0-9_-]/g,'');
+const revision=(params.get('v')||'153hd40').replace(/[^A-Za-z0-9_-]/g,'');
 const asset=f=>f+'?v='+revision;
 Module.locateFile=(f,p)=>asset(p+f);
 const chosen=params.get('lang')||'korean',style=params.get('town')||'world_kr';

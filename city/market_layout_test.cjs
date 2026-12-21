@@ -239,6 +239,17 @@ for(const dims of sizes){
 }
 // Start where a new player actually lands, before the first rival goes public.
 for(const dims of sizes){
+ const world=init(0),stock=world.listings[0];
+ const {paint,press,select}=desk(...dims);
+ select('회사');press('신주 발행');press('과반 유지');press('발행 검토');press('확정');
+ assert.equal(stock.issued,10399);
+ select('개인');
+ const labels=paint().map(c=>c.label);
+ assert(labels.includes('50.005%')&&labels.includes('49.995%'));
+ assert(!labels.includes('50.00%'));
+ assert.equal(stock.controller,'personal')
+}
+for(const dims of sizes){
  const {paint,press,select}=desk(...dims);
  const world=init(0),stock=world.listings[0],company=world.companies[0],before=company.cash;
  const personal=world.people.personal.cash;
