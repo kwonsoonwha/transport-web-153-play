@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#051b2a"><title>해풍 편대 제2판 · 작전 01</title>
+<meta name="theme-color" content="#051b2a"><title>해풍 편대 2.1판 · 작전 01</title>
 <style>
 *{box-sizing:border-box}body{margin:0;display:grid;place-items:center;min-height:100vh;height:100dvh;overflow:hidden;color:#fff;background:radial-gradient(ellipse at center,#13495c,#061c2c 62%,#031019);font-family:"Malgun Gothic",sans-serif;user-select:none;touch-action:none}
 body:before{content:"";position:fixed;inset:0;opacity:.22;pointer-events:none;background-size:52px 52px;background-image:linear-gradient(#55869b50 1px,transparent 1px),linear-gradient(90deg,#55869b50 1px,transparent 1px)}
@@ -790,6 +790,7 @@ global.SkyArt={background,plane,ship,pickup};
   ].map(s=>s.split(' '));
   class SkyCombat {
     constructor(seed=1907,players=1) {
+      this.sortieSeed=seed>>>0;
       const pilot=(player,x)=>({player,x,y:801,size:78,bank:0,hp:100,maxHp:100,bombs:3,roll:0,rollMax:.65,
         rollCD:0,rollDelay:4,inv:0,weapon:'gun',powerTime:0,level:1,down:false,
         cool:0,rollDown:false,bombDown:false,bombTime:0,gunSide:1});
@@ -831,6 +832,15 @@ global.SkyArt={background,plane,ship,pickup};
     }
     begin(stage) {
       this.stage=stage;this.stageTime=0;this.waveIndex=0;
+      // Swap neighbouring attacks in pairs. Each sector keeps all of its
+      // original fuel, ordnance and enemy waves, including the opening V.
+      this.route=routes[stage-1].slice();
+      let plan=(this.sortieSeed ^ Math.imul(stage,2654435761))>>>0;
+      this.flankSide=(plan&1)?1:-1;
+      for(let k=1;k+1<this.route.length;k+=2){
+        plan=(Math.imul(plan,1664525)+1013904223)>>>0;
+        if(plan>>>31)[this.route[k],this.route[k+1]]=[this.route[k+1],this.route[k]];
+      }
       this.warnings.length=0;
       this.interval=3.25-(stage-1)*.22;
       this.stageDuration=routes[stage-1].length*this.interval+2;
@@ -858,8 +868,8 @@ global.SkyArt={background,plane,ship,pickup};
       return e;
     }
     wave() {
-      const i=this.waveIndex++,name=routes[this.stage-1][i];
-      const side=i%2===0?1:-1,center=360+side*92,kind=i%3===0?'heavy':'scout';
+      const i=this.waveIndex++,name=this.route[i];
+      const side=(i%2===0?1:-1)*this.flankSide,center=360+side*92,kind=i%3===0?'heavy':'scout';
       switch(name) {
         case 'vee':
           for(let j=-2;j<=2;j++){
@@ -869,7 +879,7 @@ global.SkyArt={background,plane,ship,pickup};
           break;
         case 'flank':case 'relay':
           for(let j=0;j<4;j++){
-            const d=name==='flank'?-1:1;
+            const d=(name==='flank'?-1:1)*this.flankSide;
             const e=this.add(j===1?'heavy':'scout',360-d*420,96+j*58,'return',d,
               j===1?(name==='flank'?'spread':'power'):null);
             e.t=-j*.26;e.clock=.48+j*.15;
@@ -1442,7 +1452,7 @@ let mode='title',count=1,m,clock=0,best=0,muted=false,trauma=0,notice='',timer=0
 const keys=new Set(),edges=new Set(),flares=[],labels=[],touches={},launch=$('#launch'),wing=$('#wing'),names=['비취 해협','산호 군도','폭풍 전선'],weapons={gun:'쌍열포',spread:'산탄포',rocket:'유도탄',beam:'관통포',bomb:'폭탄',power:'강화',fuel:'연료'};
 const pad=n=>String(floor(n)).padStart(7,'0');
 function remember(){try{best=max(best,Number(localStorage.getItem('sky:score'))||0,m?.score||0);localStorage.setItem('sky:score',best)}catch{best=max(best,m?.score||0)}$('#best').textContent=pad(best)}
-function route(){document.querySelectorAll('li').forEach((el,i)=>el.classList.toggle('active',i===(m?.stage||1)-1));document.title='해풍 편대 제2판 · '+names[(m?.stage||1)-1]}
+function route(){document.querySelectorAll('li').forEach((el,i)=>el.classList.toggle('active',i===(m?.stage||1)-1));document.title='해풍 편대 2.1판 · '+names[(m?.stage||1)-1]}
 function modeSet(next){
  mode=next;keys.clear();edges.clear();for(const id in touches)delete touches[id];
  $('#choices').hidden=mode==='play';$('#hold').hidden=mode!=='play';$('#mobile').hidden=mode!=='play';
@@ -1452,7 +1462,7 @@ function modeSet(next){
  S.pause(mode==='pause'||mode==='title');route()
 }
 function start(n){
- m=new SkyFlight(1907,n);count=n;flares.length=labels.length=0;flash=trauma=0;timer=1.55;notice='제1작전   '+names[0];S.start();modeSet('play')
+ m=new SkyFlight(floor(random()*4294967296),n);count=n;flares.length=labels.length=0;flash=trauma=0;timer=1.55;notice='제1작전   '+names[0];S.start();modeSet('play')
 }
 function pause(){if(mode==='play')modeSet('pause');else if(mode==='pause'){S.start();modeSet('play')}}
 launch.onclick=()=>mode==='pause'?pause():start(mode==='title'?1:count);
@@ -1543,7 +1553,8 @@ function ui(){
  txt('0'+m.stage+'  '+names[m.stage-1],360,32,24,'#fff1bc','center',900,undefined,3);
  rect(224,55,272,4,'#122c3c');rect(224,55,272*clamp(m.stageTime/m.stageDuration),4,'#ffcf6c');
  if(m.combo>=3)txt(m.combo+' 연속',21,78,21,'#ffd87f','left',900,undefined,4);
- if(m.cover>0)txt('호위 '+Math.ceil(m.cover)+'초',21,107,18,'#b8f8ff','left',800,undefined,3);
+  if(m.cover>0)txt('호위 '+Math.ceil(m.cover)+'초',21,107,18,'#b8f8ff','left',800,undefined,3);
+  else if(m.coverCooldown>0)txt('호위 대기 '+Math.ceil(m.coverCooldown)+'초',21,107,17,'#b8d7eb','left',800,undefined,3);
  if(m.boss&&m.boss.hp>0){rect(165,85,390,15,'#2a1423');rect(168,88,384*m.boss.hp/m.boss.maxHp,9,'#ff5b44');txt('적 기함',360,119,18,'#ffe8cc','center',800,undefined,4)}
  for(const h of m.heroes){
   const x=h.player===1?18:378,ink=h.player===1?'#ffcd6a':'#88f1ff';
@@ -1707,7 +1718,7 @@ function title(){
  for(const sn of [-1,1]){g.save();g.scale(sn,1);for(let n=0;n<3;n++)rect(38,6+n*10,92-n*15,5,gold);g.restore()}
  g.beginPath();for(let i=0;i<10;i++){let q=i*PI/5-PI/2,r=i%2?11:25;g.lineTo(cos(q)*r,17+sin(q)*r)}g.closePath();g.fillStyle=gold;g.fill();
  for(let i=12;i>=0;i-=2)txt('해풍 편대',0,106+i,116,i>0?'#b83e1e':'#ffdd77','center',900,undefined,i===12?14:0);
- txt('해 상   요 격   작 전    ·    제2판',0,199,28,'#edfbff','center',900,undefined,7);g.restore();
+ txt('해 상   요 격   작 전    ·    2.1판',0,199,28,'#edfbff','center',900,undefined,7);g.restore();
  for(let i of [-1,1]){let x=360+i*163+29*sin(t),y=605+sin(t*2+i)*14;
   A.plane(g,x,y,99,'hero',cos(t)*.48,t+i,0)}
  A.plane(g,360+31*sin(t),513+8*cos(t*1.7),200,'hero',cos(t)*.54,t);
