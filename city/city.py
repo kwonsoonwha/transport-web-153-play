@@ -27,6 +27,13 @@ before('company_cmd.cpp','#include "safeguards.h"','''#include "station_base.h"
 #include "house.h"
 #include "gfx_func.h"
 #include "viewport_func.h"''')
+# Mirror the engine's own operating result without booking another cash flow.
+for item in ['income','expenses']:
+ line='c->cur_economy.'+item+' -= cost.GetCost();'
+ sub('company_cmd.cpp',line,line+'''
+        if (!_networking && _game_mode == GM_NORMAL) {
+            EM_ASM({if (globalThis.City && City.transport) City.transport($0,$1);},static_cast<int>(c->index.base()),-static_cast<double>(static_cast<int64_t>(cost.GetCost())));
+        }''')
 sub('company_cmd.cpp','return Company::Get(company)->money;', '''int hold = EM_ASM_INT({return globalThis.City ? City.hold($0) : 0;}, static_cast<int>(company.base()));
  return Company::Get(company)->money - hold;''')
 sub('company_cmd.cpp','Company::~Company()\n{','Company::~Company()\n{\n EM_ASM({if(globalThis.City) City.drop($0);}, static_cast<int>(this->index.base()));')

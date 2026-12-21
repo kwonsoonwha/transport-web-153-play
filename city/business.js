@@ -77,7 +77,17 @@ function quote(t,a){
  const condition=clamp((a.condition??90)/100,0,1),brand=clamp((t.brand||0)/100,0,1);
  const m=(kind==='fishing'||kind==='arcade'?(t.history?.at(-1)?.[0]??b.months??0):(b.months||0)+(a.tile||0))%12;
  const calendar=Math.cos((m-6)*Math.PI/6);
- let demand=.48+.65*flow,elasticity=1.38;
+ // Residents and visitors share a limited customer base. Unpurchased map
+ // previews are not competitors: simply opening a window cannot create demand.
+ let rivals=0;
+ for(const other of Object.values(t.lots||{})){
+  if(other===a||other.tile!=null&&other.tile===a.tile||other.owner==null||other.owner==='public'||other.work||other.industry||other.shop?.length||((other.needsRoad||other.tourism)&&!other.connected))continue;
+  const name=other.business?.name;
+  if(name===b.name)rivals++;
+  else if(specs[name]?.[0]===kind)rivals+=.25;
+ }
+ const residents=pop/(pop+1450),marketSize=1+pop/5000+access;
+ let demand=.10+.41*residents+.50*flow+.23*access,elasticity=1.38;
  const closed=!!(a.tourism||a.needsRoad)&&!a.connected;
  if(a.tourism&&!closed)demand+=.08+.16*access;
  if(kind==='night'){demand+=.13*access+(m===11?.12:0);elasticity=1.6}
@@ -104,6 +114,7 @@ function quote(t,a){
  if(kind==='medical'){elasticity=.85;demand+=.08}
  if(kind==='market')elasticity=1.16;
  demand*= (.64+.4*condition)*(1+.09*brand+.13*(service-1))*clamp(1+elasticity*(1-price/base),0,1.85);
+ demand*=marketSize/(marketSize+rivals);
  // Memberships and shop agreements renew in cohorts, unlike single-use tickets.
  if((kind==='member'||kind==='market')&&b.months)demand=.7*b.units/capacity+.3*demand;
  const units=closed?0:clamp(Math.round(demand*capacity),0,capacity);
@@ -111,7 +122,9 @@ function quote(t,a){
  const revenue=units*price+extra;
  const production=closed?0:kind==='bakery'?Math.max(units,Math.ceil(capacity*.56)):units;
  const variable=Math.round((kind==='cinema'?units*price*unitCost/base:production*unitCost)*(1+.065*(service-1)));
- const fixed=Math.round(overhead*K*(1+.19*(service-1)+.22*(1-condition)));
+ // Include routine upkeep and heavier replacement costs for worn facilities.
+ const upkeep=Math.round(capital*K*(.006+.018*(1-condition))/12);
+ const fixed=Math.round(overhead*K*(1+.19*(service-1)+.22*(1-condition)))+upkeep;
  if(kind==='casino'){
   // Only stakes retained after payouts count as gaming revenue. No ticket sales.
   const rounds=24+4*service+Math.round(6*flow);
@@ -119,12 +132,12 @@ function quote(t,a){
   const payout=Math.round(handle*(.938+.009*Math.sin((b.months+1)*2.4+(a.tile||0))));
   const main=handle-payout,revenue=main+extra,cost=fixed+variable;
   const value=Math.round(K*(75000+12000*condition+8000*flow));
-  return {price,service,units,capacity,handle,payout,main,revenue,extra,variable,fixed,cost,net:revenue-cost,value};
+  return {price,service,units,capacity,handle,payout,main,revenue,extra,variable,fixed,upkeep,rivals,cost,net:revenue-cost,value};
  }
  const cost=fixed+variable,net=revenue-cost;
  // An unsold rate change must never instantly raise a property's resale value.
  const value=Math.round(capital*K*(.61+.31*condition+.42*flow));
- return {price,service,units,capacity,revenue,extra,variable,fixed,cost,net,value};
+ return {price,service,units,capacity,revenue,extra,variable,fixed,upkeep,rivals,cost,net,value};
 }
 function init(t,a,name){
  name=clean(name);
@@ -152,6 +165,6 @@ function month(t,a){
  Object.assign(b,figures);b.months++;
  return figures.net;
 }
-root.CityBusiness={is,init,quote,month};
+root.CityBusiness={is,init,quote,month,names:Object.freeze(Object.keys(specs))};
 if(typeof module!=='undefined')module.exports=root.CityBusiness;
 })(globalThis);

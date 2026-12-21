@@ -252,11 +252,8 @@ function exchangeInit(){
 }
 function replenish(){
  let n=rivals().length;
- // Transport companies register directly in company(). Reserve five slots while
- // the engine starts its AIs. If fewer arrive, allow local businesses to enter.
- const native=rivals().filter(x=>!x.sector).length;
- const reserve=s.startDate==null?0:Math.max(0,5-native-Math.floor((s.date-s.startDate)/180));
- if(rivalSites.ready()&&s.nextStart!=null&&s.date>=s.nextStart&&n<s.target-reserve&&account(local)&&values(s.towns).length){
+ // Count active transport rivals, never reserve places for hypothetical AI.
+ if(rivalSites.ready()&&s.nextStart!=null&&s.date>=s.nextStart&&n<s.target&&account(local)&&values(s.towns).length){
   s.nextStart=s.date+7;
   const idx=s.serial++,i=idx%8,[base,industry,p]=universe[i],id='issuer'+idx;
   let name=idx<8?base:['동해','은하','새롬','이든','가람','다산','해담','서원','한울','한마음'][Math.floor(idx/8-1)%10]+base.slice(2)+(idx>=88?Math.floor(idx/8):'');
@@ -428,7 +425,7 @@ function quoteSignal(day,series){
 function transportValue(x){
  const c=account(x.id);
  const months=x.office?.months||[],recent=months.slice(-6);
- const operating=recent.length?sum(recent.map(b=>b.net))/recent.length:0;
+ const operating=recent.length?sum(recent.map(b=>b.net+(b.transport||0)))/recent.length:0;
  // Changes to borrowed cash are not earnings. Recover gradually from capital spending.
  const cap=x.referenceCapital??=x.price*x.issued;
  const netCash=c.cash-(c.loan||0)*K;
@@ -524,7 +521,7 @@ function layout(width=730,height=436){
   if(i===active)draw(4,y,4,32,'',10,0)
  });
  for(const y of [142,288])draw(14,y,74,1,'',1,0);
- draw(4,405,94,25,'HD35',-1,3);draw(101,4,2,428,'',1,0);
+ draw(4,405,94,25,'HD36',-1,3);draw(101,4,2,428,'',1,0);
  // Content background must precede the rail, but interactive rail rows take
  // priority over duplicate labels in the detailed panel.
  return [cells[0],...rail,...cells.slice(1)]
@@ -687,7 +684,7 @@ function marketBody(width,height){
   const fmtN=n=>n.toLocaleString('ko-KR');
   if(u.issuing){
    const a=u.ask?.trade==='신주 발행'?u.ask:null;
-   const p=u.issuePrice??Math.max(10,Math.min(now-10,tick(now*.90))),max=issueLimit(x,p);
+   const p=u.issuePrice??Math.max(10,Math.min(now-10,tick(now*.90))),offer=issueTerms(x,p),max=offer.limit;
    const n=clamp(u.issueCount??Math.min(2000,max),0,max),own=qty(x,'personal');
    const dilution=(count,base=x.issued)=>pc(own,base)+' → '+pc(own,base+count);
    const drawRow=(i,text,ink=0)=>draw(0,i*26,400,25,text,-1,ink);
@@ -703,15 +700,14 @@ function marketBody(width,height){
    const move=d=>{u.issuePrice=clamp(p+d,10,Math.max(now-10,10));u.issueCount=n||null};
    const size=d=>{u.issueCount=clamp(n+d,0,max)};
    const gap=Math.max(10,tick(now*.05)),step=Math.max(1,Math.round(x.issued*.01));
-   const days=Math.max(0,30-(s.date-(x.lastIssue??-1000000)));
-   const why=!canAct(local)?'경영권 필요':days?days+'일 후 재발행':now<=10?'최저 시세 도달':p>=now?'발행가를 낮추세요':!max?'발행 한도 없음':'';
+   const why=offer.why;
    drawRow(0,why||('시세 '+fmt(now)+' · 한도 '+fmtN(max)+'주'),why?5:2);
    for(const [row,name,minus,plus,dec,inc] of [[1,'발행가 '+fmt(p),()=>move(-gap),()=>move(gap),()=>move(-10),()=>move(10)],[2,fmtN(n)+'주',()=>size(-step),()=>size(step),()=>size(-1),()=>size(1)]]){
     const y=row*26;
     draw(0,y,55,25,'−−',13,1,minus);draw(56,y,47,25,'−',13,1,dec);
     draw(104,y,192,25,name,-1,2);draw(297,y,47,25,'＋',13,1,inc);draw(345,y,55,25,'＋＋',13,1,plus)
    }
-   drawRow(3,u.msg||('지분 '+dilution(n)),own*2>x.issued&&own*2<=x.issued+n?5:3);
+   drawRow(3,u.msg||(!n&&why?offer.hint||'지분 '+pc(own,x.issued):'지분 '+dilution(n)),own*2>x.issued&&own*2<=x.issued+n?5:3);
    draw(0,104,110,28,'뒤로',13,1,()=>{u.issuing=false});
    draw(111,104,96,28,'최대',13,1,()=>{u.issueCount=max});
    draw(208,104,192,28,'발행 검토',n&&!why?12:0,1,n&&!why?()=>{
@@ -1154,11 +1150,28 @@ function lot(t,tile){
 const projects=[['카페',304,800,2,8,2],['식당',298,1200,3,13,4],['제과점',305,950,2,10,3],['여관',299,1500,4,16,5],['호텔',300,5000,8,46,16],['영화관',297,3000,6,30,10],['사우나',320,2200,4,23,8],['백화점',307,6500,9,55,18],['주유소',316,1700,3,17,5],['주택',176,600,2,6,1],['연립주택',207,1100,3,10,2],['공연장',303,3500,6,33,11]];
 projects.push(...'카지노 목욕탕 동물원 PC방 당구장 수족관 워터파크 식물원 전망대 케이블카 볼링장 노래방 서점 캠핑장 미니골프장'.split(' ').map((name,i)=>[name,30+i,[95000,1800,10500,2200,1700,13500,14400,6200,7500,13800,4100,2600,2000,3800,4900][i],[10,3,8,3,3,10,10,5,7,10,4,4,3,4,5][i],0,0]));
 projects.push(['낚시터',46,3900,4,0,0],['오락실',47,2500,3,0,0]);
+// Acquisition costs are conserved across redevelopment. Only earnings settled
+// under the current owner can support a premium above that cost.
+function pricedLot(a,q){
+ let value=q.value;
+ if(a.owner!=null&&a.owner!=='public'&&!a.bank){
+  const legacy=a.completed!=null&&projects[a.built]?projects[a.built][2]*K+4140*K:null;
+  const basis=a.lotBasis??legacy;
+  if(basis!=null){
+   const since=Math.max(a.basisMonth??-1,a.completed??-1);
+   const settled=(a.history||[]).filter(v=>v[0]>since).slice(0,12);
+   const positive=Math.max(0,sum(settled.map(v=>v[3]||0)));
+   const premium=Math.floor(positive*clamp(settled.length-3,0,9)/3);
+   value=Math.min(value,basis+premium)
+  }
+ }
+ return {...q,value,sale:Math.floor(value*.98)}
+}
 function appraisal(t,a){
- const m=a.bank?root.CityBank:a.business?root.CityBusiness:null;if(m&&!a.shop?.length&&!a.industry){const q=m.quote(t,a);return {...q,sale:Math.floor(q.value*.98)}}
+ const m=a.bank?root.CityBank:a.business?root.CityBusiness:null;if(m&&!a.shop?.length&&!a.industry)return pricedLot(a,m.quote(t,a));
  const plan=projects[a.built];const fair=((plan?.[4]||0)+14+Math.floor(a.condition/10)+Math.min(8,Math.floor(t.pop/1000))+Math.min(8,Math.floor(t.traffic/10)))*K;
  const value=fair*180;
- return {fair,value,cost:(2+a.care*2+(plan?.[5]||0))*K,sale:Math.floor(value*.98)}
+ return pricedLot(a,{fair,value,cost:(2+a.care*2+(plan?.[5]||0))*K})
 }
 const goods=[['커피',180,310,150],['카메라',3600,5600,8],['필름',330,560,65],['통조림',120,210,200],['차',150,280,160],['초콜릿',220,400,125]];
 function sources(t,i){
@@ -1214,7 +1227,11 @@ function runVenue(t,a,m){
 function lotMonth(t,a){
  if(a.work>0){
   a.net=0;a.history=[];
-  if(!--a.work){a.built=a.project;a.condition=100;a.rate=appraisal(t,a).fair;a.auto=a.built!==7;if(a.built===12){operator(t,a);a.auto=false}a.completed=s.month;note(t.name+' '+a.tile+'번지 '+projects[a.built][0]+' 준공')}
+  if(!--a.work){
+   a.built=a.project;a.condition=100;a.rate=appraisal(t,a).fair;a.auto=a.built!==7;
+   if(operator(t,a))a.auto=false;
+   a.completed=s.month;note(t.name+' '+a.tile+'번지 '+projects[a.built][0]+' 준공')
+  }
   return
  }
  if(a.owner==='public'){if(a.lease&&!--a.lease)a.rent=0;return}
@@ -1296,7 +1313,13 @@ function develop(regions){
  for(let t of regions){
   const m=treasury(t);m.grant=chosen.has(t)?grant:0;m.cash+=m.grant;
   const unit=[100,180,140,1][m.policy]*K,cap=[6,8,7,0][m.policy];
-  const boost=Math.min(cap,Math.floor(Math.sqrt(m.cash/unit)));
+  // Ordinary town growth belongs to the engine. Extra growth needs actual
+  // transport service or a finite donation budget, even in a wealthy town.
+  m.giftBudget=Math.min(m.cash,(m.giftBudget||0)+m.gift);
+  const services=Math.min(4,Math.floor((t.traffic+Math.min(15,t.mail/30))/15));
+  const gifts=Math.floor(Math.sqrt(m.giftBudget/unit));
+  const boost=Math.min(cap,services+gifts,Math.floor(Math.sqrt(m.cash/unit)));
+  m.giftBudget=Math.max(0,m.giftBudget-boost*unit);
   m.spent=boost*unit;m.cash-=m.spent;m.growth=boost;
   m.history.unshift([s.month,m.tax,m.gift,m.grant,m.spent,m.cash,m.delta,t.pop,t.traffic,t.mail]);m.history.length=Math.min(12,m.history.length);
   m.lastGift=m.gift;m.gift=0
@@ -1395,7 +1418,7 @@ function civicPanel(u,t,cell,row,button,out,chart){
   cell(284,5,284,'정부 지원 '+fmt(m.grant||0)+'  ·  국고 납부 '+fmt(m.share||0),91,0);
   chart(2,6,282,5,'월 세입',trail(1));
   chart(284,6,284,5,'주민 수',trail(7),count);
-  row(11,'시청 자동 집행 · '+policies[m.policy]+'   ·   사업세율 '+m.rate+'%',6);
+  row(11,'시청 자동 집행 · '+policies[m.policy]+'   ·   사업세율 '+m.rate+'%   ·   교통 '+Math.round(t.traffic),6);
   if(district(t)||casino(t)){if(district(t))button(2,12,282,'관광특구 · '+(district(t).connected?'도로 연결':'도로 필요'),dest('관광특구',district(t).tile));if(casino(t))button(284,12,284,'카지노 위치',dest('카지노',casino(t).tile))}else row(12,['주택 공급  ·  단계당 100, 최대 6단계','기반시설  ·  단계당 180, 최대 8단계','균형 개발  ·  단계당 140, 최대 7단계','개발 지출을 중단하고 다음 달로 이월합니다.'][m.policy]);
   const gifts=[100,500,1000,5000,10000],selected=u.giftIndex??1,gift=gifts[selected]*K;
   cell(2,13,228,'이달 '+fmt(m.gift)+' · 누적 '+fmt(m.contributions),1,3);
@@ -1666,7 +1689,7 @@ function assetLayout(width,height){
   cell(2,6,450,p[0]+' · 공사 기간 '+p[3]+'개월',1,2);
   cell(2,7,450,'필지 매입 '+fmt(land)+'  ＋  건축 '+fmt(cost)+'  =  '+fmt(total));
   cell(2,8,450,'회사 가용액 '+fmt(available(local))+' · 공사 후 '+pm(available(local)-total));
-  const temp={condition:100,tourism:a.tourism,connected:true};const forecast=root.CityBusiness?.is(p[0])&&root.CityBusiness.init(t,temp,p[0])&&root.CityBusiness.quote(t,temp);
+  const temp={tile:a.tile,condition:100,tourism:a.tourism,connected:true};const forecast=root.CityBusiness?.is(p[0])&&root.CityBusiness.init(t,temp,p[0])&&root.CityBusiness.quote(t,temp);
   cell(2,9,450,forecast?(roadRequired(a,u.plan)?'연결 후 ':'')+'매출 '+fmt(forecast.revenue)+' · 비용 '+fmt(forecast.cost)+' · 순익 '+pm(forecast.net):'예상 월세 '+fmt(estimate.fair)+' · 관리비 '+fmt(estimate.cost)+' · 순익 '+fmt(estimate.fair-estimate.cost));
   if(width>=450&&height>=340)out.push({x:X(510),y:Y(190),w:1,h:1,label:'',bg:92,ink:(p[1]===320?29:p[1])*4,align:0});
   const blocked=()=>!canAct(local)||account(local)?.bankrupt?'회사 경영권이 필요합니다':u.plan===12&&casino(t)&&casino(t)!==a?'도시당 카지노 한 곳 · 기존 위치 '+casino(t).tile+'번지':roadRequired(a,u.plan)&&!linked(t,a)?'시내에서 건물 옆까지 평지 도로를 연결하세요':a.owner!=='public'&&!owns(a)?'다른 회사 소유':a.lease?'임대 계약 '+a.lease+'개월 남음 · 계약 종료 후 가능':available(local)<total?'회사 가용 자금 부족':'';
@@ -1675,6 +1698,9 @@ function assetLayout(width,height){
   button(184,13,384,'착공 검토 '+fmt(total),()=>blocked()||review(p[0]+' 착공 · '+fmt(total),()=>{
    if(t.lots[u.tile]!==a||a.work||(buying&&land!==appraisal(t,a).value)||projects[u.plan]!==p)return '조건 변경 · 다시 확인';
    if(blocked())return blocked();
+   // The demolished structure cannot be sold again with its replacement.
+   const siteValue=buying?land:Math.min(appraisal(t,a).value,appraisal(t,{condition:90,care:1}).value);
+   a.lotBasis=siteValue+cost;a.basisMonth=s.month;
    transfer(local,-total,'재건축 '+a.tile);transfer('public',total,'부지 및 시공 대금');
    a.needsRoad=roadRequired(a,u.plan);a.connected=linked(t,a);delete a.built;delete a.bank;delete a.business;delete a.design;
    Object.assign(a,{project:u.plan,work:p[3],owner:local,auto:false,rent:0,net:0,total:buying?0:a.total,history:[]});
@@ -1714,7 +1740,7 @@ function assetLayout(width,height){
    button(2,12,566,'지도 중심 이동',()=>{camera=u.tile});return finish()
   }
   if(m){
-   const b=a.bank||a.business,bank=!!a.bank,q=m.quote(t,a),trail=a.history.slice().reverse(),actual=bank?b.history.length>0:b.months>0&&(b.name!=='카지노'||Number.isFinite(b.handle));
+   const b=a.bank||a.business,bank=!!a.bank,q=appraisal(t,a),trail=a.history.slice().reverse(),actual=bank?b.history.length>0:b.months>0&&(b.name!=='카지노'||Number.isFinite(b.handle));
    const d=actual?b:q,free=available(local),blocked=(a.tourism||a.needsRoad)&&!a.connected;
    const play=playVenues.has(b.name);
    if(u.game&&play&&u.game.name===b.name&&!blocked)return drawVenueGame(u,cell,row,out,Y);
@@ -1732,7 +1758,6 @@ function assetLayout(width,height){
     const x=2+i*189;wide(x,1.2,187,2.2,91);
     txt(x+6,1.28,175,key,3,0);txt(x+6,2.28,175,value,ink,0)
    }
-   if(q.sale==null)q.sale=Math.floor(q.value*.98);
    txt(7,0,400,b.name+'   /   '+t.name+(a.tourism?' 관광특구 ':' ')+a.tile+'번지',2);
    txt(410,0,152,blocked?'도로 단절 · '+owner(a):owner(a),blocked?5:0,2);
    metric(0,'사업체 가치',amount(q.value),2);
@@ -1814,11 +1839,11 @@ function assetLayout(width,height){
     if(!may()||a.owner!=='public'||m.quote(t,a).value!==q.value||t.lots[u.tile]!==a)return '가격 또는 소유주 변경';
     if(available(local)<q.value)return '회사 가용 자금 부족';
     transfer(local,-q.value,b.name+' 인수');transfer('public',q.value,b.name+' 양도');
-    Object.assign(a,{owner:local,net:0,total:0,auto:false,lease:0,rent:0});a.design=u.picture==null?undefined:u.picture>>2;
+    Object.assign(a,{owner:local,lotBasis:q.value,basisMonth:s.month,net:0,total:0,auto:false,lease:0,rent:0});a.design=u.picture==null?undefined:u.picture>>2;
     return '인수 완료 · 다음 월말부터 결산합니다'
    }));
    else if(!buying)button(2,13,span,'사업체 매각  '+fmt(q.sale)+' · 수수료 2% 반영',()=>review('매각 수령액 '+fmt(q.sale),()=>{
-    if(!may()||!owns(a)||m.quote(t,a).value!==q.value||available('public')<q.sale)return '거래 조건 변경';
+    if(!may()||!owns(a)||t.lots[u.tile]!==a||appraisal(t,a).sale!==q.sale||available('public')<q.sale)return '거래 조건 변경';
     transfer('public',-q.sale,b.name+' 인수');transfer(local,q.sale,b.name+' 매각');a.owner='public';a.net=0;u.performance=false;return '매각 완료'
    }));
    else cell(2,13,span,'인수 불가');
@@ -1919,7 +1944,7 @@ function assetLayout(width,height){
     if(a.owner!=='public'||appraisal(t,a).value!==amt||t.lots[u.tile]!==a)return '가격 또는 소유주 변경';
     if(available(local)<amt)return '회사 가용 자금 부족';
     transfer(local,-amt,'건물 '+u.tile+' 매입');transfer('public',amt,'건물 '+u.tile+' 매입');
-    Object.assign(a,{owner:local,rate:prop.fair,auto:true,total:0,history:[],net:0});
+    Object.assign(a,{owner:local,lotBasis:amt,basisMonth:s.month,rate:prop.fair,auto:true,total:0,history:[],net:0});
     u.detail=true;return '매입 완료 · 이 건물의 임대 설정을 변경할 수 있습니다'
    }));
    else panel(2,11,566,2,'임대 · 수리 · 매각 관리',11,1,more);
@@ -1986,7 +2011,7 @@ function assetLayout(width,height){
    cell(2,9,566,'건물 매입 '+fmt(value),10,1,()=>review('매입 '+fmt(value)+' · 회사 자금',()=>{
     if(a.owner!=='public'||appraisal(t,a).value!==value)return '가격 또는 소유주 변경';
     if(!pay(value,'매입'))return '회사 가용 자금 부족';
-    Object.assign(a,{owner:local,rate:fair,auto:true,total:0,history:[],net:0});
+    Object.assign(a,{owner:local,lotBasis:value,basisMonth:s.month,rate:fair,auto:true,total:0,history:[],net:0});
     return '매입 완료 · 다음 달부터 입주자를 모집합니다'
    }))
   }else{
@@ -2191,6 +2216,14 @@ function transfer(id,amount,label){
  s.ledger.unshift([++s.seq,s.date,id,amount,label,a.cash]);
  if(s.ledger.length>500)s.ledger.pop()
 }
+// The engine already posted these cash flows. Mirror signed operating profit
+// only for monthly performance, never through transfer() or charge().
+function transport(id,amount){
+ const c=s?.companies?.[id];
+ if(!c||!active()||!Number.isSafeInteger(amount))return;
+ const total=(c.transportPending||0)+amount*K;
+ if(Number.isSafeInteger(total))c.transportPending=total
+}
 function company(id,cash,ai,bankrupt,name,loan){
  let c=s.companies[id];
  if(!c){
@@ -2231,7 +2264,9 @@ function station(id,town,x,y){
  s.stations[id].missing=false;
 }
 function deliver(id,town,n,mail,x,y){
- if(!active())return;station(id,town,x,y);let v=s.stations[id];if(mail)v.mail+=n;else if(n>0)v.visits++;
+ if(!active()||!Number.isSafeInteger(n)||n<=0)return;
+ station(id,town,x,y);let v=s.stations[id];
+ if(mail)v.mail+=n;else{v.visits++;v.passengers=(v.passengers||0)+n}
 }
 const occupancy=h=>h.units.filter(u=>u.rent>0||u.deposit>0),rent=h=>sum(h.units.map(u=>u.rent)),noi=h=>rent(h)-7500*(40-(h.sold||0))+(h.shop?90*K:0);
 function quote(h,loan,price=h.ask){
@@ -2282,6 +2317,14 @@ function parcel(t,id,index){
  u.open=false;u.sold=true;u.basis=cost;u.land=250;
  h.sold=41-n;h.land=(n-1)*250;h.basis-=cost;h.acc+=net-cost;
  return '분양 완료 · 손익 '+fmt(net-cost)
+}
+function trafficScore(passengers,trips,population){
+ if(!(passengers>0&&trips>0))return 0;
+ // Monthly passenger demand saturates with population. Frequency can only
+ // improve service when vehicles actually deliver passengers.
+ const base=clamp(population*.045,60,400);
+ const frequency=commute(0,Math.min(30,trips),1,.5)/77.5;
+ return Math.round(10000*passengers/(passengers+base)*frequency)/100
 }
 function commute(d,trips,hubs=1,reliability=.5){
  return trips>0?35*clamp(1-d/11,0,1)+Math.min(30,trips)+5*clamp(hubs,0,4)+15*clamp(reliability,0,1):0
@@ -2474,26 +2517,49 @@ function match(x){
  s.orders=s.orders.filter(o=>o.stock!==x.id||o.left>0&&!o.market&&o.until>s.date);
  x.history.push([s.date,x.price,x.volume]);if(x.history.length>1800)x.history.shift();control(x)
 }
-// Public subscription demand varies with the discount, operating results and recent issues.
-function issueLimit(x,p){
- if(!x||x.id!==local||x!==s.listings[local]||!canAct(local)||!x.listed||account(local)?.bankrupt||!Number.isSafeInteger(p)||p<10||p%10||p>=x.price)return 0;
- const recent=(x.office?.months||[]).slice(-6);
- const profit=recent.length?sum(recent.map(r=>r.net))/recent.length:0;
- const earnings=clamp(profit*12/(x.price*x.issued),-.1,.15);
- const discount=1-p/x.price,age=s.date-(x.lastIssue??-1000000);
- if(age<30)return 0;
- const demand=Math.floor(x.issued*clamp(.11+discount+earnings,.01,.45)*clamp(age/180,.15,1));
- const safe=s.mode===1?qty(x,'personal')*2-1-x.issued:Infinity;
- return Math.max(0,Math.min(demand,safe,Math.floor(available('public')/p),100000000-x.issued))
+// Underwrite in currency, not share count. Splits, retirement and relisting
+// must never refill the launch allowance or erase earlier subscriptions.
+const seedCapital=18000*K;
+function issueTerms(x,p){
+ const blocked=(why,hint='')=>({limit:0,why,hint});
+ if(!x||x.id!==local||x!==s.listings[local]||!canAct(local)||!x.listed||account(local)?.bankrupt)return blocked('상장사 경영권 필요');
+ if(x.tender)return blocked('공개매수 진행 중');
+ const age=s.date-(x.lastIssue??-1000000);
+ const votes=qty(x,'personal')-held('personal',x);
+ if(age<30)return blocked((30-age)+'일 후 재발행',votes*2<=x.issued?'개인 과반 지분 필요':'');
+ if(votes*2<=x.issued)return blocked('개인 과반 지분 필요',held('personal',x)?'매도 예약분 제외':'발행 전 50% 초과');
+ if(x.price<=10)return blocked('최저 시세 도달');
+ if(!Number.isSafeInteger(p)||p<10||p%10||p>=x.price)return blocked('발행가를 낮추세요');
+ const recent=(x.office?.months||[]).slice(-12);
+ const profit=sum(recent.map(r=>(r.net||0)+(r.transport||0)));
+ // Legacy saves have no full issue ledger. Keep their holdings and operating
+ // history, but never award a second launch allowance to an existing issuer.
+ const seed=x.issueSeedLeft??(x.lastIssue==null?seedCapital:0);
+ const offers=(x.subscriptions||[]).filter(r=>s.month-r.month<12);
+ const headroom=seed+Math.floor(profit/2)-sum(offers.map(r=>r.growth));
+ if(headroom<p)return blocked('실적 한도 소진','최근 12개월 순익 '+fmt(profit));
+ const earnings=clamp(profit/(x.price*x.issued),-.1,.15);
+ const discount=1-p/x.price;
+ const demand=Math.floor(x.issued*clamp(.11+discount+earnings,.01,.30)*clamp(age/180,.15,1));
+ const safe=s.mode===1?votes*2-1-x.issued:Infinity;
+ if(safe<1)return blocked('과반 보호 한도 도달');
+ const pool=Math.floor(available('public')/10);
+ if(pool<p)return blocked('일반 주주 자금 부족');
+ const limit=Math.max(0,Math.min(demand,safe,Math.floor(Math.min(headroom,pool)/p),100000000-x.issued));
+ return limit?{limit,seed,offers,why:''}:blocked('발행 한도 없음')
 }
+function issueLimit(x,p){return issueTerms(x,p).limit}
 function issue(x,n,p){
- if(!x?.listed||x!==s.listings[local]||!canAct(local)||account(local)?.bankrupt)return '상장사 경영권 필요';
- if(!Number.isSafeInteger(p)||p<10||p%10||p>=x.price)return '시세보다 낮은 발행가 필요';
- if(!Number.isSafeInteger(n)||n<=0||n>issueLimit(x,p))return '발행 가능 수량 초과';
+ const terms=issueTerms(x,p);
+ if(terms.why)return terms.why;
+ if(!Number.isSafeInteger(n)||n<=0||n>terms.limit)return '발행 가능 수량 초과';
  let amount=n*p,cost=Math.ceil(amount/100);
  if(s.mode===1&&x.id===local&&qty(x,'personal')*2<=x.issued+n)return '보호 모드 지분 제한';
  if(available('public')<amount)return '청약 자금 부족';
  transfer('public',-amount,'증자 청약');transfer(x.id,amount-cost,'유상 증자');
+ x.issueSeedLeft=Math.max(0,terms.seed-amount);
+ x.subscriptions=terms.offers;
+ if(amount>terms.seed)x.subscriptions.push({month:s.month,growth:amount-terms.seed});
  x.price=Math.max(10,Math.round((x.issued*x.price+amount-cost)/(x.issued+n)/10)*10);
  x.holders.public=(x.holders.public||0)+n;x.issued+=n;x.lastIssue=s.date;
  if(x.referenceCapital!=null)x.referenceCapital+=amount-cost;
@@ -2513,6 +2579,7 @@ function dividend(x,amount){
 function settleHeadOffice(accounts){
  for(const [id,b] of accounts){
   const x=s.listings[id];if(!x)continue;
+  const c=account(id);b.transport=c.transportPending||0;c.transportPending=0;
   b.month=s.month;b.net=b.rent+b.retail+b.production+b.media-b.tax;
   const q=x.office??={policy:0,months:[]};
   q.months.push(b);if(q.months.length>12)q.months.shift();
@@ -2563,12 +2630,16 @@ function day(date,month){
  const accounts=new Map(values(s.companies).map(c=>[c.id,{rent:0,retail:0,production:0,media:0,tax:0,count:0}]));
  for(let t of regions){
   let a=t.sites[0]||t;t.mail=0;t.traffic=0;
+  let arrivals=0,trips=0;
   for(let st of values(s.stations))if(st.town===t.id){
    const d=Math.abs(st.x-a.x)+Math.abs(st.y-a.y);
-   st.last=st.visits;t.mail+=st.mail;
-   st.score=d<=10?commute(d,st.visits):0; t.traffic=Math.max(t.traffic,st.score);
-   st.visits=0;st.mail=0
+   st.last=st.visits;st.lastPassengers=st.passengers??st.visits;t.mail+=st.mail;
+   const access=d<=10?1-d/14:0;
+   arrivals+=st.lastPassengers*access;trips+=st.last*access;
+   st.score=trafficScore(st.lastPassengers*access,st.last*access,t.pop);
+   st.visits=0;st.passengers=0;st.mail=0
   }
+  t.traffic=trafficScore(arrivals,trips,t.pop);
   t.recent??=[];t.recent.push(t.traffic);if(t.recent.length>3)t.recent.shift();
   t.traffic=Math.round(sum(t.recent)*100/3)/100;
   for(let a of values(t.lots||{}))lotMonth(t,a);
@@ -2648,7 +2719,7 @@ function headOffice(x,u,line,button,action){
   line('생산·연구 '+pm(v.production),'매체 '+pm(v.media));
   line('도시 사업세 '+fmt(v.tax),'세후 '+pm(v.net));
   const gains=q.months.filter(a=>a.net>0).length;
-  line('흑자 '+gains+'/'+q.months.length+'개월 · 운송 제외');
+  line('도시 흑자 '+gains+'/'+q.months.length+'개월','운송 손익 '+(v.transport==null?'미집계':pm(v.transport)));
   line('최근 '+q.months.length+'개월 순현금 '+pm(sum(q.months.map(v=>v.net))));
  }else if(u.desk===2){
   const ratio=u.plan??q.policy,amount=officeDividend(x,ytd,ratio);
@@ -2768,7 +2839,7 @@ function build(k,id){
    if(k===4){line('제작비 '+fmt(m.budget),'다음 단가 '+fmt(m.next));line('인지도 '+t.brand.toFixed(1),'우편 '+t.mail)}
   }
  }else if(k===5){
-  line(t.name+' · 지난달 하차 '+(st?.last||0)+'건');
+  line(t.name+' · 지난달 하차 '+(st?.lastPassengers??st?.last??0)+'명 · '+(st?.last||0)+'회');
   line(homeTitle,at())
  }else if(k===6){
   line(nextTown,'인구 '+t.pop.toLocaleString('ko-KR')+'명',at(),...(district(t)?[jumpSite('관광특구',district(t).tile)]:[]),...(casino(t)?[jumpSite('카지노',casino(t).tile)]:[]));
@@ -2824,7 +2895,7 @@ function goFishing(){
  return false
 }
 const City={goFishing,civic,paint,anchor,findAsset,openAsset,property,exchangeRequested:()=>{let q=requested;requested=false;return q},scan:()=>{rivalSites.scan();lastSurvey=s.date;for(let st of values(s.stations))st.missing=true},images:[],height,rows,click,load,prepare,copy:(heap,p)=>heap.set(bytes,p),active,reset,start:()=>{armed=pref;armedCount=defaultCount},initial:()=>s.date<0||!ready||!!root.City?.walk?.dirty?.()||s.date-lastSurvey>=7,player:id=>{local=id},town,company,site,day,drop,station,deliver,charge,
- hold:id=>active()?Math.min(2e9,Math.ceil(frozen(id)/K)):0,focus:()=>{let n=camera;camera=0;return n},
+ transport,hold:id=>active()?Math.min(2e9,Math.ceil(frozen(id)/K)):0,focus:()=>{let n=camera;camera=0;return n},
  branchStyle(tile,id){
   const a=s.towns[id]?.lots?.[tile],x=a&&s.listings[a.owner];
   return x?.sector&&x.branch?.tile===tile&&!x.branch.tenant?(x.series<2?0:x.series<5?1:x.series===5?2:3):-1

@@ -308,3 +308,74 @@ init();
  assert.equal(x.issued,10000);
 }
 console.log('PASS split/merge historical prices and last-company re-listing, authority change before confirmation');
+
+// No cash recycling through IPOs without a majority or new operating profits.
+init();
+{
+ const x=model().listings[0];
+ assert.equal(engine.issueLimit(x,9000),2000);
+ assert.equal(engine.corporate(x,'분할').includes('완료'),true);
+ assert.equal(engine.issueLimit(x,4500),4000);
+ engine.corporate(x,'병합');
+ assert.equal(engine.issueLimit(x,9000),2000);
+ assert.match(engine.issue(x,2000,9000),/순조달/);
+ assert.equal(x.issueSeedLeft,0);
+ reload();const y=model().listings[0];
+ model().date+=365;
+ assert.equal(engine.issueLimit(y,9000),0);
+ y.office={months:[{month:0,net:0,transport:9000000}]};
+ assert.equal(engine.issueLimit(y,9000),0,'minority cannot approve new issues');
+ y.holders.personal=0;y.holders.public=y.issued;
+ assert.equal(engine.issueLimit(y,9000),0,'independent management has no shareholder mandate');
+ y.holders.personal=7500;y.holders.public=y.issued-7500;
+ engine.control(y);
+ // Old saves only know the date of an issue. Restore no fresh seed credit.
+ delete y.issueSeedLeft;delete y.subscriptions;
+ y.office.months[0].transport=0;
+ assert.equal(engine.issueLimit(y,9000),0);
+ y.office.months[0].transport=9000000;
+ assert.equal(engine.issueLimit(y,9000),500);
+ y.office.months[0].net=-1800000;
+ assert.equal(engine.issueLimit(y,9000),400);
+ const pool=model().people.public;
+ pool.cash=900000+frozen('public');assert.equal(engine.issueLimit(y,9000),10);
+ pool.cash=500000000;
+ assert.match(engine.issue(y,400,9000),/순조달/);
+ reload();model().date+=365;
+ const z=model().listings[0];
+ assert.equal(engine.issueLimit(z,9000),0,'same earnings cannot back repeated subscriptions');
+ z.office.months.push({month:1,net:1800000,transport:0});
+ assert.equal(engine.issueLimit(z,9000),100);
+ engine.corporate(z,'분할');assert.equal(engine.issueLimit(z,4500),200);
+}
+console.log('PASS majority consent, split-proof capital, legacy issue dates, public liquidity and transport earnings');
+
+// Run five calendar years without routes, owned sites or any external income.
+// Apply the original annual 2% interest and fixed 25 per month to both runs.
+function idleCapital(rate){
+ game.reset(false);game.player(company);game.start();game.reset(true);
+ let balance=100000,months=0,issues=0;
+ game.company(company,balance,0,0,'운송사',100000);game.town(0,5,5,2291,'서울');
+ for(let i=0;i<36;i++)game.site(0,i+5,5+i,5);
+ game.civic.end();
+ for(let d=0;months<60;d++){
+  const month=d>0&&new Date(Date.UTC(1950,0,1+d)).getUTCDate()===1;
+  game.company(company,balance,0,0,'운송사',100000);game.day(712224+d,month);
+  if(month){
+   const m=months++%12;
+   balance-=Math.floor(2000*(m+1)/12)-Math.floor(2000*m/12)+25
+  }
+  const x=model().listings[company];
+  if(rate&&d%30===0){
+   const p=Math.round(x.price*rate/10)*10,n=engine.issueLimit(x,p);
+   if(n){assert.match(engine.issue(x,n,p),/순조달/);issues++}
+  }
+  balance-=game.charge(company)
+ }
+ return {balance,issues}
+}
+const passive=idleCapital(0),repeat=idleCapital(.9),deep=idleCapital(.66);
+assert.deepEqual(passive,{balance:88500,issues:0});
+assert.deepEqual(repeat,{balance:106320,issues:1});
+assert.equal(deep.issues,1);assert(deep.balance<=repeat.balance);
+console.log('PASS 60 idle months · no issue',passive.balance,'· 90% price',repeat.balance,'· 66% price',deep.balance);

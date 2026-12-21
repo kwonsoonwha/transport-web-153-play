@@ -47,3 +47,29 @@ for(const pixel of [false,true])for(const night of [false,true]){
 }
 console.log('PASS '+count+' lake frames: bottom rig without surface float, true pole length and lift, stable tip lens and reel isolation');
 
+// The launcher must close the current lake without opening a second tab or
+// replacing the running city's frame, including when no city is active yet.
+{
+ const fs=require('node:fs'),vm=require('node:vm');
+ const src=fs.readFileSync(require.resolve('./frame.html'),'utf8');
+ const script=src.slice(src.indexOf('function lakeButton()'),src.indexOf('let launched=false'));
+ let open=false,practice=0,connected=false,entered=0;
+ const handlers={},ui={game:{addEventListener:(t,f)=>{handlers[t]=f},contentWindow:{}},lakePlay:{}};
+ const context={$:key=>ui[key],lang:{value:'korean'}};
+ vm.runInNewContext(script,context);
+ const btn=ui.lakePlay,w=ui.game.contentWindow;
+ handlers.load();assert(btn.disabled);
+ w.CityVenueGames={fishingOpen:()=>open,leaveFishing(){open=false;handlers.lakechange()},fishing(o){assert(o.practice);practice++;open=true;handlers.lakechange()}};
+ w.City={goFishing(){if(!connected)return false;entered++;open=true;handlers.lakechange();return true}};
+ handlers.load();assert(!btn.disabled);
+ for(let entry=0;entry<3;entry++){
+  connected=entry===1;
+  if(entry===2){open=true;handlers.lakechange()}else btn.onclick();
+  assert.equal(btn.textContent,'낚시 종료');btn.onclick();
+  assert.equal(btn.textContent,'낚시터');assert(!open);
+  assert.equal(ui.game.src,undefined);
+ }
+ assert.equal(practice,1);assert.equal(entered,1);
+ console.log('PASS city toolbar toggle for practice, connected lake and direct building launch')
+}
+

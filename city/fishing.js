@@ -12,7 +12,7 @@ function routeKey(e){
  if(e.type!=='keypress')active.keys(e)
 }
 if(typeof window!=='undefined')for(const type of ['keydown','keyup','keypress'])window.addEventListener(type,routeKey,true);
-function fishing({townId,tile,townName,shortcut}={}){
+function fishing({townId,tile,townName,practice=false}={}){
  if(active)return true;
  const s=createAngler(),host=document.createElement('dialog'),root=document.createElement('div');
  const methods=['릴낚시 · 원투','들낚시 · 민장대'];
@@ -49,8 +49,16 @@ function fishing({townId,tile,townName,shortcut}={}){
  #meters{flex-wrap:wrap;gap:.45em}#meters progress{width:clamp(3.5em,11vw,8em)}
  #launch label{display:flex;gap:1em;align-items:center;color:#ffdb8a}#force{flex:1;accent-color:#ffdb8a}
  @media(max-width:640px){#spots{width:100%}#spots button{flex:1}#methods button,#night{padding:.42em .48em;font-size:.93em}}
+ header{position:sticky;top:0;z-index:3;background:#13353d;border-bottom:1px solid #467079;display:grid;grid-template-columns:minmax(0,1fr) auto auto;padding:.4em 0;gap:.4em}
+ header strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #leave{border:1px solid #ffe9b4;background:#ffda86;color:#11292f;font-weight:800;min-height:42px;white-space:nowrap}
+ #leave:hover,#leave:focus-visible{outline:2px solid white;outline-offset:2px;background:#ffeab9}
+ #leave kbd{font:.83em system-ui;border:1px solid #70582c;border-radius:4px;padding:0 .3em;margin-left:.5em}
+ @media(max-width:680px){#leave kbd,#place{display:none}header{font-size:13px;gap:.22em}header button{padding:.4em .5em}}
+ @media(max-width:365px){header{grid-template-columns:1fr auto}header strong{display:none}}
+ @media(max-height:390px){#leave{min-height:34px}header{padding:.18em 0}}
  </style><section><main>
- <header><strong>여울낚시　<small id="place"></small></strong><div><button id="artmode">실사풍</button> <button id="audio">소리 끔</button> <button id="leave">건물 관리</button></div></header>
+ <header><strong>여울낚시　<small id="place"></small></strong><div><button id="artmode">실사풍</button> <button id="audio">소리 끔</button></div><button id="leave" type="button" aria-keyshortcuts="Escape">도시로 나가기<kbd aria-hidden="true">Esc</kbd></button></header>
  <div class="bar"><div id="spots"></div><div id="methods" role="group" aria-label="낚시 방식"></div><button id="night">낮 · 밤으로 변경</button></div>
  <figure><canvas width="960" height="480" aria-label="물 위를 눌러 채비를 던지세요"></canvas><div class="badge" id="badge"></div></figure>
  <div id="launch" hidden><label>원투 거리 <progress id="force" max="100" aria-label="투척 거리 비율"></progress></label></div>
@@ -60,9 +68,8 @@ function fishing({townId,tile,townName,shortcut}={}){
  <small id="save"></small>
  </main></section>`;
  const $=id=>sh.getElementById(id),canvas=sh.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false});
- const standalone=tile==null;
- $('place').textContent=standalone?'호수 체험':(townName||'')+' '+tile+'번지';
- if(standalone||shortcut)$('leave').textContent='도시 게임으로';
+ const standalone=tile==null&&!practice;
+ $('place').textContent=tile==null?'호수 체험':(townName||'')+' '+tile+'번지';
  let scores=memory,local=true;
  try{const v=JSON.parse(localStorage.getItem(storage));if(v&&typeof v==='object'&&!Array.isArray(v))scores=Object.assign(memory,v)}catch{local=false}
  let frame,last=0,elapsed=0,held=false,phase='',sound,muted=true,ended=false,attempts=0,session=0;
@@ -269,6 +276,9 @@ function fishing({townId,tile,townName,shortcut}={}){
  $('action').onclick=e=>{if(e.detail===0)use()};
  $('reset').onclick=reset;$('net').onclick=()=>{s.net();update()};
  function keys(e){
+  if(e.type==='keydown'&&(e.key==='Escape'||e.code==='Escape')){
+   e.preventDefault();close();return
+  }
   if(e.code==='Space'&&(e.type==='keyup'||sh.activeElement?.tagName!=='SELECT')){
    e.preventDefault();if(e.type==='keyup')release('Space');else if(!e.repeat)use(undefined,undefined,'Space')
   }
@@ -276,9 +286,15 @@ function fishing({townId,tile,townName,shortcut}={}){
  function close(){
   if(ended)return;ended=true;cancelAnimationFrame(frame);sound?.close();observer.disconnect();
   window.removeEventListener('blur',stop);
-  host.close();host.remove();active=null;
-  if(!standalone)return;
-  const start='./?lang=korean&town=world_kr&v=153hd35';
+  held=false;launch=null;active=null;
+  if(host.open)host.close();
+  host.remove();
+  if(!standalone){
+   window.frameElement?.dispatchEvent(new Event('lakechange'));
+   document.getElementById?.('canvas')?.focus({preventScroll:true});
+   return
+  }
+  const start='./?lang=korean&town=world_kr&v=153hd36';
   if(new URLSearchParams(location.search).get('returnTab')!=='1'){location.href=start;return}
   // A new city would lose the user's place. Close just this practice tab.
   window.close();
@@ -289,13 +305,14 @@ function fishing({townId,tile,townName,shortcut}={}){
    document.body.append(message,link)
   }
  }
- host.oncancel=e=>{e.preventDefault();close()};$('leave').onclick=close;
- document.body.appendChild(host);host.showModal();active={host,keys};
+ host.oncancel=e=>{e.preventDefault();close()};host.onclose=close;$('leave').onclick=close;
+ document.body.appendChild(host);host.showModal();active={host,keys,close};
  window.addEventListener('blur',stop);
  const observer=new ResizeObserver(()=>{
   const w=2*Math.ceil(Math.min(7680,Math.max(960,canvas.clientWidth*Math.max(1.5,devicePixelRatio)))/2);
   if(canvas.width!==w){canvas.width=w;canvas.height=w/2}
  });observer.observe(canvas);
+ window.frameElement?.dispatchEvent(new Event('lakechange'));
  function animate(now){
   if(ended)return;
   const dt=Math.min(.1,(now-last)/1000);last=now;elapsed+=dt;
@@ -312,5 +329,5 @@ function fishing({townId,tile,townName,shortcut}={}){
  }
  update();frame=requestAnimationFrame(animate);return true
 }
-globalThis.CityVenueGames={...globalThis.CityVenueGames,fishing};
+globalThis.CityVenueGames={...globalThis.CityVenueGames,fishing,fishingOpen:()=>!!active,leaveFishing:()=>active?.close()};
 })();

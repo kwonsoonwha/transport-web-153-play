@@ -166,7 +166,8 @@ console.log('PASS fixed-line pole: 648 setups, 8 species, range, spring, fatigue
   assert.equal(state.phase,'landed')
  }
  assert(enter());assert(enter());assert.equal(panels.length,1);
- assert.equal(state.method,1);assert.match(shadow.innerHTML,/id="leave">건물 관리/);
+ assert.equal(state.method,1);assert.match(shadow.innerHTML,/id="leave"[^>]*aria-keyshortcuts="Escape">도시로 나가기/);
+ assert.match(shadow.innerHTML,/header\{position:sticky;top:0/);
  const key=(type,code)=>{let stopped=0,prevented=0;
   handlers[type]({type,code,stopImmediatePropagation(){stopped++},preventDefault(){prevented++}});
   return [stopped,prevented]
@@ -197,6 +198,30 @@ console.log('PASS fixed-line pole: 648 setups, 8 species, range, spring, fatigue
  el('journal').children[0].children[1].click();assert.equal(state.method,0);
  down();advance(28);up();assert.equal(state.castDistance,near,'restore near-bank journal coordinates');
  panels.at(-1).oncancel(event);assert(!frame);
+ const games=context.CityVenueGames,book=stored;
+ let focused=0,toggles=0;
+ context.Event=class{constructor(type){this.type=type}};
+ context.window.frameElement={dispatchEvent(ev){assert.equal(ev.type,'lakechange');toggles++}};
+ context.document.getElementById=id=>id==='canvas'?{focus(){focused++}}:null;
+ for(const route of [{tile:222},{tile:222,shortcut:true},{practice:true}]){
+  assert(games.fishing(route));assert(games.fishingOpen());
+  if(route.practice){
+   el('methods').children[0].click();down();advance(3);
+   assert(!el('launch').hidden);games.leaveFishing()
+  }else if(route.shortcut){
+   el('log').click();el('leave').click()
+  }else{
+   down();up();advance(2);
+   assert.deepEqual(key('keydown','Escape'),[1,1])
+  }
+  assert.equal(games.fishingOpen(),false);assert(!frame);assert(!panels.at(-1).open);
+  games.leaveFishing();panels.at(-1).onclose();
+  assert.equal(stored,book);assert.equal(context.location.href,undefined);
+  assert.deepEqual(handlers,installed);assert.deepEqual(key('keydown','Space'),[0,0]);
+ }
+ assert.equal(focused,3);assert.equal(toggles,6);
+ delete context.window.frameElement;
+ console.log('PASS city fishing exits: Escape mid-cast, log, practice, city focus and journal');
  assert(context.CityVenueGames.fishing());el('leave').click();
  assert(context.location.href.includes('town=world_kr'));
  assert.deepEqual(key('keydown','Space'),[0,0]);
