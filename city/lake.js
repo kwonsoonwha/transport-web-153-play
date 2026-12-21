@@ -6,7 +6,7 @@ const {sin,cos,PI,abs,min,max}=Math,tau=PI*2;
 let base,key,ctx;
 const images={};
 if(typeof Image!=='undefined')for(const name of ['angler-pole','angler-rest','angler-cast','angler-net','catch','tackle','reservoir','reservoir-night','fisher','lake-day','lake-night','lake-rock','angler-poses']){
- const img=new Image();img.src=name+'.png?v=153hd28';images[name]=img
+ const img=new Image();img.src=name+'.png?v=153hd29';images[name]=img
 }
 function lakePlate(g,img,n,spot,time){
  // The shoreline stays still. Below it draw separate small surface reflections.
@@ -57,6 +57,7 @@ function drawPose(g,s,pose,hx,hy,tipX,tipY,elapsed){
   prev=a
  }
  line(hx,hy,hx-dx*30,hy-dy*30,ink,6);line(hx,hy,hx-dx*30,hy-dy*30,'#b28753',3);
+ if(s.method===1)return;
  const rx=hx+dx*10,ry=hy+10;
  line(rx,ry,hx,hy,ink,3);oval(rx,ry,7,7,'#80999b',ink,2);oval(rx,ry,4,4,'#e3ab56');
  line(rx,ry,rx+8*cos(crank),ry+8*sin(crank),ink,2)
@@ -322,9 +323,9 @@ function fisherman(s,hx,hy,tipX,tipY,lean,elapsed){
  limb([hx+dx*12,hy+dy*12],[hx-dx*48,hy-dy*48],7,'#ae7443','#ebc78b');
  hand(hx,hy);
  const rx=hx-dx*14,ry=hy-dy*14+12;
- line(rx,ry,rx,ry-13,ink,5);oval(rx,ry,11,10,'#879ba0',ink,2);oval(rx,ry,7,7,'#d69638',ink,1.6);
+ if(!s.method){line(rx,ry,rx,ry-13,ink,5);oval(rx,ry,11,10,'#879ba0',ink,2);oval(rx,ry,7,7,'#d69638',ink,1.6)}
  let ax=rx+12*cos(crank),ay=ry+12*sin(crank);
- line(rx,ry,ax,ay,ink,3);
+ if(!s.method)line(rx,ry,ax,ay,ink,3);else{ax=846;ay=370}
  if(net){
   ax=817+12*scoop;ay=359-24*scoop;
   const nx=731+23*scoop,ny=412-83*scoop;
@@ -375,7 +376,7 @@ function motion(s,elapsed){
   i=cast?min(7,Math.floor(s.progress*9)):elapsed<.56?8+Math.floor(elapsed*7.1):
    [15,14,12,13,12,14][Math.floor((s.tailPhase||0)*.64)%6]
  }
- let img=images[k];if(!img?.naturalWidth){img=images["angler-rest"];pins=restPins;i=0}if(!img?.naturalWidth||!images.tackle?.naturalWidth)return null;
+ const img=images[k];if(!img?.naturalWidth||!images.tackle?.naturalWidth)return null;
  const [px,py,deg]=pins[i],row=Math.floor(i/(net?3:4)),col=i%(net?3:4);
  const left=net?[0,415,828][col]:[0,313,627,940][col];
  const top=net?[0,426,812][row]:[0,313,627,940][row];
@@ -387,15 +388,25 @@ function motion(s,elapsed){
  const X=u=>936-(u-chairX)*q,Y=v=>454+(v-baseY)*q;
  const ax=X(px),ay=Y(py);
  const angle=(deg||0)*PI/180;
- const length=pole?200:156,load=fight?s.tension/100:0;
- const bend=load*.98+(cast?.19:.065)+.014*sin(3*t);
+ const length=pole?[141,191,241][s.poleLength??1]:156,load=fight?s.tension/100:0;
+ const bend=load*(pole?1.2:.98)+(cast?.19:.065)+.014*sin(3*t);
  const points=[[ax+cos(angle)*4,ay+sin(angle)*4],[ax,ay]];
  for(let j=1;j<=36;j++){
   const a=angle-bend*(j/36)**1.7;
   const [u,v]=points[points.length-1];
   points.push([u-length*cos(a)/36,v-length*sin(a)/36])
  }
- return {img,i,net,left,top,w:right-left,h:bottom-top,x:X(left),y:Y(top),q,points,ax,ay,tip:points.at(-1)}
+ // A bite loads the free end of the blank. The rigid grip and first
+ // joint are unchanged. Keep the lens centred on the unloaded tip.
+ const neutral=points.at(-1).slice();
+ if(!pole&&!net&&!cast){
+  const force=s.tip||0;
+  for(let j=2;j<points.length;j++){
+   const f=(j-1)/36;
+   points[j][1]+=force*f*f*(1.5-.5*f)
+  }
+ }
+ return {img,i,net,left,top,w:right-left,h:bottom-top,x:X(left),y:Y(top),q,points,ax,ay,neutral,tip:points.at(-1)}
 }
 function photoAngler(g,s,m){
  const {img,left,top,w,h,x,y,q,points,net}=m;
@@ -410,6 +421,7 @@ function photoAngler(g,s,m){
    const f=j/points.length,[a,b]=points[j-1],[u,v]=points[j];
    line(a,b,u,v,j%11===2?'#4b3924':'#171918',3.3-2.46*f);
    line(a,b-.56,u,v-.56,'#afbfbe77',.56-.32*f);
+   if(!s.method&&j>=33&&j!==35)line(a,b,u,v,s.night?'#defd97':'#ec6a25',1.65);
    if(!s.method&&j%9===1)oval(u,v+1.5,1.1,1.7,null,'#37342f',.68)
   }
  }else if(s.phase==='landed'&&m.i>=6&&s.fish==='붕어'){
@@ -441,9 +453,10 @@ globalThis.drawLake=(g,s)=>{
   rect(x,y,12+10*sin(.9*t+i),.85,'#c5f9ff44')
  }
  if(!real)for(let i=0;i<32;i++)reeds(i%2?961-i*4:i*4,480,44+i*37%82,(i%2?-.28:.28)+.19*sin(i*7)+.045*sin(t*1.5+i*.3));
- const fight=p==='fight',cast=p==='cast',u=cast?s.progress:1,load=s.tension/100;
+ const fight=p==='fight',cast=p==='cast',u=cast?s.progress:1,load=s.tension/100,pole=s.method===1;
+ const indication=!pole&&(p==='wait'||p==='nibble'||p==='bite')?(s.tip||0):0;
  let x=s.x,y=s.y;
- if(cast){x=549+(x-549)*u;y=218+(y-218)*u-145*sin(PI*u)}
+
  if(fight){
   const pull=min(1,max(0,(100-(s.remaining??100))/85));
   const swing=(1-pull)*(5+18*s.pull),beat=s.tailPhase||0;
@@ -451,7 +464,7 @@ globalThis.drawLake=(g,s)=>{
  }
  if(lastPhase!==p){lastPhase=p;started=t}
  const elapsed=t-started;
- if(s.reeling&&fight)crank+=min(.08,max(0,t-previousTime))*11;
+ if(!pole&&fight&&(s.reeling||s.run))crank+=min(.08,max(0,t-previousTime))*(s.run?-17:11);
  previousTime=t;
  const strike=fight?Math.exp(-elapsed*4.5):0,wind=cast?sin(PI*u):0;
  const lean=cast?-15*wind:fight?11*load:p==='landed'?-11:sin(t*1.6)*1.5;
@@ -459,30 +472,41 @@ globalThis.drawLake=(g,s)=>{
  const pose=p==='landed'||fight&&s.remaining<=15?3:cast&&u<.58?1:fight||p==='bite'?2:0;
  const painted=(!s.pixel&&images.fisher?.naturalWidth)||images['angler-poses']?.naturalWidth===512;
  if(painted){const [gx,gy]=(real?[[185,128],[202,40],[156,75],[218,172]]:[[189,124],[202,42],[153,73],[227,165]])[pose];hx=966-gx*244/256;hy=222+gy*244/256}
- const bx=638+(s.x-480)*.31,by=216+sin(t*1.8)*2;
+ const bx=pole?548-47*((s.poleLength??1)-1)+(fight?86*(s.lift||0):0):638+(s.x-480)*.21;
+ const by=216+sin(t*1.8)*2-(pole&&fight?80*(s.lift||0):0);
  let tipX=bx+(cast?175*wind:fight?sin(23*t)*3+strike*55:0);
- let tipY=by+(cast?-119*wind:fight?38*load-100*strike:p==='bite'?13:0);
+ let tipY=by+(cast?-119*wind:fight?38*load-100*strike:indication);
  const scoop=p==='landed'||fight&&s.remaining<=15;
  if(scoop&&(!inNet||t<netStart))netStart=t;
  inNet=scoop;
  const m=real?motion(s,elapsed):null;
  if(m){
   [tipX,tipY]=m.tip;
-  if(cast){
-   const flight=clamp01((u-.62)/.38);
-   x=tipX+(s.x-tipX)*flight;
-   y=tipY+(s.y-tipY)*flight+48*(1-flight)-48*sin(flight*PI)
-  }
+
   if(fight&&scoop){x+=clamp01((t-netStart)*1.8)*(m.ax-x);y+=clamp01((t-netStart)*1.8)*(m.ay-y)}
  }
- if(real&&p==='wait'&&elapsed<1.8){
+ globalThis.rodTip=m?m.neutral:[tipX,tipY-indication];
+ if(cast){
+  if(pole){
+   // The fixed trace swings under the pole and drops onto the near water.
+   const f=clamp01((u-.27)/.73);
+   x=tipX+(s.x-tipX)*f+40*(1-f)*cos(f*PI);
+   y=tipY+(s.y-tipY)*f+74*(1-f)
+  }else{
+   // An overhead cast releases the lead after the forward stroke.
+   const f=clamp01((u-.62)/.38),arc=48+min(60,s.distance??30)*.72;
+   x=tipX+(s.x-tipX)*f;
+   y=tipY+(s.y-tipY)*f+48*(1-f)-arc*sin(f*PI)
+  }
+ }
+ if(real&&p==='wait'&&elapsed<1.8&&s.elapsed<=(pole?.65:.72+.008*s.distance)+1.8){
   for(let j=0;j<4;j++){
    const z=elapsed-j*.13;
    if(z<0||z>1.38)continue;
-   const r=Math.sqrt(z)*61;g.globalAlpha=.7*(1-z/1.38);
+   const r=Math.sqrt(z)*(pole?31:48+9*(s.sinker??1));g.globalAlpha=.7*(1-z/1.38);
    oval(x,y+1,r,r*.27,null,'#092e39',1.55);oval(x,y,r,r*.27,null,'#dafff6',1)
   }
-  for(let j=0;j<14;j++){
+  for(let j=0;j<(pole?5:14);j++){
    const f=elapsed/(.24+.05*(j%6));if(f>=1)continue;
    g.globalAlpha=1-f;oval(x+39*sin(j*5.3)*f,y-80*f*(1-f),.8,1.6,'#e5ffff')
   }
@@ -500,7 +524,7 @@ globalThis.drawLake=(g,s)=>{
   g.globalAlpha=1
  }
  if(fight)hooked(s,x,y);
- if(!cast&&p!=='landed'&&p!=='lost'&&p!=='ready'){
+ if((pole||fight)&&!cast&&p!=='landed'&&p!=='lost'&&p!=='ready'){
   for(let i=0;i<3;i++){
    const f=(i/3+t*(fight?1.6:p==='nibble'?.99:.48))%1;
    g.globalAlpha=1-f;oval(x,y,4+f*(fight?74:28),2+f*(fight?19:8),null,'#e7fffdd1',1.2)
@@ -513,8 +537,18 @@ globalThis.drawLake=(g,s)=>{
  }
  const dy=(s.dip||0)+sin(t*3)*1.2;
  if(p!=='landed'&&p!=='lost'&&p!=='ready'&&!(fight&&s.remaining<=15)){
-  g.beginPath();g.moveTo(tipX,tipY);g.quadraticCurveTo((tipX+x)/2,(tipY+y)/2+(fight?1:29),x,y+dy-11);
-  shape(null,'#15314470',1.4);shape(null,'#f4ffffc7',.63);
+  // With a bottom rig the lead sinks out of sight. Only taut line
+  // enters the water, with no float or pulsing surface marker.
+  const sag=fight?(s.run?0:2):cast?7:pole?24:s.settled?max(0,3-indication*.2):9;
+  const target=pole?y+dy-11:y;
+  g.beginPath();g.moveTo(tipX,tipY);g.quadraticCurveTo((tipX+x)/2,(tipY+target)/2+sag,x,target);
+  shape(null,'#15314470',1.4);shape(null,s.run?'#ffffffed':'#f4ffffc7',.63);
+  if(!pole&&cast){
+   const lead=2.1+(s.sinker??1)*.45;
+   oval(x,y,lead,lead*1.4,grad(y-lead,lead*2,'#b4c3c9','#43525c','#283337'),'#202b30',.6);
+   line(x,y+lead,x-2,y+lead+8,'#e0eeedaa',.6)
+  }
+  if(pole){
   g.save();
   if(!cast){
    g.beginPath();g.rect(x-19,y-64,38,66);g.clip();
@@ -527,12 +561,14 @@ globalThis.drawLake=(g,s)=>{
   g.translate(x,y+dy);g.rotate(.08*sin(2*t));
   if(m){g.drawImage(images.tackle,282,2,65,619,-3,-26,6,56)}else{
   oval(0,-4,5,10,'#fff8cf','#1d3643',1.5);rect(-4,-11,8,7,'#f03b25');rect(-1,-20,2,10,'#231f18');rect(-2,-22,4,6,'#f9ff69')}g.restore()
+  }
  }
  if(p==='ready'||p==='lost'){
   oval(x,y,16,5,null,'#173d4699',3);oval(x,y,16,5,null,'#fff8cc',1.3);
   line(x-4,y,x+4,y,'#fff8cc',1);line(x,y-3,x,y+3,'#fff8cc',1)
  }
  if(m)photoAngler(g,s,m);else if(painted)drawPose(g,s,pose,hx,hy,tipX,tipY,elapsed);else fisherman(s,hx,hy,tipX,tipY,lean,elapsed);
+ if(!pole&&!scoop&&!m)line(tipX,tipY,tipX+4,tipY+1,n?'#defd97':'#ec6a25',2);
  if(p==='landed'&&(!m||m.i>=7))trophy(g,s,t);
  g.restore()
 };
