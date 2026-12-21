@@ -1775,11 +1775,15 @@ function terrain(id){
  for(let t of [2.8,13])strip(t,t+.18,0,16,white);
  for(let n=0;n<4;n++)strip(7.87,8.13,n*4,n*4+2.4,'#faf3be')
 }
-function render(ctx,id,width,height){
- g=ctx;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,width,height);g.lineJoin='round';g.lineCap='round';
+function render(ctx,id,width,height,scale=1){
+ g=ctx;g.setTransform(scale,0,0,scale,0,0);g.clearRect(0,0,width,height);g.lineJoin='round';g.lineCap='round';
  ox=width/2;oy=id>=700&&id<704?0:id>=544&&id<572?168:id>=256&&id<544?112:320;
  phase=id%4;variant=floor(id/4);seed=variant*13037+157;style=palettes[variant%8];
- if(id>=2876){oy=112;motor(floor((id-2876)/24),floor((id-2876)%24/3),(id-2876)%3)}
+ // Each aircraft has its own cached sprite for every heading and animation state.
+ if(id>=3644){
+  const code=id-3644,index=floor(code/24),catalog=root.CityAir?.catalog;
+  if(catalog?.[index])root.CityAir.draw(g,catalog[index].model,floor(code%24/3),code%3,ox,112,index)
+ }else if(id>=2876){oy=112;motor(floor((id-2876)/24),floor((id-2876)%24/3),(id-2876)%3)}
  else if(id>=1852){person(id-1852)}
  else if(id>=1840){civicArt(floor((id-1840)/4))}
  else if(id>=1280){

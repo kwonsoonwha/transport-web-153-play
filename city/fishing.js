@@ -4,6 +4,14 @@
 const spots=['갈대밭','바위섬','잔교','물골'],fish=['붕어','잉어','향어','메기','동자개','피라미','누치','가물치'];
 const memory={},storage='city.yeoul.records.1';
 let active;
+// Installed before SDL binds its global keyboard listeners. While the modal
+// owns focus, the space bar operates the rod, never the map pause shortcut.
+function routeKey(e){
+ if(!active)return;
+ e.stopImmediatePropagation();
+ if(e.type!=='keypress')active.keys(e)
+}
+if(typeof window!=='undefined')for(const type of ['keydown','keyup','keypress'])window.addEventListener(type,routeKey,true);
 function fishing({townId,tile,townName,shortcut}={}){
  if(active)return true;
  const s=createAngler(),host=document.createElement('dialog'),root=document.createElement('div');
@@ -83,23 +91,16 @@ function fishing({townId,tile,townName,shortcut}={}){
  };
  const choice=(k,v)=>specs[k][1][k==='depth'?v*2-1:v];
  const meters=n=>Number.isFinite(n)?n.toFixed(1)+'m':'—';
- const aims=[[200,270],[567,333]];
+ const aims=[[180,270],[567,333]];
  [s.x,s.y]=aims[s.method];
  // The projection used by angler.js is strongly foreshortened beyond 7 metres.
  // Interpolate in metres first, otherwise half-power would land at the bank.
- const radii=[0,240,330,420,520,620,730],distances=[0,4,5.5,7,24,42,60];
- function project(value,input,output){
-  const i=input.findIndex(v=>v>=value);
-  if(i<0)return output.at(-1);
-  return i?output[i-1]+(output[i]-output[i-1])*(value-input[i-1])/(input[i]-input[i-1]):0
- }
  let launch=null;
  function reelTarget(){
-  const {x,y,started}=launch,dx=x-800,dy=y-352,r=Math.hypot(dx,dy*330/96);
-  const ratio=Math.min(1,.25+.75*(elapsed-started)/1.25);
-  const distance=Math.min([24,42,60][s.power],project(r,radii,distances))*ratio;
-  const scale=project(distance,distances,radii)/r;
-  return {x:800+dx*scale,y:352+dy*scale,distance,ratio}
+  const {x,y,started,clock}=launch;
+  // Input duration must not shrink with the frame-rate limit on fish physics.
+  const heldSeconds=clock==null?elapsed-started:Math.max(0,(performance.now()-clock)/1000);
+  return s.preview(x,y,.25+.75*Math.min(1,heldSeconds/1.25))
  }
  // Preserve older catches, supplying defaults only for new equipment.
  const previous=Array.isArray(scores.trips)?scores.trips:[];
@@ -235,11 +236,12 @@ function fishing({townId,tile,townName,shortcut}={}){
   if(launch)return;
   if(idle()){
    if(!Number.isFinite(x)||!Number.isFinite(y))[x,y]=aims[s.method];
-   x=Math.max(180,Math.min(704,x));y=Math.min(395,Math.max(s.night?274:253,y));
+   else x=Math.max(180,Math.min(704,x));
+   y=Math.min(395,Math.max(s.night?274:253,y));
    aims[s.method]=[x,y];
    s.reset();
    if(!s.method&&input!=null){
-    launch={x,y,started:elapsed,input};phase=''
+    launch={x,y,started:elapsed,clock:globalThis.performance?.now(),input};phase=''
    }else s.cast(x,y)
   }
   else if(s.phase==='fight'){if(s.remaining<=15)s.net();else held=true}
@@ -268,17 +270,28 @@ function fishing({townId,tile,townName,shortcut}={}){
  $('reset').onclick=reset;$('net').onclick=()=>{s.net();update()};
  function keys(e){
   if(e.code==='Space'&&(e.type==='keyup'||sh.activeElement?.tagName!=='SELECT')){
-   e.preventDefault();e.stopImmediatePropagation();if(e.type==='keyup')release('Space');else if(!e.repeat)use(undefined,undefined,'Space')
+   e.preventDefault();if(e.type==='keyup')release('Space');else if(!e.repeat)use(undefined,undefined,'Space')
   }
  }
  function close(){
   if(ended)return;ended=true;cancelAnimationFrame(frame);sound?.close();observer.disconnect();
-  window.removeEventListener('blur',stop);for(const k of ['keydown','keyup'])window.removeEventListener(k,keys,true);
-  host.close();host.remove();active=null;if(standalone)location.href='./?lang=korean&town=world_kr&v=153hd34'
+  window.removeEventListener('blur',stop);
+  host.close();host.remove();active=null;
+  if(!standalone)return;
+  const start='./?lang=korean&town=world_kr&v=153hd35';
+  if(new URLSearchParams(location.search).get('returnTab')!=='1'){location.href=start;return}
+  // A new city would lose the user's place. Close just this practice tab.
+  window.close();
+  if(!window.closed){
+   const message=document.createElement('p'),link=document.createElement('a');
+   message.textContent='이 탭을 닫으면 기존 도시 게임으로 돌아갑니다.';
+   link.href=start;link.textContent='새 도시 게임 열기';
+   document.body.append(message,link)
+  }
  }
  host.oncancel=e=>{e.preventDefault();close()};$('leave').onclick=close;
- document.body.appendChild(host);host.showModal();active=host;
- window.addEventListener('blur',stop);for(const k of ['keydown','keyup'])window.addEventListener(k,keys,true);
+ document.body.appendChild(host);host.showModal();active={host,keys};
+ window.addEventListener('blur',stop);
  const observer=new ResizeObserver(()=>{
   const w=2*Math.ceil(Math.min(7680,Math.max(960,canvas.clientWidth*Math.max(1.5,devicePixelRatio)))/2);
   if(canvas.width!==w){canvas.width=w;canvas.height=w/2}

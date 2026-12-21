@@ -110,3 +110,99 @@ for(let i=0;i<648;i++){
 }
 assert.equal(poleFish.size,8);
 console.log('PASS fixed-line pole: 648 setups, 8 species, range, spring, fatigue, raising, lowering, slack, overload and net');
+
+// Run the actual dialog handlers, animator and simulation together. Only the
+// browser APIs, rendering surface and clock are simulated.
+{
+ const vm=require('node:vm'),fs=require('node:fs');
+ let state,shadow,frame,now=0,stored=null;
+ const handlers={},panels=[],fallback=[];
+ class Element {
+  constructor(tag='div'){
+   this.tagName=tag.toUpperCase();this.style={};this.children=[];
+   this.classList={toggle(){}};this.hidden=false;this.width=960;
+  }
+  append(...args){this.children.push(...args)}
+  appendChild(el){this.append(el)}
+  replaceChildren(){this.children=[]}
+  setPointerCapture(){} setAttribute(){} add(){} scrollIntoView(){}
+  close(){this.open=false} showModal(){this.open=true} remove(){}
+  click(){if(!this.disabled)this.onclick?.({detail:0})}
+  getBoundingClientRect(){return {left:0,top:0,width:960,height:480}}
+  getContext(){return new Proxy({},{get:()=>()=>{}})}
+  attachShadow(){
+   const elements={};
+   const get=id=>elements[id]??=new Element(id);
+   get('book').hidden=get('journal').hidden=true;
+   return shadow={getElementById:get,querySelector:get,querySelectorAll:()=>[get('a'),get('b')]}
+  }
+ }
+ const context={
+  document:{body:{appendChild(el){panels.push(el)},append(...els){fallback.push(...els)}},createElement:tag=>new Element(tag)},
+  window:{addEventListener(k,fn){handlers[k]=fn},removeEventListener(k){delete handlers[k]}},
+  localStorage:{getItem(){return stored},setItem(k,v){stored=v}},
+  createAngler:()=>state=create(()=>.52),drawLake(){},Option:class{},
+  ResizeObserver:class {observe(){}disconnect(){}},
+  URLSearchParams,location:{},requestAnimationFrame(fn){frame=fn;return 1},cancelAnimationFrame(){frame=null}
+ };
+ vm.runInNewContext(fs.readFileSync(require.resolve('./fishing.js'),'utf8'),context);
+ const installed={...handlers};
+ const enter=()=>context.CityVenueGames.fishing({tile:222,townName:'여울시'}),el=id=>shadow.getElementById(id);
+ const event={isPrimary:true,button:0,pointerId:1,clientX:704,clientY:352,preventDefault(){}};
+ const down=()=>el('action').onpointerdown(event),up=()=>el('action').onpointerup(event);
+ const advance=(n=1)=>{while(n--)frame(now+=50)};
+ function catchFish(){
+  for(let i=0;state.phase!=='bite'&&i<500;i++)advance();
+  assert.equal(state.phase,'bite');down();up();
+  assert.equal(state.phase,'fight');
+  let held=false;
+  for(let i=0;state.remaining>15&&i<900;i++){
+   assert.equal(state.phase,'fight',state.message);
+   if(!held&&state.tension<42){down();held=true}
+   if(held&&state.tension>64){up();held=false}
+   advance()
+  }
+  up();assert(!el('net').disabled);el('net').click();
+  assert.equal(state.phase,'landed')
+ }
+ assert(enter());assert(enter());assert.equal(panels.length,1);
+ assert.equal(state.method,1);assert.match(shadow.innerHTML,/id="leave">건물 관리/);
+ const key=(type,code)=>{let stopped=0,prevented=0;
+  handlers[type]({type,code,stopImmediatePropagation(){stopped++},preventDefault(){prevented++}});
+  return [stopped,prevented]
+ };
+ assert.deepEqual(key('keydown','F1'),[1,0]);assert.equal(state.phase,'ready');
+ assert.deepEqual(key('keydown','Space'),[1,1]);assert.deepEqual(key('keyup','Space'),[1,1]);catchFish();
+ el('methods').children[0].click();
+ assert.equal(state.method,0);
+ el('night').click();assert(state.night);
+ const power=el('.tools').children[0].children[0];
+ power.value=2;power.onchange();
+ down();advance(28);assert.match(el('message').textContent,/60.0m/);
+ up();assert(Math.abs(state.castDistance-60)<1e-7);
+ el('reset').click();
+ context.performance={now:()=>now};
+ down();now+=1600;advance(1);up();
+ assert.equal(state.castDistance,60,'slow frame must not shorten a held cast');
+ delete context.performance;
+ el('reset').click();down();advance(3);handlers.blur();
+ assert.equal(state.phase,'ready');assert(el('launch').hidden);up();
+ el('canvas').onpointerdown(event);el('canvas').onpointerup(event);
+ assert.equal(state.x,776);const near=state.castDistance;
+ const shallow=state.preview(776,352,.25);
+ assert.equal(shallow.x,780);assert.equal(shallow.distance,1/3);
+ catchFish();assert.equal(JSON.parse(stored).trips.length,2);
+ el('leave').click();assert(!panels[0].open);assert(!frame);assert.deepEqual(handlers,installed);
+ assert(enter());el('log').click();
+ el('journal').children[0].children[1].click();assert.equal(state.method,0);
+ down();advance(28);up();assert.equal(state.castDistance,near,'restore near-bank journal coordinates');
+ panels.at(-1).oncancel(event);assert(!frame);
+ assert(context.CityVenueGames.fishing());el('leave').click();
+ assert(context.location.href.includes('town=world_kr'));
+ assert.deepEqual(key('keydown','Space'),[0,0]);
+ context.location={search:'?returnTab=1'};let closeAttempts=0;
+ context.window.close=()=>closeAttempts++;assert(context.CityVenueGames.fishing());el('leave').click();
+ assert.equal(closeAttempts,1);assert.equal(context.location.href,undefined);assert.equal(fallback.length,2);
+ assert.match(fallback[0].textContent,/기존 도시 게임/);assert.match(fallback[1].href,/town=world_kr/);
+ console.log('PASS fishing dialog: two methods, catches, reel range at night, aborted cast, journal reload and return')
+}

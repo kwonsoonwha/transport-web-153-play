@@ -6,13 +6,24 @@ let ctx=new Proxy({createLinearGradient:()=>({addColorStop:op})},{get:(o,k)=>o[k
 let frames=new Set(),drawn=0,cycle=new Set();
 assert.equal(art.tourist[3],'PC방');
 assert.deepEqual(art.tourist.slice(15),['관광특구','낚시터','오락실']);
-for(let id=0;id<3644;id++){
+const air=globalThis.CityAir,drawAir=air.draw;
+assert.equal(air.catalog.length,41);
+let dispatched=null;
+air.draw=(g,model,direction,state,x,y,variant)=>{
+ dispatched=[model,direction,state,x,y,variant];return drawAir(g,model,direction,state,x,y,variant)
+};
+for(let id=0;id<3644+24*air.catalog.length;id++){
  let w=id>=544&&id<572?128:256,h=id>=700&&id<704?128:id>=256&&id<572?192:448;
  if(id>=1280&&id<1840){w=160;h=208}
  if(id>=1852&&id<2876){w=40;h=48}
  if(id>=2876){h=192}
  result=[];art.render(ctx,id,w,h);
  assert(result.length>5,'empty '+id);drawn++;
+ if(id>=3644){
+  const code=id-3644,variant=Math.floor(code/24);
+  assert.deepEqual(dispatched,[variant<38?11:10,Math.floor(code%24/3),code%3,128,112,variant]);
+  dispatched=null
+ }
  if((id>>2)===46){
   const sign=result.find(a=>a[0]==='낚시터');
   assert(sign&&sign[3]>=100,'pond sign stays wide at normal zoom');
@@ -27,6 +38,7 @@ for(let id=0;id<3644;id++){
  }
  if(id<256||id>=704&&id<1280)frames.add(require('node:crypto').createHash('sha256').update(JSON.stringify(result)).digest('hex'))
 }
+air.draw=drawAir;
 assert(frames.size>240);
 for(let [names,n] of [[art.personNames,8],[art.motorNames,32],[art.speciesNames,20]])assert.equal(new Set(names).size,n);
 let levels=new Set(),types=new Set(),facilities=new Set();

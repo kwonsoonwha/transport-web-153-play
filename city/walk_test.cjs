@@ -367,3 +367,23 @@ w.reset();
  assert.deepEqual(w.inspect().roads.get(last).dest.map(d=>d.town),[2,1]);
 }
 console.log('PASS actual bridge lengths used for town routing and complete ramp callback');
+
+// A new attraction cannot be reached across incompatible carriageways.
+for(const side of [0,1]){
+ const destination=64*11+18;
+ for(const bridge of [false,true])for(const change of [true,false]){
+  w.start(64);
+  for(let x=4;x<=20;x++){
+   if(bridge&&x>=11&&x<=13)continue;
+   w.street(640+x,10,0,x>=14&&change?1-side:side)
+  }
+  if(bridge)w.bridge(651,653,side);
+  w.door(destination);w.finish();
+  assert.equal(w.access(5,10).has(destination),!change)
+ }
+}
+w.reset();w.start(64);
+w.street(639,5,0);w.street(575,5,0);
+w.door(640);w.door(576);w.finish();
+assert.equal(w.inspect().agents.filter(a=>!a.car).length,0,'pedestrians cannot reach the opposite map edge');
+console.log('PASS vehicle access matches driving side at bridge ramps and map boundaries');

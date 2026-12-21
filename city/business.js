@@ -7,7 +7,7 @@
 'use strict';
 const K=1000;
 const specs={
-'카지노':['night','입장객 수','입장료','공연·접객','식음료 판매',1380,460,162,182,103,15700,.79],
+'카지노':['casino','이용객 수','기본 판돈','접객·정산','식음료·공연',1850,800,240,830,210,95000,.79],
 '목욕탕':['bath','목욕객 수','목욕 요금','온수·세탁','목욕용품',940,155,66,36,29,3710,.16],
 '동물원':['outdoor','관람객 수','입장료','체험 운영','먹이 체험',1710,227,62,125,54,10100,.63],
 'PC방':['hour','이용 시간','시간당 요금','전기·게임료','간식 판매',1880,78,31,48,31,4260,.24],
@@ -54,7 +54,7 @@ const specs={
 '병원':['medical','진료 건수','진료비','의약품비','검사 수입',720,440,144,108,126,12500,.17]
 };
 const fixedLabels={
- '카지노':'공연장·보안','목욕탕':'보일러 유지','동물원':'사료·사육사','PC방':'회선·장비비','당구장':'당구대 관리',
+ '카지노':'딜러·보안·시설','목욕탕':'보일러 유지','동물원':'사료·사육사','PC방':'회선·장비비','당구장':'당구대 관리',
  '수족관':'여과·사육비','워터파크':'시설·펌프','식물원':'온실·조경비','전망대':'구조물 점검','케이블카':'삭도 유지비',
  '볼링장':'레인 유지비','노래방':'방음·설비비','서점':'매장 인건비','캠핑장':'관리동 운영','미니골프장':'잔디 관리비',
  '낚시터':'수질·좌대 관리','오락실':'기기 임차료',
@@ -69,6 +69,7 @@ const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 function quote(t,a){
  const b=a.business;
  if(!b||!is(b.name))return {value:0,net:0};
+ if(b.name==='카지노'&&b.gaming!==1)init(t,a,b.name);
  const [kind,,,,,capacity,base,unitCost,overhead,addon,capital,weight]=specs[b.name];
  const service=clamp(Math.round(b.service),0,2),price=clamp(Math.round(b.price),b.minPrice,b.maxPrice);
  const pop=Math.max(0,+t.pop||0),traffic=Math.max(0,+t.traffic||0);
@@ -80,6 +81,7 @@ function quote(t,a){
  const closed=!!(a.tourism||a.needsRoad)&&!a.connected;
  if(a.tourism&&!closed)demand+=.08+.16*access;
  if(kind==='night'){demand+=.13*access+(m===11?.12:0);elasticity=1.6}
+ if(kind==='casino'){demand+=.12*access+(m===11?.10:0);elasticity=1.42}
  if(kind==='outdoor')demand+=.19*calendar;
  if(kind==='hour'){demand+=.11*local;elasticity=1.83}
  if(kind==='indoor')demand-=.09*calendar;
@@ -110,6 +112,15 @@ function quote(t,a){
  const production=closed?0:kind==='bakery'?Math.max(units,Math.ceil(capacity*.56)):units;
  const variable=Math.round((kind==='cinema'?units*price*unitCost/base:production*unitCost)*(1+.065*(service-1)));
  const fixed=Math.round(overhead*K*(1+.19*(service-1)+.22*(1-condition)));
+ if(kind==='casino'){
+  // Only stakes retained after payouts count as gaming revenue. No ticket sales.
+  const rounds=24+4*service+Math.round(6*flow);
+  const handle=units*price*rounds;
+  const payout=Math.round(handle*(.938+.009*Math.sin((b.months+1)*2.4+(a.tile||0))));
+  const main=handle-payout,revenue=main+extra,cost=fixed+variable;
+  const value=Math.round(K*(75000+12000*condition+8000*flow));
+  return {price,service,units,capacity,handle,payout,main,revenue,extra,variable,fixed,cost,net:revenue-cost,value};
+ }
  const cost=fixed+variable,net=revenue-cost;
  // An unsold rate change must never instantly raise a property's resale value.
  const value=Math.round(capital*K*(.61+.31*condition+.42*flow));
@@ -118,12 +129,21 @@ function quote(t,a){
 function init(t,a,name){
  name=clean(name);
  if(!is(name))return null;
- if(a.business?.name===name)return a.business;
+ const old=a.business?.name===name?a.business:null;
+ if(old&&(name!=='카지노'||old.gaming===1))return old;
  const [,unitLabel,priceLabel,costLabel,extraLabel,capacity,price]=specs[name];
  const step=Math.max(1,Math.round(price*.05));
  a.business={name,fixedLabel:fixedLabels[name],unitLabel,priceLabel,costLabel,extraLabel,capacity,price,service:1,step,
   minPrice:price-7*step,maxPrice:price+10*step,months:0,summary:priceLabel+' · '+extraLabel+' 수입에서 '+costLabel+' 및 고정비 차감',
   units:0,revenue:0,extra:0,variable:0,fixed:0,cost:0,net:0};
+ if(name==='카지노'){
+  const data={...a.business,gaming:1,summary:'총 베팅액에서 당첨금을 뺀 게임 매출과 부대 매출에서 운영비 차감'};
+  if(old){
+   data.service=old.service??1;data.months=old.months||0;
+   data.price=clamp(price+step*Math.round(((old.price||460)-460)/23),data.minPrice,data.maxPrice);
+  }
+  a.business=Object.assign(old||{},data);
+ }
  return a.business;
 }
 function month(t,a){

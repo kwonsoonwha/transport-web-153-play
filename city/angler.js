@@ -41,10 +41,18 @@ function sample(points,ratio){
  const p=clamp(ratio,0,1)*(points.length-1),i=Math.floor(p);
  return points[i]+((points[i+1]??points[i])-points[i])*(p-i);
 }
+// Shared perspective for previews and final casts. Even at night the
+// far bank (180,274) has a projected radius of only 675 pixels.
+const edges=[0,240,330,420,500,575,650],metres=[0,4,5.5,7,24,42,60];
+function project(value,input,output){
+ const i=input.findIndex(v=>v>=value);
+ if(i<0)return output.at(-1);
+ return i?output[i-1]+(output[i]-output[i-1])*(value-input[i-1])/(input[i]-input[i-1]):0
+}
 function createAngler(random=Math.random){
  let timer,rod,catchData,stress,slack,pulse,tug,feints,pattern,bite;
  const s={method:0,spot:0,night:false,bait:0,line:1,hook:1,float:1,depth:1.5,
-  poleLength:1,sinker:1,power:1,drag:1,x:490,y:316,cast,strike,tick,net,reset};
+  poleLength:1,sinker:1,power:1,drag:1,x:490,y:316,cast,strike,tick,net,reset,preview};
  function reset(){
   Object.assign(s,{phase:'ready',tension:0,fish:'',length:0,weight:0,
    shortCast:false,lift:0,stamina:1,bottom:0,level:0,dip:0,biteStyle:'',wind:0,elapsed:0,pull:0,tailPhase:0,
@@ -53,6 +61,13 @@ function createAngler(random=Math.random){
   catchData=rod=null;
  }
  function lost(reason){s.phase='lost';s.message=reason;s.dip=s.pull=s.tip=0;s.run=false}
+ function preview(x,y,ratio){
+  const dx=clamp(x,180,780)-800,dy=clamp(y,242,395)-352,r=Math.hypot(dx,dy*330/96);
+  const distance=Math.min(metres[4+s.power],project(r,edges,metres))*clamp(ratio,.25,1);
+  const scale=project(distance,metres,edges)/r;
+  const tx=clamp(800+dx*scale,180,780),ty=352+dy*scale;
+  return {x:tx,y:ty,distance:project(Math.hypot(tx-800,(ty-352)*330/96),edges,metres),ratio}
+ }
  function cast(x,y){
   if(s.phase!=='ready'||!Number.isFinite(x)||!Number.isFinite(y))return false;
   s.x=clamp(x,180,780);s.y=clamp(y,242,395);
@@ -63,11 +78,9 @@ function createAngler(random=Math.random){
   else Object.assign(rod,{sinker:choice(s.sinker,2),force:choice(s.power,2)});
   // Common perspective, separate near-bank and open-water casting limits.
   const dx=s.x-800,dy=s.y-352,radius=Math.hypot(dx,dy*330/96);
-  const edges=[0,240,330,420,520,620,730],metres=[0,4,5.5,7,24,42,60];
   const reach=edges[rod.pole?1+rod.size:4+rod.force];
   if(radius>reach+1e-6){s.shortCast=true;s.x=800+dx*reach/radius;s.y=352+dy*reach/radius}
-  const d=Math.min(radius,reach),j=edges.findIndex(v=>v>=d);
-  s.castDistance=s.distance=metres[j-1]+(metres[j]-metres[j-1])*(d-edges[j-1])/(edges[j]-edges[j-1]);
+  s.castDistance=s.distance=project(Math.min(radius,reach),edges,metres);
   const bottom=clamp([1.4,2.3,2,3.8][rod.spot]+(320-s.y)/65+.4*Math.cos(s.x/57),.6,5);
   const level=rod.pole?Math.min(bottom,rod.depth):bottom;
   s.bottom=bottom;rod.target=level;

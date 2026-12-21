@@ -9,6 +9,11 @@ assert(!run(true,0,0));
 assert(!run(false,0,1));assert.deepEqual(ctx.changes,[[],[]]);
 assert(!run(true,1,0));assert(!run(false,1,2));assert.deepEqual(ctx.changes,[[],[]]);
 assert(run(false,3,4));assert(!run(true,4,0));assert(!run(false,0,4));assert.deepEqual(ctx.changes,[[],[key]]);
+// External changes survive every sync, including a later local edit.
+assert(!run(true,5,0));assert(!run(false,5,7));assert(!run(false,5,7));
+assert(run(false,9,7));assert(run(false,9,0));
+assert(!run(true,10,0));assert(!run(false,10,0));assert(!run(false,10,0));
+assert(!run(true,10,0));assert(!run(false,11,10));
 let saved=0,waiting=[],time=0;
 let store={analyzePath(){return {exists:true}},readdir(){return time?['a.sav']:[]},stat(){return {mtime:new Date(time)}},isFile(){return true},syncfs(pop,cb){waiting.push(cb)}};
 ctx.installStorage(store,'/tmp',null);time++;

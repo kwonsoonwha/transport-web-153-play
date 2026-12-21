@@ -256,6 +256,9 @@ before('vehicle.cpp','\tStartSpriteCombine();',''' if(!shadowed && !v->vehstatus
   if(v->type==VEH_AIRCRAFT) model=v->subtype==AIR_HELICOPTER?10:11;
   int phase=v->cur_speed>0 ? 1+((TimerGameTick::counter/7)&1) : 0;
   int code=256+model*24+static_cast<int>(v->direction)*3+phase;
+  if(v->type==VEH_AIRCRAFT && v->engine_type.base()>=215 && v->engine_type.base()<=255){
+   code=3644+(v->engine_type.base()-215)*24+static_cast<int>(v->direction)*3+phase;
+  }
   if(v->type==VEH_ROAD){
    uint mix=v->index.base()*2654435761U;
    int body=people ? (v->cargo_cap<20 ? 12+((mix>>16)%2) : 14+((mix>>16)%6)) : 20+((mix>>16)%12);
@@ -264,6 +267,12 @@ before('vehicle.cpp','\tStartSpriteCombine();',''' if(!shadowed && !v->vehstatus
   AddSortableSpriteToDraw(SPRITE_MASK-17-code,PAL_NONE,v->x_pos,v->y_pos,v->z_pos,v->bounds,false);
   return;
  }''')
+# The buy window and the map share the matching airframe (west-facing, stopped).
+before('aircraft_cmd.cpp','const Engine *e = Engine::Get(engine);\n\tuint8_t spritenum = e->VehInfo<AircraftVehicleInfo>().image_index;', '''if (engine.base() >= 215 && engine.base() <= 255) {
+  result->Set(SPRITE_MASK-17-(3644+(engine.base()-215)*24+static_cast<int>(DIR_W)*3));
+  return;
+ }''')
+sub('aircraft_cmd.cpp','if (!(AircraftVehInfo(engine)->subtype & AIR_CTOL)) {','if ((engine.base()<215 || engine.base()>255) && !(AircraftVehInfo(engine)->subtype & AIR_CTOL)) {')
 sub('tree_cmd.cpp','te[i].sprite = sprite;','''te[i].sprite = sprite;
     if(!IsTransparencySet(TO_TREES)){
      int stage=(i==trees-1)?static_cast<int>(GetTreeGrowth(ti->tile)):3;
@@ -284,12 +293,12 @@ before('industry_cmd.cpp','\t\tAddSortableSpriteToDraw(image, SpriteLayoutPalett
   }''')
 before('spritecache.cpp','\tassert(type != SpriteType::MapGen || IsMapgenSpriteID(sprite));',''' if(type==SpriteType::Normal && !encoder && !allocator){
   int id=-1;
-  if(sprite>=SPRITE_MASK-3660 && sprite<=SPRITE_MASK-17) id=static_cast<int>(SPRITE_MASK-17-sprite);
+  if(sprite>=SPRITE_MASK-4644 && sprite<=SPRITE_MASK-17) id=static_cast<int>(SPRITE_MASK-17-sprite);
   if(sprite==SPR_FLAT_GRASS_TILE) id=700;
   if(sprite==SPR_FLAT_BARE_LAND) id=701;
 
   if(id>=0){
-   static UniquePtrSpriteAllocator art[3644];
+   static UniquePtrSpriteAllocator art[4628];
    if(!art[id].data){
     SpriteLoader::SpriteCollection set{};
     auto &root=set.Root();

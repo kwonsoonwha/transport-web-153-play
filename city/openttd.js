@@ -17,7 +17,7 @@ var Module = typeof Module != 'undefined' ? Module : {};
 
 // --pre-jses are emitted after the Module integration code, so that they can
 // refer to Module (if they choose; they can also define Module)
-// include: /tmp/tmpu2cdsem9.js
+// include: /tmp/tmptk1fcrej.js
 
   if (!Module.expectedDataFileDownloads) {
     Module.expectedDataFileDownloads = 0;
@@ -200,7 +200,7 @@ Module['FS_createPath']("/", "lang", true, true);
 
   })();
 
-// end include: /tmp/tmpu2cdsem9.js
+// end include: /tmp/tmptk1fcrej.js
 // include: /src/game/os/emscripten/pre.js
 Module.arguments.push('-mnull', '-snull', '-vsdl');
 Module['websocket'] = { url: function(host, port, proto) {
@@ -2311,18 +2311,27 @@ var ASM_CONSTS = {
  const stamp=e=>e.timestamp.getTime();
  const save=k=>/\/save\/[^/]+\.sav$/i.test(k);
  const known=mount.cityKnown||new Map();
+ const untouched=new Map();
  if(!populate){
   for(const [k,e] of Object.entries(dst.entries)){
    if(!save(k))continue;
    if(!src.entries[k]&&known.get(k)!==stamp(e)){delete dst.entries[k];continue}
-   if(src.entries[k]&&stamp(e)>stamp(src.entries[k])){
-    if(known.get(k)!==stamp(src.entries[k]))return callback(Error('Newer save in another tab'));
-    delete dst.entries[k];delete src.entries[k];
+   if(!src.entries[k])continue;
+   const local=stamp(src.entries[k]),remote=stamp(e),base=known.get(k);
+   // Both tabs can edit a save before the next sync. A later local clock
+   // cannot make that safe. Unchanged local copies must not erase new data.
+   if(remote!==local&&remote!==base){
+    if(base!==local)return callback(Error('Newer save in another tab'));
+    untouched.set(k,base);delete dst.entries[k];delete src.entries[k];
    }
   }
-  for(const [k,e] of Object.entries(src.entries))if(save(k)&&!dst.entries[k]&&known.get(k)===stamp(e))delete src.entries[k];
+  for(const [k,e] of Object.entries(src.entries))if(save(k)&&!dst.entries[k]&&known.has(k)){
+   if(known.get(k)!==stamp(e))return callback(Error('Save removed in another tab'));
+   untouched.set(k,stamp(e));delete src.entries[k];
+  }
  }
  const next=new Map(Object.entries(src.entries).filter(([k])=>save(k)).map(([k,e])=>[k,stamp(e)]));
+ for(const [k,t] of untouched)next.set(k,t);
  IDBFS.reconcile(src,dst,err=>{if(!err)mount.cityKnown=next;callback(err)});
 }
 normalize(mount,populate,src,dst,callback);

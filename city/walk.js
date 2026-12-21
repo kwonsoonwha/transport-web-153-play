@@ -22,6 +22,10 @@ let width=0, tick=0, roads, homes, scan, agents, paint, pending, vehicleLocks, c
 // Choose the largest connected stretch inside the town centre. A two-tile
 // driveway nearer the centre must not steal access from the whole city.
 const accessCache=new Map();
+// A reciprocal road edge need not carry cars across a change of driving side.
+function drivable(tile,d){
+ return connected(tile,d)&&roads.get(tile).side===roads.get(hop(tile,d)).side
+}
 function access(x,y){
  const center=x+y*width;
  if(accessCache.has(center))return accessCache.get(center);
@@ -38,7 +42,7 @@ function access(x,y){
   for(let i=0;i<nodes.length;i++){
    const tile=nodes[i];distance=min(distance,central.get(tile));
    for(let d=0;d<4;d++){
-    if(!connected(tile,d))continue;
+    if(!drivable(tile,d))continue;
     valid=true;
     const next=hop(tile,d);
     if(central.has(next)&&!marked.has(next)){marked.add(next);nodes.push(next)}
@@ -54,7 +58,7 @@ function access(x,y){
   for(let d=0;d<4;d++){
    const next=hop(tile,d);
    if(!roads.get(tile).span&&abs(next%width-tile%width)<=1&&homes.has(next))result.add(next);
-   if(!visited.has(next)&&connected(tile,d)){visited.add(next);queue.push(next)}
+   if(!visited.has(next)&&drivable(tile,d)){visited.add(next);queue.push(next)}
   }
  }
  if(accessCache.size>=64)accessCache.clear();
@@ -103,7 +107,7 @@ function connected(tile,d){
   (r.inward===d||abs(next%width-tile%width)<=1);
 }
 function doorway(tile,d){
- return roads.has(tile)&&!roads.get(tile).span&&!bit(roads.get(tile).bits,d)&&homes.has(near(tile,d));
+ return roads.has(tile)&&!roads.get(tile).span&&!bit(roads.get(tile).bits,d)&&abs(near(tile,d)%width-tile%width)<=1&&homes.has(near(tile,d));
 }
 function validTrip(a){
  if(!a.route)return true;

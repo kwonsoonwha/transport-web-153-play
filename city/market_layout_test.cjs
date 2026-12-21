@@ -238,6 +238,23 @@ for(const dims of sizes){
  press('간편 거래');exchange();pending(0);
 }
 // Start where a new player actually lands, before the first rival goes public.
+for(const dims of sizes){
+ const {paint,press,select}=desk(...dims);
+ const world=init(0),stock=world.listings[0],company=world.companies[0],before=company.cash;
+ const personal=world.people.personal.cash;
+ select('회사');press('신주 발행');press('−');press('최대');press('발행 검토');
+ assert(paint().some(c=>c.label.includes('회사 순유입')));
+ press('취소');assert.equal(company.cash,before);assert.equal(stock.issued,10000);
+ press('뒤로');press('신주 발행');press('발행 검토');stock.price=8900;
+ press('다시 검토');assert.equal(company.cash,before);assert.equal(stock.issued,10000);
+ stock.price=10000;press('뒤로');press('신주 발행');press('발행 검토');press('확정');
+ assert.equal(stock.issued,12000);assert.equal(company.cash,before+17820000);
+ assert.equal(world.people.personal.cash,personal);
+ press('신주 발행');assert(paint().some(c=>c.label.includes('30일 후 재발행')));
+ assert(!paint().some(c=>c.run&&c.label==='발행 검토'));
+ const b=Buffer.alloc(C.prepare());C.copy(b,0);assert(C.load(b.toString()));
+ assert.equal(e.issueLimit(e.model().listings[0],9000),0)
+}
 // Click the account row first, and use only the home order controls.
 for(const dims of sizes){
  const {paint,press,select}=desk(...dims);

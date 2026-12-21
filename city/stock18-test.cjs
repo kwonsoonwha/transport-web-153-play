@@ -240,3 +240,71 @@ for(const toggle of ['주가 비교','손익 비교','시세 복귀']){
  }
 }
 console.log('PASS direct shareholder percentages, 30-day prices, monthly earnings and compact dashboard limits');
+
+// Live repricing for both transport and city issuers without fictitious trading.
+function idleMarket(options={}){
+ init();
+ const w=model(),x=w.listings[company];
+ game.company(3,80000,0,0,'이웃 운송',0);
+ if(options.legacy){delete x.referenceCapital;delete x.initialLiquidity;delete x.fair;reload()}
+ const result=[];
+ for(let day=1;day<=90;day++){
+  let cash=80000+(options.cash||0),loan=options.loan||0;
+  game.company(company,cash,0,options.distress||0,'테스트운송',loan);
+  const stock=model().listings[company],last=stock.price;
+  if(options.net)stock.office={months:[{month:0,net:options.net}],policy:0};
+  game.day(day,false);
+  assert.equal(stock.volume,0);assert.equal(model().fills.length,0);
+  assert.equal(model().people.personal.cash,2000000);
+  assert.equal(model().companies[company].cash,cash*1000);
+  assert(stock.price>=last*.85&&stock.price<=last*1.15);
+  assert.equal(stock.price%10,0);
+  result.push(stock.price);
+  if(day===45&&options.reload)reload();
+ }
+ const values=model().listings;
+ assert(new Set(values[3].history.map(h=>h[1])).size>20);
+ assert.notDeepEqual(result,values[3].history.map(h=>h[1]));
+ assert(new Set(values.issuer0.history.map(h=>h[1])).size>20);
+ assert.equal(values[company].history.length,91);
+ return result
+}
+const still=idleMarket();
+assert(still.some((p,i)=>i&&p>still[i-1])&&still.some((p,i)=>i&&p<still[i-1]));
+assert(new Set(still).size>30);assert.deepEqual(idleMarket({reload:true}),still);
+assert.deepEqual(idleMarket({cash:30000,loan:30000}),still);
+assert.deepEqual(idleMarket({legacy:true}),still);
+assert(idleMarket({cash:30000}).at(-1)>still.at(-1));
+assert(idleMarket({distress:4}).at(-1)<still.at(-1));
+assert(idleMarket({net:900000}).at(-1)>still.at(-1));
+assert(idleMarket({net:-900000}).at(-1)<still.at(-1));
+console.log('PASS 90 idle days, unique prices',new Set(still).size,'min',Math.min(...still)/1000,'max',Math.max(...still)/1000,'last',still.at(-1)/1000,'no fills, repeatable save and load');
+
+init();
+{
+ const w=model(),x=w.listings[0];
+ game.day(30,true);const last=x.price,cc=cash(0),personalCash=cash('personal');
+ assert.match(engine.corporate(x,'분할'),/완료/);
+ assert.equal(x.price,x.history.at(-1)[1]);assert.equal(x.monthEnds.at(-1)[1],x.price);
+ assert.match(engine.corporate(x,'병합'),/완료/);
+ assert.equal(x.price,x.history.at(-1)[1]);assert.equal(x.monthEnds.at(-1)[1],x.price);
+ assert(Math.abs(last-x.price)<=10);assert.equal(cash(0),cc);assert.equal(cash('personal'),personalCash);
+}
+init();
+{
+ const w=model(),x=w.listings[0];
+ for(const a of Object.values(w.listings))a.listed=false;
+ x.holders.personal=x.issued;x.holders.public=0;
+ const rowClick=(label)=>{
+  const rows=game.rows(2,0).split('\n').map(t=>t.split('|')),y=rows.findIndex(r=>r.includes('+'+label));assert(y>=0,label);
+  const cells=rows[y],i=cells.indexOf('+'+label);
+  game.click(2,0,y,Math.floor((i+.5)*10000/cells.length))
+ };
+ rowClick('주식 발행·관리');
+ for(const op of ['증자','배당','소각','분할','병합'])rowClick(op+' >');
+ rowClick('시장에 상장');rowClick('확정');assert(x.listed);
+ rowClick('비상장화 >');
+ rowClick('신주 발행');assert(game.exchangeRequested());press('발행 검토');x.controller='issuer0';press('다시 검토');
+ assert.equal(x.issued,10000);
+}
+console.log('PASS split/merge historical prices and last-company re-listing, authority change before confirmation');

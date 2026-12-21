@@ -37,6 +37,31 @@ s=init();let x=s.listings[0];e.order(x,'personal',true,100,10000);e.order(x,'pub
 assert.equal(s.people.personal.cash,1599200);assert.equal(e.frozen('personal'),601200);assert.equal(s.orders[0].left,60);
 s.orders=[];assert.equal(e.available('personal'),1599200);
 s=init(2);x=s.listings[0];e.issue(x,2000,9000);assert.equal(x.issued,12000);assert.equal(s.companies[0].cash,97820000);assert.equal(x.controller,null);
+{
+ const world=init(2),issuer=world.listings[0];
+ assert.equal(issuer.price,10000);
+ const limit=e.issueLimit(issuer,9000);
+ assert(Number.isSafeInteger(limit)&&limit>=2000);
+ assert(limit>e.issueLimit(issuer,9900),'discount should increase subscriptions');
+ function rejected(n,p){
+  const before=save();
+  e.issue(issuer,n,p);
+  assert.equal(save(),before,'rejected issue must not mutate balances or ownership: '+n+' @ '+p);
+ }
+ for(const [n,p] of [[100,10000],[100,10100],[limit+1,9000],[-1,9000],[0,9000],[100,-9000],[100,0]])rejected(n,p);
+ issuer.listed=false;rejected(100,9000);issuer.listed=true;
+ const firm=world.companies[0],pool=world.people.public,player=world.people.personal;
+ const opening=[firm.cash,pool.cash,player.cash,issuer.holders.public,issuer.holders.personal];
+ e.issue(issuer,1000,9000);
+ assert.equal(issuer.issued,11000);
+ assert.equal(firm.cash,opening[0]+8910000);
+ assert.equal(pool.cash,opening[1]-9000000);
+ assert.equal(player.cash,opening[2]);
+ assert.equal(issuer.holders.public,opening[3]+1000);
+ assert.equal(issuer.holders.personal,opening[4]);
+ assert(e.issueLimit(issuer,9000)<limit,'a recent issue should reduce remaining demand');
+ console.log('PASS issuance limits, pricing, listing status, cash and ownership');
+}
 s=init();C.station(3,0,5,5);C.day(1,true);assert.equal(s.towns[0].traffic,0);C.deliver(3,0,40,0,5,5);C.day(2,true);assert(s.towns[0].traffic>0);
 for(let k=1;k<10;k++){let before=save();C.rows(k,k===5?3:0);assert.equal(before,save())}
 let m=s.towns[0].media[2];e.tradeMedia(m,0);let prev=m.quality;m.budget=240000;m.next=10000;e.campaign(m,0);C.day(3,true);assert(m.quality>prev);assert.equal(m.price,10000);assert.equal(m.ad,null);

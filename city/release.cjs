@@ -10,5 +10,5 @@ if(process.argv.includes('--next')){
  if(!Number.isSafeInteger(edition)||edition<1)throw Error('Invalid edition');
  fs.writeFileSync('version.json',JSON.stringify({edition:edition+1})+'\n')
 }
-fs.writeFileSync('server.cjs',base('server.cjs').replaceAll('18755','18762').replace("const types={","const types={jpg:'image/jpeg',png:'image/png',"));
+fs.writeFileSync('server.cjs',base('server.cjs').replace("'openttd.wasm',","").replace("files.get('/openttd.wasm')","require('node:zlib').gunzipSync(Buffer.concat(Array.from({length:7},(_,i)=>files.get('/engine-'+i+'.bin'))))").replaceAll('18755','18762').replace("const types={","const types={jpg:'image/jpeg',png:'image/png',"));
 require('./pack.cjs');
