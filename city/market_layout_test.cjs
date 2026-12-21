@@ -237,4 +237,79 @@ for(const dims of sizes){
  assert.equal(world.orders.length,0);assert.equal(e.frozen(0),0);
  press('간편 거래');exchange();pending(0);
 }
-console.log('PASS native stock market · 5 sizes · '+frames+' screens · '+railClicks+' sidebar clicks · max '+peak+'/512 cells · personal/company trades and cancellation');
+// Start where a new player actually lands, before the first rival goes public.
+// Click the account row first, and use only the home order controls.
+for(const dims of sizes){
+ const {paint,press,select}=desk(...dims);
+ const world=init(0),stock=world.listings[0],company=world.companies[0];
+ const privateCash=world.people.personal.cash,corp=company.cash,market=world.people.public.cash;
+ const issued=stock.issued,float=stock.holders.public,privateShares=stock.holders.personal;
+ select('회사');
+ assert(paint().some(c=>c.label==='자사주 매입'),'first issuer must offer a company buyback');
+ press('1%');press('＋');press('자사주 매입');press('취소');
+ assert.equal(company.cash,corp);assert.equal(stock.issued,issued);assert.equal(e.frozen(0),0);
+ // Switching to personal trading cannot reuse an old buyback quantity.
+ select('개인');assert(!paint().some(c=>c.label==='자사주 매입'||(c.label==='매수'&&c.run)));
+ select('회사');press('1%');press('＋');press('자사주 매입');press('확정');
+ const spent=100*stock.price;
+ assert.equal(stock.issued,issued-100);assert.equal(stock.holders.public,float-100);
+ assert.equal(stock.holders.personal,privateShares);assert.equal(stock.holders[0]||0,0);
+ assert.equal(company.cash,corp-spent);assert.equal(world.people.public.cash,market+spent);
+ assert.equal(world.people.personal.cash,privateCash);assert.equal(world.orders.length,0);
+ assert.equal(C.charge(0),spent/1000,'native company must be charged exactly once');
+ assert.equal(C.charge(0),0);
+ // No silent repricing of a previously reviewed retirement.
+ press('＋');press('자사주 매입');stock.price+=10;
+ assert(!paint().some(c=>c.label==='확정'&&c.run),'stale buyback must be reviewed again');
+ assert.equal(company.cash,corp-spent);assert.equal(stock.issued,issued-100);
+}
+for(const dims of sizes){
+ const world=init(0),stock=world.listings[0],company=world.companies[0];
+ const {paint,press,select,navigate}=desk(...dims);
+ select('회사');
+ for(const label of ['종합 분석','회사 보고서','상세 거래']){
+  navigate(label);
+  const cash=company.cash,issued=stock.issued;
+  press('＋');press('자사주 매입');
+  assert(paint().some(c=>c.label.includes('소각')),'must disclose retirement before confirmation');
+  press('취소');assert.equal(company.cash,cash);assert.equal(stock.issued,issued);
+  press('자사주 매입');press('확정');
+  assert(stock.issued<issued);assert.equal(company.cash,cash-(issued-stock.issued)*stock.price);
+ }
+}
+{
+ const world=init(0),stock=world.listings[0],company=world.companies[0];
+ const {paint,press,select}=desk(730,436);
+ C.company(0,stock.price/1000,0,0,'새길운송',0);
+ select('회사');press('최대');press('자사주 매입');press('확정');
+ assert.equal(company.cash,0);assert.equal(stock.issued,9999);
+ assert.equal(stock.holders.public,4799);
+ assert(!paint().some(c=>c.label==='자사주 매입'&&c.run),'zero cash cannot fund another retirement');
+}
+for(const dims of sizes){
+ const {paint,press,select}=desk(...dims);
+ const world=init(1),rival=world.listings.issuer0,company=world.companies[0];
+ const personal=world.people.personal.cash;
+ // A budget for exactly one share must work even when the default increment is 1%.
+ const limit=Math.floor(rival.price*115/1000)*10;
+ const budget=Math.ceil((limit+e.fee(limit))/1000);
+ C.company(0,budget,0,0,'새길운송',0);
+ select('회사');select(rival.name);press('＋');press('매수');press('확정');
+ assert.deepEqual(world.orders.map(o=>[o.id,o.stock,o.left]),[[0,rival.id,1]]);
+ assert.equal(e.frozen(0),limit+e.fee(limit));assert.equal(e.frozen('personal'),0);
+ C.day(1,false);assert.equal(rival.holders[0],1);assert.equal(e.frozen(0),0);
+ assert(company.cash>=0&&company.cash<budget*1000);assert.equal(world.people.personal.cash,personal);
+ assert(!paint().some(c=>c.label==='매수'&&c.run),'company cannot spend personal cash');
+}
+for(const dims of sizes){
+ const {press,select}=desk(...dims);
+ const world=init(1),rival=world.listings.issuer0;
+ select(rival.name);press('0.1%');press('＋');press('매수');press('확정');
+ const reserve=e.frozen('personal');assert(reserve>0);
+ select('회사');press('0.1%');press('＋');press('매수');press('확정');
+ assert.deepEqual(world.orders.map(o=>[o.id,o.stock,o.left]),[['personal',rival.id,10],[0,rival.id,10]]);
+ assert.equal(e.frozen('personal'),reserve);assert.equal(e.frozen(0),reserve);
+ C.day(1,false);assert.equal(rival.holders.personal,10);assert.equal(rival.holders[0],10);
+ assert.equal(e.frozen('personal'),0);assert.equal(e.frozen(0),0);
+}
+console.log('PASS native stock market · 5 sizes · '+frames+' screens · '+railClicks+' sidebar clicks · max '+peak+'/512 cells · personal/company trades, retirement and cancellation');
