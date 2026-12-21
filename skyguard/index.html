@@ -25,7 +25,9 @@ nav button{display:grid;place-items:center;width:6.6cqw;height:6.6cqw;min-width:
 #mobile{position:absolute;inset:auto 0 9%;display:flex;justify-content:space-between;padding:0 2.4%;pointer-events:none}
 #mobile button{pointer-events:auto;border-radius:100%;width:14cqw;height:14cqw;background:#071e2ca8;border:2px solid #acedfe;font-size:3.4cqw;font-weight:800}
 #mobile #burst{border-color:#ffc460;color:#ffe1a5}
-@media(max-aspect-ratio: 6/5),(max-width:920px){aside{display:none}}
+@media(max-aspect-ratio: 4/3),(max-width:920px){aside{display:none}}
+@media(min-aspect-ratio: 4/3){aside{width:clamp(150px,16vw,230px)}}
+@media(max-aspect-ratio: 3/5){#mobile{bottom:-13%}}
 @media(pointer:fine){#mobile{display:none}}
 </style>
 <main>
@@ -35,7 +37,7 @@ nav button{display:grid;place-items:center;width:6.6cqw;height:6.6cqw;min-width:
 <button id="sound" title="소리 전환" aria-label="소리 전환"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path id="waves" d="M16 8q4 4 0 8M19 5q6 7 0 14"/></svg></button>
 <button id="full" title="전체 화면" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></nav>
 <div id="choices"><button id="launch">1인 출격</button><button id="wing">2인 협동</button></div>
-<div id="mobile" hidden><button id="dodge">회피</button><button id="burst">폭탄</button></div>
+<div id="mobile" hidden><button id="dodge">회피</button><button id="burst">폭탄</button><button id="dodge2">회피</button><button id="burst2">폭탄</button></div>
 <aside id="starboard"><p class="tiny">조종 안내</p><h2>1번기</h2><label>이동<kbd>← ↑ ↓ →</kbd></label><label>사격<kbd>Z</kbd></label><label>폭탄<kbd>X</kbd></label><label>회피<kbd>C</kbd></label><h2>2번기</h2><label>이동<kbd>W A S D</kbd></label><label>사격<kbd>J</kbd></label><label>폭탄<kbd>K</kbd></label><label>회피<kbd>L</kbd></label><h2>공통</h2><label>일시 정지<kbd>Esc</kbd></label><p style="margin-top:1.3em">기체를 끌어 움직이면 자동으로 사격합니다.</p></aside>
 </main>
 <script>
@@ -771,7 +773,7 @@ global.SkyArt={background,plane,ship};
       }
       h.rollDown=!!input.roll;
       const speed=h.roll>0?622:451;
-      h.x=clamp(h.x+speed*x/n*dt,36,684);h.y=clamp(h.y+speed*y/n*dt,75,949);
+      h.x=clamp(h.x+speed*x/n*dt,39,681);h.y=clamp(h.y+speed*y/n*dt,86,886);
       h.bank+=(x/n-h.bank)*min(1,dt*14);
       if(input.bomb&&!h.bombDown&&h.bombs&&h.bombTime<=0&&!this.between){
         h.bombs--;h.bombTime=this.bombTime=.65;h.inv=max(h.inv,.86);this.bullets.length=0;
@@ -1016,14 +1018,15 @@ global.SkyArt={background,plane,ship};
 const $=q=>document.querySelector(q), canvas=$('canvas'),g=canvas.getContext('2d',{alpha:false}),A=window.SkyArt,S=window.SkySound;
 const {PI,sin,cos,min,max,abs,floor,random}=Math,tau=2*PI, clamp=(v,a=0,b=1)=>min(b,max(a,v));
 let mode='title',count=1,m,clock=0,best=0,muted=false,trauma=0,notice='',timer=0,flash=0,menuTime=0,scale=2;
-const keys=new Set(),flares=[],labels=[],touches={},nav=$('nav'),launch=$('#launch'),wing=$('#wing'),names=['비취 해협','산호 군도','폭풍 전선'],weapons={gun:'쌍열포',spread:'산탄포',rocket:'유도탄',beam:'관통포',bomb:'폭탄',power:'강화',fuel:'연료'};
+const keys=new Set(),edges=new Set(),flares=[],labels=[],touches={},launch=$('#launch'),wing=$('#wing'),names=['비취 해협','산호 군도','폭풍 전선'],weapons={gun:'쌍열포',spread:'산탄포',rocket:'유도탄',beam:'관통포',bomb:'폭탄',power:'강화',fuel:'연료'};
 const colors={fuel:'#54e799',power:'#ffd44c',spread:'#ff8750',beam:'#7dfdff',rocket:'#df98ff',bomb:'#fc5263'};
 const pad=n=>String(floor(n)).padStart(7,'0');
 function remember(){try{best=max(best,Number(localStorage.getItem('sky:score'))||0,m?.score||0);localStorage.setItem('sky:score',best)}catch{best=max(best,m?.score||0)}$('#best').textContent=pad(best)}
 function route(){document.querySelectorAll('li').forEach((el,i)=>el.classList.toggle('active',i===(m?.stage||1)-1));document.title='해풍 편대 · '+names[(m?.stage||1)-1]}
 function modeSet(next){
- mode=next;keys.clear();for(const id in touches)delete touches[id];
+ mode=next;keys.clear();edges.clear();for(const id in touches)delete touches[id];
  $('#choices').hidden=mode==='play';$('#hold').hidden=mode!=='play';$('#mobile').hidden=mode!=='play';
+ $('#dodge2').hidden=$('#burst2').hidden=count!==2;
  launch.textContent=mode==='title'?'1인 출격':mode==='pause'?'계속 비행':'다시 출격';
  wing.textContent=mode==='title'?'2인 협동':'첫 화면';
  S.pause(mode==='pause'||mode==='title');route()
@@ -1039,7 +1042,8 @@ $('#sound').onclick=()=>{muted=!muted;S.mute(muted);$('#waves').setAttribute('d'
 $('#full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('#full').hidden=true}};
 if(!document.documentElement.requestFullscreen)$('#full').hidden=true;
 document.addEventListener('click',e=>{if(e.target.closest('button'))e.target.closest('button').blur()});
-const held=(...k)=>k.some(a=>keys.has(a));
+// Preserve taps between animation frames, including the first tick after a long frame.
+const held=(...k)=>k.some(a=>keys.has(a)||edges.has(a));
 window.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.altKey||e.metaKey)return;
  const c=e.code;
@@ -1048,7 +1052,7 @@ window.addEventListener('keydown',e=>{
  e.preventDefault();if(e.repeat)return;
  if(c==='KeyP'||c==='Escape'){if(mode==='play'||mode==='pause')pause();else if(mode!=='title')wing.click();return}
  if(mode!=='play'){if(mode==='title'&&c==='Digit2')start(2);else if(['Digit1','Enter','Space'].includes(c))launch.click();return}
- keys.add(c)
+ keys.add(c);edges.add(c)
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',()=>{if(mode==='play')pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')pause()});
@@ -1057,8 +1061,8 @@ canvas.onpointerdown=e=>{if(mode!=='play')return;canvas.setPointerCapture(e.poin
  if(Object.values(touches).some(t=>t.id===id)&&count===2)id=3-id;
  touches[e.pointerId]={...p,id,raise:e.pointerType==='mouse'?0:64}}
 canvas.onpointermove=e=>{const t=touches[e.pointerId];if(t)Object.assign(t,pos(e))};
-for(const [id,code] of [['#dodge','KeyC'],['#burst','KeyX']]){
- $(id).onpointerdown=e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);touches[e.pointerId]={code};keys.add(code)}
+for(const [id,code] of [['#dodge','KeyC'],['#burst','KeyX'],['#dodge2','KeyL'],['#burst2','KeyK']]){
+ $(id).onpointerdown=e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);touches[e.pointerId]={code};keys.add(code);edges.add(code)}
 }
 function up(e){const t=touches[e.pointerId];if(t?.code)keys.delete(t.code);delete touches[e.pointerId]}
 window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
@@ -1078,7 +1082,7 @@ function spark(o,n,power){
 }
 function popup(x,y,txt,col){labels.push({x,y,txt,col,life:.85})}
 function simulate(dt){
- m.step(dt,input(1),count===2?input(2):undefined);S.tick(m.stage,!!m.boss,m.time);
+ m.step(dt,input(1),count===2?input(2):undefined);edges.clear();S.tick(m.stage,!!m.boss,m.time);
  timer=max(0,timer-dt);trauma=max(0,trauma-dt*22);flash=max(0,flash-dt*2);
  for(const e of m.events){
   S.fx(e);
@@ -1153,11 +1157,11 @@ function paintBattle(){
   if(h.bombTime>0){let f=1-h.bombTime/.65;circle(h.x,h.y,1320*f,'#dbffff70',8+24*(1-f));circle(h.x,h.y,980*f,'#adefff60',5)}
   if(h.inv>0){circle(h.x,h.y,48+sin(t*18)*3,'#b3ffff99',2);circle(h.x,h.y,45,'#befcff21')}
   g.save();g.translate(h.x,h.y);
-  if(h.roll>0){const q=tau*(1-h.roll/.65);g.scale(cos(q),1);g.translate(0,-22*sin(q*.5))}
+  if(h.roll>0){const q=tau*(1-h.roll/.65),c=cos(q);g.scale((c<0?-1:1)*max(.18,abs(c)),1);g.translate(0,-22*sin(q*.5))}
   if(h.player===2)g.filter='hue-rotate(167deg)';
   A.plane(g,0,0,78,'hero',h.bank,t,h.inv>0&&!h.roll&&sin(t*40)>0?.56:0);
   g.restore();circle(h.x,h.y,4,'#061832');circle(h.x,h.y,2.4,'white');
-  if(count===2)txt(h.player+'번기',h.x,h.y+51,15,h.player===1?'#ffd36b':'#91edff','center',900,undefined,3)
+  if(count===2)txt(h.player+'번기',h.x,h.y>864?h.y-51:h.y+51,15,h.player===1?'#ffd36b':'#91edff','center',900,undefined,3)
  }
  for(const b of m.bullets){
   let r=b.kind==='shell'?9:b.kind==='orb'?7:6;
