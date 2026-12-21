@@ -106,7 +106,9 @@ for(const dims of [[300,210],[560,330],[730,436],[1095,654],[1460,872]]){
  C.day(2,false);assert.equal(stock.holders[0],10);assert.equal(s.people.personal.cash,cash);
  press('개인');overview(paint(),dims[0]);press('전량');press(/^매도\s/);press('확정');
  C.day(3,false);assert.equal(stock.holders.personal,0);assert.equal(stock.holders[0],10);
- C.day(30,true);paint();press('상세 거래');paint();press('간편 거래');paint()
+ C.day(30,true);paint();press('상세 거래');paint();press('간편 거래');
+ if(paint().some(c=>c.run&&c.label==='종합 분석'))press('종합 분석');
+ overview(paint(),dims[0]);
  // A late-game chart must leave enough native cells for the order controls.
  for(const x of Object.values(s.listings)){
   x.history=Array.from({length:365},(_,i)=>[s.date-364+i,x.price+(i%9)*100,42]);
@@ -119,12 +121,30 @@ for(const dims of [[300,210],[560,330],[730,436],[1095,654],[1460,872]]){
 }
 for(const dims of [[300,210],[560,330],[730,436],[1095,654],[1460,872]]){
  const world=init(),{paint,press,select}=desk(...dims);
- for(const t of ['주주명','투자자 선택','주당순자산','주가 추이','매수','매도','PER'])assert(paint().some(c=>c.label===t),t);
- select('한결주택');select('회사');
- for(const t of ['30개월','30년','30일','5%','＋'])press(t);
+ // HD31 keeps the same issuer strip and left navigation on all four pages.
+ function page(...labels){
+  const cells=paint(),nav=['회사 개요','주주 현황','주가 차트','주식 거래'].map(t=>{
+   const item=cells.find(c=>c.run&&c.label===t);assert(item,t);return item
+  });
+  assert(nav.every(c=>c.x===nav[0].x)&&new Set(nav.map(c=>c.y)).size===4,'vertical navigation');
+  for(const t of labels)assert(cells.some(c=>c.label===t&&c.x>=nav[0].x+nav[0].w),t);
+  return cells
+ }
+ page('주당순자산','주가 추이','주가수익비율');
+ const target=/한결주택/,visible=()=>paint().some(c=>c.run&&target.test(c.label));
+ for(let i=1;i<Math.ceil(Object.keys(world.listings).length/5)&&!visible();i++)press('다음');
+ const issuer=paint().find(c=>c.run&&target.test(c.label));
+ assert(issuer&&issuer.y<paint().find(c=>c.label==='주당순자산').y,'issuer selector above panel');
+ press(target);press('더보기');page('회사 보고서','시장 소식');press('주주 현황');page('주주명');
+ press('주가 차트');page('30개월','30년','30일');
+ for(const t of ['30개월','30년','30일'])press(t);
+ press('회사 개요');page('주당순자산','주가 추이','주가수익비율');
+ press('주식 거래');page('투자자 선택','매수','매도');select('회사');
+ press('5%');press('＋');
  assert(paint().some(c=>c.label==='6.00%'));
  press('−');press('매수');press('취소');assert.equal(world.orders.length,0);
  press('매수');press('확정');assert.equal(world.orders.length,1);assert.equal(world.orders[0].id,0);
+ assert.equal(world.orders[0].stock,world.listings.issuer0.id);
  C.day(1,false);paint()
 }
 console.log('PASS native stock market · 5 sizes · '+frames+' screens · max '+peak+'/512 cells · personal/company trades and cancellation');

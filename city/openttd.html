@@ -195,7 +195,10 @@ function createAngler(random=Math.random){
    s.wind=rod.windBase*(1+.28*Math.sin(s.elapsed*.83+s.x/90)+.12*Math.sin(2*s.elapsed));
    if(s.phase==='fight'){fight(step,reeling);continue}
    if(s.phase==='cast'){
-    s.progress=Math.min(1,s.progress+step/(rod.pole?.65:.72+.008*s.distance));
+    // The forward stroke takes the same time even on a long cast.
+    const release=rod.pole?.27:.68, stroke=rod.pole?.24:.58;
+    const flight=rod.pole?.32+.04*s.distance:.40+.021*s.distance;
+    s.progress=s.elapsed<stroke?release*s.elapsed/stroke:Math.min(1,release+(1-release)*(s.elapsed-stroke)/flight);
     if(s.progress>=1){
      s.phase='wait';timer=rod.delay;rod.age=0;
      s.message=rod.pole?'미끼가 가라앉는 중입니다.':'봉돌이 바닥으로 내려갑니다.';
@@ -318,7 +321,7 @@ const {sin,cos,PI,abs,min,max}=Math,tau=PI*2;
 let base,key,ctx;
 const images={};
 if(typeof Image!=='undefined')for(const name of ['angler-pole','angler-rest','angler-cast','angler-net','catch','tackle','reservoir','reservoir-night','fisher','lake-day','lake-night','lake-rock','angler-poses']){
- const img=new Image();img.src=name+'.png?v=153hd30';images[name]=img
+ const img=new Image();img.src=name+'.png?v=153hd31';images[name]=img
 }
 function lakePlate(g,img,n,spot,time){
  // The shoreline stays still. Below it draw separate small surface reflections.
@@ -659,17 +662,21 @@ function fisherman(s,hx,hy,tipX,tipY,lean,elapsed){
  poly([[895,347],[941,342],[935,383],[896,387]],'#243f40',ink,1.5);
  line(898,350,938,346,'#83a797',3);
 }
-const polePins=[[298,117,19],[611,117,19],[926,109,21],[1239,110,21],[297,420,22],[610,420,22],[922,421,19],[1244,421,18],[305,731,21],[604,702,26],[906,667,39],[1188,630,51],[235,944,49],[519,944,51],[882,985,36],[1218,1041,22]];
-// End of the photographed shaft in atlas pixels and upward angle.
-// The fingers, reel seat and grip are always in the same exposure.
-const restPins=[[293,129,19],[606,126,19],[919,127,19],[1232,122,19],
- [291,433,19],[605,432,19],[914,430,19],[1229,430,18],
- [292,744,18],[609,744,18],[925,740,17],[1240,740,17],
- [304,1054,18],[614,1054,17],[927,1058,18],[1234,1062,18]];
-const castPins=[[263,164,1],[576,110,19],[883,71,36],[1196,48,44],
- [224,338,66],[481,316,89],[884,330,44],[1235,376,16],
- [262,777,5],[585,701,22],[883,670,30],[1196,643,34],
- [241,947,36],[507,943,49],[872,972,31],[1205,1024,18]];
+// Shaft centre and tangent in source pixels, fitted to the alpha-weighted
+// centre of 16 cross sections 6..21 px behind each photographed endpoint.
+// The grip, hand and (on spinning rods) reel seat belong to the same frame.
+const polePins=[[298.6,117.8,18.7],[611.6,117.9,19],[926.8,110.2,21.1],[1239.7,111.1,20.6],
+ [297.7,421.1,21.5],[610.8,421.2,20.9],[922.2,420.5,20.1],[1244.4,421.2,20],
+ [304.2,728,23.1],[604.3,702.2,29.2],[906.3,667.3,39.9],[1188.5,630.5,50.3],
+ [234.9,944,48.5],[519.3,944.4,52.3],[883.1,986.3,36.5],[1218.2,1040.8,25.3]];
+const restPins=[[293.4,129.1,20.9],[607,127.9,21.2],[919.4,127.1,20.1],[1232.4,122.1,21],
+ [291.4,433.2,20.4],[605.3,431.9,20.7],[915,432,20],[1229.5,430.4,17.6],
+ [292.3,743.9,18.7],[608.5,741.4,20],[925.3,740,21.5],[1240.4,740.1,21.3],
+ [304.1,1053.4,20.8],[614.1,1053.2,20.8],[927.1,1057.3,20.9],[1234.4,1062.2,21.1]];
+const castPins=[[263.5,163.5,5.4],[576.8,111.4,20],[883.8,71.9,36],[1195.9,47.8,43.7],
+ [223.3,338,65.6],[481.2,316.5,86.5],[883.9,329.9,43.5],[1235.8,377.7,12.6],
+ [262.5,777.8,5.7],[585.7,702,21.2],[882.8,669.2,26.5],[1196.1,643,27.5],
+ [241.3,947.2,30.6],[505.2,941.5,50.9],[872.3,972.2,30.6],[1205.6,1024.7,18]];
 const netPins=[[337,225],[764,277],[1215,328],[365,720],[783,750],[1207,760],[355,1100],[746,1025],[1170,976]];
 const clamp01=v=>min(1,max(0,v));
 const ping=(v,n)=>{let u=Math.floor(v)%(n*2);return u<=n?u:n*2-u};
@@ -702,7 +709,9 @@ function motion(s,elapsed){
  const angle=(deg||0)*PI/180;
  const length=pole?[141,191,241][s.poleLength??1]:156,load=fight?s.tension/100:0;
  const bend=load*(pole?1.2:.98)+(cast?.19:.065)+.014*sin(3*t);
- const points=[[ax+cos(angle)*4,ay+sin(angle)*4],[ax,ay]];
+ // Seat the extension inside the existing shaft, beyond the cork and fingers.
+ const overlap=16*q;
+ const points=[[ax+cos(angle)*overlap,ay+sin(angle)*overlap],[ax,ay]];
  for(let j=1;j<=36;j++){
   const a=angle-bend*(j/36)**1.7;
   const [u,v]=points[points.length-1];
@@ -720,6 +729,32 @@ function motion(s,elapsed){
  }
  return {img,i,net,left,top,w:right-left,h:bottom-top,x:X(left),y:Y(top),q,points,ax,ay,neutral,tip:points.at(-1)}
 }
+function drawBlank(points,pole,night){
+ // Continuous tapered silhouette. Each section shares its exact two edge
+ // vertices with the next, even during large bends under load.
+ const edges=[],glint=[],underside=[];
+ for(let j=0;j<points.length;j++){
+  const [x,y]=points[j],[ax,ay]=points[max(0,j-1)],[bx,by]=points[min(points.length-1,j+1)];
+  const d=Math.hypot(bx-ax,by-ay)||1,nx=(ay-by)/d,ny=(bx-ax)/d;
+  const f=max(0,j-1)/(points.length-2),radius=.42+(pole?.95:.74)*(1-f);
+  const at=r=>[x+nx*r*radius,y+ny*r*radius];
+  edges.push(at(1));underside.push(at(-1));glint.push(at(.47))
+ }
+ poly(edges.concat(underside.slice().reverse()),pole?'#30241b':'#151c20');
+ poly(glint,null,pole?'#c59e6fba':'#9fbabccc',.38);
+ // Ferrules and the line guides are attached to the same moving centreline.
+ for(const j of pole?[1,11,21,30]:[1,10,19,27,33]){
+  if(!pole)line(...edges[j],...underside[j],'#60523c',.72);
+  if(!pole){
+   const [x,y]=underside[j],f=1-j/points.length;
+   line(x,y,x,y+.4+f,'#322d25',.72);
+   oval(x,y+1.05+f*1.8,.52+f*.62,.7+f*.96,null,'#282523',.56)
+  }
+ }
+ if(!pole){
+  for(const j of [33,34,36,37])line(...points[j-1],...points[j],night?'#defd97':'#da642f',1.28)
+ }
+}
 function photoAngler(g,s,m){
  const {img,left,top,w,h,x,y,q,points,net}=m;
  g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
@@ -729,13 +764,7 @@ function photoAngler(g,s,m){
  oval(853,445,98,12,'#0f100e66');
  g.save();g.translate(x,y);g.scale(-1,1);g.drawImage(img,left,top,w,h,0,0,w*q,h*q);g.restore();
  if(!net){
-  for(let j=1;j<points.length;j++){
-   const f=j/points.length,[a,b]=points[j-1],[u,v]=points[j];
-   line(a,b,u,v,j%11===2?'#4b3924':'#171918',3.3-2.46*f);
-   line(a,b-.56,u,v-.56,'#afbfbe77',.56-.32*f);
-   if(!s.method&&j>=33&&j!==35)line(a,b,u,v,s.night?'#defd97':'#ec6a25',1.65);
-   if(!s.method&&j%9===1)oval(u,v+1.5,1.1,1.7,null,'#37342f',.68)
-  }
+  drawBlank(points,s.method===1,s.night)
  }else if(s.phase==='landed'&&m.i>=6&&s.fish==='붕어'){
   const width=min(52,22+s.length*.48);
   g.drawImage(images.tackle,630,739,624,370,m.ax-width/2,m.ay-4,width,width*.49)
@@ -751,7 +780,7 @@ function trophy(g,s,t){
  g.fillStyle='#fff4cf';g.font='bold 20px system-ui';g.textAlign='center';
  g.fillText(s.fish+'   '+s.length+'㎝   '+s.weight+'g',480,345);g.restore()
 }
-let netStart=0,inNet=false;
+let netStart=0,inNet=false,leadOrigin=null;
 
 globalThis.drawLake=(g,s)=>{
  const scale=min(8,max(1,Math.ceil(g.getTransform?.().a||1)));
@@ -774,7 +803,7 @@ globalThis.drawLake=(g,s)=>{
   const swing=(1-pull)*(5+18*s.pull),beat=s.tailPhase||0;
   x+=(726-x)*pull+sin(beat*.28)*swing;y+=(405-y)*pull+sin(beat*.47)*swing*.36
  }
- if(lastPhase!==p){lastPhase=p;started=t}
+ if(lastPhase!==p){lastPhase=p;started=t;leadOrigin=null}
  const elapsed=t-started;
  if(!pole&&fight&&(s.reeling||s.run))crank+=min(.08,max(0,t-previousTime))*(s.run?-17:11);
  previousTime=t;
@@ -782,8 +811,8 @@ globalThis.drawLake=(g,s)=>{
  const lean=cast?-15*wind:fight?11*load:p==='landed'?-11:sin(t*1.6)*1.5;
  let hx=824+lean+wind*19+strike*12,hy=334-28*wind-30*strike-(fight?16*load:0)+sin(2*t);
  const pose=p==='landed'||fight&&s.remaining<=15?3:cast&&u<.58?1:fight||p==='bite'?2:0;
- const painted=(!s.pixel&&images.fisher?.naturalWidth)||images['angler-poses']?.naturalWidth===512;
- if(painted){const [gx,gy]=(real?[[185,128],[202,40],[156,75],[218,172]]:[[189,124],[202,42],[153,73],[227,165]])[pose];hx=966-gx*244/256;hy=222+gy*244/256}
+ const painted=s.pixel&&images['angler-poses']?.naturalWidth===512;
+ if(painted){const [gx,gy]=[[189,124],[202,42],[153,73],[227,165]][pose];hx=966-gx*244/256;hy=222+gy*244/256}
  const bx=pole?548-47*((s.poleLength??1)-1)+(fight?86*(s.lift||0):0):638+(s.x-480)*.21;
  const by=216+sin(t*1.8)*2-(pole&&fight?80*(s.lift||0):0);
  let tipX=bx+(cast?175*wind:fight?sin(23*t)*3+strike*55:0);
@@ -791,7 +820,18 @@ globalThis.drawLake=(g,s)=>{
  const scoop=p==='landed'||fight&&s.remaining<=15;
  if(scoop&&(!inNet||t<netStart))netStart=t;
  inNet=scoop;
- const m=real?motion(s,elapsed):null;
+ const m=!s.pixel?motion(s,elapsed):null;
+ if(!s.pixel&&!m){
+  // Never substitute a photograph of a spinning reel for a fixed pole.
+  const atlas=images[scoop?'angler-net':pole?'angler-pole':cast||fight?'angler-cast':'angler-rest'];
+  const failed=[atlas,images.tackle].some(img=>!img||img.complete&&!img.naturalWidth);
+  if(!failed){
+   globalThis.rodTip=undefined;
+   rect(702,404,238,46,'#112327e8');
+   g.fillStyle='#fff4da';g.font='bold 15px system-ui';g.textAlign='center';
+   g.fillText(pole?'민장대 준비 중':'릴낚싯대 준비 중',821,433);g.restore();return
+  }
+ }
  if(m){
   [tipX,tipY]=m.tip;
 
@@ -806,9 +846,12 @@ globalThis.drawLake=(g,s)=>{
    y=tipY+(s.y-tipY)*f+74*(1-f)
   }else{
    // An overhead cast releases the lead after the forward stroke.
-   const f=clamp01((u-.62)/.38),arc=48+min(60,s.distance??30)*.72;
-   x=tipX+(s.x-tipX)*f;
-   y=tipY+(s.y-tipY)*f+48*(1-f)-arc*sin(f*PI)
+   // Once released the sinker no longer tracks the moving rod.
+   const f=clamp01((u-.68)/.32);
+   if(u<.68||!leadOrigin)leadOrigin=[tipX,tipY+48];
+   const [sx,sy]=leadOrigin,arc=min(max(0,sy-18),24+min(60,s.distance??30)*1.2);
+   x=sx+(s.x-sx)*f;
+   y=sy+(s.y-sy)*f-4*arc*f*(1-f)
   }
  }
  if(real&&p==='wait'&&elapsed<1.8&&s.elapsed<=(pole?.65:.72+.008*s.distance)+1.8){
@@ -879,7 +922,7 @@ globalThis.drawLake=(g,s)=>{
   oval(x,y,16,5,null,'#173d4699',3);oval(x,y,16,5,null,'#fff8cc',1.3);
   line(x-4,y,x+4,y,'#fff8cc',1);line(x,y-3,x,y+3,'#fff8cc',1)
  }
- if(m)photoAngler(g,s,m);else if(painted)drawPose(g,s,pose,hx,hy,tipX,tipY,elapsed);else fisherman(s,hx,hy,tipX,tipY,lean,elapsed);
+ if(m)photoAngler(g,s,m);else if(s.pixel&&painted)drawPose(g,s,pose,hx,hy,tipX,tipY,elapsed);else fisherman(s,hx,hy,tipX,tipY,lean,elapsed);
  if(!pole&&!scoop&&!m)line(tipX,tipY,tipX+4,tipY+1,n?'#defd97':'#ec6a25',2);
  if(p==='landed'&&(!m||m.i>=7))trophy(g,s,t);
  g.restore()
@@ -896,7 +939,8 @@ function fishing({townId,tile,townName,shortcut}={}){
  if(active)return true;
  const s=createAngler(),host=document.createElement('dialog'),root=document.createElement('div');
  const methods=['릴낚시 · 원투','들낚시 · 민장대'];
- s.method=0;
+ // Start at the reeds with a short fixed line. The reel has its own launch controls.
+ s.method=1;
  if(!host.showModal||!root.attachShadow)return false;
  host.style.cssText='position:fixed;inset:0;box-sizing:border-box;margin:auto;width:100vw;height:100dvh;max-width:none;max-height:none;border:none;background:#0c2026;padding:0;overflow:auto;color:white;';
  host.appendChild(root);const sh=root.attachShadow({mode:'open'});
@@ -926,11 +970,13 @@ function fishing({townId,tile,townName,shortcut}={}){
  #methods,#spots{display:flex;gap:.3em;flex-wrap:wrap}#methods{background:#09242b;border-radius:.65em;padding:3px}
  #methods button:not(.selected){background:transparent;border-color:transparent}#methods button:focus-visible{outline:2px solid #ffdb8a}
  #meters{flex-wrap:wrap;gap:.45em}#meters progress{width:clamp(3.5em,11vw,8em)}
+ #launch label{display:flex;gap:1em;align-items:center;color:#ffdb8a}#force{flex:1;accent-color:#ffdb8a}
  @media(max-width:640px){#spots{width:100%}#spots button{flex:1}#methods button,#night{padding:.42em .48em;font-size:.93em}}
  </style><section><main>
  <header><strong>여울낚시　<small id="place"></small></strong><div><button id="artmode">실사풍</button> <button id="audio">소리 끔</button> <button id="leave">건물 관리</button></div></header>
  <div class="bar"><div id="spots"></div><div id="methods" role="group" aria-label="낚시 방식"></div><button id="night">낮 · 밤으로 변경</button></div>
- <figure><canvas width="960" height="480" aria-label="물 위를 눌러 낚싯대를 던지세요"></canvas><div class="badge" id="badge"></div></figure>
+ <figure><canvas width="960" height="480" aria-label="물 위를 눌러 채비를 던지세요"></canvas><div class="badge" id="badge"></div></figure>
+ <div id="launch" hidden><label>원투 거리 <progress id="force" max="100" aria-label="투척 거리 비율"></progress></label></div>
  <footer><div><div id="message" role="status"></div><div id="status"></div><div id="meters" hidden>장력 <progress max="100" aria-label="장력"></progress> 남은 거리 <progress max="100" aria-label="남은 거리"></progress><span id="lift" hidden></span></div></div>
  <div class="actions"><button id="action"></button><button id="net" hidden>뜰채</button><button id="reset">회수</button></div></footer>
  <div class="tools"></div><div class="record"><span id="score"></span><button id="log">도감 · 낚시 일지</button></div><div id="book" hidden></div><div id="journal" hidden></div>
@@ -968,7 +1014,24 @@ function fishing({townId,tile,townName,shortcut}={}){
  };
  const choice=(k,v)=>specs[k][1][k==='depth'?v*2-1:v];
  const meters=n=>Number.isFinite(n)?n.toFixed(1)+'m':'—';
- const aims=[[s.x,s.y],[s.x,s.y]];
+ const aims=[[200,270],[567,333]];
+ [s.x,s.y]=aims[s.method];
+ // The projection used by angler.js is strongly foreshortened beyond 7 metres.
+ // Interpolate in metres first, otherwise half-power would land at the bank.
+ const radii=[0,240,330,420,520,620,730],distances=[0,4,5.5,7,24,42,60];
+ function project(value,input,output){
+  const i=input.findIndex(v=>v>=value);
+  if(i<0)return output.at(-1);
+  return i?output[i-1]+(output[i]-output[i-1])*(value-input[i-1])/(input[i]-input[i-1]):0
+ }
+ let launch=null;
+ function reelTarget(){
+  const {x,y,started}=launch,dx=x-800,dy=y-352,r=Math.hypot(dx,dy*330/96);
+  const ratio=Math.min(1,.25+.75*(elapsed-started)/1.25);
+  const distance=Math.min([24,42,60][s.power],project(r,radii,distances))*ratio;
+  const scale=project(distance,distances,radii)/r;
+  return {x:800+dx*scale,y:352+dy*scale,distance,ratio}
+ }
  // Preserve older catches, supplying defaults only for new equipment.
  const previous=Array.isArray(scores.trips)?scores.trips:[];
  scores.trips=[];
@@ -1006,8 +1069,8 @@ function fishing({townId,tile,townName,shortcut}={}){
   $('save').textContent=(local?'이 브라우저에 개인 기록 저장':'기록은 이번 접속 동안만 유지')+(standalone?'':' · 도시 시간은 게임 설정을 따릅니다 · 회사 자금 차감 없음')
  }
  $('log').onclick=()=>{$('journal').hidden=$('book').hidden=!$('book').hidden;$('log').textContent=$('book').hidden?'도감 · 낚시 일지':'기록 닫기';if(!$('book').hidden)$('book').scrollIntoView({block:'nearest'})};
- const idle=()=>['ready','landed','lost'].includes(s.phase);
- const reset=()=>{held=false;s.reset();phase='';update()};
+ const idle=()=>!launch&&['ready','landed','lost'].includes(s.phase);
+ const reset=()=>{launch=null;held=false;s.reset();phase='';update()};
  spots.forEach((name,i)=>{const el=document.createElement('button');el.textContent=name;el.onclick=()=>{s.spot=i;reset()};$('spots').appendChild(el);controls.push(el)});
  $('night').onclick=()=>{s.night=!s.night;reset()};controls.push($('night'));
  for(const [key,[title,opts]] of Object.entries(specs)){
@@ -1055,15 +1118,25 @@ function fishing({townId,tile,townName,shortcut}={}){
    [...$('spots').children].forEach((c,i)=>{c.classList.toggle('selected',i===s.spot);c.setAttribute('aria-pressed',i===s.spot)});
    $('night').textContent=s.night?'밤 · 낮으로 변경':'낮 · 밤으로 변경';
    $('action').disabled=p==='cast';$('reset').hidden=idle();$('net').hidden=p!=='fight';$('meters').hidden=p!=='fight';
-   const castLabel=s.method?'앞치기':'원투하기';
+   $('launch').hidden=!launch;
+   const castLabel=s.method?'민장대 앞치기':'눌렀다 놓아 원투';
+   canvas.setAttribute('aria-label',idle()?(s.method?'가까운 물을 눌러 찌 놓기':'던질 방향을 누르고 있다가 놓아 원투'):launch?'놓아서 던지기':p==='fight'?(s.method?'눌러 대 세우기':'눌러 릴 감기'):'물고기가 물면 눌러 챔질');
    $('action').textContent=({ready:castLabel,cast:'던지는 중',wait:'챔질',nibble:'챔질',bite:'지금 챔질!',fight:s.method?'꾹 눌러 대 세우기':'꾹 눌러 릴 감기',landed:castLabel,lost:castLabel})[p];
-   $('status').textContent=({ready:s.method?'찌가 크게 오르거나 잠길 때 채세요. 대를 세우고 낮춰 버팁니다.':'봉돌이 바닥에 닿은 뒤 초릿대와 원줄을 보세요. 챔질 후 릴을 감습니다.',cast:'',wait:'',nibble:'',bite:'',fight:'',landed:s.weight+'g · 놓아주었습니다',lost:'채비를 바꾸거나 다시 던지세요'})[p];
+   $('status').textContent=({ready:s.method?'앞치기 후 찌가 크게 솟거나 잠기면 채세요. 줄 길이는 고정됩니다.':'물 위나 스페이스 키를 길게 누를수록 멀리 던집니다. 초릿대가 휘면 채세요.',cast:'',wait:'',nibble:'',bite:'',fight:'',landed:s.weight+'g · 놓아주었습니다',lost:'채비를 바꾸거나 다시 던지세요'})[p];
    showBook()
   }
   const pole=s.method===1;
-  setText('message',p==='ready'?(pole?'가까운 물을 눌러 채비를 내리세요.':'물 위를 눌러 봉돌을 던지세요.'):s.message);
+  if(launch){
+   const {distance,ratio}=reelTarget();
+   $('force').value=ratio*100;
+   setText('action','놓아서 던지기');
+   setText('message','예상 투척 거리 '+meters(distance)+' · 원하는 거리에서 놓으세요.');
+   setText('status','최대 거리에서 멈춥니다. 회수를 누르면 취소됩니다.');
+   setText('badge',spots[s.spot]+' · 릴 원투 · 봉돌 '+choice('sinker',s.sinker));return
+  }
+  setText('message',p==='ready'?(pole?'가까운 물을 한 번 눌러 찌를 놓으세요.':'물 위를 누르고 거리를 맞춘 뒤 놓으세요.'):s.message);
   if(p==='fight'){
-   const [a,b]=sh.querySelectorAll('progress');a.value=s.tension;b.value=s.remaining;a.classList.toggle('hot',s.tension>72);
+   const [a,b]=sh.querySelectorAll('#meters progress');a.value=s.tension;b.value=s.remaining;a.classList.toggle('hot',s.tension>72);
    $('net').disabled=s.remaining>15;$('net').classList.toggle('selected',s.remaining<=15);
    $('lift').classList.toggle('running',!pole&&!!s.run);
    if(pole){
@@ -1087,39 +1160,52 @@ function fishing({townId,tile,townName,shortcut}={}){
   }
   const range=pole?'최대 '+[4,5.5,7][s.poleLength]+'m':'최대 '+[24,42,60][s.power]+'m';
   const target=idle()?range:meters(s.castDistance);
-  setText('badge',p==='fight'?s.fish+' · 장력 '+Math.round(s.tension)+'% · 남은 거리 '+Math.ceil(s.remaining)+'%':spots[s.spot]+' · '+(s.night?'밤':'낮')+' · '+target+' · '+(pole?'찌밑 '+meters(s.depth):'봉돌 '+choice('sinker',s.sinker)))
+  setText('badge',p==='fight'?s.fish+' · 장력 '+Math.round(s.tension)+'% · 남은 거리 '+Math.ceil(s.remaining)+'%':spots[s.spot]+' · '+(s.night?'밤':'낮')+' · '+target+' · '+(pole?'민장대 · 찌밑 '+meters(s.depth):'릴 원투 · 봉돌 '+choice('sinker',s.sinker)))
  }
- function use(x,y){
+ function use(x,y,input){
+  if(launch)return;
   if(idle()){
-   if(Number.isFinite(x)&&Number.isFinite(y))aims[s.method]=[Math.min(704,x),Math.max(s.night?274:253,y)];
-   s.reset();s.cast(...aims[s.method])
+   if(!Number.isFinite(x)||!Number.isFinite(y))[x,y]=aims[s.method];
+   x=Math.max(180,Math.min(704,x));y=Math.min(395,Math.max(s.night?274:253,y));
+   aims[s.method]=[x,y];
+   s.reset();
+   if(!s.method&&input!=null){
+    launch={x,y,started:elapsed,input};phase=''
+   }else s.cast(x,y)
   }
   else if(s.phase==='fight'){if(s.remaining<=15)s.net();else held=true}
   else s.strike();
   update()
  }
- const stop=()=>{held=false};
+ function release(input){
+  held=false;
+  if(!launch||input!==launch.input)return;
+  const {x,y}=reelTarget();
+  launch=null;s.cast(x,y);update()
+ }
+ function stop(){held=false;if(launch)reset()}
  for(const el of [canvas,$('action')]){
-  el.onpointerdown=e=>{if(!e.isPrimary||e.button!==0)return;e.preventDefault();el.setPointerCapture(e.pointerId);
+  el.onpointerdown=e=>{if(!e.isPrimary||e.button!==0||launch)return;e.preventDefault();el.setPointerCapture(e.pointerId);
    if(el===canvas&&idle()){
     const b=canvas.getBoundingClientRect(),y=(e.clientY-b.top)*480/b.height;
-    if(y<210)return;use((e.clientX-b.left)*960/b.width,y)
-   }else use()
+    if(y<210)return;use((e.clientX-b.left)*960/b.width,y,e.pointerId)
+   }else use(undefined,undefined,e.pointerId)
   };
-  el.onlostpointercapture=el.onpointerup=el.onpointercancel=stop;
+  el.onpointerup=e=>release(e.pointerId);
+  el.onlostpointercapture=el.onpointercancel=e=>{if(!launch||launch.input===e.pointerId)stop()};
   el.oncontextmenu=e=>e.preventDefault()
  }
  $('action').onclick=e=>{if(e.detail===0)use()};
  $('reset').onclick=reset;$('net').onclick=()=>{s.net();update()};
  function keys(e){
   if(e.code==='Space'&&(e.type==='keyup'||sh.activeElement?.tagName!=='SELECT')){
-   e.preventDefault();e.stopImmediatePropagation();if(e.type==='keyup')stop();else if(!e.repeat)use()
+   e.preventDefault();e.stopImmediatePropagation();if(e.type==='keyup')release('Space');else if(!e.repeat)use(undefined,undefined,'Space')
   }
  }
  function close(){
   if(ended)return;ended=true;cancelAnimationFrame(frame);sound?.close();observer.disconnect();
   window.removeEventListener('blur',stop);for(const k of ['keydown','keyup'])window.removeEventListener(k,keys,true);
-  host.close();host.remove();active=null;if(standalone)location.href='./?lang=korean&town=world_kr&v=153hd30'
+  host.close();host.remove();active=null;if(standalone)location.href='./?lang=korean&town=world_kr&v=153hd31'
  }
  host.oncancel=e=>{e.preventDefault();close()};$('leave').onclick=close;
  document.body.appendChild(host);host.showModal();active=host;
@@ -2505,7 +2591,8 @@ function layout(width=730,height=436){
  btn(64,0,62,'회사',()=>investor(local),who===local);
  btn(126,0,100,typeof who==='string'&&who!=='personal'?account(who).name:'자회사 선택',()=>investors.length===2?'지배 중인 도시 기업 없음':investor(investors[2+Math.max(0,investors.indexOf(who)-1)%(investors.length-2)]),investors.indexOf(who)>1);
  cell(226,0,158,'가용 '+fmt(available(who)),1,2);cell(384,0,114,'예약 '+fmt(frozen(who)),1);
- btn(498,0,118,'시장 홈',()=>{ui.exchange={pick:u.pick,who}});btn(616,0,112,'간편 거래',()=>{u.detail=false;u.operations=false;u.dashboard=true;u.limit=0;u.period=30;u.group='전체';u.sort=0;u.rev=1;u.page=Math.floor(all.filter(a=>a.listed).indexOf(u.pick===undefined?null:s.listings[u.pick])/9);if(u.page<0)u.page=0});
+ const marketHome=()=>{ui.exchange={pick:u.pick,who}};
+ btn(498,0,118,'시장 홈',marketHome);btn(616,0,112,'간편 거래',marketHome);
  const filters=['전체','보유','관심','운송','부동산','미디어','물류','서비스'];
  filters.forEach((f,i)=>btn(2+i*44,1,44,f,()=>{u.group=f;u.page=0},u.group===f));
  let filtered=all.filter(a=>a.listed&&(u.group==='전체'||u.group===sector(a)||u.group==='보유'&&qty(a,who)>0||u.group==='관심'&&a.star));
@@ -2515,7 +2602,7 @@ function layout(width=730,height=436){
  const home=!u.detail&&!u.operations&&!u.dashboard;
  if(home)columns.push(a=>fundamentals(a).pe??-1,a=>qty(a,who)/a.issued,a=>own(a).value);
  if(!columns[u.sort])u.sort=0;
- const per=home?7:9;
+ const per=home?5:9;
  if(u.sort!==0||u.rev<0)filtered.sort((a,b)=>{const f=columns[u.sort];return u.rev*(u.sort?f(a)-f(b):f(a).localeCompare(f(b),'ko'))});
  let bounds=[2,94,140,197,259,305,354];
  (u.stats===2?['종목','주가','PER','지분','평가액','수익률']:u.stats?['종목','PER','EPS','주당순자산','지분','평가액']:['종목','주가','등락','시총','보유','배당률']).forEach((l,i)=>btn(bounds[i],2,bounds[i+1]-bounds[i],l+(u.sort===i?(u.rev>0?' +':' -'):''),()=>{u.rev=u.sort===i?-u.rev:-1;u.sort=i;u.page=0},i===u.sort));
@@ -2655,110 +2742,110 @@ function layout(width=730,height=436){
    function analyze(){startPage();u.dashboard=true;u.report=false;u.compare=0;u.size=10}
    const pct=(n,total=x.issued)=>(100*n/total).toFixed(2)+'%';
    const count=n=>n.toLocaleString('ko-KR');
-   const left=388,right=396,rw=330;
-   bar(391,2,2,432);
-   ['전체','보유','관심'].forEach((label,i)=>tab(4+i*54,3,53,24,label,()=>{u.group=label;u.page=0},u.group===label));
-   const bySector=['전체','운송','부동산','미디어','물류','서비스'];
-   tab(166,3,94,24,bySector.includes(u.group)&&u.group!=='전체'?u.group+' >':'업종 선택 >',()=>{u.group=bySector[(Math.max(0,bySector.indexOf(u.group))+1)%bySector.length];u.page=0});
-   tab(262,3,38,24,'이전',()=>{u.page=(u.page+pages-1)%pages});
-   val(300,3,49,24,(u.page+1)+'/'+pages,3,0);
-   tab(349,3,39,24,'다음',()=>{u.page=(u.page+1)%pages});
-   bar(4,28,384,21);
-   const cuts=[8,127,181,239,305,left];
-   ['회사명','주가','PER','내 지분','보유 평가액'].forEach((title,i)=>{
-    const sort=[0,1,6,7,8][i];
-    box(cuts[i],28,cuts[i+1]-cuts[i],21,title+(u.sort===sort?(u.rev>0?' +':' -'):''),-1,3,()=>{u.rev=u.sort===sort?-u.rev:-1;u.sort=sort;u.page=0},i?2:1)
+   const page=u.section||0;
+   const go=i=>{u.section=i;u.share=0;u.msg=''};
+   const title=(x,y,w,t)=>{bar(x,y,w,25);val(x+6,y,w-12,25,t,2,1)};
+   const pair=(x,y,w,k,v)=>{val(x,y,w*.47,25,k,3,1);val(x+w*.47,y,w*.53,25,v,0)};
+   title(5,4,128,'주식시장 HD31');
+   const nav=['회사 개요','주가 차트','주주 현황','주식 거래','더보기'];
+   nav.forEach((t,i)=>{
+    const y=39+i*43;
+    tab(5,y,128,39,t,()=>go(i),page===i);
+    if(page===i)box(5,y,4,39,'',10)
    });
+   val(5,280,128,24,'투자자',3,0);
+   val(5,304,128,25,acct,2,0);
+   val(5,337,128,22,'주문 가능 현금',3,0);
+   val(5,359,128,25,cash(available(who)),0,0);
+   tab(5,400,128,30,'종합 분석',analyze);
+   bar(138,4,2,426);
+   val(149,3,300,24,'상장 회사  '+filtered.length+'곳'+(filtered.length===1?'   ·   경쟁사는 출범할 때 추가됩니다':''),3,1);
+   if(pages>1){
+    tab(544,3,57,24,'이전',()=>{u.page=(u.page+pages-1)%pages});
+    val(602,3,64,24,(u.page+1)+' / '+pages,3,0);
+    tab(667,3,57,24,'다음',()=>{u.page=(u.page+1)%pages})
+   }
+   if(!slice.length){tab(150,38,570,35,'전체 종목 보기',()=>{u.group='전체';u.page=0});return list}
+   const span=576/Math.max(3,slice.length);
    slice.forEach((a,i)=>{
-    const active=a===x,y=49+i*20,f=fundamentals(a),p=own(a);
-    box(4,y,384,20,'',active?1:-1,0,()=>choose(a));
-    if(active)box(4,y+1,4,18,'',10);
-    [nameOf(a),fmt(a.price),f.pe==null?'—':f.pe.toFixed(1),pct(p.n,a.issued),cash(p.value)].forEach((t,j)=>val(cuts[j],y,cuts[j+1]-cuts[j],20,t,active?2:j&&p.n?4:0,j?2:1))
+    const cx=148+i*span;
+    tab(cx,31,span-3,34,nameOf(a),()=>choose(a),a===x);
+    if(a===x)box(cx,64,span-3,2,'',10)
    });
-   if(!slice.length){
-    val(6,75,378,32,'해당하는 상장사가 없습니다',3,0);
-    tab(72,112,246,30,'전체 종목 보기',()=>{u.group='전체';u.page=0});
-    tab(right,3,rw,28,'종합 분석',analyze);return list
-   }
-   if(slice.length<6&&u.group==='전체')val(6,165,378,21,'상장 '+filtered.length+'곳   ·   경쟁사는 출범할 때 추가됩니다',3,0);
-   bar(right,3,rw,25);
-   val(400,3,245,25,nameOf(x)+'  ·  '+sector(x),2,1);
-   tab(645,3,81,25,x.star?'관심 해제':'관심 ＋',()=>{x.star=!x.star},x.star);
-   const pe=f0.pe==null?'—':f0.pe.toFixed(2)+'배';
-   const metrics=[['현재 주가',fmt(now)],['발행 주식',count(x.issued)+'주'],['주당순자산',show(f0.book)],['시가총액',cash(x.issued*now)],['주당이익',show(f0.eps)],['주가수익비율',pe],['주당배당금',fmt(x.payout||0)],['배당수익률',pc(x.payout||0,now)],['내 평가손익',pos.n?pm(pos.gain):'—'],['내 수익률',pos.cost?rate(pos.roi):'—']];
-   metrics.forEach(([k,v],i)=>{
-    const cx=397+i%2*166,cy=30+Math.floor(i/2)*21;
-    val(cx,cy,78,21,k,3,1);val(cx+78,cy,84,21,v,i===0?2:0)
-   });
-   const b=x.branch,city=s.towns[b?.town];
-   val(397,136,326,23,'경영권   '+controller+'   ·   과반까지 '+count(required)+'주',2,1);
-   if(city&&b)tab(396,160,168,27,city.name+' '+b.tile+'번지 · 이동',()=>{located=camera=b.tile;return '사업장으로 지도 이동'});
-   else val(396,160,168,27,'거래량 '+count(x.volume||0)+'주',3,1);
-   tab(566,160,79,27,'회사 개요',()=>{analyze();u.report=true});
-   tab(647,160,79,27,'경영권',()=>openPanel(2));
-   bar(4,190,384,22);
-   val(8,190,145,22,'주주명',2,1);val(153,190,84,22,'보유 주식',3);val(237,190,76,22,'지분율',3);
-   const offset=Math.max(0,Math.min(u.share||0,Math.max(0,holders.length-4)));
-   tab(316,190,35,22,'위',()=>{u.share=Math.max(0,offset-4)});
-   tab(353,190,35,22,'아래',()=>{u.share=Math.min(Math.max(0,holders.length-4),offset+4)});
-   holders.slice(offset,offset+4).forEach(([key,num],i)=>{
-    const y=213+i*21,label=key==='personal'?'개인':key===String(local)?'내 회사':key==='public'?'일반 주주':account(key)?.name||'기타';
-    val(8,y,145,21,label,String(who)===key?2:0,1);val(153,y,84,21,count(num)+'주');val(237,y,76,21,pct(num),2);
-    box(319,y+8,65,5,'',1);box(319,y+8,Math.max(1,65*num/x.issued),5,'',String(who)===key?10:11)
-   });
-   bar(right,190,rw,22);
-   val(400,190,106,22,'주가 추이',2,1);
-   [30,900,10800].forEach((v,i)=>tab(509+73*i,190,71,22,['30일','30개월','30년'][i],()=>{u.period=v},u.period===v));
-   if(series.length>1){
-    const py=v=>hi===lo?254:287-66*(v-lo)/(hi-lo),px=i=>400+247*i/(series.length-1);
-    for(const y of [221,254,287])bar(399,y,250,1);
+   val(150,73,255,30,nameOf(x)+'  ·  '+sector(x),2,1);
+   val(406,73,185,30,'현재 주가  '+fmt(now),0);
+   val(592,73,128,30,rate(change(x)),change(x)<0?3:2);
+   const chart=(y,end)=>{
+    bar(150,y,570,25);val(156,y,284,25,'주가 추이',2,1);
+    if(page===1)[30,900,10800].forEach((v,i)=>tab(450+90*i,y,89,25,['30일','30개월','30년'][i],()=>{u.period=v},u.period===v));
+    else val(488,y,220,25,({30:'30일',900:'30개월',10800:'30년'})[u.period]||u.period+'일',0);
+    if(series.length<2){val(150,y+37,570,40,'종가가 두 번 쌓이면 그래프가 나옵니다',3,0);return}
+    const top=y+42,bottom=end-14,py=v=>hi===lo?(top+bottom)/2:bottom-(bottom-top)*(v-lo)/(hi-lo),px=i=>157+461*i/(series.length-1);
+    for(const yy of [top,(top+bottom)/2,bottom])bar(156,yy,465,1);
     for(let i=1;i<series.length;i++)line(px(i-1),py(series[i-1]),px(i),py(series[i]));
-    box(645,py(series.at(-1))-2,5,5,'',10);
-    val(652,214,72,22,fmt(hi),2);if(hi!==lo)val(652,272,72,22,fmt(lo),3)
-   }else val(396,223,330,62,'종가가 두 번 쌓이면 그래프가 나옵니다',3,0);
-   bar(4,298,384,22);
-   val(8,298,143,22,'투자자 선택',2,1);val(151,298,114,22,'주문 가능 현금',3);val(265,298,119,22,'보유 평가액',3);
-   const controlledIds=investors.slice(2);
-   const other=controlledIds.includes(who)?who:controlledIds[(u.ctrl||0)%controlledIds.length];
-   ['personal',local,...(other!=null?[other]:[])].forEach((id,i)=>{
-    const y=321+i*26,on=id===who;
-    const title=i===0?'개인':i===1?'회사':account(id).name;
-    box(4,y,384,25,'',on?1:13,0,()=>{if(i===2&&on&&controlledIds.length>1){u.ctrl=(controlledIds.indexOf(id)+1)%controlledIds.length;investor(controlledIds[u.ctrl])}else investor(id)});
-    val(8,y,143,25,title,on?2:1,1);
-    val(151,y,114,25,cash(available(id)),on?2:1);
-    val(265,y,119,25,cash(sum(all.map(a=>qty(a,id)*a.price))),on?2:1)
-   });
-   if(other==null)val(8,373,376,25,'과반을 보유한 회사도 투자자로 선택할 수 있습니다',3,0);
-   if(u.ask){
-    const ask=u.ask,selling=ask.trade==='매도',total=q.gross+(selling?-q.fees:q.fees);
-    const changed=ask.quote!==now?'가격 변경':ask.units!==pos.n||ask.issued!==x.issued||ask.pending!==held(who,x)?'지분 변경':!selling&&available(who)<q.hold?'가용액 부족':ask.who!==who||ask.pick!==pick||ask.until<s.date?'주문 시간 만료':'';
-    bar(right,298,rw,24);
-    val(398,298,326,24,acct+' · '+nameOf(x)+' '+ask.trade+' '+count(n)+'주',2,0);
-    val(396,323,rw,22,(selling?'예상 수령 ':'예상 결제 ')+cash(total)+' · 수수료 '+cash(q.fees)+' 포함',0,0);
-    val(396,345,rw,24,changed||(ask.saleRisk?'주의 · 과반 지분을 잃습니다':'지분 '+pct(pos.n)+' → '+pct(pos.n+(selling?-n:n))),changed||ask.saleRisk?5:2,0);
-    box(396,370,164,29,changed?'다시 검토':'확정',11,1,()=>{u.ask=null;return changed||ask.fn()},0,true);
-    box(562,370,164,29,'취소',8,1,()=>{u.ask=null},0,true)
+    box(616,py(series.at(-1))-2,5,5,'',10);
+    val(628,py(hi)-11,90,22,fmt(hi),2);if(hi!==lo)val(628,bottom-11,90,22,fmt(lo),3)
+   };
+   if(page===0){
+    title(150,109,278,'내 주식  ·  '+acct);title(442,109,278,'회사 지표');
+    const mine=[['보유 주식',count(pos.n)+'주'],['내 지분',pct(pos.n)],['보유 평가액',cash(pos.value)],['평가손익',pos.n?pm(pos.gain):'—'],['수익률',pos.cost?rate(pos.roi):'—']];
+    const facts=[['시가총액',cash(x.issued*now)],['배당수익률',pc(x.payout||0,now)],['주당순자산',show(f0.book)],['주당이익',show(f0.eps)],['주가수익비율',f0.pe==null?'—':f0.pe.toFixed(2)+'배']];
+    for(let i=0;i<5;i++){pair(153,136+i*25,272,...mine[i]);pair(445,136+i*25,272,...facts[i])}
+    chart(267,389);
+    val(150,395,360,34,'경영권  '+controller,3,1);
+    box(520,395,200,34,'매수 · 매도',11,1,()=>go(3))
+   }else if(page===1){
+    chart(110,353);
+    pair(150,360,264,'기간 최고가',fmt(hi));pair(452,360,268,'기간 최저가',fmt(lo));
+    pair(150,391,264,'거래량',count(x.volume||0)+'주');pair(452,391,268,'종가 기록',hist.length+'개')
+   }else if(page===2){
+    pair(150,112,270,'경영권',controller);pair(448,112,272,'발행 주식',count(x.issued)+'주');
+    bar(150,146,570,26);val(155,146,165,26,'주주명',2,1);val(320,146,130,26,'보유 주식',3);val(450,146,100,26,'지분율',3);
+    const offset=clamp(u.share||0,0,Math.max(0,holders.length-6));
+    holders.slice(offset,offset+6).forEach(([key,num],i)=>{
+     const y=176+i*30,label=key==='personal'?'개인':key===String(local)?'내 회사':key==='public'?'일반 주주':account(key)?.name||'기타';
+     val(155,y,165,30,label,String(who)===key?2:0,1);val(320,y,130,30,count(num)+'주');val(450,y,100,30,pct(num),2);
+     bar(564,y+11,150,8);box(564,y+11,Math.max(1,150*num/x.issued),8,'',String(who)===key?10:11)
+    });
+    if(holders.length>6){tab(560,360,78,29,'위',()=>{u.share=Math.max(0,offset-6)});tab(642,360,78,29,'아래',()=>{u.share=offset+6})}
+    val(150,359,400,30,required?'과반까지 '+count(required)+'주 필요':'과반 지분 보유',2,1);
+    tab(150,396,278,33,'경영권',()=>openPanel(2));tab(442,396,278,33,'인수·합병',()=>openPanel(3))
+   }else if(page===3){
+    title(150,109,570,'투자자 선택');
+    const ids=investors.slice(2),other=ids.includes(who)?who:ids[(u.ctrl||0)%ids.length];
+    ['personal',local,...(other!=null?[other]:[])].forEach((id,i)=>{
+     tab(150+i*191,139,188,33,i===0?'개인':i===1?'회사':account(id).name,()=>{
+      if(i===2&&id===who&&ids.length>1){u.ctrl=(ids.indexOf(id)+1)%ids.length;investor(ids[u.ctrl])}else investor(id)
+     },id===who)
+    });
+    pair(150,178,274,'보유 주식',count(pos.n)+'주');pair(445,178,275,'매도 가능',count(q.sellable)+'주');
+    if(u.ask){
+     const ask=u.ask,selling=ask.trade==='매도',total=q.gross+(selling?-q.fees:q.fees);
+     const changed=ask.quote!==now?'가격 변경':ask.units!==pos.n||ask.issued!==x.issued||ask.pending!==held(who,x)?'지분 변경':!selling&&available(who)<q.hold?'가용액 부족':ask.who!==who||ask.pick!==pick||ask.until<s.date?'주문 시간 만료':'';
+     title(150,214,570,acct+' · '+nameOf(x)+' '+ask.trade+' '+count(n)+'주');
+     val(150,247,570,33,(selling?'예상 수령 ':'예상 결제 ')+cash(total)+' · 수수료 '+cash(q.fees)+' 포함',0,0);
+     val(150,281,570,32,changed||(ask.saleRisk?'주의 · 과반 지분을 잃습니다':'지분 '+pct(pos.n)+' → '+pct(pos.n+(selling?-n:n))),changed||ask.saleRisk?5:2,0);
+     box(150,325,280,44,changed?'다시 검토':'확정',11,1,()=>{u.ask=null;return changed||ask.fn()},0,true);
+     box(440,325,280,44,'취소',8,1,()=>{u.ask=null},0,true)
+    }else{
+     bar(150,212,570,25);val(156,212,284,25,'주문 비율 조절 단위',2,1);
+     const steps=[.1,1,5],step=steps[u.step??1];
+     steps.forEach((z,i)=>tab(450+90*i,212,89,25,z+'%',()=>{u.step=i},step===z));
+     ['매수','매도'].forEach((side,i)=>{
+      const y=249+65*i,k=i?'sellQty':'buyQty',units=u[k]??Math.max(1,Math.round(x.issued*.01));
+      const quote=quoteLimits(x,who,units,0),changeBy=d=>{u[k]=clamp(units+d*Math.max(1,Math.round(step*x.issued/100)),1,Math.min(100000,x.issued))};
+      tab(150,y,42,48,'−',()=>changeBy(-1));val(192,y,93,48,pct(units),2,0);tab(285,y,42,48,'＋',()=>changeBy(1));
+      val(332,y,245,24,count(units)+'주 × '+fmt(now),3);val(332,y+24,245,24,'= '+cash(quote.gross),0);
+      box(594,y,126,48,side,i?13:12,i?1:0,()=>{u.size=units;return trade(side,units)})
+     });
+     if(u.msg)val(150,379,570,44,u.msg,2,0);
+     else {tab(150,383,176,36,'전량',()=>{if(!q.sellable)return '매도할 주식 없음';u.sellQty=q.sellable});tab(344,383,180,36,'미체결 '+s.orders.filter(o=>o.id===who).length,()=>openPanel(1,true));tab(540,383,180,36,'상세 거래',()=>openPanel())}
+    }
    }else{
-    bar(right,298,rw,22);
-    val(397,298,121,22,acct+' · 지분 주문',2,1);
-    const steps=[.1,1,5],step=steps[u.step??1];
-    steps.forEach((z,i)=>tab(519+54*i,298,53,22,z+'%',()=>{u.step=i},step===z));
-    tab(681,298,45,22,'전량',()=>{if(!q.sellable)return '매도할 주식 없음';u.sellQty=q.sellable});
-    ['매수','매도'].forEach((side,i)=>{
-     const y=322+39*i,k=i?'sellQty':'buyQty',units=u[k]??Math.max(1,Math.round(x.issued*.01));
-     const quote=quoteLimits(x,who,units,0),changeBy=d=>{u[k]=clamp(units+d*Math.max(1,Math.round(step*x.issued/100)),1,Math.min(100000,x.issued))};
-     tab(396,y,29,36,'−',()=>changeBy(-1));
-     val(425,y,65,36,pct(units),2,0);
-     tab(490,y,29,36,'＋',()=>changeBy(1));
-     val(520,y,138,18,count(units)+'주 × '+fmt(now),3);
-     val(520,y+18,138,18,'= '+cash(quote.gross),0);
-     box(661,y,65,36,side,i?13:12,i?1:0,()=>{u.size=units;return trade(side,units)})
-    })
-   }
-   const note=u.msg;
-   if(note){val(5,402,606,30,note,2,1);tab(612,402,114,30,'확인',()=>{u.msg=''})}
-   else{
-    [['시장 소식',()=>openPanel(3,true)],['미체결 '+s.orders.filter(o=>o.id===who).length,()=>openPanel(1,true)],['체결·배당',()=>openPanel(2,true)],['배당',()=>openPanel(1)],['인수·합병',()=>openPanel(3)],['상세 거래',()=>openPanel()],['종합 분석',analyze]].forEach(([l,fn],i)=>tab(4+103.5*i,402,102.5,30,l,fn))
+    title(150,110,570,'거래 기록과 회사 관리');
+    const items=[['시장 소식',()=>openPanel(3,true)],['체결·배당',()=>openPanel(2,true)],['배당',()=>openPanel(1)],['인수·합병',()=>openPanel(3)],['상세 거래',()=>openPanel()],['회사 보고서',()=>{analyze();u.report=true}],[x.star?'관심 해제':'관심 추가',()=>{x.star=!x.star}],['보유 손익',()=>openPanel(0,true)]];
+    if(x.branch&&s.towns[x.branch.town])items.push(['사업장으로 이동',()=>{located=camera=x.branch.tile}]);
+    items.forEach(([label,fn],i)=>tab(150+(i%2)*292,147+Math.floor(i/2)*54,278,44,label,fn))
    }
    return list
   }
@@ -7387,30 +7474,50 @@ function structures(id,offx,offy,src,stride,heap){
   // Work in the projected coordinate system of the road centreline.
   // offx and offy already include zoom×4, sprite padding is on right/bottom.
   let x0=(flip?w+offx/4-1:-offx/4+1),y0=-offy/4;
-  if(front){a=x0;base=y0-2}
-  else{
-   a=x0-7.9;base=y0;
-   if(ramp){base=slope===.75?1.06:slope===.25?2.58:1.13;a=(w-32)/2}
-  }
-  const p=(u,t,z=0)=>[a+u-t,base+slope*u+t*.5-z];
+  // Centreline at both tile edges is (+/-16, 7.5/23.5 - rise).
+  // Atlas cropping varies per ramp. The middle deck is drawn at z-3.
+  a=front?x0:x0-8;
+  base=y0+(front?-3.5:ramp?3.5-(slope===.25?0:8):.5);
+  const entryAtStart=slope===.25||slope===.5&&(wood?[4,5].includes((n-2529)%8):[1,3].includes((n-2437)%8));
+  const p=(u,t,z=0)=>{
+   if(ramp&&road){
+    // Widen the shoulder and edge lines where the approach meets asphalt.
+    const f=Math.max(0,1-(entryAtStart?u:32-u)/16);
+    t=8+(t-8)*(1+.345*f*f*(3-2*f))
+   }
+   return [a+u-t,base+slope*u+t*.5-z]
+  };
   function band(u1,u2,a,b,z,c,border){poly([...p(u1,a,z),...p(u2,a,z),...p(u2,b,z),...p(u1,b,z)],c,border,.2)}
   function beam(A,B,d=1.1,c=main,lit=top){
    line(...A,...B,ink,d+.43);line(...A,...B,c,d);line(A[0]-.08,A[1]-.23,B[0]-.08,B[1]-.23,lit,d*.28)
   }
   if(!front){
-   if(ramp&&w>45){
-    for(let x of [8,38]){let y=base+min(28,x)*slope+4;
-     if(y<h-2){rect(x,y,2,h-2-y,main);rect(x,y,.5,h-2-y,top)}
+   if(ramp&&road){
+    // Solid abutment, no exposed posts or transverse wall across the lane.
+    for(let j=0;j<32;j+=2){
+     const depth=u=>.3+(slope===.5?0:(entryAtStart?u:32-u)*.25);
+     poly([...p(j,16),...p(j+2,16),...p(j+2,16,-depth(j+2)),...p(j,16,-depth(j))],steel);
     }
+   }else{
+    poly([...p(0,16),...p(32,16),...p(32,16,-1.42),...p(0,16,-1.42)],steel,ink);
+    poly([...p(32,16),...p(32,0),...p(32,0,-1.4),...p(32,16,-1.4)],mid,ink)
    }
-   poly([...p(0,16),...p(32,16),...p(32,16,-1.42),...p(0,16,-1.42)],steel,ink);
-   poly([...p(32,16),...p(32,0),...p(32,0,-1.4),...p(32,16,-1.4)],mid,ink);
-   band(0,32,0,16,0,wood?'#a98160':road?'#52646f':'#818f95',ink);
+   const surface=wood?'#a98160':road?'#53646c':'#818f95';
+   if(road&&ramp){
+    const path=[];
+    for(let u=0;u<=32;u+=2)path.push(...p(u,0));
+    for(let u=32;u>=0;u-=2)path.push(...p(u,16));
+    poly(path,surface,surface,.55)
+   }
+   else band(0,32,0,16,0,surface,ink);
    if(wood)for(let j=0;j<30;j++)band(j*1.08,j*1.08+.12,0,16,0,'#644837');
    for(let z of [.16,14.56])band(0,32,z,z+1.2,.14,wood?top:platinum);
    if(road){
-    for(let s of [2.19,13.55])band(0,32,s,s+.27,.18,white);
-    for(let i=0;i<4;i++)band(i*8+1,i*8+5,7.84,8.19,.15,'#ffdb8d')
+    for(let sign of [-1,1]){
+     const edge=8+sign*6.22;
+     for(let u=0;u<32;u+=2)line(...p(u,edge),...p(u+2,edge),'#eeeedd',.29)
+    }
+    for(let i=0;i<4;i++)band(i*8+1.2,i*8+5.7,7.784,8.216,0,'#f5d28a')
    }else if(!kind){
     for(let j=0;j<13;j++)band(j*32/13+.4,j*32/13+1.43,3.55,12.45,.13,'#574f45');
     for(let r of [5.45,10.48]){
@@ -7691,8 +7798,29 @@ if(typeof module!=='undefined')module.exports=root.City.detail
  'use strict';
  let previous=null,card,timer;
  const label=['왼쪽 위','왼쪽 아래','오른쪽 아래','오른쪽 위'];
+ const instructions={
+  gap:'다리 끝과 도로 사이 한 칸을 연결하세요',
+  half:'도로를 다리 입구까지 이어 주세요',
+  stub:'다리에서 바깥쪽으로 도로를 반 칸 더 이으세요',
+  side:'도로의 통행 방향을 확인하세요',
+  missing:'다리 끝에 양방향 도로를 이어 주세요'
+ };
  function reset(){
   previous=null;clearTimeout(timer);card?.remove();card=null
+ }
+ // Keep the survey read-only. A road half facing the ramp satisfies the
+ // reciprocal edge test, but ends at the tile centre with no outgoing lane.
+ function approach(roads,connected,width,tile,d){
+  const delta=[-width,1,width,-1][d],next=tile+delta,other=next+delta;
+  const near=t=>!(d%2)||Math.floor(t/width)===Math.floor(tile/width);
+  const road=near(next)&&roads.get(next),inbound=1<<((d+2)&3);
+  if(road&&connected(tile,d)){
+   if(road.side!==roads.get(tile).side)return 'side';
+   return road.bits&~inbound?'ok':'stub'
+  }
+  if(road&&!road.span)return 'half';
+  if(!road&&near(other)&&(roads.get(other)?.bits&inbound))return 'gap';
+  return 'missing'
  }
  function report(roads,connected,width){
   if(!width)return;
@@ -7700,15 +7828,19 @@ if(typeof module!=='undefined')module.exports=root.City.detail
   for(const [tile,r] of roads){
    if(!r.span||r.span<tile)continue;
    const id=tile+'/'+r.span,back=(r.inward+2)&3;
-   const a=connected(tile,back),b=connected(r.span,r.inward),mask=Number(a)+2*Number(b);
-   current.set(id,mask);
-   if(!previous||previous.get(id)===mask)continue;
-   changed.push({mask,missing:!a&&!b?'양쪽':label[a?r.inward:back]})
+   const a=approach(roads,connected,width,tile,back),b=approach(roads,connected,width,r.span,r.inward);
+   const state=a+'/'+b;
+   current.set(id,state);
+   if(!previous||previous.get(id)===state)continue;
+   const issue=(code,d)=>label[d]+' '+instructions[code];
+   const ok=a==='ok'&&b==='ok';
+   const text=ok?'다리 양쪽 도로 연결 완료':a===b?'양쪽 '+instructions[a]:
+    [a==='ok'?'':issue(a,back),b==='ok'?'':issue(b,r.inward)].filter(Boolean).join(' · ');
+   changed.push({ok,text})
   }
   previous=current;
   if(!changed.length)return;
-  const {mask,missing}=changed[changed.length-1],ok=mask===3;
-  const text=ok?'다리 양쪽 도로 연결 완료':missing+' 다리 끝에 양방향 도로를 이어 주세요';
+  const {ok,text}=changed.find(c=>!c.ok)||changed.at(-1);
   if(typeof document==='undefined')return text;
   if(!card){
    card=document.createElement('div');card.setAttribute('role','status');
@@ -8370,7 +8502,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports={...walk,inspect:(
 })(globalThis);
 </script><script>// 2026-12-19. GPL-2.0-only. The original Emscripten game owns save files.
 const params=new URLSearchParams(location.search);
-const revision=(params.get('v')||'153hd30').replace(/[^A-Za-z0-9_-]/g,'');
+const revision=(params.get('v')||'153hd31').replace(/[^A-Za-z0-9_-]/g,'');
 const asset=f=>f+'?v='+revision;
 Module.locateFile=(f,p)=>asset(p+f);
 const chosen=params.get('lang')||'korean',style=params.get('town')||'world_kr';

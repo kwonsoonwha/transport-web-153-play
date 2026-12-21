@@ -861,30 +861,50 @@ function structures(id,offx,offy,src,stride,heap){
   // Work in the projected coordinate system of the road centreline.
   // offx and offy already include zoom×4, sprite padding is on right/bottom.
   let x0=(flip?w+offx/4-1:-offx/4+1),y0=-offy/4;
-  if(front){a=x0;base=y0-2}
-  else{
-   a=x0-7.9;base=y0;
-   if(ramp){base=slope===.75?1.06:slope===.25?2.58:1.13;a=(w-32)/2}
-  }
-  const p=(u,t,z=0)=>[a+u-t,base+slope*u+t*.5-z];
+  // Centreline at both tile edges is (+/-16, 7.5/23.5 - rise).
+  // Atlas cropping varies per ramp. The middle deck is drawn at z-3.
+  a=front?x0:x0-8;
+  base=y0+(front?-3.5:ramp?3.5-(slope===.25?0:8):.5);
+  const entryAtStart=slope===.25||slope===.5&&(wood?[4,5].includes((n-2529)%8):[1,3].includes((n-2437)%8));
+  const p=(u,t,z=0)=>{
+   if(ramp&&road){
+    // Widen the shoulder and edge lines where the approach meets asphalt.
+    const f=Math.max(0,1-(entryAtStart?u:32-u)/16);
+    t=8+(t-8)*(1+.345*f*f*(3-2*f))
+   }
+   return [a+u-t,base+slope*u+t*.5-z]
+  };
   function band(u1,u2,a,b,z,c,border){poly([...p(u1,a,z),...p(u2,a,z),...p(u2,b,z),...p(u1,b,z)],c,border,.2)}
   function beam(A,B,d=1.1,c=main,lit=top){
    line(...A,...B,ink,d+.43);line(...A,...B,c,d);line(A[0]-.08,A[1]-.23,B[0]-.08,B[1]-.23,lit,d*.28)
   }
   if(!front){
-   if(ramp&&w>45){
-    for(let x of [8,38]){let y=base+min(28,x)*slope+4;
-     if(y<h-2){rect(x,y,2,h-2-y,main);rect(x,y,.5,h-2-y,top)}
+   if(ramp&&road){
+    // Solid abutment, no exposed posts or transverse wall across the lane.
+    for(let j=0;j<32;j+=2){
+     const depth=u=>.3+(slope===.5?0:(entryAtStart?u:32-u)*.25);
+     poly([...p(j,16),...p(j+2,16),...p(j+2,16,-depth(j+2)),...p(j,16,-depth(j))],steel);
     }
+   }else{
+    poly([...p(0,16),...p(32,16),...p(32,16,-1.42),...p(0,16,-1.42)],steel,ink);
+    poly([...p(32,16),...p(32,0),...p(32,0,-1.4),...p(32,16,-1.4)],mid,ink)
    }
-   poly([...p(0,16),...p(32,16),...p(32,16,-1.42),...p(0,16,-1.42)],steel,ink);
-   poly([...p(32,16),...p(32,0),...p(32,0,-1.4),...p(32,16,-1.4)],mid,ink);
-   band(0,32,0,16,0,wood?'#a98160':road?'#52646f':'#818f95',ink);
+   const surface=wood?'#a98160':road?'#53646c':'#818f95';
+   if(road&&ramp){
+    const path=[];
+    for(let u=0;u<=32;u+=2)path.push(...p(u,0));
+    for(let u=32;u>=0;u-=2)path.push(...p(u,16));
+    poly(path,surface,surface,.55)
+   }
+   else band(0,32,0,16,0,surface,ink);
    if(wood)for(let j=0;j<30;j++)band(j*1.08,j*1.08+.12,0,16,0,'#644837');
    for(let z of [.16,14.56])band(0,32,z,z+1.2,.14,wood?top:platinum);
    if(road){
-    for(let s of [2.19,13.55])band(0,32,s,s+.27,.18,white);
-    for(let i=0;i<4;i++)band(i*8+1,i*8+5,7.84,8.19,.15,'#ffdb8d')
+    for(let sign of [-1,1]){
+     const edge=8+sign*6.22;
+     for(let u=0;u<32;u+=2)line(...p(u,edge),...p(u+2,edge),'#eeeedd',.29)
+    }
+    for(let i=0;i<4;i++)band(i*8+1.2,i*8+5.7,7.784,8.216,0,'#f5d28a')
    }else if(!kind){
     for(let j=0;j<13;j++)band(j*32/13+.4,j*32/13+1.43,3.55,12.45,.13,'#574f45');
     for(let r of [5.45,10.48]){

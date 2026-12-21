@@ -4,8 +4,29 @@
  'use strict';
  let previous=null,card,timer;
  const label=['왼쪽 위','왼쪽 아래','오른쪽 아래','오른쪽 위'];
+ const instructions={
+  gap:'다리 끝과 도로 사이 한 칸을 연결하세요',
+  half:'도로를 다리 입구까지 이어 주세요',
+  stub:'다리에서 바깥쪽으로 도로를 반 칸 더 이으세요',
+  side:'도로의 통행 방향을 확인하세요',
+  missing:'다리 끝에 양방향 도로를 이어 주세요'
+ };
  function reset(){
   previous=null;clearTimeout(timer);card?.remove();card=null
+ }
+ // Keep the survey read-only. A road half facing the ramp satisfies the
+ // reciprocal edge test, but ends at the tile centre with no outgoing lane.
+ function approach(roads,connected,width,tile,d){
+  const delta=[-width,1,width,-1][d],next=tile+delta,other=next+delta;
+  const near=t=>!(d%2)||Math.floor(t/width)===Math.floor(tile/width);
+  const road=near(next)&&roads.get(next),inbound=1<<((d+2)&3);
+  if(road&&connected(tile,d)){
+   if(road.side!==roads.get(tile).side)return 'side';
+   return road.bits&~inbound?'ok':'stub'
+  }
+  if(road&&!road.span)return 'half';
+  if(!road&&near(other)&&(roads.get(other)?.bits&inbound))return 'gap';
+  return 'missing'
  }
  function report(roads,connected,width){
   if(!width)return;
@@ -13,15 +34,19 @@
   for(const [tile,r] of roads){
    if(!r.span||r.span<tile)continue;
    const id=tile+'/'+r.span,back=(r.inward+2)&3;
-   const a=connected(tile,back),b=connected(r.span,r.inward),mask=Number(a)+2*Number(b);
-   current.set(id,mask);
-   if(!previous||previous.get(id)===mask)continue;
-   changed.push({mask,missing:!a&&!b?'양쪽':label[a?r.inward:back]})
+   const a=approach(roads,connected,width,tile,back),b=approach(roads,connected,width,r.span,r.inward);
+   const state=a+'/'+b;
+   current.set(id,state);
+   if(!previous||previous.get(id)===state)continue;
+   const issue=(code,d)=>label[d]+' '+instructions[code];
+   const ok=a==='ok'&&b==='ok';
+   const text=ok?'다리 양쪽 도로 연결 완료':a===b?'양쪽 '+instructions[a]:
+    [a==='ok'?'':issue(a,back),b==='ok'?'':issue(b,r.inward)].filter(Boolean).join(' · ');
+   changed.push({ok,text})
   }
   previous=current;
   if(!changed.length)return;
-  const {mask,missing}=changed[changed.length-1],ok=mask===3;
-  const text=ok?'다리 양쪽 도로 연결 완료':missing+' 다리 끝에 양방향 도로를 이어 주세요';
+  const {ok,text}=changed.find(c=>!c.ok)||changed.at(-1);
   if(typeof document==='undefined')return text;
   if(!card){
    card=document.createElement('div');card.setAttribute('role','status');

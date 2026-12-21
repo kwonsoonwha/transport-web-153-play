@@ -25,3 +25,29 @@ if(fs.existsSync('check/sample.json')){
  for(let [id,[w,h,x,y,c]] of Object.entries(sample))if(w*h>0)check(id,w,h,x,y,Buffer.from(c,'base64'))
 }
 console.log('PASS',count,'paint calls,',drawn,'vector paths,',Object.keys(iconNames).length,'toolbar icons, no heap overruns');
+
+ // Verify both white edges of a real rendered approach against the projected road.
+ // Offsets include the asymmetric crop in the OpenGFX atlas.
+ const heads=[
+ [2445,50,27,-23,-7],[2446,48,27,-23,-6],[2447,48,26,-23,-6],[2448,48,27,-23,-6],
+ [2449,48,34,-23,-6],[2450,49,21,-23,2],[2451,48,34,-23,-6],[2452,49,21,-24,2],
+ [2529,49,21,-24,2],[2530,49,21,-23,2],[2531,50,35,-23,-8],[2532,50,35,-25,-8],
+ [2533,51,32,-25,-6],[2534,51,32,-24,-6],[2535,53,28,-28,-7],[2536,53,28,-23,-7]];
+ for(const [id,w,h,x,y] of heads){
+  let lines=[],start,end;
+  ctx.moveTo=(a,b)=>{start=[a,b];record(a,b)};
+  ctx.lineTo=(a,b)=>{end=[a,b];record(a,b)};
+  ctx.stroke=()=>{if(ctx.strokeStyle==='#eeeedd'&&ctx.lineWidth===.29)lines.push([start,end])};
+  check(id,w,h,x,y);
+  assert.equal(lines.length,32);
+  const mirror=[2445,2446,2449,2450,2530,2531,2534,2536].includes(id);
+  const first=[2446,2448,2450,2452,2529,2530,2533,2534].includes(id);
+  const level=id<=2448||id>=2533;
+  for(const sign of [-1,1]){
+   const [a,b]=lines[(sign===1?16:0)+(first?0:15)][first?0:1];
+   const dx=(first?-16:16)-sign*8.36;
+   assert(Math.abs((mirror?w-a:a)+x-1-(mirror?-dx:dx))<.02,'lane x '+id);
+   assert(Math.abs(b+y-(first?7.5:23.5)+(level?8:0)-sign*4.18)<.02,'lane y '+id)
+  }
+ }
+ console.log('PASS 32 road edge contacts on 16 bridge heads');

@@ -5,7 +5,7 @@ fs.mkdirSync('site',{recursive:true});
 const write=(name,b)=>fs.writeFileSync('site/'+name,b);
 const {edition}=JSON.parse(str('version.json'));
 assert(Number.isSafeInteger(edition)&&edition>0);
-for(const f of ['frame.html','boot.js','gallery.html','fishing.html','fishing.js','lake.js']){
+for(const f of ['frame.html','boot.js','gallery.html','fishing.html','fishing.js','lake.js','city.js']){
  const content=str(f).replace(/153hd[0-9]+/g,'153hd'+edition).replace(/HD[0-9]+/g,'HD'+edition);
  if(content!==str(f))fs.writeFileSync(f,content);
 }

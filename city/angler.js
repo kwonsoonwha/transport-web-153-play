@@ -195,7 +195,10 @@ function createAngler(random=Math.random){
    s.wind=rod.windBase*(1+.28*Math.sin(s.elapsed*.83+s.x/90)+.12*Math.sin(2*s.elapsed));
    if(s.phase==='fight'){fight(step,reeling);continue}
    if(s.phase==='cast'){
-    s.progress=Math.min(1,s.progress+step/(rod.pole?.65:.72+.008*s.distance));
+    // The forward stroke takes the same time even on a long cast.
+    const release=rod.pole?.27:.68, stroke=rod.pole?.24:.58;
+    const flight=rod.pole?.32+.04*s.distance:.40+.021*s.distance;
+    s.progress=s.elapsed<stroke?release*s.elapsed/stroke:Math.min(1,release+(1-release)*(s.elapsed-stroke)/flight);
     if(s.progress>=1){
      s.phase='wait';timer=rod.delay;rod.age=0;
      s.message=rod.pole?'미끼가 가라앉는 중입니다.':'봉돌이 바닥으로 내려갑니다.';

@@ -8,7 +8,8 @@ function fishing({townId,tile,townName,shortcut}={}){
  if(active)return true;
  const s=createAngler(),host=document.createElement('dialog'),root=document.createElement('div');
  const methods=['릴낚시 · 원투','들낚시 · 민장대'];
- s.method=0;
+ // Start at the reeds with a short fixed line. The reel has its own launch controls.
+ s.method=1;
  if(!host.showModal||!root.attachShadow)return false;
  host.style.cssText='position:fixed;inset:0;box-sizing:border-box;margin:auto;width:100vw;height:100dvh;max-width:none;max-height:none;border:none;background:#0c2026;padding:0;overflow:auto;color:white;';
  host.appendChild(root);const sh=root.attachShadow({mode:'open'});
@@ -38,11 +39,13 @@ function fishing({townId,tile,townName,shortcut}={}){
  #methods,#spots{display:flex;gap:.3em;flex-wrap:wrap}#methods{background:#09242b;border-radius:.65em;padding:3px}
  #methods button:not(.selected){background:transparent;border-color:transparent}#methods button:focus-visible{outline:2px solid #ffdb8a}
  #meters{flex-wrap:wrap;gap:.45em}#meters progress{width:clamp(3.5em,11vw,8em)}
+ #launch label{display:flex;gap:1em;align-items:center;color:#ffdb8a}#force{flex:1;accent-color:#ffdb8a}
  @media(max-width:640px){#spots{width:100%}#spots button{flex:1}#methods button,#night{padding:.42em .48em;font-size:.93em}}
  </style><section><main>
  <header><strong>여울낚시　<small id="place"></small></strong><div><button id="artmode">실사풍</button> <button id="audio">소리 끔</button> <button id="leave">건물 관리</button></div></header>
  <div class="bar"><div id="spots"></div><div id="methods" role="group" aria-label="낚시 방식"></div><button id="night">낮 · 밤으로 변경</button></div>
- <figure><canvas width="960" height="480" aria-label="물 위를 눌러 낚싯대를 던지세요"></canvas><div class="badge" id="badge"></div></figure>
+ <figure><canvas width="960" height="480" aria-label="물 위를 눌러 채비를 던지세요"></canvas><div class="badge" id="badge"></div></figure>
+ <div id="launch" hidden><label>원투 거리 <progress id="force" max="100" aria-label="투척 거리 비율"></progress></label></div>
  <footer><div><div id="message" role="status"></div><div id="status"></div><div id="meters" hidden>장력 <progress max="100" aria-label="장력"></progress> 남은 거리 <progress max="100" aria-label="남은 거리"></progress><span id="lift" hidden></span></div></div>
  <div class="actions"><button id="action"></button><button id="net" hidden>뜰채</button><button id="reset">회수</button></div></footer>
  <div class="tools"></div><div class="record"><span id="score"></span><button id="log">도감 · 낚시 일지</button></div><div id="book" hidden></div><div id="journal" hidden></div>
@@ -80,7 +83,24 @@ function fishing({townId,tile,townName,shortcut}={}){
  };
  const choice=(k,v)=>specs[k][1][k==='depth'?v*2-1:v];
  const meters=n=>Number.isFinite(n)?n.toFixed(1)+'m':'—';
- const aims=[[s.x,s.y],[s.x,s.y]];
+ const aims=[[200,270],[567,333]];
+ [s.x,s.y]=aims[s.method];
+ // The projection used by angler.js is strongly foreshortened beyond 7 metres.
+ // Interpolate in metres first, otherwise half-power would land at the bank.
+ const radii=[0,240,330,420,520,620,730],distances=[0,4,5.5,7,24,42,60];
+ function project(value,input,output){
+  const i=input.findIndex(v=>v>=value);
+  if(i<0)return output.at(-1);
+  return i?output[i-1]+(output[i]-output[i-1])*(value-input[i-1])/(input[i]-input[i-1]):0
+ }
+ let launch=null;
+ function reelTarget(){
+  const {x,y,started}=launch,dx=x-800,dy=y-352,r=Math.hypot(dx,dy*330/96);
+  const ratio=Math.min(1,.25+.75*(elapsed-started)/1.25);
+  const distance=Math.min([24,42,60][s.power],project(r,radii,distances))*ratio;
+  const scale=project(distance,distances,radii)/r;
+  return {x:800+dx*scale,y:352+dy*scale,distance,ratio}
+ }
  // Preserve older catches, supplying defaults only for new equipment.
  const previous=Array.isArray(scores.trips)?scores.trips:[];
  scores.trips=[];
@@ -118,8 +138,8 @@ function fishing({townId,tile,townName,shortcut}={}){
   $('save').textContent=(local?'이 브라우저에 개인 기록 저장':'기록은 이번 접속 동안만 유지')+(standalone?'':' · 도시 시간은 게임 설정을 따릅니다 · 회사 자금 차감 없음')
  }
  $('log').onclick=()=>{$('journal').hidden=$('book').hidden=!$('book').hidden;$('log').textContent=$('book').hidden?'도감 · 낚시 일지':'기록 닫기';if(!$('book').hidden)$('book').scrollIntoView({block:'nearest'})};
- const idle=()=>['ready','landed','lost'].includes(s.phase);
- const reset=()=>{held=false;s.reset();phase='';update()};
+ const idle=()=>!launch&&['ready','landed','lost'].includes(s.phase);
+ const reset=()=>{launch=null;held=false;s.reset();phase='';update()};
  spots.forEach((name,i)=>{const el=document.createElement('button');el.textContent=name;el.onclick=()=>{s.spot=i;reset()};$('spots').appendChild(el);controls.push(el)});
  $('night').onclick=()=>{s.night=!s.night;reset()};controls.push($('night'));
  for(const [key,[title,opts]] of Object.entries(specs)){
@@ -167,15 +187,25 @@ function fishing({townId,tile,townName,shortcut}={}){
    [...$('spots').children].forEach((c,i)=>{c.classList.toggle('selected',i===s.spot);c.setAttribute('aria-pressed',i===s.spot)});
    $('night').textContent=s.night?'밤 · 낮으로 변경':'낮 · 밤으로 변경';
    $('action').disabled=p==='cast';$('reset').hidden=idle();$('net').hidden=p!=='fight';$('meters').hidden=p!=='fight';
-   const castLabel=s.method?'앞치기':'원투하기';
+   $('launch').hidden=!launch;
+   const castLabel=s.method?'민장대 앞치기':'눌렀다 놓아 원투';
+   canvas.setAttribute('aria-label',idle()?(s.method?'가까운 물을 눌러 찌 놓기':'던질 방향을 누르고 있다가 놓아 원투'):launch?'놓아서 던지기':p==='fight'?(s.method?'눌러 대 세우기':'눌러 릴 감기'):'물고기가 물면 눌러 챔질');
    $('action').textContent=({ready:castLabel,cast:'던지는 중',wait:'챔질',nibble:'챔질',bite:'지금 챔질!',fight:s.method?'꾹 눌러 대 세우기':'꾹 눌러 릴 감기',landed:castLabel,lost:castLabel})[p];
-   $('status').textContent=({ready:s.method?'찌가 크게 오르거나 잠길 때 채세요. 대를 세우고 낮춰 버팁니다.':'봉돌이 바닥에 닿은 뒤 초릿대와 원줄을 보세요. 챔질 후 릴을 감습니다.',cast:'',wait:'',nibble:'',bite:'',fight:'',landed:s.weight+'g · 놓아주었습니다',lost:'채비를 바꾸거나 다시 던지세요'})[p];
+   $('status').textContent=({ready:s.method?'앞치기 후 찌가 크게 솟거나 잠기면 채세요. 줄 길이는 고정됩니다.':'물 위나 스페이스 키를 길게 누를수록 멀리 던집니다. 초릿대가 휘면 채세요.',cast:'',wait:'',nibble:'',bite:'',fight:'',landed:s.weight+'g · 놓아주었습니다',lost:'채비를 바꾸거나 다시 던지세요'})[p];
    showBook()
   }
   const pole=s.method===1;
-  setText('message',p==='ready'?(pole?'가까운 물을 눌러 채비를 내리세요.':'물 위를 눌러 봉돌을 던지세요.'):s.message);
+  if(launch){
+   const {distance,ratio}=reelTarget();
+   $('force').value=ratio*100;
+   setText('action','놓아서 던지기');
+   setText('message','예상 투척 거리 '+meters(distance)+' · 원하는 거리에서 놓으세요.');
+   setText('status','최대 거리에서 멈춥니다. 회수를 누르면 취소됩니다.');
+   setText('badge',spots[s.spot]+' · 릴 원투 · 봉돌 '+choice('sinker',s.sinker));return
+  }
+  setText('message',p==='ready'?(pole?'가까운 물을 한 번 눌러 찌를 놓으세요.':'물 위를 누르고 거리를 맞춘 뒤 놓으세요.'):s.message);
   if(p==='fight'){
-   const [a,b]=sh.querySelectorAll('progress');a.value=s.tension;b.value=s.remaining;a.classList.toggle('hot',s.tension>72);
+   const [a,b]=sh.querySelectorAll('#meters progress');a.value=s.tension;b.value=s.remaining;a.classList.toggle('hot',s.tension>72);
    $('net').disabled=s.remaining>15;$('net').classList.toggle('selected',s.remaining<=15);
    $('lift').classList.toggle('running',!pole&&!!s.run);
    if(pole){
@@ -199,39 +229,52 @@ function fishing({townId,tile,townName,shortcut}={}){
   }
   const range=pole?'최대 '+[4,5.5,7][s.poleLength]+'m':'최대 '+[24,42,60][s.power]+'m';
   const target=idle()?range:meters(s.castDistance);
-  setText('badge',p==='fight'?s.fish+' · 장력 '+Math.round(s.tension)+'% · 남은 거리 '+Math.ceil(s.remaining)+'%':spots[s.spot]+' · '+(s.night?'밤':'낮')+' · '+target+' · '+(pole?'찌밑 '+meters(s.depth):'봉돌 '+choice('sinker',s.sinker)))
+  setText('badge',p==='fight'?s.fish+' · 장력 '+Math.round(s.tension)+'% · 남은 거리 '+Math.ceil(s.remaining)+'%':spots[s.spot]+' · '+(s.night?'밤':'낮')+' · '+target+' · '+(pole?'민장대 · 찌밑 '+meters(s.depth):'릴 원투 · 봉돌 '+choice('sinker',s.sinker)))
  }
- function use(x,y){
+ function use(x,y,input){
+  if(launch)return;
   if(idle()){
-   if(Number.isFinite(x)&&Number.isFinite(y))aims[s.method]=[Math.min(704,x),Math.max(s.night?274:253,y)];
-   s.reset();s.cast(...aims[s.method])
+   if(!Number.isFinite(x)||!Number.isFinite(y))[x,y]=aims[s.method];
+   x=Math.max(180,Math.min(704,x));y=Math.min(395,Math.max(s.night?274:253,y));
+   aims[s.method]=[x,y];
+   s.reset();
+   if(!s.method&&input!=null){
+    launch={x,y,started:elapsed,input};phase=''
+   }else s.cast(x,y)
   }
   else if(s.phase==='fight'){if(s.remaining<=15)s.net();else held=true}
   else s.strike();
   update()
  }
- const stop=()=>{held=false};
+ function release(input){
+  held=false;
+  if(!launch||input!==launch.input)return;
+  const {x,y}=reelTarget();
+  launch=null;s.cast(x,y);update()
+ }
+ function stop(){held=false;if(launch)reset()}
  for(const el of [canvas,$('action')]){
-  el.onpointerdown=e=>{if(!e.isPrimary||e.button!==0)return;e.preventDefault();el.setPointerCapture(e.pointerId);
+  el.onpointerdown=e=>{if(!e.isPrimary||e.button!==0||launch)return;e.preventDefault();el.setPointerCapture(e.pointerId);
    if(el===canvas&&idle()){
     const b=canvas.getBoundingClientRect(),y=(e.clientY-b.top)*480/b.height;
-    if(y<210)return;use((e.clientX-b.left)*960/b.width,y)
-   }else use()
+    if(y<210)return;use((e.clientX-b.left)*960/b.width,y,e.pointerId)
+   }else use(undefined,undefined,e.pointerId)
   };
-  el.onlostpointercapture=el.onpointerup=el.onpointercancel=stop;
+  el.onpointerup=e=>release(e.pointerId);
+  el.onlostpointercapture=el.onpointercancel=e=>{if(!launch||launch.input===e.pointerId)stop()};
   el.oncontextmenu=e=>e.preventDefault()
  }
  $('action').onclick=e=>{if(e.detail===0)use()};
  $('reset').onclick=reset;$('net').onclick=()=>{s.net();update()};
  function keys(e){
   if(e.code==='Space'&&(e.type==='keyup'||sh.activeElement?.tagName!=='SELECT')){
-   e.preventDefault();e.stopImmediatePropagation();if(e.type==='keyup')stop();else if(!e.repeat)use()
+   e.preventDefault();e.stopImmediatePropagation();if(e.type==='keyup')release('Space');else if(!e.repeat)use(undefined,undefined,'Space')
   }
  }
  function close(){
   if(ended)return;ended=true;cancelAnimationFrame(frame);sound?.close();observer.disconnect();
   window.removeEventListener('blur',stop);for(const k of ['keydown','keyup'])window.removeEventListener(k,keys,true);
-  host.close();host.remove();active=null;if(standalone)location.href='./?lang=korean&town=world_kr&v=153hd30'
+  host.close();host.remove();active=null;if(standalone)location.href='./?lang=korean&town=world_kr&v=153hd31'
  }
  host.oncancel=e=>{e.preventDefault();close()};$('leave').onclick=close;
  document.body.appendChild(host);host.showModal();active=host;

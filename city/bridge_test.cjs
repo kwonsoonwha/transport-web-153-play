@@ -99,3 +99,32 @@ for(let d=0;d<4;d++){
  check(0,{d,startHalf:true,endHalf:false,probe:false});
 }
 console.log('PASS '+count+' bridge approach cases with actual city.py and OpenTTD endpoint expressions, simulated map and billing');
+
+// Verify that the notice follows actual street connectivity in both directions.
+// A single road bit must never let the road survey invent a through route.
+require('./bridge.js');
+const walk=require('./walk.js'),notice=globalThis.CityBridgeReport;
+let message;
+globalThis.CityBridgeReport=(...args)=>{message=notice(...args)};
+for(const step of [1,64])for(const side of [0,1])for(const before of [false,true]){
+ const base=64*10+10,pos=i=>base+i*step,full=step===1?10:5,inward=step===1?2:4;
+ const approachIndex=before?5:9,destination=pos(13)+(step===1?64:1);
+ walk.reset();notice.reset();walk.start(64);walk.finish();
+ function survey(bits){
+  message=undefined;walk.start(64);
+  for(let i=0;i<15;i++){
+   if(i>=6&&i<=8)continue;
+   walk.street(pos(i),i===approachIndex?bits:full,0,side)
+  }
+  walk.bridge(pos(8),pos(6),side);walk.door(destination);walk.finish();
+  assert.equal(walk.inspect().roads.get(pos(approachIndex))?.bits??0,bits);
+  assert.equal(walk.access(10,10).has(destination),bits===full);
+  return message
+ }
+ assert.match(survey(0),/한 칸/);
+ assert.match(survey(before?full^inward:inward),/입구/);
+ assert.match(survey(before?inward:full^inward),/반 칸/);
+ assert.match(survey(full),/완료/);
+ assert.equal(survey(full),undefined)
+}
+console.log('PASS bridge notices match actual access across 2 axes, 2 traffic sides and both ends');

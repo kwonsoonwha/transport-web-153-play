@@ -205,6 +205,8 @@ assert(item(model().people.issuer0.name));
 press('주주 구성 ›');
 assert(item('5001주'));
 press('간편 거래');
+assert(item('주식 거래')&&item('주주 현황')&&item('종합 분석'));
+press('종합 분석');
 firm.history=[[1,10000,1],[2,11000,1]];
 press('주가 비교');
 assert(item('+10.00%'));

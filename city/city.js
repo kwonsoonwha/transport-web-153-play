@@ -481,7 +481,8 @@ function layout(width=730,height=436){
  btn(64,0,62,'회사',()=>investor(local),who===local);
  btn(126,0,100,typeof who==='string'&&who!=='personal'?account(who).name:'자회사 선택',()=>investors.length===2?'지배 중인 도시 기업 없음':investor(investors[2+Math.max(0,investors.indexOf(who)-1)%(investors.length-2)]),investors.indexOf(who)>1);
  cell(226,0,158,'가용 '+fmt(available(who)),1,2);cell(384,0,114,'예약 '+fmt(frozen(who)),1);
- btn(498,0,118,'시장 홈',()=>{ui.exchange={pick:u.pick,who}});btn(616,0,112,'간편 거래',()=>{u.detail=false;u.operations=false;u.dashboard=true;u.limit=0;u.period=30;u.group='전체';u.sort=0;u.rev=1;u.page=Math.floor(all.filter(a=>a.listed).indexOf(u.pick===undefined?null:s.listings[u.pick])/9);if(u.page<0)u.page=0});
+ const marketHome=()=>{ui.exchange={pick:u.pick,who}};
+ btn(498,0,118,'시장 홈',marketHome);btn(616,0,112,'간편 거래',marketHome);
  const filters=['전체','보유','관심','운송','부동산','미디어','물류','서비스'];
  filters.forEach((f,i)=>btn(2+i*44,1,44,f,()=>{u.group=f;u.page=0},u.group===f));
  let filtered=all.filter(a=>a.listed&&(u.group==='전체'||u.group===sector(a)||u.group==='보유'&&qty(a,who)>0||u.group==='관심'&&a.star));
@@ -491,7 +492,7 @@ function layout(width=730,height=436){
  const home=!u.detail&&!u.operations&&!u.dashboard;
  if(home)columns.push(a=>fundamentals(a).pe??-1,a=>qty(a,who)/a.issued,a=>own(a).value);
  if(!columns[u.sort])u.sort=0;
- const per=home?7:9;
+ const per=home?5:9;
  if(u.sort!==0||u.rev<0)filtered.sort((a,b)=>{const f=columns[u.sort];return u.rev*(u.sort?f(a)-f(b):f(a).localeCompare(f(b),'ko'))});
  let bounds=[2,94,140,197,259,305,354];
  (u.stats===2?['종목','주가','PER','지분','평가액','수익률']:u.stats?['종목','PER','EPS','주당순자산','지분','평가액']:['종목','주가','등락','시총','보유','배당률']).forEach((l,i)=>btn(bounds[i],2,bounds[i+1]-bounds[i],l+(u.sort===i?(u.rev>0?' +':' -'):''),()=>{u.rev=u.sort===i?-u.rev:-1;u.sort=i;u.page=0},i===u.sort));
@@ -631,110 +632,110 @@ function layout(width=730,height=436){
    function analyze(){startPage();u.dashboard=true;u.report=false;u.compare=0;u.size=10}
    const pct=(n,total=x.issued)=>(100*n/total).toFixed(2)+'%';
    const count=n=>n.toLocaleString('ko-KR');
-   const left=388,right=396,rw=330;
-   bar(391,2,2,432);
-   ['전체','보유','관심'].forEach((label,i)=>tab(4+i*54,3,53,24,label,()=>{u.group=label;u.page=0},u.group===label));
-   const bySector=['전체','운송','부동산','미디어','물류','서비스'];
-   tab(166,3,94,24,bySector.includes(u.group)&&u.group!=='전체'?u.group+' >':'업종 선택 >',()=>{u.group=bySector[(Math.max(0,bySector.indexOf(u.group))+1)%bySector.length];u.page=0});
-   tab(262,3,38,24,'이전',()=>{u.page=(u.page+pages-1)%pages});
-   val(300,3,49,24,(u.page+1)+'/'+pages,3,0);
-   tab(349,3,39,24,'다음',()=>{u.page=(u.page+1)%pages});
-   bar(4,28,384,21);
-   const cuts=[8,127,181,239,305,left];
-   ['회사명','주가','PER','내 지분','보유 평가액'].forEach((title,i)=>{
-    const sort=[0,1,6,7,8][i];
-    box(cuts[i],28,cuts[i+1]-cuts[i],21,title+(u.sort===sort?(u.rev>0?' +':' -'):''),-1,3,()=>{u.rev=u.sort===sort?-u.rev:-1;u.sort=sort;u.page=0},i?2:1)
+   const page=u.section||0;
+   const go=i=>{u.section=i;u.share=0;u.msg=''};
+   const title=(x,y,w,t)=>{bar(x,y,w,25);val(x+6,y,w-12,25,t,2,1)};
+   const pair=(x,y,w,k,v)=>{val(x,y,w*.47,25,k,3,1);val(x+w*.47,y,w*.53,25,v,0)};
+   title(5,4,128,'주식시장 HD31');
+   const nav=['회사 개요','주가 차트','주주 현황','주식 거래','더보기'];
+   nav.forEach((t,i)=>{
+    const y=39+i*43;
+    tab(5,y,128,39,t,()=>go(i),page===i);
+    if(page===i)box(5,y,4,39,'',10)
    });
+   val(5,280,128,24,'투자자',3,0);
+   val(5,304,128,25,acct,2,0);
+   val(5,337,128,22,'주문 가능 현금',3,0);
+   val(5,359,128,25,cash(available(who)),0,0);
+   tab(5,400,128,30,'종합 분석',analyze);
+   bar(138,4,2,426);
+   val(149,3,300,24,'상장 회사  '+filtered.length+'곳'+(filtered.length===1?'   ·   경쟁사는 출범할 때 추가됩니다':''),3,1);
+   if(pages>1){
+    tab(544,3,57,24,'이전',()=>{u.page=(u.page+pages-1)%pages});
+    val(602,3,64,24,(u.page+1)+' / '+pages,3,0);
+    tab(667,3,57,24,'다음',()=>{u.page=(u.page+1)%pages})
+   }
+   if(!slice.length){tab(150,38,570,35,'전체 종목 보기',()=>{u.group='전체';u.page=0});return list}
+   const span=576/Math.max(3,slice.length);
    slice.forEach((a,i)=>{
-    const active=a===x,y=49+i*20,f=fundamentals(a),p=own(a);
-    box(4,y,384,20,'',active?1:-1,0,()=>choose(a));
-    if(active)box(4,y+1,4,18,'',10);
-    [nameOf(a),fmt(a.price),f.pe==null?'—':f.pe.toFixed(1),pct(p.n,a.issued),cash(p.value)].forEach((t,j)=>val(cuts[j],y,cuts[j+1]-cuts[j],20,t,active?2:j&&p.n?4:0,j?2:1))
+    const cx=148+i*span;
+    tab(cx,31,span-3,34,nameOf(a),()=>choose(a),a===x);
+    if(a===x)box(cx,64,span-3,2,'',10)
    });
-   if(!slice.length){
-    val(6,75,378,32,'해당하는 상장사가 없습니다',3,0);
-    tab(72,112,246,30,'전체 종목 보기',()=>{u.group='전체';u.page=0});
-    tab(right,3,rw,28,'종합 분석',analyze);return list
-   }
-   if(slice.length<6&&u.group==='전체')val(6,165,378,21,'상장 '+filtered.length+'곳   ·   경쟁사는 출범할 때 추가됩니다',3,0);
-   bar(right,3,rw,25);
-   val(400,3,245,25,nameOf(x)+'  ·  '+sector(x),2,1);
-   tab(645,3,81,25,x.star?'관심 해제':'관심 ＋',()=>{x.star=!x.star},x.star);
-   const pe=f0.pe==null?'—':f0.pe.toFixed(2)+'배';
-   const metrics=[['현재 주가',fmt(now)],['발행 주식',count(x.issued)+'주'],['주당순자산',show(f0.book)],['시가총액',cash(x.issued*now)],['주당이익',show(f0.eps)],['주가수익비율',pe],['주당배당금',fmt(x.payout||0)],['배당수익률',pc(x.payout||0,now)],['내 평가손익',pos.n?pm(pos.gain):'—'],['내 수익률',pos.cost?rate(pos.roi):'—']];
-   metrics.forEach(([k,v],i)=>{
-    const cx=397+i%2*166,cy=30+Math.floor(i/2)*21;
-    val(cx,cy,78,21,k,3,1);val(cx+78,cy,84,21,v,i===0?2:0)
-   });
-   const b=x.branch,city=s.towns[b?.town];
-   val(397,136,326,23,'경영권   '+controller+'   ·   과반까지 '+count(required)+'주',2,1);
-   if(city&&b)tab(396,160,168,27,city.name+' '+b.tile+'번지 · 이동',()=>{located=camera=b.tile;return '사업장으로 지도 이동'});
-   else val(396,160,168,27,'거래량 '+count(x.volume||0)+'주',3,1);
-   tab(566,160,79,27,'회사 개요',()=>{analyze();u.report=true});
-   tab(647,160,79,27,'경영권',()=>openPanel(2));
-   bar(4,190,384,22);
-   val(8,190,145,22,'주주명',2,1);val(153,190,84,22,'보유 주식',3);val(237,190,76,22,'지분율',3);
-   const offset=Math.max(0,Math.min(u.share||0,Math.max(0,holders.length-4)));
-   tab(316,190,35,22,'위',()=>{u.share=Math.max(0,offset-4)});
-   tab(353,190,35,22,'아래',()=>{u.share=Math.min(Math.max(0,holders.length-4),offset+4)});
-   holders.slice(offset,offset+4).forEach(([key,num],i)=>{
-    const y=213+i*21,label=key==='personal'?'개인':key===String(local)?'내 회사':key==='public'?'일반 주주':account(key)?.name||'기타';
-    val(8,y,145,21,label,String(who)===key?2:0,1);val(153,y,84,21,count(num)+'주');val(237,y,76,21,pct(num),2);
-    box(319,y+8,65,5,'',1);box(319,y+8,Math.max(1,65*num/x.issued),5,'',String(who)===key?10:11)
-   });
-   bar(right,190,rw,22);
-   val(400,190,106,22,'주가 추이',2,1);
-   [30,900,10800].forEach((v,i)=>tab(509+73*i,190,71,22,['30일','30개월','30년'][i],()=>{u.period=v},u.period===v));
-   if(series.length>1){
-    const py=v=>hi===lo?254:287-66*(v-lo)/(hi-lo),px=i=>400+247*i/(series.length-1);
-    for(const y of [221,254,287])bar(399,y,250,1);
+   val(150,73,255,30,nameOf(x)+'  ·  '+sector(x),2,1);
+   val(406,73,185,30,'현재 주가  '+fmt(now),0);
+   val(592,73,128,30,rate(change(x)),change(x)<0?3:2);
+   const chart=(y,end)=>{
+    bar(150,y,570,25);val(156,y,284,25,'주가 추이',2,1);
+    if(page===1)[30,900,10800].forEach((v,i)=>tab(450+90*i,y,89,25,['30일','30개월','30년'][i],()=>{u.period=v},u.period===v));
+    else val(488,y,220,25,({30:'30일',900:'30개월',10800:'30년'})[u.period]||u.period+'일',0);
+    if(series.length<2){val(150,y+37,570,40,'종가가 두 번 쌓이면 그래프가 나옵니다',3,0);return}
+    const top=y+42,bottom=end-14,py=v=>hi===lo?(top+bottom)/2:bottom-(bottom-top)*(v-lo)/(hi-lo),px=i=>157+461*i/(series.length-1);
+    for(const yy of [top,(top+bottom)/2,bottom])bar(156,yy,465,1);
     for(let i=1;i<series.length;i++)line(px(i-1),py(series[i-1]),px(i),py(series[i]));
-    box(645,py(series.at(-1))-2,5,5,'',10);
-    val(652,214,72,22,fmt(hi),2);if(hi!==lo)val(652,272,72,22,fmt(lo),3)
-   }else val(396,223,330,62,'종가가 두 번 쌓이면 그래프가 나옵니다',3,0);
-   bar(4,298,384,22);
-   val(8,298,143,22,'투자자 선택',2,1);val(151,298,114,22,'주문 가능 현금',3);val(265,298,119,22,'보유 평가액',3);
-   const controlledIds=investors.slice(2);
-   const other=controlledIds.includes(who)?who:controlledIds[(u.ctrl||0)%controlledIds.length];
-   ['personal',local,...(other!=null?[other]:[])].forEach((id,i)=>{
-    const y=321+i*26,on=id===who;
-    const title=i===0?'개인':i===1?'회사':account(id).name;
-    box(4,y,384,25,'',on?1:13,0,()=>{if(i===2&&on&&controlledIds.length>1){u.ctrl=(controlledIds.indexOf(id)+1)%controlledIds.length;investor(controlledIds[u.ctrl])}else investor(id)});
-    val(8,y,143,25,title,on?2:1,1);
-    val(151,y,114,25,cash(available(id)),on?2:1);
-    val(265,y,119,25,cash(sum(all.map(a=>qty(a,id)*a.price))),on?2:1)
-   });
-   if(other==null)val(8,373,376,25,'과반을 보유한 회사도 투자자로 선택할 수 있습니다',3,0);
-   if(u.ask){
-    const ask=u.ask,selling=ask.trade==='매도',total=q.gross+(selling?-q.fees:q.fees);
-    const changed=ask.quote!==now?'가격 변경':ask.units!==pos.n||ask.issued!==x.issued||ask.pending!==held(who,x)?'지분 변경':!selling&&available(who)<q.hold?'가용액 부족':ask.who!==who||ask.pick!==pick||ask.until<s.date?'주문 시간 만료':'';
-    bar(right,298,rw,24);
-    val(398,298,326,24,acct+' · '+nameOf(x)+' '+ask.trade+' '+count(n)+'주',2,0);
-    val(396,323,rw,22,(selling?'예상 수령 ':'예상 결제 ')+cash(total)+' · 수수료 '+cash(q.fees)+' 포함',0,0);
-    val(396,345,rw,24,changed||(ask.saleRisk?'주의 · 과반 지분을 잃습니다':'지분 '+pct(pos.n)+' → '+pct(pos.n+(selling?-n:n))),changed||ask.saleRisk?5:2,0);
-    box(396,370,164,29,changed?'다시 검토':'확정',11,1,()=>{u.ask=null;return changed||ask.fn()},0,true);
-    box(562,370,164,29,'취소',8,1,()=>{u.ask=null},0,true)
+    box(616,py(series.at(-1))-2,5,5,'',10);
+    val(628,py(hi)-11,90,22,fmt(hi),2);if(hi!==lo)val(628,bottom-11,90,22,fmt(lo),3)
+   };
+   if(page===0){
+    title(150,109,278,'내 주식  ·  '+acct);title(442,109,278,'회사 지표');
+    const mine=[['보유 주식',count(pos.n)+'주'],['내 지분',pct(pos.n)],['보유 평가액',cash(pos.value)],['평가손익',pos.n?pm(pos.gain):'—'],['수익률',pos.cost?rate(pos.roi):'—']];
+    const facts=[['시가총액',cash(x.issued*now)],['배당수익률',pc(x.payout||0,now)],['주당순자산',show(f0.book)],['주당이익',show(f0.eps)],['주가수익비율',f0.pe==null?'—':f0.pe.toFixed(2)+'배']];
+    for(let i=0;i<5;i++){pair(153,136+i*25,272,...mine[i]);pair(445,136+i*25,272,...facts[i])}
+    chart(267,389);
+    val(150,395,360,34,'경영권  '+controller,3,1);
+    box(520,395,200,34,'매수 · 매도',11,1,()=>go(3))
+   }else if(page===1){
+    chart(110,353);
+    pair(150,360,264,'기간 최고가',fmt(hi));pair(452,360,268,'기간 최저가',fmt(lo));
+    pair(150,391,264,'거래량',count(x.volume||0)+'주');pair(452,391,268,'종가 기록',hist.length+'개')
+   }else if(page===2){
+    pair(150,112,270,'경영권',controller);pair(448,112,272,'발행 주식',count(x.issued)+'주');
+    bar(150,146,570,26);val(155,146,165,26,'주주명',2,1);val(320,146,130,26,'보유 주식',3);val(450,146,100,26,'지분율',3);
+    const offset=clamp(u.share||0,0,Math.max(0,holders.length-6));
+    holders.slice(offset,offset+6).forEach(([key,num],i)=>{
+     const y=176+i*30,label=key==='personal'?'개인':key===String(local)?'내 회사':key==='public'?'일반 주주':account(key)?.name||'기타';
+     val(155,y,165,30,label,String(who)===key?2:0,1);val(320,y,130,30,count(num)+'주');val(450,y,100,30,pct(num),2);
+     bar(564,y+11,150,8);box(564,y+11,Math.max(1,150*num/x.issued),8,'',String(who)===key?10:11)
+    });
+    if(holders.length>6){tab(560,360,78,29,'위',()=>{u.share=Math.max(0,offset-6)});tab(642,360,78,29,'아래',()=>{u.share=offset+6})}
+    val(150,359,400,30,required?'과반까지 '+count(required)+'주 필요':'과반 지분 보유',2,1);
+    tab(150,396,278,33,'경영권',()=>openPanel(2));tab(442,396,278,33,'인수·합병',()=>openPanel(3))
+   }else if(page===3){
+    title(150,109,570,'투자자 선택');
+    const ids=investors.slice(2),other=ids.includes(who)?who:ids[(u.ctrl||0)%ids.length];
+    ['personal',local,...(other!=null?[other]:[])].forEach((id,i)=>{
+     tab(150+i*191,139,188,33,i===0?'개인':i===1?'회사':account(id).name,()=>{
+      if(i===2&&id===who&&ids.length>1){u.ctrl=(ids.indexOf(id)+1)%ids.length;investor(ids[u.ctrl])}else investor(id)
+     },id===who)
+    });
+    pair(150,178,274,'보유 주식',count(pos.n)+'주');pair(445,178,275,'매도 가능',count(q.sellable)+'주');
+    if(u.ask){
+     const ask=u.ask,selling=ask.trade==='매도',total=q.gross+(selling?-q.fees:q.fees);
+     const changed=ask.quote!==now?'가격 변경':ask.units!==pos.n||ask.issued!==x.issued||ask.pending!==held(who,x)?'지분 변경':!selling&&available(who)<q.hold?'가용액 부족':ask.who!==who||ask.pick!==pick||ask.until<s.date?'주문 시간 만료':'';
+     title(150,214,570,acct+' · '+nameOf(x)+' '+ask.trade+' '+count(n)+'주');
+     val(150,247,570,33,(selling?'예상 수령 ':'예상 결제 ')+cash(total)+' · 수수료 '+cash(q.fees)+' 포함',0,0);
+     val(150,281,570,32,changed||(ask.saleRisk?'주의 · 과반 지분을 잃습니다':'지분 '+pct(pos.n)+' → '+pct(pos.n+(selling?-n:n))),changed||ask.saleRisk?5:2,0);
+     box(150,325,280,44,changed?'다시 검토':'확정',11,1,()=>{u.ask=null;return changed||ask.fn()},0,true);
+     box(440,325,280,44,'취소',8,1,()=>{u.ask=null},0,true)
+    }else{
+     bar(150,212,570,25);val(156,212,284,25,'주문 비율 조절 단위',2,1);
+     const steps=[.1,1,5],step=steps[u.step??1];
+     steps.forEach((z,i)=>tab(450+90*i,212,89,25,z+'%',()=>{u.step=i},step===z));
+     ['매수','매도'].forEach((side,i)=>{
+      const y=249+65*i,k=i?'sellQty':'buyQty',units=u[k]??Math.max(1,Math.round(x.issued*.01));
+      const quote=quoteLimits(x,who,units,0),changeBy=d=>{u[k]=clamp(units+d*Math.max(1,Math.round(step*x.issued/100)),1,Math.min(100000,x.issued))};
+      tab(150,y,42,48,'−',()=>changeBy(-1));val(192,y,93,48,pct(units),2,0);tab(285,y,42,48,'＋',()=>changeBy(1));
+      val(332,y,245,24,count(units)+'주 × '+fmt(now),3);val(332,y+24,245,24,'= '+cash(quote.gross),0);
+      box(594,y,126,48,side,i?13:12,i?1:0,()=>{u.size=units;return trade(side,units)})
+     });
+     if(u.msg)val(150,379,570,44,u.msg,2,0);
+     else {tab(150,383,176,36,'전량',()=>{if(!q.sellable)return '매도할 주식 없음';u.sellQty=q.sellable});tab(344,383,180,36,'미체결 '+s.orders.filter(o=>o.id===who).length,()=>openPanel(1,true));tab(540,383,180,36,'상세 거래',()=>openPanel())}
+    }
    }else{
-    bar(right,298,rw,22);
-    val(397,298,121,22,acct+' · 지분 주문',2,1);
-    const steps=[.1,1,5],step=steps[u.step??1];
-    steps.forEach((z,i)=>tab(519+54*i,298,53,22,z+'%',()=>{u.step=i},step===z));
-    tab(681,298,45,22,'전량',()=>{if(!q.sellable)return '매도할 주식 없음';u.sellQty=q.sellable});
-    ['매수','매도'].forEach((side,i)=>{
-     const y=322+39*i,k=i?'sellQty':'buyQty',units=u[k]??Math.max(1,Math.round(x.issued*.01));
-     const quote=quoteLimits(x,who,units,0),changeBy=d=>{u[k]=clamp(units+d*Math.max(1,Math.round(step*x.issued/100)),1,Math.min(100000,x.issued))};
-     tab(396,y,29,36,'−',()=>changeBy(-1));
-     val(425,y,65,36,pct(units),2,0);
-     tab(490,y,29,36,'＋',()=>changeBy(1));
-     val(520,y,138,18,count(units)+'주 × '+fmt(now),3);
-     val(520,y+18,138,18,'= '+cash(quote.gross),0);
-     box(661,y,65,36,side,i?13:12,i?1:0,()=>{u.size=units;return trade(side,units)})
-    })
-   }
-   const note=u.msg;
-   if(note){val(5,402,606,30,note,2,1);tab(612,402,114,30,'확인',()=>{u.msg=''})}
-   else{
-    [['시장 소식',()=>openPanel(3,true)],['미체결 '+s.orders.filter(o=>o.id===who).length,()=>openPanel(1,true)],['체결·배당',()=>openPanel(2,true)],['배당',()=>openPanel(1)],['인수·합병',()=>openPanel(3)],['상세 거래',()=>openPanel()],['종합 분석',analyze]].forEach(([l,fn],i)=>tab(4+103.5*i,402,102.5,30,l,fn))
+    title(150,110,570,'거래 기록과 회사 관리');
+    const items=[['시장 소식',()=>openPanel(3,true)],['체결·배당',()=>openPanel(2,true)],['배당',()=>openPanel(1)],['인수·합병',()=>openPanel(3)],['상세 거래',()=>openPanel()],['회사 보고서',()=>{analyze();u.report=true}],[x.star?'관심 해제':'관심 추가',()=>{x.star=!x.star}],['보유 손익',()=>openPanel(0,true)]];
+    if(x.branch&&s.towns[x.branch.town])items.push(['사업장으로 이동',()=>{located=camera=x.branch.tile}]);
+    items.forEach(([label,fn],i)=>tab(150+(i%2)*292,147+Math.floor(i/2)*54,278,44,label,fn))
    }
    return list
   }

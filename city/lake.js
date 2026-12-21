@@ -6,7 +6,7 @@ const {sin,cos,PI,abs,min,max}=Math,tau=PI*2;
 let base,key,ctx;
 const images={};
 if(typeof Image!=='undefined')for(const name of ['angler-pole','angler-rest','angler-cast','angler-net','catch','tackle','reservoir','reservoir-night','fisher','lake-day','lake-night','lake-rock','angler-poses']){
- const img=new Image();img.src=name+'.png?v=153hd30';images[name]=img
+ const img=new Image();img.src=name+'.png?v=153hd31';images[name]=img
 }
 function lakePlate(g,img,n,spot,time){
  // The shoreline stays still. Below it draw separate small surface reflections.
@@ -347,17 +347,21 @@ function fisherman(s,hx,hy,tipX,tipY,lean,elapsed){
  poly([[895,347],[941,342],[935,383],[896,387]],'#243f40',ink,1.5);
  line(898,350,938,346,'#83a797',3);
 }
-const polePins=[[298,117,19],[611,117,19],[926,109,21],[1239,110,21],[297,420,22],[610,420,22],[922,421,19],[1244,421,18],[305,731,21],[604,702,26],[906,667,39],[1188,630,51],[235,944,49],[519,944,51],[882,985,36],[1218,1041,22]];
-// End of the photographed shaft in atlas pixels and upward angle.
-// The fingers, reel seat and grip are always in the same exposure.
-const restPins=[[293,129,19],[606,126,19],[919,127,19],[1232,122,19],
- [291,433,19],[605,432,19],[914,430,19],[1229,430,18],
- [292,744,18],[609,744,18],[925,740,17],[1240,740,17],
- [304,1054,18],[614,1054,17],[927,1058,18],[1234,1062,18]];
-const castPins=[[263,164,1],[576,110,19],[883,71,36],[1196,48,44],
- [224,338,66],[481,316,89],[884,330,44],[1235,376,16],
- [262,777,5],[585,701,22],[883,670,30],[1196,643,34],
- [241,947,36],[507,943,49],[872,972,31],[1205,1024,18]];
+// Shaft centre and tangent in source pixels, fitted to the alpha-weighted
+// centre of 16 cross sections 6..21 px behind each photographed endpoint.
+// The grip, hand and (on spinning rods) reel seat belong to the same frame.
+const polePins=[[298.6,117.8,18.7],[611.6,117.9,19],[926.8,110.2,21.1],[1239.7,111.1,20.6],
+ [297.7,421.1,21.5],[610.8,421.2,20.9],[922.2,420.5,20.1],[1244.4,421.2,20],
+ [304.2,728,23.1],[604.3,702.2,29.2],[906.3,667.3,39.9],[1188.5,630.5,50.3],
+ [234.9,944,48.5],[519.3,944.4,52.3],[883.1,986.3,36.5],[1218.2,1040.8,25.3]];
+const restPins=[[293.4,129.1,20.9],[607,127.9,21.2],[919.4,127.1,20.1],[1232.4,122.1,21],
+ [291.4,433.2,20.4],[605.3,431.9,20.7],[915,432,20],[1229.5,430.4,17.6],
+ [292.3,743.9,18.7],[608.5,741.4,20],[925.3,740,21.5],[1240.4,740.1,21.3],
+ [304.1,1053.4,20.8],[614.1,1053.2,20.8],[927.1,1057.3,20.9],[1234.4,1062.2,21.1]];
+const castPins=[[263.5,163.5,5.4],[576.8,111.4,20],[883.8,71.9,36],[1195.9,47.8,43.7],
+ [223.3,338,65.6],[481.2,316.5,86.5],[883.9,329.9,43.5],[1235.8,377.7,12.6],
+ [262.5,777.8,5.7],[585.7,702,21.2],[882.8,669.2,26.5],[1196.1,643,27.5],
+ [241.3,947.2,30.6],[505.2,941.5,50.9],[872.3,972.2,30.6],[1205.6,1024.7,18]];
 const netPins=[[337,225],[764,277],[1215,328],[365,720],[783,750],[1207,760],[355,1100],[746,1025],[1170,976]];
 const clamp01=v=>min(1,max(0,v));
 const ping=(v,n)=>{let u=Math.floor(v)%(n*2);return u<=n?u:n*2-u};
@@ -390,7 +394,9 @@ function motion(s,elapsed){
  const angle=(deg||0)*PI/180;
  const length=pole?[141,191,241][s.poleLength??1]:156,load=fight?s.tension/100:0;
  const bend=load*(pole?1.2:.98)+(cast?.19:.065)+.014*sin(3*t);
- const points=[[ax+cos(angle)*4,ay+sin(angle)*4],[ax,ay]];
+ // Seat the extension inside the existing shaft, beyond the cork and fingers.
+ const overlap=16*q;
+ const points=[[ax+cos(angle)*overlap,ay+sin(angle)*overlap],[ax,ay]];
  for(let j=1;j<=36;j++){
   const a=angle-bend*(j/36)**1.7;
   const [u,v]=points[points.length-1];
@@ -408,6 +414,32 @@ function motion(s,elapsed){
  }
  return {img,i,net,left,top,w:right-left,h:bottom-top,x:X(left),y:Y(top),q,points,ax,ay,neutral,tip:points.at(-1)}
 }
+function drawBlank(points,pole,night){
+ // Continuous tapered silhouette. Each section shares its exact two edge
+ // vertices with the next, even during large bends under load.
+ const edges=[],glint=[],underside=[];
+ for(let j=0;j<points.length;j++){
+  const [x,y]=points[j],[ax,ay]=points[max(0,j-1)],[bx,by]=points[min(points.length-1,j+1)];
+  const d=Math.hypot(bx-ax,by-ay)||1,nx=(ay-by)/d,ny=(bx-ax)/d;
+  const f=max(0,j-1)/(points.length-2),radius=.42+(pole?.95:.74)*(1-f);
+  const at=r=>[x+nx*r*radius,y+ny*r*radius];
+  edges.push(at(1));underside.push(at(-1));glint.push(at(.47))
+ }
+ poly(edges.concat(underside.slice().reverse()),pole?'#30241b':'#151c20');
+ poly(glint,null,pole?'#c59e6fba':'#9fbabccc',.38);
+ // Ferrules and the line guides are attached to the same moving centreline.
+ for(const j of pole?[1,11,21,30]:[1,10,19,27,33]){
+  if(!pole)line(...edges[j],...underside[j],'#60523c',.72);
+  if(!pole){
+   const [x,y]=underside[j],f=1-j/points.length;
+   line(x,y,x,y+.4+f,'#322d25',.72);
+   oval(x,y+1.05+f*1.8,.52+f*.62,.7+f*.96,null,'#282523',.56)
+  }
+ }
+ if(!pole){
+  for(const j of [33,34,36,37])line(...points[j-1],...points[j],night?'#defd97':'#da642f',1.28)
+ }
+}
 function photoAngler(g,s,m){
  const {img,left,top,w,h,x,y,q,points,net}=m;
  g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
@@ -417,13 +449,7 @@ function photoAngler(g,s,m){
  oval(853,445,98,12,'#0f100e66');
  g.save();g.translate(x,y);g.scale(-1,1);g.drawImage(img,left,top,w,h,0,0,w*q,h*q);g.restore();
  if(!net){
-  for(let j=1;j<points.length;j++){
-   const f=j/points.length,[a,b]=points[j-1],[u,v]=points[j];
-   line(a,b,u,v,j%11===2?'#4b3924':'#171918',3.3-2.46*f);
-   line(a,b-.56,u,v-.56,'#afbfbe77',.56-.32*f);
-   if(!s.method&&j>=33&&j!==35)line(a,b,u,v,s.night?'#defd97':'#ec6a25',1.65);
-   if(!s.method&&j%9===1)oval(u,v+1.5,1.1,1.7,null,'#37342f',.68)
-  }
+  drawBlank(points,s.method===1,s.night)
  }else if(s.phase==='landed'&&m.i>=6&&s.fish==='붕어'){
   const width=min(52,22+s.length*.48);
   g.drawImage(images.tackle,630,739,624,370,m.ax-width/2,m.ay-4,width,width*.49)
@@ -439,7 +465,7 @@ function trophy(g,s,t){
  g.fillStyle='#fff4cf';g.font='bold 20px system-ui';g.textAlign='center';
  g.fillText(s.fish+'   '+s.length+'㎝   '+s.weight+'g',480,345);g.restore()
 }
-let netStart=0,inNet=false;
+let netStart=0,inNet=false,leadOrigin=null;
 
 globalThis.drawLake=(g,s)=>{
  const scale=min(8,max(1,Math.ceil(g.getTransform?.().a||1)));
@@ -462,7 +488,7 @@ globalThis.drawLake=(g,s)=>{
   const swing=(1-pull)*(5+18*s.pull),beat=s.tailPhase||0;
   x+=(726-x)*pull+sin(beat*.28)*swing;y+=(405-y)*pull+sin(beat*.47)*swing*.36
  }
- if(lastPhase!==p){lastPhase=p;started=t}
+ if(lastPhase!==p){lastPhase=p;started=t;leadOrigin=null}
  const elapsed=t-started;
  if(!pole&&fight&&(s.reeling||s.run))crank+=min(.08,max(0,t-previousTime))*(s.run?-17:11);
  previousTime=t;
@@ -470,8 +496,8 @@ globalThis.drawLake=(g,s)=>{
  const lean=cast?-15*wind:fight?11*load:p==='landed'?-11:sin(t*1.6)*1.5;
  let hx=824+lean+wind*19+strike*12,hy=334-28*wind-30*strike-(fight?16*load:0)+sin(2*t);
  const pose=p==='landed'||fight&&s.remaining<=15?3:cast&&u<.58?1:fight||p==='bite'?2:0;
- const painted=(!s.pixel&&images.fisher?.naturalWidth)||images['angler-poses']?.naturalWidth===512;
- if(painted){const [gx,gy]=(real?[[185,128],[202,40],[156,75],[218,172]]:[[189,124],[202,42],[153,73],[227,165]])[pose];hx=966-gx*244/256;hy=222+gy*244/256}
+ const painted=s.pixel&&images['angler-poses']?.naturalWidth===512;
+ if(painted){const [gx,gy]=[[189,124],[202,42],[153,73],[227,165]][pose];hx=966-gx*244/256;hy=222+gy*244/256}
  const bx=pole?548-47*((s.poleLength??1)-1)+(fight?86*(s.lift||0):0):638+(s.x-480)*.21;
  const by=216+sin(t*1.8)*2-(pole&&fight?80*(s.lift||0):0);
  let tipX=bx+(cast?175*wind:fight?sin(23*t)*3+strike*55:0);
@@ -479,7 +505,18 @@ globalThis.drawLake=(g,s)=>{
  const scoop=p==='landed'||fight&&s.remaining<=15;
  if(scoop&&(!inNet||t<netStart))netStart=t;
  inNet=scoop;
- const m=real?motion(s,elapsed):null;
+ const m=!s.pixel?motion(s,elapsed):null;
+ if(!s.pixel&&!m){
+  // Never substitute a photograph of a spinning reel for a fixed pole.
+  const atlas=images[scoop?'angler-net':pole?'angler-pole':cast||fight?'angler-cast':'angler-rest'];
+  const failed=[atlas,images.tackle].some(img=>!img||img.complete&&!img.naturalWidth);
+  if(!failed){
+   globalThis.rodTip=undefined;
+   rect(702,404,238,46,'#112327e8');
+   g.fillStyle='#fff4da';g.font='bold 15px system-ui';g.textAlign='center';
+   g.fillText(pole?'민장대 준비 중':'릴낚싯대 준비 중',821,433);g.restore();return
+  }
+ }
  if(m){
   [tipX,tipY]=m.tip;
 
@@ -494,9 +531,12 @@ globalThis.drawLake=(g,s)=>{
    y=tipY+(s.y-tipY)*f+74*(1-f)
   }else{
    // An overhead cast releases the lead after the forward stroke.
-   const f=clamp01((u-.62)/.38),arc=48+min(60,s.distance??30)*.72;
-   x=tipX+(s.x-tipX)*f;
-   y=tipY+(s.y-tipY)*f+48*(1-f)-arc*sin(f*PI)
+   // Once released the sinker no longer tracks the moving rod.
+   const f=clamp01((u-.68)/.32);
+   if(u<.68||!leadOrigin)leadOrigin=[tipX,tipY+48];
+   const [sx,sy]=leadOrigin,arc=min(max(0,sy-18),24+min(60,s.distance??30)*1.2);
+   x=sx+(s.x-sx)*f;
+   y=sy+(s.y-sy)*f-4*arc*f*(1-f)
   }
  }
  if(real&&p==='wait'&&elapsed<1.8&&s.elapsed<=(pole?.65:.72+.008*s.distance)+1.8){
@@ -567,7 +607,7 @@ globalThis.drawLake=(g,s)=>{
   oval(x,y,16,5,null,'#173d4699',3);oval(x,y,16,5,null,'#fff8cc',1.3);
   line(x-4,y,x+4,y,'#fff8cc',1);line(x,y-3,x,y+3,'#fff8cc',1)
  }
- if(m)photoAngler(g,s,m);else if(painted)drawPose(g,s,pose,hx,hy,tipX,tipY,elapsed);else fisherman(s,hx,hy,tipX,tipY,lean,elapsed);
+ if(m)photoAngler(g,s,m);else if(s.pixel&&painted)drawPose(g,s,pose,hx,hy,tipX,tipY,elapsed);else fisherman(s,hx,hy,tipX,tipY,lean,elapsed);
  if(!pole&&!scoop&&!m)line(tipX,tipY,tipX+4,tipY+1,n?'#defd97':'#ec6a25',2);
  if(p==='landed'&&(!m||m.i>=7))trophy(g,s,t);
  g.restore()
