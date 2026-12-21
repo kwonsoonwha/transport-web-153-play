@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>도시 경제 HD38 · OpenTTD 15.3</title>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>도시 경제 HD39 · OpenTTD 15.3</title>
 <style>
 *{box-sizing:border-box}body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:#122429;color:#fff;font:14px system-ui,sans-serif}
 header{background:#11282f;display:flex;align-items:center;gap:6px;padding:6px 12px;border-bottom:1px solid #40616a;white-space:nowrap}
@@ -17,12 +17,12 @@ label{display:grid;grid-template-columns:90px minmax(0,1fr);align-items:center;g
 @media(max-width:365px){header button,#gallery{padding:0 4px}#hint{font-size:11px}#edition{padding:2px 4px}}
 #poll{width:min(94vw,460px);white-space:normal}#pollForm{display:block}#poll fieldset{margin:0 0 12px;border:0;padding:0;display:flex;justify-content:space-between}#poll legend{margin-bottom:6px}#poll label{display:flex;gap:3px;align-items:center;cursor:pointer;margin:0;background:#203e47;padding:6px;border-radius:4px}#poll input{margin:0;accent-color:#ffca67}#answers{width:100%;height:116px}#poll p{font-size:13px;margin:10px 0}.pollActions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#pollCopy{color:#182422;background:#ffca67}#feedback{color:#ffda95}@media(max-width:795px){#hint{display:none}#feedback{margin-left:auto}}@media(max-width:700px){#feedback{grid-row:1;grid-column:3;margin:auto}#poll label{font-size:12px;padding:5px 3px}}@media(max-width:940px){header{flex-wrap:wrap}}@media(max-width:700px){header{display:flex;flex-wrap:wrap}header #hint{margin-left:0}header #lakePlay{order:0}}
 </style></head><body>
-<header><strong title="OpenTTD 15.3">도시 경제</strong><b id="edition" title="도시 경제 배포 버전">HD38</b>
+<header><strong title="OpenTTD 15.3">도시 경제</strong><b id="edition" title="도시 경제 배포 버전">HD39</b>
 <span id="hint"><span id="saveKey">게임 저장</span> <kbd>F3</kbd></span>
 <button id="lakePlay" disabled style="background:#11566a;color:#fff4c2" title="가장 큰 도시의 낚시터 또는 호수 체험 열기">낚시터</button>
 <button id="feedback" aria-haspopup="dialog">화면 평가</button><button id="backup" title="게임 안에서 F3으로 저장한 파일을 내려받습니다" disabled>저장 파일</button>
 <button id="settings" aria-haspopup="dialog">게임 설정</button>
-<a id="gallery" href="gallery.html?v=153hd38" target="_blank" rel="noopener" title="새 탭에서 도감 열기">도시 도감</a>
+<a id="gallery" href="gallery.html?v=153hd39" target="_blank" rel="noopener" title="새 탭에서 도감 열기">도시 도감</a>
 <button id="viewMode">전체 화면</button><button id="fresh">캐시 새로고침</button>
 <dialog id="prefs" aria-labelledby="heading"><h2 id="heading">게임 설정</h2>
 <label><span>언어</span><select id="language" aria-label="화면 언어 / Language"></select></label>
@@ -34,7 +34,7 @@ label{display:grid;grid-template-columns:90px minmax(0,1fr);align-items:center;g
 <iframe id="game" title="OpenTTD" allow="fullscreen; autoplay"></iframe>
 <dialog id="confirm"><b id="caption"></b><p id="detail"></p><p>저장된 게임은 유지됩니다. 진행 중인 게임은 먼저 저장하세요.</p><form method="dialog"><button value="cancel">취소</button><button id="yes" value="ok">계속</button></form></dialog>
 <script>
-const $=s=>document.getElementById(s),langs=__LANGS__,cities=__CITIES__,build='153hd38',q=new URLSearchParams(location.search);
+const $=s=>document.getElementById(s),langs=__LANGS__,cities=__CITIES__,build='153hd39',q=new URLSearchParams(location.search);
 const current=(key,def)=>{try{return localStorage.getItem('ttd-world-'+key)||def}catch{return def}};
 const selected=(el,value)=>{if([...el.options].some(o=>o.value===value))el.value=value};
 const names=new Intl.DisplayNames(['ko'],{type:'language'}),lang=$('language'),town=$('town');

@@ -554,7 +554,7 @@ function layout(width=730,height=436){
   if(i===active)draw(4,y,4,32,'',10,0)
  });
  for(const y of [142,288])draw(14,y,74,1,'',1,0);
- draw(4,405,94,25,'HD38',-1,3);draw(101,4,2,428,'',1,0);
+ draw(4,405,94,25,'HD39',-1,3);draw(101,4,2,428,'',1,0);
  // Content background must precede the rail, but interactive rail rows take
  // priority over duplicate labels in the detailed panel.
  return [cells[0],...rail,...cells.slice(1)]
@@ -718,19 +718,25 @@ function marketBody(width,height){
   if(u.issuing){
    const a=u.ask?.trade==='신주 발행'?u.ask:null;
    const p=u.issuePrice??Math.max(10,Math.min(now-10,tick(now*.90))),offer=issueTerms(x,p),max=offer.limit;
-   const n=clamp(u.issueCount??Math.min(2000,max),0,max),own=qty(x,'personal');
-   const dilution=(count,base=x.issued)=>pc(own,base)+' → '+pc(own,base+count);
+   const own=qty(x,'personal'),votes=own-held('personal',x);
+   const safe=clamp(votes*2-x.issued-1,0,max);
+   const suggested=Math.min(2000,safe,Math.max(1,Math.floor(votes*100/51)-x.issued));
+   const n=clamp(u.issueCount??suggested,0,max);
+   const voteShare=total=>Math.abs(votes*2-total)*1000<total&&votes*2!==total?
+    (100*votes/total).toFixed(3)+'%':pc(votes,total);
+   const dilution=(count,base=x.issued)=>voteShare(base)+' → '+voteShare(base+count);
+   const warning=count=>count>safe?'과반 상실 ':votes<own?'매도 후 지분 ':'지분 ';
    const drawRow=(i,text,ink=0)=>draw(0,i*26,400,25,text,-1,ink);
    if(a){
     const error=a.check();
     drawRow(0,'신주 '+fmtN(a.count)+'주 × '+fmt(a.quote),2);
     drawRow(1,'조달 '+fmt(a.gross)+' · 비용 '+fmt(a.cost));
     drawRow(2,'회사 순유입 '+fmt(a.gross-a.cost),2);
-    drawRow(3,error||((a.risk?'과반 상실 ':'지분 ')+dilution(a.count,a.issued)),error||a.risk?5:3);
+    drawRow(3,error||(warning(a.count)+dilution(a.count,a.issued)),error||a.risk?5:3);
     draw(0,104,198,28,error?'다시 검토':'확정',11,1,()=>{u.ask=null;if(error)return error;const msg=a.fn();u.issuing=false;u.issueCount=u.issuePrice=null;return msg},true);
     draw(202,104,198,28,'취소',8,1,()=>{u.ask=null},true);return
    }
-   const move=d=>{u.issuePrice=clamp(p+d,10,Math.max(now-10,10));u.issueCount=n||null};
+   const move=d=>{u.issuePrice=clamp(p+d,10,Math.max(now-10,10));u.issueCount=max?n:null};
    const size=d=>{u.issueCount=clamp(n+d,0,max)};
    const gap=Math.max(10,tick(now*.05)),step=Math.max(1,Math.round(x.issued*.01));
    const why=offer.why;
@@ -740,13 +746,14 @@ function marketBody(width,height){
     draw(0,y,55,25,'−−',13,1,minus);draw(56,y,47,25,'−',13,1,dec);
     draw(104,y,192,25,name,-1,2);draw(297,y,47,25,'＋',13,1,inc);draw(345,y,55,25,'＋＋',13,1,plus)
    }
-   drawRow(3,u.msg||(!n&&why?offer.hint||'지분 '+pc(own,x.issued):'지분 '+dilution(n)),own*2>x.issued&&own*2<=x.issued+n?5:3);
-   draw(0,104,110,28,'뒤로',13,1,()=>{u.issuing=false});
-   draw(111,104,96,28,'최대',13,1,()=>{u.issueCount=max});
-   draw(208,104,192,28,'발행 검토',n&&!why?12:0,1,n&&!why?()=>{
+   drawRow(3,u.msg||(!n&&why?offer.hint||'지분 '+pc(own,x.issued):warning(n)+dilution(n)),n>safe?5:3);
+   draw(0,104,70,28,'뒤로',13,1,()=>{u.issuing=false});
+   draw(71,104,103,28,'과반 유지',safe?13:0,1,safe?()=>{u.issueCount=safe}:null);
+   draw(175,104,76,28,'최대',13,1,()=>{u.issueCount=max});
+   draw(252,104,148,28,'발행 검토',n&&!why?12:0,1,n&&!why?()=>{
     const gross=n*p,cost=Math.ceil(gross/100),issued=x.issued,until=s.date+8,quote=p;
-    const check=()=>x!==s.listings[local]||u.who!==local||u.pick!==local||s.date>until||!canAct(local)?'조건 변경 · 재확인':x.issued!==issued||qty(x,'personal')!==own?'지분 변경 · 재확인':n>issueLimit(x,p)?'시세·한도 변경':'';
-    u.ask={pick,who,trade:'신주 발행',count:n,quote,gross,cost,issued,until,risk:own*2>issued&&own*2<=issued+n,check,fn:()=>check()||issue(x,n,p)}
+    const check=()=>x!==s.listings[local]||u.who!==local||u.pick!==local||s.date>until||!canAct(local)?'조건 변경 · 재확인':x.issued!==issued||qty(x,'personal')!==own||own-held('personal',x)!==votes?'지분 변경 · 재확인':n>issueLimit(x,p)?'시세·한도 변경':'';
+    u.ask={pick,who,trade:'신주 발행',count:n,quote,gross,cost,issued,until,risk:n>safe,check,fn:()=>check()||issue(x,n,p)}
    }:null);return
   }
   const reason=buybackBlock(x),cap=reason?0:buybackLimit(x);
