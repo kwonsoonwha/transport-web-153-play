@@ -130,6 +130,7 @@ jobs:
           before('company_cmd.cpp','#include "safeguards.h"','''#include "station_base.h"
           #include "station_cmd.h"
           #include "station_map.h"
+          #include "clear_map.h"
           #include "road_map.h"
           #include "water_map.h"
           #include "bridge_map.h"
@@ -230,6 +231,20 @@ jobs:
               if(IsTileType(berth,MP_WATER)&&IsTileFlat(berth)&&IsTileType(berth+delta,MP_WATER)&&IsTileFlat(berth+delta))
                need=EM_ASM_INT({return City.civic.claim($0,$1,2);},tid,tile.base());
              }
+            }
+           }
+           // Survey existing flat vacant sites without terraforming, replacing houses
+           // or drawing a campus on farmland, roads, bridges and working businesses.
+           for(const Town *t : Town::Iterate()){
+            if(t->cache.population<100) continue;
+            const int tid=t->index.base(),cx=TileX(t->xy),cy=TileY(t->xy);
+            for(int a=-12;a<=12;++a)for(int b=-12;b<=12;++b){
+             const int x=cx+a,y=cy+b;
+             if(x<3 || y<3 || x>=static_cast<int>(Map::SizeX())-3 || y>=static_cast<int>(Map::SizeY())-3)continue;
+             const auto tile=TileXY(x,y);
+             if(!IsTileType(tile,MP_CLEAR)||!IsTileFlat(tile)||IsBridgeAbove(tile)||GetClearGround(tile)==CLEAR_FIELDS)continue;
+             const bool road=IsTileType(TileXY(x-1,y),MP_ROAD)||IsTileType(TileXY(x+1,y),MP_ROAD)||IsTileType(TileXY(x,y-1),MP_ROAD)||IsTileType(TileXY(x,y+1),MP_ROAD);
+             EM_ASM({City.civic.campus($0,$1,$2,$3,!!$4);},tid,tile.base(),a,b,static_cast<int>(road));
             }
            }
            EM_ASM({City.civic.end();});
@@ -413,20 +428,20 @@ jobs:
             }''')
           before('spritecache.cpp','\tassert(type != SpriteType::MapGen || IsMapgenSpriteID(sprite));',''' if(type==SpriteType::Normal && !encoder && !allocator){
             int id=-1;
-            if(sprite>=SPRITE_MASK-4644 && sprite<=SPRITE_MASK-17) id=static_cast<int>(SPRITE_MASK-17-sprite);
+            if(sprite>=SPRITE_MASK-4664 && sprite<=SPRITE_MASK-17) id=static_cast<int>(SPRITE_MASK-17-sprite);
             if(sprite==SPR_FLAT_GRASS_TILE) id=700;
             if(sprite==SPR_FLAT_BARE_LAND) id=701;
           
             if(id>=0){
-             static UniquePtrSpriteAllocator art[4628];
+             static UniquePtrSpriteAllocator art[4648];
              if(!art[id].data){
               SpriteLoader::SpriteCollection set{};
               auto &root=set.Root();
               bool vehicle=id>=256 && id<544, tree=(id>=544 && id<572) || (id>=1280 && id<1840), ground=id>=700 && id<704;
               root.width=(id>=1280 && id<1840)?160:(tree?128:256);root.height=(id>=1280 && id<1840)?208:(ground?128:(vehicle?192:(tree?192:448)));
               root.x_offs=(id>=1280 && id<1840)?-80:(tree?-64:-128);root.y_offs=(id>=1280 && id<1840)?-184:(ground?0:(vehicle?-112:(tree?-168:-320)));
-              if(id>=2876){root.width=256;root.height=192;root.x_offs=-128;root.y_offs=-112;}
-              else if(id>=1852){root.width=40;root.height=48;root.x_offs=-20;root.y_offs=-36;}
+              if(id>=2876 && id<4628){root.width=256;root.height=192;root.x_offs=-128;root.y_offs=-112;}
+              else if(id>=1852 && id<2876){root.width=40;root.height=48;root.x_offs=-20;root.y_offs=-36;}
               root.colours.Set(SpriteComponent::RGB);root.colours.Set(SpriteComponent::Alpha);
               root.AllocateData(ZoomLevel::Min,root.width*root.height);
               EM_ASM({City.modern.draw($0,$1,$2,$3,HEAPU8);},id,root.data,root.width,root.height);
@@ -607,7 +622,7 @@ jobs:
            if (_game_mode!=GM_NORMAL || IsTransparencySet(TO_HOUSES)) return;
            auto origin=RemapCoords(ti->x,ti->y,ti->z);
            int art=EM_ASM_INT({return globalThis.City ? City.civic.draw($0,$1,$2,$3) : -1;},ti->tile.base(),origin.x,origin.y,static_cast<int>(TimerGameTick::counter/7));
-           if(art>=1840 && art<1852){
+           if((art>=1840 && art<1852) || (art>=4628 && art<4648)){
             SpriteBounds bounds{{}, {16,16,42}, {}};
             AddSortableSpriteToDraw(SPRITE_MASK-17-art,PAL_NONE,ti->x,ti->y,ti->z,bounds,false);
            }
@@ -741,7 +756,7 @@ jobs:
           cd web && sha256sum *.* lang/*.lng > ../checksums && mv ../checksums SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: city-hd36
+          name: city-hd37
           path: |
             web/openttd.js
             web/openttd.wasm

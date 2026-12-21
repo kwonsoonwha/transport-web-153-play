@@ -49,11 +49,12 @@ for(let tile=1;tile<1800;tile++){
  assert(first>=176&&first<200);assert(last>=272&&last<296);
  for(let i=0;i<5;i++)levels.add(Math.floor(((art.house(tile,0,5,3,i*4,4,9000,5,2,128,320,tile)>>2)-176)/24))
 }
-assert.equal(levels.size,5);assert.equal(types.size,24);assert.equal(facilities.size,31);
+assert.equal(levels.size,5);assert.equal(types.size,24);
+assert.deepEqual([...facilities].sort((a,b)=>a-b),[29,31,33,34,40,41,42,...Array.from({length:24},(_,i)=>296+i).filter(id=>id!==309)]);
 {
  const {rebuilt,branchStyle}=City;
  City.branchStyle=()=>1;
- for(const design of [15,315,304,300,320,176,...art.tourist.map((n,i)=>30+i)]){
+ for(const design of [15,315,304,300,320,176,309,...art.tourist.map((n,i)=>30+i)]){
   City.rebuilt=()=>design;
   const poses=new Set();
   for(let tick=0;tick<410;tick++){
@@ -61,6 +62,7 @@ assert.equal(levels.size,5);assert.equal(types.size,24);assert.equal(facilities.
    assert.equal(sprite>>2,design===320?29:design);poses.add(sprite%4);
   }
   if(design>=30&&design<=47)assert(art.description(220).startsWith(art.tourist[design-30]));
+  if(design===309)assert(art.description(220).startsWith('학교 · '));
   assert.equal(poses.size,4);
  }
  Object.assign(City,{rebuilt,branchStyle});
@@ -77,4 +79,22 @@ art.reset();let test=art.house(99,0,3,3,5,2,1000,50,0,128,320,99);
 let rgba=new Uint8Array(256*448*4);rgba[4*1500+3]=255;ctx.getImageData=()=>({data:rgba});
 global.document={createElement:()=>({getContext:()=>ctx})};
 art.draw(test,0,256,448,new Uint8Array(256*448*5));assert.equal(City.findAsset(1500%256,5,0),99);assert.equal(City.findAsset(1499%256,5,8),8);
+assert.deepEqual(art.schools,['유치원','초등학교','중학교','고등학교','대학교']);
+assert.equal(3644+24*air.catalog.length,4628,'first school must follow last aircraft');
+for(const [i,key] of ['kg','primary','middle','high','university'].entries()){
+ art.reset();
+ const tile=500+i,ids=new Set(),poses=new Set();
+ for(let frame=0;frame<36;frame++){
+  const id=art.publicSite(tile,0,key,128,320,frame);
+  assert.equal(id>>2,1157+i);
+  assert.equal(art.preview(tile),id);assert.equal(art.description(tile),art.schools[i]);
+  if(ids.has(id))continue;
+  ids.add(id);result=[];art.draw(id,0,256,448,new Uint8Array(256*448*5));drawn++;
+  assert.equal(dispatched,null);
+  assert(result.some(args=>args[0]===art.schools[i]),'missing school sign '+key);
+  assert.equal(art.pick(1500%256,5,0),tile);assert.equal(art.pick(1499%256,5,0),0);
+  poses.add(require('node:crypto').createHash('sha256').update(JSON.stringify(result)).digest('hex'))
+ }
+ assert.equal(ids.size,4);assert.equal(poses.size,4,'school animation '+key)
+}
 console.log('PASS',drawn,'sprite IDs,',frames.size,'distinct building command streams, 5 growth tiers, opacity hit test');

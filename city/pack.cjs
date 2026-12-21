@@ -58,6 +58,7 @@ for(const file of ['COPYING.md','CREDITS.md','Nanum-LICENSE.txt','source.zip'])w
 write('build.yml',read('engine.yml'));
 for(let name of ['angler-pole.png','angler-rest.png','angler-cast.png','angler-net.png','catch.png','tackle.png','reservoir.png','reservoir-night.png','fisher.png','water.js','water_test.cjs','lake-rock.png','lake-day.png','lake-night.png','angler-poses.png','kr-order.txt','town_order_test.cjs','fishing.html','fishing.js','lake.js','angler.js','angler_test.cjs','usability_test.cjs','bank.js','business.js','bank_test.cjs','business_test.cjs','stock18-test.cjs','ops_test.cjs','fleet_test.cjs','edition_test.cjs','industry.js','industry_test.cjs','rail.js','rail_test.cjs','air.js','air_test.cjs','storage.cjs','storage_test.cjs','gallery.html','detail.js','detail_test.cjs','bridge.js','bridge_test.cjs','market_layout_test.cjs','lake29_test.cjs','bridge_notice_test.cjs','walk.js','walk_test.cjs','city.js','modern.js','signs.jpg','modern_test.cjs','city.py','test.cjs','release.cjs','building0.png','building1.png','building2.png','building3.png'])write(name,read(name));
 write('balance_test.cjs',read('balance_test.cjs'));
+write('school_test.cjs',read('school_test.cjs'));
 write('UPSTREAM.md',read('web/README.md'));
 for(const file of ['OpenGFX-8.0-source.zip','OpenGFX-LICENSE.txt','OpenGFX-README.txt'])write(file,read(file));
 write('SHA256SUMS',fs.readdirSync('site').filter(f=>f!=='SHA256SUMS'&&f!=='openttd.wasm').sort().map(f=>hash(read('site/'+f))+'  '+f).join('\n')+'\n');

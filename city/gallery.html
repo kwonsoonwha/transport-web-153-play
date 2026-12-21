@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>도시 경제 HD36 · 도시 도감</title>
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>도시 경제 HD37 · 도시 도감</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1410px;background:#14252e;color:#f2f1e6;font:15px/1.5 system-ui;padding:20px}header,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}h1{font-size:21px;margin:0 auto 0 0}a{color:#acedd3}button,select{background:#29424d;color:white;font:inherit;border:1px solid #547079;border-radius:7px;padding:7px 10px;cursor:pointer}button[aria-pressed=true]{background:#aff0cf;color:#11302f}nav{margin:15px 0}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(195px,46%),1fr));gap:10px}figure{margin:0;background:radial-gradient(ellipse at center,#46636b,#253d48);text-align:center;border-radius:12px;overflow:hidden;max-width:340px}canvas{display:block;width:100%;margin:auto;max-width:256px}figcaption{padding:7px 0;background:#203541;font-size:14px}small{color:#9fd5cd;margin-right:9px}p{color:#b8cec9}select:disabled{display:none}
 body{background:#11282f;word-break:keep-all}header{padding-bottom:14px;border-bottom:1px solid #40616a}header b{font-size:13px;color:#ffca67;vertical-align:middle;background:#3a3526;padding:3px 7px;border-radius:6px}header a{background:#ffca67;color:#16292e;padding:8px 16px;text-decoration:none;font-weight:700;border-radius:7px}nav{margin:16px 0 10px}nav button{font-size:14px;padding:7px 11px;background:#203e47}button:hover,select:hover{border-color:#ffca67}#controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#controls label{display:flex;align-items:center;gap:7px;color:#cae1df;font-size:14px}#controls label[hidden]{display:none}#info{flex:1 1 260px;font-size:14px;margin:0}#pause{font-size:14px}main{margin-top:15px}figure{display:flex;flex-direction:column;justify-content:space-between}figcaption{border-top:1px solid #3e5a64}button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #ffca67;outline-offset:2px}
@@ -9,9 +9,17 @@ main.aircraft figcaption span{display:block;color:#98d1c6;font-size:12px}
 #viewer{color:inherit;background:#16323d;border:1px solid #548189;border-radius:15px;padding:16px;width:min(95vw,810px);max-height:96dvh}
 #viewer::backdrop{background:#061720d9}#viewer canvas{width:100%;max-width:min(100%,85dvh);border-radius:10px;background:radial-gradient(ellipse,#476c79,#16323d 75%)}
 #viewer h2{font-size:clamp(16px,2.2vw,23px);margin:0 auto 0 0}#viewer footer{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;align-items:center}#viewer footer button{font-size:14px}
-</style><header><h1>도시 도감 <b>HD36</b></h1><a href="./?lang=korean&town=world_kr&v=153hd36">게임 시작</a></header>
-<nav aria-label="도감 분류"><button>주택 24종</button><button>도시 시설 43종</button><button>사업장·상가</button><button>열차·선박</button><button id="planes">항공기 41종</button><button>공원·명소</button><button>공공시설</button><button>나무 20종</button><button>자동차 32종</button><button>보행자 8종</button>
-</nav>
+main.schools{grid-template-columns:repeat(5,minmax(0,1fr))}
+main.schools figure{cursor:zoom-in}
+main.schools figcaption{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:2px 8px;padding:10px 4px}
+main.schools figcaption button{background:none;border:0;padding:0;font-weight:700;font-size:16px}
+main.schools figcaption small{margin:0;color:#ffda91}
+main.schools figcaption span{flex:0 0 100%;color:#b9dbd3;font-size:13px}
+#viewer.schools{width:min(95vw,540px)}#viewer.schools canvas{width:min(100%,48dvh);max-width:100%;aspect-ratio:256/358;object-fit:cover;object-position:bottom;margin:8px auto}
+@media(max-width:960px){main.schools{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){main.schools{grid-template-columns:repeat(2,minmax(0,1fr))}main.schools figcaption button{font-size:14px}}
+</style><header><h1>도시 도감 <b>HD37</b></h1><a href="./?lang=korean&town=world_kr&v=153hd37">게임 시작</a></header>
+<nav aria-label="도감 분류"><button>주택 24종</button><button>도시 시설 43종</button><button>사업장·상가</button><button>열차·선박</button><button id="planes">항공기 41종</button><button>공원·명소</button><button>공공시설</button><button id="schools">교육시설 5종</button><button>나무 20종</button><button>자동차 32종</button><button>보행자 8종</button></nav>
 <div id="controls"><p id="info" role="status">게임 그림을 불러오는 중입니다.</p>
 <label>방향<select id="direction" aria-label="보기 방향"><option>남동</option><option>남서</option><option>북서</option><option>북동</option><option>남</option><option>서</option><option>북</option><option>동</option></select></label>
 <label>도색<select id="fleet" aria-label="열차·항공기·선박 도색"><option value="coast">청록 해안</option><option value="sunset">황금 노을</option></select></label>
@@ -21,10 +29,11 @@ main.aircraft figcaption span{display:block;color:#98d1c6;font-size:12px}
 <dialog id="viewer" aria-labelledby="title"><header><h2 id="title"></h2><button id="close">닫기</button></header>
 <canvas id="detail" width="1024" height="768"></canvas>
 <footer><button id="prev">이전 기종</button><button id="rotate">방향 변경</button><button id="repaint">도색 변경</button><button id="next">다음 기종</button></footer></dialog>
-<script src="city.js?v=153hd36"></script><script src="rail.js?v=153hd36"></script><script src="air.js?v=153hd36"></script><script src="modern.js?v=153hd36"></script><script>
-const pageAddress=new URL(location.href);pageAddress.searchParams.set('v','153hd36');history.replaceState(null,'',pageAddress);
-const a=City.modern,main=document.querySelector('main'),stage=document.querySelector('#stage'),dir=document.querySelector('#direction'),tabs=[...document.querySelectorAll('nav button:not(#planes)'),document.querySelector('#planes')],stopper=document.querySelector('#pause');
-const keys=['homes','venues','business','fleet','parks','public','trees','cars','people','aircraft'];
+<script src="city.js?v=153hd37"></script><script src="rail.js?v=153hd37"></script><script src="air.js?v=153hd37"></script><script src="modern.js?v=153hd37"></script><script>
+const pageAddress=new URL(location.href);pageAddress.searchParams.set('v','153hd37');history.replaceState(null,'',pageAddress);
+const a=City.modern,main=document.querySelector('main'),stage=document.querySelector('#stage'),dir=document.querySelector('#direction'),tabs=[...document.querySelectorAll('nav button:not(#planes):not(#schools)'),document.querySelector('#planes'),document.querySelector('#schools')],stopper=document.querySelector('#pause');
+const keys=['homes','venues','business','fleet','parks','public','trees','cars','people','aircraft','schools'];
+const schoolPopulation=[100,250,600,1000,1800];
 let page=Math.max(0,keys.indexOf(location.hash.slice(1))),playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,frame=0,items=[];
 const byId=id=>document.getElementById(id);
 const fleet=byId('fleet'),family=byId('family'),viewer=byId('viewer');
@@ -35,7 +44,12 @@ function closePreview(){if(viewer.open)viewer.close()}
 function stepModel(step){
  if(!items.length)return;
  current=(current+step+items.length)%items.length;
- const item=items[current];
+ const item=items[current],school=page===10,detail=byId('detail');
+ viewer.classList.toggle('schools',school);
+ detail.width=school?768:1024;detail.height=school?1344:768;
+ byId('prev').textContent=school?'이전 학교':'이전 기종';
+ byId('next').textContent=school?'다음 학교':'다음 기종';
+ byId('rotate').hidden=byId('repaint').hidden=school;
  byId('title').textContent=item.label+' · '+item.family;
  byId('rotate').textContent='방향 '+dir.options[dir.selectedIndex].text;
  byId('repaint').textContent='도색 '+fleet.options[fleet.selectedIndex].text;
@@ -44,7 +58,12 @@ function stepModel(step){
 }
 const vehiclePhase=()=>frame===0?0:1+frame%2;
 function preview(){
- if(page!==9||!viewer.open||!items[current])return;
+ if(!viewer.open||!items[current])return;
+ if(page===10){
+  a.render(byId('detail').getContext('2d'),items[current].base+Math.floor(frame/4)%4,256,448,3);
+  return
+ }
+ if(page!==9)return;
  const item=items[current],id=item.base+3*directions[dir.selectedIndex]+vehiclePhase();
  a.render(byId('detail').getContext('2d'),id,256,192,4)
 }
@@ -72,14 +91,22 @@ function show(){
  tabs.forEach((t,i)=>t.setAttribute('aria-pressed',String(page===i)));stage.disabled=page!==0;fleet.disabled=page!==3&&page!==9;family.disabled=page!==9;dir.disabled=![3,7,8,9].includes(page);for(let i=4;i<8;i++)dir.options[i].hidden=page===8;if(page===8&&dir.selectedIndex>3)dir.selectedIndex=0;
  for(const el of [stage,fleet,dir,family])el.parentElement.hidden=el.disabled;
  const lv=stage.selectedIndex;
- const labels=[a.homes,[...a.venues,...a.tourist],['아파트','방송국','라디오 방송국','신문사',...Array.from({length:16},(_,i)=>(i<8?'상가 ':'업무 시설 ')+(1+i%8))],['기관차','객차','적재 화차','빈 화차','여객선','화물선'],[...a.specials.slice(0,8),'종합 축구 경기장','종합 야구장','쇼핑몰 단지','호텔 정원'],['시청','대통령 집무청사','항구'],a.speciesNames,a.motorNames,a.personNames,aircraft.map(m=>m.name)][page];
- const top=page===0?[195,163,108,54,0][lv]:page===1?42:0;
- main.classList.toggle('aircraft',page===9);main.replaceChildren();if(playing)frame=0;
+ const labels=[a.homes,[...a.venues,...a.tourist],['아파트','방송국','라디오 방송국','신문사',...Array.from({length:16},(_,i)=>(i<8?'상가 ':'업무 시설 ')+(1+i%8))],['기관차','객차','적재 화차','빈 화차','여객선','화물선'],[...a.specials.slice(0,8),'종합 축구 경기장','종합 야구장','쇼핑몰 단지','호텔 정원'],['시청','대통령 집무청사','항구'],a.speciesNames,a.motorNames,a.personNames,aircraft.map(m=>m.name),a.schools][page];
+ const top=page===0?[195,163,108,54,0][lv]:page===1?42:page===10?90:0;
+ main.classList.toggle('aircraft',page===9);main.classList.toggle('schools',page===10);main.replaceChildren();if(playing)frame=0;
  let index=0;
  items=labels.map((label,i)=>{
  if(page===9&&family.value&&family.value!==aircraft[i].family)return null;
  let fig=document.createElement('figure'),c=document.createElement('canvas'),cap=document.createElement('figcaption'),num=document.createElement('small');
  c.width=page===4&&i>=8&&i<=10?512:256;c.height=c.width===512?512:page===6?220:page===8?160:[3,7].includes(page)?170:page===4?328:448-top;num.textContent=String(i+1).padStart(2,'0');cap.append(num,label);fig.append(c,cap);main.append(fig);
+ if(page===10){
+  const button=document.createElement('button'),sub=document.createElement('span');
+  const threshold='인구 '+schoolPopulation[i].toLocaleString('ko-KR')+'명 이상';
+  button.textContent=label;button.setAttribute('aria-label',label+' 확대 보기');
+  sub.textContent=threshold;cap.replaceChildren(num,button,sub);
+  fig.onclick=()=>{current=i;stepModel(0)};
+  return {c,label,family:threshold,base:4628+4*i,cache:[]}
+ }
  if(page===9){
   const n=index++,button=document.createElement('button'),sub=document.createElement('span');
   c.width=256;c.height=192;
@@ -91,7 +118,8 @@ function show(){
  }
  return {c,base:[704+96*lv+i*4,i>=25?120+(i-25)*4:i===24?116:1184+i*4,i<4?i*4:192+(i-4)*4,352+24*i,i<8?32+i*4:64+(i-8)*16,1840+i*4,1280+i*28+12,2876+i*24,1852+i*128][page],cache:[]}
  }).filter(Boolean);
- document.querySelector('#info').textContent=['성장 단계를 바꿔 보세요. 게임에서는 인구와 입지, 건물 연식에 따라 모습이 달라집니다.','도시 목록에서 관광특구와 카지노를 찾으세요. 관광특구는 시내 도로와 연결한 뒤 개발할 수 있습니다.','지도에서 지붕이나 벽을 눌러 건물 정보를 확인하세요.','도색과 방향을 바꿔 비교하세요. 게임 시작을 누르면 선택한 도색으로 열립니다.','종합 경기장과 쇼핑몰은 지도 네 칸을 함께 사용합니다.','시청을 클릭하면 도시 재정을 확인하고 회사 자금으로 기부할 수 있습니다.','기후와 생장 단계에 따라 수형과 잎이 달라집니다.','보기 방향을 바꿔 차량의 앞면과 뒷면을 비교하세요.','도감은 보행 동작을 확대해 보여줍니다. 게임 속 보행자는 건물 사이를 이동합니다.',items.length+'개 기종 · 그림을 누르면 확대하여 방향과 도색을 비교할 수 있습니다.'][page];
+ document.querySelector('#info').textContent=['성장 단계를 바꿔 보세요. 게임에서는 인구와 입지, 건물 연식에 따라 모습이 달라집니다.','도시 목록에서 관광특구와 카지노를 찾으세요. 관광특구는 시내 도로와 연결한 뒤 개발할 수 있습니다.','지도에서 지붕이나 벽을 눌러 건물 정보를 확인하세요.','도색과 방향을 바꿔 비교하세요. 게임 시작을 누르면 선택한 도색으로 열립니다.','종합 경기장과 쇼핑몰은 지도 네 칸을 함께 사용합니다.','시청을 클릭하면 도시 재정을 확인하고 회사 자금으로 기부할 수 있습니다.','기후와 생장 단계에 따라 수형과 잎이 달라집니다.','보기 방향을 바꿔 차량의 앞면과 뒷면을 비교하세요.','도감은 보행 동작을 확대해 보여줍니다. 게임 속 보행자는 건물 사이를 이동합니다.',items.length+'개 기종 · 그림을 누르면 확대하여 방향과 도색을 비교할 수 있습니다.',
+ '도시가 인구와 부지에 맞춰 학교를 설립하고 운영합니다. 학교는 매입할 수 없습니다. 지도에서 학교를 누르면 정보가 열리고, 도감에서 누르면 그림이 확대됩니다.'][page];
  update()
 }
 function update(){

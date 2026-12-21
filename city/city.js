@@ -521,7 +521,7 @@ function layout(width=730,height=436){
   if(i===active)draw(4,y,4,32,'',10,0)
  });
  for(const y of [142,288])draw(14,y,74,1,'',1,0);
- draw(4,405,94,25,'HD36',-1,3);draw(101,4,2,428,'',1,0);
+ draw(4,405,94,25,'HD37',-1,3);draw(101,4,2,428,'',1,0);
  // Content background must precede the rail, but interactive rail rows take
  // priority over duplicate labels in the detailed panel.
  return [cells[0],...rail,...cells.slice(1)]
@@ -1331,12 +1331,63 @@ function contribute(t,amount){
  transfer(local,-amount,t.name+' 도시 발전 기부');m.gift+=amount;m.cash+=amount;m.contributions+=amount;
  note(t.name+' 시청에 '+fmt(amount)+' 기부');return '기부 완료 · 다음 월간 예산 집행에 반영됩니다'
 }
+// Public schools use surveyed vacant land. A catchment is an estimate, not
+// additional passengers, company assets, or an extra municipal subsidy.
+const schools=[
+ ['kg','유치원',100,30,15,'놀이와 돌봄 중심의 유아 교육','반'],
+ ['primary','초등학교',250,60,22,'읽기와 수학 등 기초 교육','학급'],
+ ['middle','중학교',600,30,25,'교과 수업과 진로 탐색','학급'],
+ ['high','고등학교',1000,30,24,'진학 준비와 직업 교육','학급'],
+ ['university','대학교',1800,40,40,'전공 교육과 연구','학과']
+];
+const schoolSites=new Map();
+function assignSchools(){
+ const towns=values(s.towns).sort((a,b)=>b.pop-a.pop||a.id-b.id);
+ const relocating=new Map();
+ // Reserve every still-valid campus before planning new ones in nearby towns.
+ for(const t of towns){
+  const old=t.schools||{},pool=schoolSites.get(t.id);t.schools={};
+  for(const [k,,min] of schools){
+   const a=old[k],p=pool?.get(a?.tile);
+   if(t.pop<min||!a)continue;
+   if(!p||offices.has(p.tile)){relocating.set(t.id+':'+k,a.history);continue}
+   a.road=p.road;t.schools[k]=a;offices.set(p.tile,{id:t.id,k})
+  }
+ }
+ for(const t of towns){
+  const pool=schoolSites.get(t.id);if(!pool)continue;
+  const taken=values(t.schools).map(a=>pool.get(a.tile));
+  for(const [k,,min] of schools){
+   if(t.pop<min||t.schools[k])continue;
+   let best,score=Infinity;
+   for(const p of pool.values()){
+    if(offices.has(p.tile))continue;
+    let cost=p.x*p.x+p.y*p.y+(p.road?0:100);
+    for(const q of taken)cost+=Math.max(0,4-Math.abs(q.x-p.x)-Math.abs(q.y-p.y))*45;
+    if(cost<score||cost===score&&p.tile<best.tile){best=p;score=cost}
+   }
+   if(!best)break;
+   taken.push(best);
+   t.schools[k]={tile:best.tile,road:best.road,history:relocating.get(t.id+':'+k)||[]};
+   offices.set(best.tile,{id:t.id,k})
+  }
+ }
+ schoolSites.clear()
+}
+function enrollment(t,info){
+ const [k,,,ratio,size]=info,a=t.schools[k];
+ const demand=Math.round(t.pop*ratio/1000);
+ const groups=Math.max(1,Math.ceil(demand/size)),capacity=groups*size;
+ const access=Math.min(1,(a.road ? .92 : .72)+Math.min(.08,Math.max(0,t.traffic)/1250));
+ const students=Math.round(demand*access),teachers=Math.max(groups,Math.ceil(students/(k==='kg'?10:16)));
+ return {demand,groups,capacity,students,teachers}
+}
 const civic={
- reset(){offices.clear();ready=false;dockRequest=0},
+ reset(){offices.clear();schoolSites.clear();ready=false;dockRequest=0},
  begin(){
   const towns=values(s.towns),n=country();
   if(!s.towns[n.capital])n.capital=towns.slice().sort((a,b)=>b.pop-a.pop||a.id-b.id)[0]?.id??null;
-  offices.clear();ready=true;
+  offices.clear();schoolSites.clear();ready=true;
   for(let t of towns){let m=treasury(t);m.hall=m.palace=m.port=0}
  },
  need(id){const m=treasury(s.towns[id]);return (!m.hall||id===country().capital&&!m.palace?1:0)|(!m.port&&!m.dock?2:0)},
@@ -1348,7 +1399,12 @@ const civic={
   }
   return civic.need(id)
  },
- end(){for(const t of values(s.towns)){if(!surveys.has(t.id)&&district(t))surveys.set(t.id,new Map());zoneTown(t)}rivalSites.allocate(true);for(const x of external())x.listed=!!x.branch},
+ campus(id,tile,x,y,road){
+  if(!tile||offices.has(tile)||links[tile]||s.towns[id]?.lots?.[tile])return;
+  if(!schoolSites.has(id))schoolSites.set(id,new Map());
+  schoolSites.get(id).set(tile,{tile,x,y,road})
+ },
+ end(){assignSchools();for(const t of values(s.towns)){if(!surveys.has(t.id)&&district(t))surveys.set(t.id,new Map());zoneTown(t)}rivalSites.allocate(true);for(const x of external())x.listed=!!x.branch},
  get(tile){return active()?offices.get(tile):null},
  draw(tile,x,y,frame){
   const key=civic.get(tile);if(!key||!root.City.modern)return -1;
@@ -1407,6 +1463,39 @@ function civicPanel(u,t,cell,row,button,out,chart){
  const trail=i=>m.history.slice().reverse().map(v=>v[i]??null);
  const count=n=>n.toLocaleString('ko-KR');
  const dest=(what,tile)=>()=>{if(!tile)return '해당 시설을 찾지 못했습니다';camera=tile;return what+' 위치로 이동했습니다'};
+ const info=schools.find(i=>i[0]===kind);
+ if(info){
+  const a=t.schools?.[kind];
+  row(0,t.name+' '+info[1]+'    ·    공립 교육시설',1,2);
+  schools.forEach(([k,name,min],i)=>{
+   const p=t.schools?.[k],x=2+i*113;
+   if(p)button(x,1,113,name,()=>{camera=p.tile;civic.open(p.tile)},k===kind);
+   else cell(x,1,113,name+' '+(t.pop<min?min+'명':'부지 대기'),91,0)
+  });
+  if(!a){row(3,'현재 이 도시에 운영 중인 '+info[1]+' 시설이 없습니다.',1,3);return out}
+  const {demand,groups,capacity,students,teachers}=enrollment(t,info);
+  row(2,info[5]+'    ·    시청 자동 운영',1,3);
+  ['재학생 추정','교원 추정',info[6]+' 수'].forEach((label,i)=>{
+   cell(2+189*i,3,189,label,1,3);cell(2+189*i,4,189,[count(students)+'명',count(teachers)+'명',count(groups)+'개'][i],91,2)
+  });
+  row(5,'정원 '+count(capacity)+'명    ·    충원율 '+Math.round(students*100/capacity)+'%    ·    통학 수요 '+count(demand)+'명',1,0);
+  if(a.history.length){
+   chart(2,6,282,6,'월별 재학생 추정',a.history.map(v=>v[0]),count);
+   chart(284,6,284,6,'월별 통학 수요',a.history.map(v=>v[1]),count)
+  }else{
+   row(6,'개교 현황    ·    정원 '+count(capacity)+'명 기준',1,2);
+   for(const [i,label,n,bg] of [[7,'통학 수요',demand,5],[9,'재학생 추정',students,3]]){
+    row(i,label+'  '+count(n)+'명    /    '+Math.round(n*100/capacity)+'%',1,0);
+    cell(2,i+1,566,'',91);cell(2,i+1,Math.round(566*n/capacity),'',bg)
+   }
+   row(11,'첫 월말부터 최근 12개월 추이를 표시합니다.',1,3)
+  }
+  row(12,(a.road?'도로 인접':'도로 미인접')+'    ·    도시 교통 점수 '+Math.round(t.traffic)+'    ·    인구 '+count(t.pop)+'명',1,3);
+  row(13,'도로가 학교 옆을 지나고 도시 교통 점수가 높을수록 통학이 쉬워집니다.');
+  button(2,14,282,'학교 위치',dest(info[1],a.tile));button(284,14,284,'시청 위치',dest('시청',m.hall));
+  row(15,u.msg||'도시 인구 '+count(info[2])+'명부터 운영    ·    공공시설은 매매할 수 없습니다.',1,2);
+  return out
+ }
  const label=kind==='hall'?t.name+' 시청':kind==='palace'?'대통령 집무청사 · '+t.name:t.name+' 항구';
  row(0,label,1,2);
  if(kind==='hall'){
@@ -2642,6 +2731,11 @@ function day(date,month){
   t.traffic=trafficScore(arrivals,trips,t.pop);
   t.recent??=[];t.recent.push(t.traffic);if(t.recent.length>3)t.recent.shift();
   t.traffic=Math.round(sum(t.recent)*100/3)/100;
+  for(const info of schools){
+   const a=t.schools?.[info[0]];if(!a)continue;
+   const {students,demand}=enrollment(t,info);
+   a.history.push([students,demand]);if(a.history.length>12)a.history.shift()
+  }
   for(let a of values(t.lots||{}))lotMonth(t,a);
   t.brand*=.9;housing(t);audience(t);taxes(t,accounts);mediaMarket(t);
   if(t.home.offer&&t.home.offer.until<s.date)t.home.offer=null
@@ -2703,7 +2797,7 @@ function load(str){listingNews.clear();
  }catch{return 0}
 }
 // Controls are drawn by the game's WWT_EMPTY cells, never by a DOM overlay.
-const height=k=>[1,6,4,7,6,2,3,3,3,4][k]||0;
+const height=k=>[1,6,4,7,6,2,4,3,3,4][k]||0;
 function headOffice(x,u,line,button,action){
  const id=x.id,a=account(id),mine=id===local;
 
@@ -2842,7 +2936,8 @@ function build(k,id){
   line(t.name+' · 지난달 하차 '+(st?.lastPassengers??st?.last??0)+'명 · '+(st?.last||0)+'회');
   line(homeTitle,at())
  }else if(k===6){
-  line(nextTown,'인구 '+t.pop.toLocaleString('ko-KR')+'명',at(),...(district(t)?[jumpSite('관광특구',district(t).tile)]:[]),...(casino(t)?[jumpSite('카지노',casino(t).tile)]:[]));
+  const population=(district(t)&&casino(t)?'':'인구 ')+t.pop.toLocaleString('ko-KR')+'명';
+  line(nextTown,population,at(),...(district(t)?[jumpSite('관광특구',district(t).tile)]:[]),...(casino(t)?[jumpSite('카지노',casino(t).tile)]:[]));
   function jumpSite(label,tile){return button(label,()=>{camera=tile;return label+' '+tile+'번지'})}
   const gift=u.gift??=500*K;
   line(...(regions.length>1?[button('이전 도시',()=>chooseTown((rank+regions.length-1)%regions.length)),button('인구 1위',()=>chooseTown(0))]:[]),cycle('기부액 '+fmt(gift),'gift',[500*K,1000*K,5000*K,10000*K,100*K]),action(t.name+' 기부 '+fmt(gift),()=>contribute(t,gift)));
@@ -2859,6 +2954,7 @@ function build(k,id){
    return vacant?'관광특구 선택 → 개발 → 낚시터':'건물 선택 → 건설 · 재건축 → 관광시설 → 낚시터'
   })];
   line(jump('시청',m.hall),jump('대통령 청사',nationalTown?.council?.palace),...(m.port||m.dock?[jump('항구',m.dock||m.port)]:[]),...fishing)
+  line(...schools.map(([k,name,min])=>t.schools?.[k]?jump(name,t.schools[k].tile):button(name+' '+(t.pop<min?min:'대기'),()=>t.pop<min?name+' 개교 기준은 인구 '+min+'명입니다':name+' 부지 대기 · 평평한 빈 땅 필요')))
  }else if(k===7){
   let ev=s.events[u.index%s.events.length];
   line(ev?'경제일 '+ev[0]:'경제 기록 없음',button('이전',()=>{u.index++}));line(ev?ev[1]:'—');line('매입 대기 '+s.pending.length+'건 · 주식 주문 '+s.orders.length+'건')

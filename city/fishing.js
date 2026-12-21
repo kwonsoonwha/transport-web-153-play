@@ -294,7 +294,7 @@ function fishing({townId,tile,townName,practice=false}={}){
    document.getElementById?.('canvas')?.focus({preventScroll:true});
    return
   }
-  const start='./?lang=korean&town=world_kr&v=153hd36';
+  const start='./?lang=korean&town=world_kr&v=153hd37';
   if(new URLSearchParams(location.search).get('returnTab')!=='1'){location.href=start;return}
   // A new city would lose the user's place. Close just this practice tab.
   window.close();
