@@ -439,6 +439,16 @@ window.drawFighter=function(c,a,t){
    grip(handX,handY,mage?0:rot,brass);if(!mage)grip(u,v,rot,pal)
   }
   plate(x-15,y+1,big?27:mage?13:17,pal);
+  if(spear&&a.guard){
+   set(x+22-reach*26,y+21+reach*14,-.12-reach*.54);
+   path(grad(brass,21),[-21,-23,2,-35,21,-27,19,9,5,34,-17,14]);
+   path(grad(tide,18),[-17,-21,2,-30,17,-24,15,8,5,28,-13,12],gold,1);
+   line('#8ab8ab',2,-14,-19,3,5,14,-20);
+   path(grad(brass,10),[-7,0,2,-24,11,0,5,22]);
+   dot(2,0,5,7,'#74fff1',gold);
+   for(let d of [-1,1])for(let n of [-18,6])rivet(2+d*14,n,1.7);
+   end()
+  }
   if(hero){
    curve('#9af5ff',1.35,x-34,y-4,x-28,y-14,x-20,y-15,x-13,y-13);
    line('#ffcb72',1.3,x-32,y+8,x-19,y+14,x-11,y+13);

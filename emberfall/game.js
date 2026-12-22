@@ -1,13 +1,15 @@
 (()=>{
 'use strict';
 const $=s=>document.querySelector(s), c=$('canvas').getContext('2d',{alpha:false}),snd=window.ForgeSound,
- names=['잠든 숲','침몰한 궁전','검은 용광로'],lords=['뿔의 군주','심해의 세 머리','잿빛 거신'],pi=Math.PI,
+ names=['잠든 숲','침몰한 궁전','검은 용광로','별의 심장부'],lords=['뿔의 군주','심해의 세 머리','잿빛 거신','새벽을 삼킨 별'],pi=Math.PI,
  keys=new Set(),edge=new Set(),pad=$('#pad'),veil=$('#veil'),go=$('#go'),alt=$('#alt'),pause=$('#pause'),sound=$('#sound');
 const keyArt=new Image();keyArt.src='oath.jpg?v=110';
+const heartArt=new Image();heartArt.src='heart.webp?v=140';
 const story=[
- ['집집마다 등불이 꺼진 밤, 대장장이 연은 딸에게 약속했다.','“아침 종이 울리기 전에 불을 가져올게.”','검은 쇠사슬이 숲의 수호자를 옭아맸다.'],
- ['물에 잠긴 종탑에서 낯익은 망치 소리가 들린다.','“저 사슬의 이음매… 내 대장간에서 만든 거야.”','왕은 수문을 잠글 쇠로 수호자들을 묶었다.'],
- ['용광로 앞에 왕의 빈 갑옷이 서 있다.','불씨를 독차지한 왕은 끝내 쇳물에 삼켜졌다.','“마지막 사슬은 내가 끊는다.”']
+ ['“아침 종이 울리기 전에 불을 가져올게.”','“이건 내가 수문에 달아 준 사슬인데…”','사슬 앞에서 도끼에 박힌 용사의 칼날 조각이 빛났다.'],
+ ['물에 잠긴 종탑에서 망치 소리가 들린다.','“왕이 내게 맡긴 쇠는 마왕성에서 나왔어.”','사슬 속으로 마을의 불씨가 흐른다.'],
+ ['용광로 앞에 왕의 빈 갑옷이 서 있다.','“여기서 쇠를 두드린 건 누구지?”','발밑에서 망치가 세 번 울렸다. 연도 세 번 답했다.'],
+ ['“한 번만 더 두드려 줘. 엄마가 여기 있어.”']
 ];
 let freeze=0;
 let mode='home',b,t=0,fx=[],shake=0,note='',ttl=0,muted=false,best=0,acc=0,prev=0;
@@ -79,9 +81,9 @@ const lessons=[
  ['점프',['X'],'길게 누르면 높은 턱을 넘습니다.','짧게 누르면 낮게 뜁니다. 스페이스도 됩니다.'],
  ['내려오기',['↓','X'],'공중 발판 아래로 내려갑니다.','아래 방향키를 누른 채 점프하세요.'],
  ['도끼 베기',['Z'],'앞쪽의 적을 도끼로 벱니다.','길게 누르면 작은 피해를 연속으로 줍니다.'],
- ['강타',['Z'],'도끼날이 빛날 때 한 번 베세요.','공격을 잠시 쉬면 다시 힘이 찹니다.'],
+ ['강타',['Z'],'도끼날이 빛날 때 한 번 베세요.','방패병의 정면 방어를 뚫을 수 있습니다.'],
  ['불꽃 마법',['C'],'불길로 주변 적을 공격합니다.','푸른 결정 한 칸을 쓰고 적의 탄을 지웁니다.'],
- ['보스 반격',['X','Z'],'공격을 피하고 약점을 노리세요.','약점이 열릴 때 강타가 가장 효과적입니다.']
+ ['보스 반격',['X','Z'],'연격이 끝날 때까지 피하세요.','초록색 약점 표시가 뜨면 강타로 반격하세요.']
 ];
 function choose(i){
  demo=i;since=performance.now();
@@ -138,12 +140,16 @@ function screen(next){
  if(playing)return;
  let z=b?.zone||0,score=b?.score.toLocaleString()||0;
  const panels={
- home:['잊힌 대장간의 전설','잿불의 맹세','“아침 종이 울리기 전에 불을 가져올게.”\n등불이 꺼진 밤, 대장장이 연은 딸에게 약속했다.','모험 시작','조작법'],
+ home:['마왕성이 무너진 지 20년','잿불의 맹세','불꽃 도끼의 용사가 마왕을 쓰러뜨린 뒤\n스무 해 만에 마을의 불이 일제히 꺼졌다.\n대장장이 연은 딸의 손에 작은 망치를 쥐여 주었다.','모험 시작','조작법'],
  help:['','동작을 골라 보세요','','모험 시작','뒤로'],
  pause:['','일시 정지　·　'+names[z],'','계속하기','첫 화면'],
  dead:['모험 종료','꺼진 불씨','이번 모험에서 '+score+'점을 얻었습니다.','다시 도전','첫 화면'],
- clear:[lords[z]+'의 사슬을 끊었다',z===0?'숲이 눈을 뜨다':'드러난 왕의 길',z===0?'뿔의 군주가 고개를 숙이자 뿌리 아래 돌계단이 열렸다.\n“종소리를 따라가라. 물 아래에도 길이 있다.”':'세 머리가 물을 가르자 용광로가 모습을 드러냈다.\n붉은 쇠사슬 끝에서 밤새 망치 소리가 울렸다.',z===0?'궁전으로':'용광로로','첫 화면'],
- win:['아침 종이 울리기 전에','첫 번째 등불','연은 마지막 사슬을 녹여 작은 종을 만들었다.\n딸이 종을 울리자 골목의 등불이 하나씩 살아났다.\n“엄마, 이제 우리 집 불을 이웃에게 나눠 줘도 돼?”\n최종 점수　'+score+'점','다시 도전','첫 화면']
+ clear:[lords[z]+'의 사슬을 끊었다',['숲이 눈을 뜨다','드러난 왕의 길','성 아래의 밤하늘'][z],[
+ '뿔의 군주가 고개를 숙이자 뿌리 아래 돌계단이 열렸다.\n“아이야, 네가 벼린 쇠가 어디까지 뻗었는지 보아라.”',
+ '물이 갈라지고 왕의 용광로가 모습을 드러냈다.\n그때 사슬을 타고 들려온 세 번의 짧은 울림.\n딸이 대장간 문을 두드리던 소리였다.',
+ '거신이 쓰러진 자리에서 낡은 우주선의 문이 열렸다.\n마왕성 아래 잠들었던 배가 사슬을 타고 불을 빨아들이고 있었다.\n“세 번만 더 두드려 줘. 그 소리를 따라갈게.”'
+ ][z],['궁전으로','용광로로','심장부로'][z],'첫 화면'],
+ win:['아침 종이 울리기 전에','딸의 대답','별의 심장이 멎자 사슬을 따라 불씨가 마을로 돌아갔다.\n연은 남은 쇠로 종을 빚었다. 딸은 작은 망치를 들었다.\n한 번, 두 번, 세 번. 골목마다 아침이 밝았다.\n최종 점수　'+score+'점','다시 도전','첫 화면']
  };
  const [k,h,p,a,d]=panels[mode];$('#kicker').textContent=k;$('h1').textContent=h;$('p').textContent=p;go.textContent=a;alt.textContent=d;$('#best').textContent='최고 점수　'+best.toLocaleString()+' 점';
 }
@@ -151,7 +157,7 @@ function start(){
  if(mode==='play')return;
  snd?.start();
  if(mode!=='pause'){
- b=mode==='clear'?new Battle(b.zone+1,b):new Battle();t=0;fx=[];shake=0;freeze=0;note=story[b.zone][0];ttl=b.zone===0?0:3.2;
+ b=mode==='clear'?new Battle(b.zone+1,b):new Battle();t=0;fx=[];shake=0;freeze=0;note=story[b.zone][0];ttl=3.2;
  snd?.zone(b.zone)
  }
  const continuing=mode==='pause';screen('play');if(!continuing)snd?.event('start',0,640);go.blur()
@@ -178,7 +184,8 @@ function step(){
  b.tick(1/60,{x:+held('ArrowRight','KeyD')-held('ArrowLeft','KeyA'),down:held('ArrowDown','KeyS'),jump:held('Space','KeyX','ArrowUp','KeyW'),magic:held('KeyC'),attack:held('KeyZ')});edge.clear();
  t+=1/60;ttl-=1/60;shake*=.82;
  for(const {type,x,y,value} of b.events){
- snd?.event(type==='clear'&&b.zone===2?'win':type,value,x-b.cam);
+ snd?.event(type==='clear'&&b.zone===3?'win':type,value,x-b.cam);
+ if(type==='block')fx.push({x,y:y-65,dx:0,dy:-1,life:1,d:.03,color:'#a7edff',text:'방어'});
  const hurt=type==='hurt',kill=type==='kill',magic=type==='magic',pickup=type==='pickup';
  if(type==='hit'||hurt||kill||magic||pickup||type==='jump'){
  const color=hurt?'#ff6851':magic?'#ff9e34':pickup?'#94ffc3':type==='jump'?'#b3d2ab':'#ffd477';
@@ -261,18 +268,20 @@ function hud(){
  if(bo){
  text(lords[b.zone],640,43,compact?32:27,'#ffe7be','center');bar(463,59,354,14,bo.hp/bo.max,'#c93329',3);
  if(bo.warning){caption(bo.warning,124,'#ffd3a0',25);rect(513,135,254*bo.telegraph,4,'#ff714c')}
- else if(bo.weak>0){caption(hot?'약점 노출　지금 강타!':'약점 노출',124,'#aaffdd',24);rect(513,134,254*Math.min(1,bo.weak/1.335),4,'#8df1cc')}
+ else if(bo.weak>0){caption(hot?'약점 노출　지금 강타!':'약점 노출',124,'#aaffdd',24);rect(513,134,254*bo.weak/bo.weakMax,4,'#8df1cc')}
+ else if(b.zone===3&&b.time<1.38)caption(story[3][0],139);
  }else{
  text((b.zone+1)+'장　'+names[b.zone],640,44,compact?32:27,'#efdfbf','center');
- bar(512,63,256,4,Math.min(1,p.x/b.arena),'#ead8bb',1);
+ bar(512,63,256,4,Math.min(1,p.x/Math.max(1,b.arena)),'#ead8bb',1);
  for(const q of b.route.saves){let x=512+256*q/b.arena;path(q<=b.checkpoint?'#ffcf79':'#786044',x,59,x+5,65,x,71,x-5,65)}
  }
  text(b.score.toLocaleString()+' 점',1246,52,compact?37:32,'#ffdc8e','right');
  if(b.combo>1)text(b.combo+' 연속 타격',1246,87,21,'#fff2cc','right');
- if(ttl>0&&!bo&&!b.gate){c.save();c.globalAlpha=Math.min(1,ttl*3);caption(t<2.3&&b.zone>0?story[b.zone][0]:note,166,'#ffe2b4',24);c.restore()}
+ if(ttl>0&&!bo&&!b.gate){c.save();c.globalAlpha=Math.min(1,ttl*3);caption(note,touch?143:166,'#ffe2b4',24);c.restore()}
  padState(hot);
  if(mode!=='play'||p.dead){hint();return}
- if(b.gate&&!p.air){
+ if(b.zone===0&&p.x<1200&&b.enemies.some(a=>a.guard&&!a.dead&&Math.abs(p.x-a.x)<320))hint(hot?'axe':'wait',hot?'강타로 방패 뚫기':'도끼가 빛날 때 베세요');
+ else if(b.gate&&!p.air){
   const xx=Math.max(120,Math.min(1160,b.gate.x-b.cam)),yy=b.gate.y-39+Math.sin(t*4)*3;
   orb(xx,yy,19,'#986326');
   path('#ffe79f',xx-12,yy+6,xx,yy-6,xx+12,yy+6,xx,yy+1);
@@ -343,6 +352,83 @@ function flash(f){
  c.rotate(f.strong?.64:-.45);path('#ffda76',-r*.53,0,0,-4,r,0,0,4);path('#fffad2',-3,0,0,-r*.48,4,0,0,r*.39);
  c.restore()
 }
+function orbit(r,color,w,start=0,arc=2*pi){
+ c.beginPath();c.arc(0,0,r,start,start+arc);c.strokeStyle=color;c.lineWidth=w;c.stroke()
+}
+function chamber(){
+ if(heartArt.naturalWidth)c.drawImage(heartArt,0,0,1280,720);
+ else drawRealm(c,1,0,t,1);
+ c.save();c.translate(641,233);c.rotate(t*.095);
+ for(let i=0;i<96;i++){
+  c.rotate(pi/48);
+  rect(-.8,183,1.6,i%4?4:11,i%4?'#ffdd9e60':'#ffdd9ebe');
+  if(i%12===0)path('#ffe5ab',0,174,3,181,0,188,-3,181)
+ }
+ c.restore();
+ for(let i=0;i<58;i++){
+  const x=(i*791+t*(5+i%17))%1280,y=594-(i*i*71+t*(12+i%21))%400;
+  const a=.48+.38*Math.sin(t*2+i);c.globalAlpha=a;
+  orb(x,y,7,'#51d5ff');rect(x,y,1.8,1.8,'#eeffff')
+ }
+ c.globalAlpha=1
+}
+function heart(a){
+ const weak=a.weak>0,hot=a.telegraph,gem=weak?'#62ffbd':a.hurt?'#fffad5':hot?'#ff6131':'#69dcff';
+ const open=weak?1:hot*.56,spin=t*.52+Math.sin(t*1.8)*.22;
+ c.save();c.translate(a.x,a.y-123+Math.sin(t*3)*7);c.globalAlpha*=1-a.dead;
+ c.rotate(a.dead*5);c.scale(1-a.dead*.8,1-a.dead*.8);
+ orb(0,0,152,gem);
+ c.save();c.rotate(-spin);
+ for(let i=0;i<3;i++){
+  c.rotate(pi*2/3);
+  orbit(96,'#131524',9,.08,1.89);orbit(96,'#cc9252',5,.08,1.89);
+  orbit(98,'#ffe5a5',1,.08,1.89);
+  path('#ffdc8c',96,-11,104,1,96,13,88,1);orb(96,1,10,gem)
+ }
+ c.restore();
+ c.beginPath();c.arc(0,0,71,0,2*pi);c.fillStyle='#091524';c.fill();
+ orbit(65,'#a96836',6);orbit(68,'#fff0af',1.5);orbit(55,gem,1);
+ c.save();c.rotate(spin);
+ const brass=c.createLinearGradient(-22,-65,19,-65),steel=c.createLinearGradient(-14,-60,13,-60);
+ ['#542d1c','#ce843f','#fff6b8','#a35e2b','#582816','#dda267','#5d301a'].forEach((col,i)=>brass.addColorStop(i/6,col));
+ ['#0b1122','#405974','#7fa5b8','#193956','#0a1020'].forEach((col,i)=>steel.addColorStop(i/4,col));
+ for(let i=0;i<12;i++){
+  c.rotate(pi/6);c.save();c.translate(0,-open*18);
+  const tip=(i%3===0?117:91)-open*13;
+  path('#100f1a',-25,-59,-16,-84,2,-tip-3,22,-72,12,-42,-9,-34);
+  path(brass,-23,-59,-15,-81,2,-tip,19,-70,11,-44,-8,-37);
+  path('#f2cc80',-23,-59,-15,-81,2,-tip,-6,-72,-8,-37);
+  path('#fff4cb',-23,-59,-15,-81,2,-tip,-12,-79);
+  path(steel,-17,-61,-4,-78,13,-69,8,-49,-8,-41);
+  path('#36617b',-17,-61,-4,-78,-7,-56,-8,-41);
+  path(gem,-9,-60,-3,-70,1,-61,-5,-50);
+  path('#ffdc8a',-11,-79,-5,-83,1,-tip+3,-3,-82);
+  path('#db9844',-9,-60,-3,-70,-5,-60,-5,-50);
+  for(let y of [-67,-61,-55]){
+   rect(5,y,3,3,'#3c2012');rect(5,y,2.4,2,'#ffc472');rect(5,y,1,1,'#ffecb9')
+  }
+  path('#ffdfa0',-9,-44,8,-51,-9,-42);
+  c.restore()
+ }
+ c.restore();
+ const r=29+open*15+Math.sin(t*7)*2;
+ orbit(r+4,'#201925',7);orbit(r+4,'#fbd98b',2);
+ orb(0,0,2*r,gem);
+ c.save();c.rotate(-spin*1.4);
+ for(let i=0;i<8;i++){
+  c.rotate(pi/4);
+  path(i%2?gem:'#fff9cc',0,0,r,0,.707*r,.707*r);
+  path(i%2?'#13456899':'#ffffff75',r*.6,0,r,0,.707*r,.707*r,r*.42,r*.42)
+ }
+ c.restore();
+ path('#100e22',0,-r*.76,r*.29,0,0,r*.76,-r*.29,0);
+ orb(0,0,r*.49,gem);rect(-1,-r*.32,2,r*.64,'#fff');
+ if(a.mode===0&&a.swing>.32&&a.swing<.62){
+  c.scale(a.dir,1);orbit(191,'#ff8f4877',23,-1.3,(a.swing-.32)*9);
+  orbit(198,'#fff2c6',3,-1.3,(a.swing-.32)*9)
+ }
+ c.restore()
+}
 function paint(){
  if(mode==='home'||mode==='help'){
  if(keyArt.naturalWidth)c.drawImage(keyArt,0,0,1280,720);else drawRealm(c,0,900,t,0);
@@ -357,14 +443,15 @@ function paint(){
  }
  const z=b.zone,cam=Math.round(b.cam),p=b.p;
  c.save();if(shake>.4){c.translate(640,360);c.scale(1+shake*.002,1+shake*.002);c.translate(-640+Math.sin(116*t)*shake,-360+Math.cos(67*t)*shake*.48)}
- drawRealm(c,z,cam,t,cam/b.arena);
- for(const l of b.ledges)drawLedge(c,z,l.x-cam,l.y,l.w,l.floating,t);
+ if(z===3)chamber();else drawRealm(c,z,cam,t,cam/b.arena);
+ for(const l of b.ledges)drawLedge(c,z===3?1:z,l.x-cam,l.y,l.w,l.floating,t);
  c.translate(-cam,0);
  for(const x of b.route.saves)if(x>cam-70&&x<cam+1350)beacon(x,b.ground(x),x<=b.checkpoint);
  const boss=b.boss;
  if(boss?.warning&&boss.mode===4){
   for(let j=-boss.phase;j<=boss.phase;j++){
    const x=boss.aim+j*118;orb(x,585,46,'#ff4325');rect(x-28,592,56,4,'#ffb65e');rect(x-1,340,2,250,'#ff774c8c')
+   if(z===3){rect(x+58,290,2,300,'#9cdcffb0');rect(x+36,592,46,4,'#9cdcff')}
   }
  }
  if(boss?.weak>0)orb(boss.x,boss.y-115,125,'#2bddb2');
@@ -385,7 +472,7 @@ function paint(){
  if(!a.boss&&a.hp<a.max)bar(a.x-35,a.y-a.h-35,70,5,a.hp/a.max,'#f8715f',1);
  if(!a.boss&&a.swing>0&&a.swing<.48){orb(a.x+a.dir*43,a.y-a.h*.7,50,'#f83b12');text('!',a.x,a.y-a.h-48,30,'#ffe285','center')}
  }
- drawFighter(c,a,t);c.restore()
+ if(a.kind==='heart')heart(a);else drawFighter(c,a,t);c.restore()
  }
  for(const q of b.shots){
  if(q.kind!=='root'){projectile(q);continue}
