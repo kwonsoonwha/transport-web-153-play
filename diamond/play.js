@@ -3,6 +3,17 @@ const $=id=>document.getElementById(id),key=keyName;
 let game,draw,paused=false,last=0,lag=0,sx=0,sy=0,stickId,burst=0,force=0,theme=-1;
 const keys=new Set();
 draw=View($('pixels'),$('hud'));draw.title();
+const startLabel=$('start').textContent;
+$('start').disabled=$('practice').disabled=true;
+$('start').textContent='선수 준비 중…';
+draw.ready.then(()=>{
+ $('start').textContent=startLabel;
+ $('start').disabled=$('practice').disabled=false
+}).catch(()=>{
+ $('start').textContent='선수 다시 불러오기';
+ $('start').onclick=()=>location.reload();
+ $('start').disabled=false
+});
 const coarse=matchMedia('(pointer:coarse)');
 function axis(){
  const dir=a=>prefs.keys[a].some(k=>keys.has(k))?1:0;
@@ -38,6 +49,7 @@ function callPlay(g){
   }
  }
  if(state==='change')say(!g.side&&g.inning===g.innings?'last':g.side?'defense':'offense',true);
+ if(state==='receive'&&g.swing>0)audioRack.fx('whiff',1,-g.hand*.34);
  if(state==='wind'&&!g.s&&!g.b&&!g.practice&&g.line[g.side]%3===2)say('pitch');
  if(state==='impact'&&!g.hit.foul){
   const dir=g.ball.vx/Math.max(1,g.ball.vy),lane=dir<-.29?'L':dir>.29?'R':'C';
@@ -155,7 +167,7 @@ function overlay(c,g,pr){
   ring(x,y,29+g.t*540,'rgba(255,229,116,'+prefs.flash*.009+')',8);
   text(g.hit.sweet>.85?'정타!':g.swing===3?'번트':'타격',x,y-108,46,yellow)
  }else if(g.state==='receive'){
-  if(!g.received){const [x,y]=pr(g.ball.x,g.ball.y,g.ball.h);ring(x,y+Math.min(1,g.t/.1)*13,17,white,1,true)}
+  if(!g.received){const [x,y]=pr(g.ball.x,g.ball.y,g.ball.h);ring(x,y+Math.min(1,g.t/.1)*3,17,white,1,true)}
  }else if(g.state!=='change'&&g.state!=='result'){
   const [x1,y1]=pr(-.25,0,1.374),[x2,y2]=pr(.25,0,.626),[x,y]=pr(g.x,0,g.h);
   c.strokeStyle='#ffffffb0';c.lineWidth=3;c.strokeRect(x1,y1,x2-x1,y2-y1);
@@ -273,7 +285,7 @@ if(new URLSearchParams(location.search).has('review')){
  ];
  const bar=document.querySelector('header');
  document.querySelector('main').style.width='min(100vw, calc((100dvh - 44px)*16/9))';
- bar.innerHTML='<a href="./?v=1.5.0">경기 시작</a><select aria-label="장면" id="scene"></select><button id="prev" aria-label="이전 프레임">◀</button><button id="slow">재생</button><button id="next" aria-label="다음 프레임">▶</button><input id="seek" aria-label="프레임" type="range" min="0" step="1"><output id="frameNo"></output>';
+ bar.innerHTML='<a href="./?v=1.6.0">경기 시작</a><select aria-label="장면" id="scene"></select><button id="prev" aria-label="이전 프레임">◀</button><button id="slow">재생</button><button id="next" aria-label="다음 프레임">▶</button><input id="seek" aria-label="프레임" type="range" min="0" step="1"><output id="frameNo"></output>';
  bar.style.cssText='height:42px;gap:clamp(2px,1vw,12px);padding:3px;font:bold clamp(10px,1.6vw,14px) Arial';
  for(const e of bar.children)e.style.cssText='font-size:inherit;min-width:0;white-space:nowrap;padding:4px;border-radius:3px';
  $('scene').style.cssText+=';max-width:25vw;background:#183559;color:white;border:1px solid #4d759c';
@@ -331,5 +343,5 @@ if(new URLSearchParams(location.search).has('review')){
   const id={ArrowLeft:'prev',ArrowRight:'next',Space:'slow'}[e.code];
   if(id){e.preventDefault();$(id).click()}
  },true);
- choose();paint(88)
+ choose();paint(88);draw.ready.then(()=>paint(clock),()=>{bar.textContent='선수를 불러오지 못했습니다. 새로고침해 주세요.'})
 }

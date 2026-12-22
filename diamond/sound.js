@@ -58,6 +58,10 @@ const audioRack=(()=>{
   kit.thump=synth(.32,t=>(sin(89*t+.63*(1-exp(-t*54)))+.25*rnd()*exp(-t*98))*exp(-20*t));
   kit.wall=synth(.54,t=>{lo+=(rnd()-lo)*.034;return (lo*2.4+sin(108*t)*.33+sin(76*t)*.32)*exp(-10*t)});
   kit.bounce=synth(.18,t=>{lo+=(rnd()-lo)*.29;return (sin(157*t+.87*(1-exp(-t*142)))*.71+lo)*exp(-t*47)});
+  kit.whiff=synth(.36,t=>{
+   const p=155*t+14*(1-exp(-t*19))+.92*sin(t*11)*exp(-t*5);
+   return (sin(p)+.24*sin(2*p)+.16*sin(3.01*p))*Math.min(1,t*87)*exp(-t*8.1)
+  });
   kit.wood=synth(.24,t=>(.52*sin(483*t)+.49*sin(1124*t)+.29*sin(2384*t)+rnd()*exp(-t*187))*exp(-t*56));
   kit.bass=synth(.94,t=>Math.tanh((sin(82.407*t)+.36*sin(164.81*t)+.28*sin(247.2*t)*exp(-t*4)+.14*sin(411.9*t))*1.45)*exp(-t*3.8));
   // Plucked steel string and two slightly detuned brass voices, based on A3.
@@ -126,6 +130,10 @@ const audioRack=(()=>{
     duck.gain.cancelScheduledValues(t);duck.gain.setValueAtTime(.64,t);duck.gain.linearRampToValueAtTime(1,t+.91)
    }
    if(name==='throw'){play('shot',kit.snap,t,.41,1.38,pan);play('shot',kit.flight[0],t+.06,.235,1.17,pan);crowd(t,.29,1.35)}
+  }else if(name==='whiff'){
+   play('shot',kit.whiff,t+.027,.225,r*(.95+.07*variant('whiff')),pan);
+   play('shot',kit.ring,t+.147,.08,1.65*r,-pan,.24);
+   play('shot',kit.ring,t+.23,.065,2*r,pan,.195)
   }else if(name==='ball'){
    play('ui',kit.organ,t,.26,pitch(57),.24,.174);play('ui',kit.organ,t+.107,.18,pitch(52),-.24,.24)
   }else if(name==='foulCall'){
