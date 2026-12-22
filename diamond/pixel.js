@@ -1493,6 +1493,7 @@ function View(canvas,hud){
   // Enlarge the characters for readability, and project the endpoints
   // of a throw into the enlarged glove and release hand. Never bend
   // an errant throw or the ball passing a missing receiver into a glove.
+  const gloveTarget=g.expectedGlove;
   const pt=(x,y,h=0,flight=false)=>{
    const at=project(x,y,h),s=g.pass;
    if(!flight||!s?.released||!g.nearPlay||s.wild||g.cut)return at;
@@ -1501,15 +1502,15 @@ function View(canvas,hud){
    const fx=Math.sin(s.angle),z=Math.pow(scale/6.2,.82);
    const shift=(a,anchor,dx,dy,weight)=>{
     if(!a||!weight)return;
-    const [px,py]=project(a.x,a.y),[tx,ty]=project(anchor.x,anchor.y,anchor.h);
+    const [px,py]=a===gloveTarget?project(...s.end):project(a.x,a.y),[tx,ty]=project(anchor.x,anchor.y,anchor.h);
     const size=(.188+clamp((py-150)*.00021,-.021,.025))*z;
     at[0]+=weight*(px+dx*size*a.player.build-tx);
     at[1]+=weight*(py+dy*size*a.player.tall-ty)
    };
-   if(Math.abs(fx)>.7)shift(s.thrower,s.start,Math.sign(fx)*59,-86,1-smooth(q/.32));
-   if(s.receiver&&g.atBag(s)===s.receiver){
+   if(Math.abs(fx)>.7)shift(s.thrower,s.start,Math.sign(fx)*59,-86,1-q);
+   if(gloveTarget){
     const lateral=Math.abs(fx)>.52;
-    shift(s.receiver,s.pocket,lateral?-Math.sign(fx)*(s.base===1&&!g.picking?128:74):21,lateral?-116:-127,smooth((q-.57)/.43))
+    shift(gloveTarget,s.pocket,lateral?-Math.sign(fx)*(s.base===1&&!g.picking?128:74):21,lateral?-116:-127,q)
    }
    return at
   };
@@ -1544,6 +1545,13 @@ function View(canvas,hud){
      const cel=fielderCel(strips.defense[a.player.team?0:1],reach,a.player);
      c.drawImage(cel,x-72*s*1.28,y-136*s*1.28,144*s*1.28,144*s*1.28)
     }
+   }else if(g.receiving&&a===g.receiver&&g.tagRunner&&g.pass?.receivedAt!=null&&t+after-g.pass.receivedAt<.062){
+    // Secure the catch before taking the glove down for a tag.
+    const dir=-Math.sign(Math.sin(g.pass.angle))||1;
+    const dt=t+after-g.pass.receivedAt;
+    shadow(x,y,48*s);
+    if(dt<.038)pose('bag',6,x,y,s*a.player.build,dir,g.side,112,190,224,s*a.player.tall);
+    else pose('scoop',3,x,y,s,dir,g.side,112,190,195)
    }else if(g.receiving&&a===g.receiver&&g.tagRunner){
     const back=g.picking||g.tagRunner.back||g.tagRunner.slide?.back;
     const dir=back?(g.playBase===3?1:-1):g.playBase===1||g.playBase===4?-1:1;
@@ -1575,7 +1583,7 @@ function View(canvas,hud){
    if(g.receiving&&g.tagRunner&&g.receiver){
     const r=g.tagRunner,base=g.playBase;
     const gap=Math.abs(base-r.pos)*27.43;
-    if(gap<.82&&g.state==='result'&&g.t<.27&&g.label!=='귀루 성공'){
+    if(gap<.82&&g.state==='result'&&g.t<.27&&g.label!=='귀루 성공'&&!g.label.includes('성공')){
      const bag=ground[base],side=ground[g.picking||r.slide?.back?Math.min(base+1,4):base-1];
      const [x,y]=lerp(bag,side,gap/27.43);
      comic(x,y-3*zoom,g.t/.27,10*zoom)

@@ -1127,6 +1127,14 @@ class Match{
    this.event=f.player.name+' · '+baseName(c.base)+' 베이스 터치'
   }
  }
+ // A throw can be aimed at a moving teammate's future reach.
+ // This forecast never awards a catch. atBag still checks the actual feet.
+ get expectedGlove(){
+  const s=this.pass,f=s?.receiver;
+  if(!f||s.wild||this.cut||f===this.pick||f.dive>0||!this.f.includes(f))return null;
+  const left=Math.max(0,s.at+s.duration-this.fieldTime);
+  return Math.hypot(f.x-s.end[0],f.y-s.end[1])<=left*coverSpeed(f)+.32?f:null
+ }
  get receiver(){return this.carry?.holder||this.pass?.receiver||null}
  get playBase(){return this.carry?.base||this.pass?.base||0}
  // Integrate the infield camera at the simulation tick. It cannot change
