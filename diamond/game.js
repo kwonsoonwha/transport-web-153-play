@@ -170,12 +170,12 @@ class Match{
   if(done){
    h.pa++;
    if(['볼넷','고의사구'].includes(label))h.bb++;
-   else if(label==='희생플라이')h.sf++;
+   else if(this.sacFly||label==='희생플라이')h.sf++;
    else if(label==='희생번트'||label==='스퀴즈')h.sh++;
    else if(label!=='몸에 맞는 공')h.ab++;
    if(this.s>=3||label.includes('삼진')){h.k++;p.so++}
    if(this.baseHit||label==='홈런'){h.h++;if(label==='홈런'||label==='장내 홈런')h.hr++}
-   if(!this.errors&&!this.stealPlay&&!this.loosePlay&&this.turns<2)h.rbi+=this.scored
+   if(!this.errors&&!this.stealPlay&&!this.loosePlay&&(this.turns<2||this.sacFly))h.rbi+=this.scored
   }
   if(this.turns>=2)for(const p of new Set([...this.participants,this.pass?.receiver?.player||this.active.player]))this.entry(p).dp++;
   if(done||out||this.event||this.stealPlay||this.picking)this.log.unshift(this.inning+'회'+(this.side?'말':'초')+'  '+(this.stealPlay?this.steal.player.name:this.picking?this.runners[0].player.name:this.batter.name)+'  '+label+(this.scored?'  +'+this.scored:''))
@@ -232,23 +232,158 @@ class Match{
   this.path=[];this.tagRunner=this.pass=this.cut=null;this.receiving=this.dove=false;
   this.coverBases();this.queue=base;this.send()
  }
+ // Airborne balls have a separate base-running phase. Each runner owns
+ // their original bag until they actually retouch it and take the next one.
+ get flyLive(){
+  return this.state==='field'&&this.outs<2&&this.skyBall&&!this.hit.foul&&!this.tagPlay&&!this.pick&&!this.missBase&&!this.ball.bounces&&!this.ball.wall&&!this.ball.hr
+ }
+ get runnerControl(){
+  return this.state==='field'&&!this.side&&(this.flyLive||this.tagPlay)
+ }
+ runnerInput(key,x,y){
+  const base=Math.hypot(x,y)<.4?0:Math.abs(x)>Math.abs(y)?(x>0?1:3):(y>0?2:0);
+  const chosen=this.runners.filter(r=>r.start&&(!base||r.start===base)&&!r.out&&!r.safe);
+  if(!chosen.length)return;
+  const go=key==='fire';
+  for(const r of chosen){
+   if(!this.tagPlay){
+    r.breakEarly=go;r.stay=!go;r.back=false;
+    if(!go)r.react=0;
+   }else{
+    if(!this.waitTag&&r.cancelled)continue;
+    if(!go&&r.cleared&&r.pos>r.start)r.cancelled=true;
+    r.go=go;
+    if(key==='bomb')r.react=0
+   }
+  }
+  if(this.waitTag){this.waitTag=base?Math.max(1.25,this.waitTag):.78;this.resolveOrder()}
+  if(this.tagPlay&&!this.waitTag)this.resolveOrder();
+  this.fx('select')
+ }
  flyCaught(a){
   this.caught=true;this.participants.push(a.player);this.entry(a.player).po++;
-  const lead=this.runners.find(r=>r.start>0);
-  if(this.outs>=2||!lead||this.infieldFly||this.holdRunners||this.tagChoice==='대기')return this.finish(this.infieldFly?'인필드 플라이':'플라이 아웃',true,1);
-  const range=Math.hypot(a.x-bases[lead.start+1][0],a.y-bases[lead.start+1][1]);
-  if(!this.side&&!this.tagRequest&&this.tagChoice!=='도전'||this.side&&range<91-(lead.player.speed-75)*.4){
-   if(!this.side&&range>35){this.waitTag=.85;this.event='태그업 기회';this.runners=this.runners.filter(r=>r.start);for(const r of this.runners)r.pos=r.to=r.start;return}
-   return this.finish('플라이 아웃',true,1)
+  if(this.outs>=2||!this.runners.some(r=>r.start))return this.finish(this.infieldFly?'인필드 플라이':'플라이 아웃',true,1);
+  this.runners=this.runners.filter(r=>r.start);
+  this.tagPlay=true;this.caught=false;this.turns=1;this.outs++;
+  this.tagOuts=[];this.tagSent=new Set();this.tagStart=this.t;
+  for(const r of this.runners){
+   const target=bases[r.start+1],depth=Math.hypot(a.x-target[0],a.y-target[1]);
+   r.to=r.start;r.tag=r.touch=null;r.back=false;
+   r.cleared=r.pos<=r.start+.000001;
+   r.react=r.stay?0:r.breakEarly?.34:.08;
+   r.go=this.side?depth>92-(r.player.speed-75)*.44&&!r.breakEarly:this.tagChoice==='도전'&&!r.stay;
+   r.cancelled=false
   }
-  this.tagUp()
+  this.event=this.infieldFly?'인필드 플라이':'플라이 아웃';
+  if(this.side||this.tagChoice==='도전')this.tagUp();
+  else{this.waitTag=2.1;this.event=this.infieldFly?"인필드 플라이 · 주루 선택":"포구!  태그업 선택"}
+ }
+ resolveOrder(){
+  // The front runner must vacate the destination. Cancel a trailing
+  // advance if the front runner turns back before committing.
+  let occupied=5;
+  for(const r of this.runners){
+   if(r.out)continue;
+   if(r.safe){occupied=r.pos;continue}
+   const advance=r.go&&!r.cancelled&&r.start+1<occupied;
+   if(!this.waitTag&&!advance&&r.cleared&&r.pos>r.start)r.cancelled=true;
+   r.blocked=r.go&&!advance;
+   r.to=r.start+(advance?1:0);
+   occupied=r.to
+  }
+ }
+ tagTarget(){
+  const candidates=[];
+  for(const r of this.runners){
+   if(r.safe||r.out)continue;
+   const remaining=Math.abs(r.pos-r.start)*27.43/r.spd;
+   const eta=n=>Math.hypot(this.pick.x-bases[n][0],this.pick.y-bases[n][1])/33+.48;
+   if(!r.cleared&&remaining+r.react>eta(r.start)-.12)candidates.push({base:r.start,priority:10+remaining});
+   if(r.cancelled&&r.pos>r.start)candidates.push({base:r.start,priority:5});
+   if(r.to>r.start)candidates.push({base:r.to,priority:r.to+(r.to===4?1:0)});
+  }
+  return candidates.filter(q=>!this.tagSent.has(q.base)).sort((a,b)=>b.priority-a.priority)[0]?.base||0
  }
  tagUp(){
-  this.waitTag=0;this.tagPlay=true;this.caught=false;this.turns=1;this.outs++;this.event='태그업!';
-  this.runners=this.runners.filter(r=>r.start);
-  const [lead]=this.runners;
-  for(const r of this.runners){r.pos=r.start;r.to=r.start+(r===lead?1:0);r.tag=r.touch=null}
-  this.take=this.t;this.queue=this.queue>0?this.queue:lead.to;this.send()
+  this.waitTag=0;this.tagStart=this.t;this.take=this.t;this.resolveOrder();
+  const advancing=this.runners.filter(r=>r.to>r.start);
+  const returning=this.runners.some(r=>!r.cleared);
+  this.event=advancing.length>1?advancing.length+'명 동시 태그업':advancing.length?'태그업!':returning?'귀루 중':this.event;
+  if(!advancing.length&&!returning)return this.endFly();
+  const base=this.queue>0?this.queue:this.tagTarget();
+  if(base){this.queue=base;this.send()}
+ }
+ flyFeet(d){
+  for(const r of this.runners){
+   if(!r.start)continue;
+   const stride=r.spd*d/27.43;
+   // Hold a short lead on a liner. On a high arc, get back on the bag.
+   if(!this.tagPlay){
+    const lead=r.breakEarly?.975:r.stay?0:this.t<.46?.09:0;
+    r.pos+=clamp(r.start+lead-r.pos,-stride,stride);
+    r.back=r.pos>r.start+lead+.0001;
+    r.waiting=Math.abs(r.pos-r.start-lead)<.0001;
+    continue
+   }
+   if(r.out||r.safe)continue;
+   if(!r.cleared||r.cancelled){
+    if(r.react>0){r.react-=d;continue}
+    r.pos=Math.max(r.start,r.pos-stride);
+    if(r.pos===r.start){r.cleared=true;r.retouch=this.t}
+   }else if(r.to>r.start){
+    const accel=clamp((this.t-(r.retouch??this.tagStart))*3.4,0,1);
+    const ahead=this.runners.find(f=>!f.out&&f.start===r.to);
+    const limit=ahead&&ahead.pos<r.to+.04?r.to-.04:r.to;
+    r.pos=Math.min(limit,r.pos+stride*accel);
+    if(r.pos>=r.to){r.touch=this.t;r.tag=r.to;r.safe=true}
+   }
+   r.back=!r.cleared||r.cancelled;
+   r.waiting=r.safe||r.pos===r.start&&r.to===r.start;
+  }
+ }
+ get flyMoving(){
+  return this.runners.some(r=>!r.out&&!r.safe&&(!r.cleared||r.pos!==r.to))
+ }
+ flyReceive(){
+  const s=this.pass,n=s.base;
+  const appeal=this.runners.find(r=>!r.out&&!r.cleared&&r.start===n);
+  const live=this.runners.find(r=>!r.out&&!r.safe&&r.cleared&&r.to===n&&r.pos!==r.to);
+  const r=appeal||live;
+  if(r){
+   const left=Math.abs(n-r.pos)*27.43;
+   if(!appeal){
+    this.tagRunner=r;
+    if(left>.78)return
+   }
+   r.out=true;r.appeal=!!appeal;r.outAt=this.t;
+   this.tagOuts.push(r);this.turns++;this.outs++;this.gap=left/r.spd;
+   this.event=baseName(n)+(appeal?' 귀루 아웃':' 태그 아웃');
+   this.entry(s.receiver.player).po++;this.participants.push(s.receiver.player);
+   if(this.outs===3)return this.endFly();
+   this.fx('out')
+  }
+  this.tagSent.add(n);
+  const f=s.receiver;
+  const prior=this.pick;this.pick=f;
+  const target=this.nextThrow&&!this.tagSent.has(this.nextThrow)?this.nextThrow:this.tagTarget();
+  this.pick=prior;this.nextThrow=0;
+  if(target&&this.flyMoving){this.transfer(f,target);return}
+  if(!this.flyMoving)return this.endFly();
+  this.tagRunner=null
+ }
+ endFly(){
+  const last=this.tagOuts.at(-1);
+  this.clearBases();this.scored=0;
+  for(const r of this.runners){
+   if(r.out)continue;
+   if(r.safe&&r.tag===4){
+    if(this.outs<3||r.touch<last.outAt){this.scored++;this.score[this.side]++;this.entry(r.player).r++}
+   }else if(this.outs<3)this.put(r.safe?r.tag:r.start,r.player)
+  }
+  this.sacFly=!!this.scored&&!this.infieldFly;
+  this.last=this.runners.map(r=>r.start+'루 '+(r.out?r.appeal?'귀루 아웃':'태그 아웃':r.safe?'→ '+baseName(r.tag):r.retouch||r.breakEarly?'귀루':'대기')).join(' · ');
+  const label=this.turns===3?'삼중살!':this.turns===2?'병살!':this.sacFly?'희생플라이':this.infieldFly?'인필드 플라이':this.runners.some(r=>r.safe)?'태그업':'플라이 아웃';
+  this.finish(label,true)
  }
  continueTurn(out,base){
   if(!out||this.stealPlay||this.loosePlay&&!this.rushedK||this.tagPlay||!this.forced(out,base)||this.outs>=2||base<2)return false;
@@ -294,7 +429,7 @@ class Match{
  }
  phase(s){this.state=s;this.t=0}
  reset(){
-  this.picking=0;this.waitTag=0;this.tagPlay=this.tagRequest=this.cutDone=this.infieldFly=this.rushedK=false;
+  this.skyBall=this.sacFly=false;this.tagOuts=[];this.picking=0;this.waitTag=0;this.tagPlay=this.tagRequest=this.cutDone=this.infieldFly=this.rushedK=false;
   this.tagChoice='자동';this.participants=[];this.retired=[];this.turns=this.nextThrow=this.recoverAt=this.baseHit=0;
   this.cut=null;this.loosePlay=this.event=this.spill='';this.cpuLead=2.65+this.rng()*3.4;
   this.phase('ready');this.last='';this.x=this.dx=this.dh=0;this.h=1;this.swing=0;this.swingT=-1;this.ball=this.p=this.hit=this.pass=null;
@@ -316,7 +451,8 @@ class Match{
  get focusPlay(){
   if(this.cut||this.picking||this.waitTag||!this.field||!this.active||this.hit.foul||this.ball.hr)return '';
   if(this.missBase&&!this.pick&&this.fieldTime-this.looseAt<.36)return '';
-  if(this.tagRunner&&(this.pass.base-this.tagRunner.pos)*27.43>4)return 'flight';
+  if(this.tagPlay&&this.pass&&this.runners.some(r=>!r.out&&r.start===this.pass.base&&!r.cleared&&r.pos-r.start>.15))return 'flight';
+  if(this.tagRunner&&Math.abs(this.pass.base-this.tagRunner.pos)*27.43>4)return 'flight';
   if(this.pass){
    const left=this.pass.at+this.pass.duration-this.fieldTime;
    if(left<Math.min(.33,this.pass.duration*.52)&&this.atBag(this.pass))return 'bag';
@@ -380,10 +516,10 @@ class Match{
    this.swing=z?1:alt?2:3;this.swingT=this.t;this.ax=this.x;this.ah=this.h;this.fx('swish');
   }else if(this.state==='field'&&!this.hit.foul&&!this.stealPlay&&!this.picking){
    if(!this.side){
-    if(this.waitTag){if(z)this.tagUp();if(alt)this.finish('플라이 아웃',true,1);return}
+    if(this.runnerControl){this.runnerInput(key,x,y);return}
     if(this.tagPlay||!this.runners.length)return;
     const batter=this.runners.at(-1);
-    if(z)this.tagRequest=true;
+
     if(c&&!this.pass){
      for(const r of this.runners)if(r.start>0&&!this.forced(r,r.start+1)&&r.pos<r.start+1){r.back=true;r.to=r.start}
      this.holdRunners=true;return
@@ -565,6 +701,11 @@ class Match{
    if(runner)runner.pos+=Math.min(.92,this.stealDistance/27.43)
   }
   this.infieldFly=this.outs<2&&this.loaded[0]&&this.loaded[1]&&this.swing!==3&&this.hit.angle>48&&this.active.i<=5&&this.landing.y<40&&this.landing.t>2;
+  this.skyBall=this.loadedBefore&&this.outs<2&&(this.landing.t>.55||this.hit.angle>5);
+  if(this.skyBall)for(const r of this.runners)if(r.start){
+   r.breakEarly=this.steal?.from===r.start||!!(this.steal?.trail&&r.start===1)||!!(this.side&&this.hit.angle<22&&this.rng()<.28);
+   r.stay=false
+  }
   if(this.infieldFly)this.event='인필드 플라이';
   this.destinations();
  } 
@@ -654,7 +795,7 @@ class Match{
  play(d,x,y){
   const b=this.ball,a=this.active;
   if(this.picking)return this.retreat(d);
-  if(this.waitTag){this.waitTag-=d;if(this.waitTag<=0){this.waitTag=0;this.finish('플라이 아웃',true,1)}return}
+  if(this.waitTag){this.t-=d;this.waitTag-=d;if(this.waitTag<=0)this.tagUp();return}
   if(this.hit.foul){
    this.runners[0].pos+=d*.195;
    advance(b,d);this.path.push([b.x,b.h,b.y]);if(this.path.length>49)this.path.shift();
@@ -676,6 +817,10 @@ class Match{
   if(!this.pick){
    const wall=b.wall,n=b.bounces;if(this.missBase)this.rollLoose(b,d);else advance(b,d);
    if(b.wall>wall)this.fx('wall',1,Math.sign(b.x)*.6);
+   if(this.skyBall&&!this.tagPlay&&(b.bounces||b.wall||this.missBase)){
+    this.skyBall=false;
+    for(const r of this.runners){r.back=r.waiting=false}
+   }
    if(b.bounces>n&&n<3)this.fx('bounce',1/(n+1),Math.sign(b.x)*.45);
    if(b.hr){
     this.stats[2]++;this.scored=this.runners.length;for(const r of this.runners)this.entry(r.player).r++;this.clearBases();this.score[this.side]+=this.runners.length;
@@ -692,7 +837,7 @@ class Match{
    a.x+=vx*stride;a.y+=vy*stride;a.run=stride>.001?this.t:0;
    if(a.run)a.dir=Math.atan2(vx,vy);a.dive=Math.max(0,a.dive-d);
    if(this.t>Math.max(.1,this.recoverAt)&&b.h<2.05&&dist(a,b)<(a.dive>.23&&b.h<1.15?1.88:.91)+(a.player.glove-80)*.005){
-    if(!this.infieldFly&&this.catchRisk(a)){this.muff(a);return}
+    if(!this.infieldFly&&this.catchRisk(a)){if(this.skyBall)this.runners.forEach(r=>r.back=r.waiting=false);this.muff(a);return}
     this.pick=a;this.take=this.t;a.run=0;this.dove=a.dive>.23;
     this.takeSpot={x:b.x,y:b.y,h:Math.max(.09,b.h)};
     Object.assign(b,this.takeSpot);a.dir=Math.atan2(b.x-a.x,b.y-a.y);
@@ -705,11 +850,16 @@ class Match{
    }
    if(!this.missBase&&this.side&&this.t>5.7&&!this.plan&&dist(a,b)>10){this.plan=1;this.destinations()}
    if(!this.missBase&&this.side&&this.t>9.1&&this.plan===1&&dist(a,b)>14){this.plan=2;this.destinations()}
-   if(this.t-this.looseAt>15)return this.settle(0);
+   if(this.t-this.looseAt>15)return this.tagPlay?this.endFly():this.settle(0);
   }else if(!this.pass){
    Object.assign(b,this.handoff());
-   if(this.missBase&&this.t-this.take>.25&&(this.errors>=3||this.runners.every(r=>r.pos>=r.to)))return this.settle(0);
-   if(this.t-this.take>(this.side?1.19:.23/this.rate))this.send();
+   if(this.tagPlay){
+    if(!this.flyMoving)return this.endFly();
+    const target=this.tagTarget();
+    if(target&&this.t-this.take>.22){this.queue=target;this.send()}
+   }
+   else if(this.missBase&&this.t-this.take>.25&&(this.errors>=3||this.runners.every(r=>r.pos>=r.to)))return this.settle(0);
+   if(!this.tagPlay&&this.t-this.take>(this.side?1.19:.23/this.rate))this.send();
   }else{
    const k=clamp((this.t-this.pass.at)/this.pass.duration,0,1),s=this.pass;
    const turn=clamp((this.t-s.turnAt)/(s.at-s.turnAt),0,1);
@@ -730,10 +880,18 @@ class Match{
   }
   if(this.pick&&!this.pass?.released)this.path.length=0;
   else this.path.push([b.x,b.h,b.y]);if(this.path.length>49)this.path.shift();
+  if(this.tagPlay){
+   this.flyFeet(d);
+   if(this.receiving)this.flyReceive();
+   else if(!this.pass&&!this.flyMoving)this.endFly();
+   return
+  }
+  if(this.flyLive)this.flyFeet(d);
   // Runners are ordered from the lead runner back to the batter.
   // A quick runner must wait at the bag until the runner ahead clears it.
   let freeThrough=4;
   for(const r of this.runners){
+   if(r.start&&this.flyLive){freeThrough=Math.min(freeThrough,r.pos-.055);continue}
    if(r.back){r.pos=Math.max(r.start,r.pos-d*r.spd/27.43);freeThrough=r.start-1;continue}
    const old=r.pos;r.pos=Math.min(freeThrough,r.to,r.pos+d*r.spd/27.43*clamp(this.t*2.9,0,1));
    freeThrough=r.pos>=4?4:Math.ceil(r.pos)-1;

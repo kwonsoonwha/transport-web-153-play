@@ -225,11 +225,14 @@ function overlay(c,g,pr){
    c.restore()
   }
   }
-  if(!side&&g.state==='field'&&!g.loosePlay&&!g.picking&&!g.tagPlay){
+  if(!side&&g.state==='field'&&!g.loosePlay&&!g.picking&&!g.tagPlay&&!g.flyLive){
    const p=g.stealPlay?g.steal.player:g.batter;
    box(607,28,386,58);text(p.name+'   ·   '+(g.stealPlay?'주력 '+p.speed:'파워 '+p.power),800,57,27,yellow)
   }
-  if(g.waitTag){primary='태그업';second='대기';third='';hint=key('fire')+' 태그업   '+key('swap')+' 대기'}
+  if(g.runnerControl){
+   primary=g.flyLive?'선행':'태그업';second='대기';third='귀루';
+   hint='방향 없이 전원   '+key('fire')+' '+primary+'   '+key('swap')+' 대기   '+key('bomb')+' 귀루'
+  }
   else if(g.picking){primary=third='';second=side?'':'귀루';hint=side?'견제 송구':key('swap')+'  즉시 귀루!'}
   else if(g.stealPlay){primary=second=third='';hint=''}
   else if(g.hit.foul){primary=second=third=''}
@@ -322,13 +325,27 @@ function overlay(c,g,pr){
    c.save();c.translate(...q);c.rotate(Math.PI/4);c.fillStyle=white;c.fillRect(-8,-8,16,16);c.restore()
   }
   for(let r of g.runners){
+   if(r.out||r.safe&&r.tag===4)continue;
    const pos=g.caught?r.start:r.pos,n=Math.min(3,Math.floor(pos)),k=pos-n,a=bags[n],b=bags[n+1];
    const u=a[0]*(1-k)+b[0]*k,v=a[1]*(1-k)+b[1]*k;
-   ring(u,v,14,'#101b36',1,true);ring(u,v,10,yellow,1,true)
+   ring(u,v,14,'#101b36',1,true);ring(u,v,10,r.safe?mint:r.back?pink:yellow,1,true)
   }
   const base=g.pass?.base||(g.queue>0?g.queue:0);
   if(base)text(base===4?'홈':base+'루',151,293,27,mint);
   c.restore();
+  if(g.runnerControl){
+   const top=g.cameraCut&&g.cameraCut!=='flight'?177:422;
+   const list=g.runners.filter(r=>r.start).sort((a,b)=>a.start-b.start);
+   box(28,top,302,54+43*list.length,'#041127e0');
+   text(g.flyLive?'포구 전 · 선행 주의':g.waitTag?'주루 선택  '+g.waitTag.toFixed(1)+'초':'태그업 · 주루',179,top+23,25,mint);
+   if(g.waitTag)box(28,top+43,302*g.waitTag/2.1,4,yellow);
+   for(const [j,r] of list.entries()){
+    const y=top+71+j*43;
+    const label=g.flyLive?(r.breakEarly?'선행 중':r.back?'귀루 중':'대기'):r.out?(r.appeal?'귀루 아웃':'태그 아웃'):r.safe?(r.tag===4?'홈인':'세이프'):!g.waitTag&&(r.cancelled||!r.cleared)?'귀루 중':r.blocked?'앞 주자 대기':r.go?(r.start===3?'홈 도전':(r.start+1)+'루 도전'):'대기';
+    text(key(['','right','up','left'][r.start])+' '+r.start+'루',50,y,25,white,'left');
+    text(label,222,y,24,r.out||r.breakEarly&&g.flyLive?pink:r.safe?mint:yellow)
+   }
+  }
   if(g.missBase&&!g.event&&!g.pick&&g.state==='field'){
    box(594,165,412,61);
    text((g.missBase===4?'홈':g.missBase+'루')+' 송구 빠짐!',800,196,34,yellow)
@@ -407,8 +424,8 @@ function overlay(c,g,pr){
    const dy=g.cameraCut?98:g.field?209:203;
    const title=g.label;
    headline(c,title,800,dy,special?84:70,failed?'#ff9881':g.label==='스트라이크'?yellow:mint,g.t,failed?'#d52455':g.label==='스트라이크'?'#fe7d22':'#168cb0');
-   const note=g.scored?'+'+g.scored+'점    '+g.score[0]+'  :  '+g.score[1]:tight?'접전!   '+g.gap.toFixed(3)+'초 차':g.last;
-   if(note){box(531,dy+65,538,50);text(note,800,dy+90,25,special?yellow:white)}
+   const note=g.tagPlay?(g.scored?'+'+g.scored+'점   ':'')+g.last:g.scored?'+'+g.scored+'점    '+g.score[0]+'  :  '+g.score[1]:tight?'접전!   '+g.gap.toFixed(3)+'초 차':g.last;
+   if(note){const width=g.tagPlay?900:538;box(800-width/2,dy+65,width,50);text(note,800,dy+90,25,special?yellow:white)}
    return
   }
   const dy=change?374:g.cameraCut?76:g.field?201:220;
@@ -459,11 +476,18 @@ if(new URLSearchParams(location.search).has('review')){
   ['악송구 · 백업',0,1.14,.108,'fire',8],
   ['폭투',0,1,0,'',1],
   ['포일',0,1,0,'',1],
-  ['낫아웃',0,1,0,'',1]
+  ['낫아웃',0,1,0,'',1],
+  ['만루 · 세 주자 동시 태그업',0,.97,.108,'fire',1],
+  ['2·3루만 태그업',0,.97,.108,'fire',1],
+  ['뜬공 · 귀루 실패 병살',0,.97,.108,'fire',1],
+  ['뜬공 · 귀루 실패 삼중살',0,.97,.108,'fire',1],
+  ['선행 후 귀루 성공',0,.97,.108,'fire',1],
+  ['우타자 · 타격점 따라 이동',-.34,.63,.108,'fire',8],
+  ['좌타자 · 타격점 따라 이동',.34,1.37,.108,'fire',1]
  ];
  const bar=document.querySelector('header');
  document.querySelector('main').style.width='min(100vw, calc((100dvh - 44px)*16/9))';
- bar.innerHTML='<a href="./?v=1.9.0">경기 시작</a><select aria-label="장면" id="scene"></select><button id="prev" aria-label="이전 프레임">◀</button><button id="slow">재생</button><button id="next" aria-label="다음 프레임">▶</button><input id="seek" aria-label="프레임" type="range" min="0" step="1"><output id="frameNo"></output>';
+ bar.innerHTML='<a href="./?v=2.0.0">경기 시작</a><select aria-label="장면" id="scene"></select><button id="prev" aria-label="이전 프레임">◀</button><button id="slow">재생</button><button id="next" aria-label="다음 프레임">▶</button><input id="seek" aria-label="프레임" type="range" min="0" step="1"><output id="frameNo"></output>';
  bar.style.cssText='height:42px;gap:clamp(2px,1vw,12px);padding:3px;font:bold clamp(10px,1.6vw,14px) Arial';
  for(const e of bar.children)e.style.cssText='font-size:inherit;min-width:0;white-space:nowrap;padding:4px;border-radius:3px';
  $('scene').style.cssText+=';max-width:25vw;background:#183559;color:white;border:1px solid #4d759c';
@@ -486,14 +510,14 @@ if(new URLSearchParams(location.search).has('review')){
   const id=$('scene').selectedIndex;
   if(id>=20){
    sample.clearBases();
-   const setup={20:[3,6],21:[0],22:[-1,-1,0],23:[-1,-1,0],24:[0,1],25:[-1,-1,0],26:[3],27:[0],30:[0],31:[0]};
+   const setup={20:[3,6],21:[0],22:[-1,-1,0],23:[-1,-1,0],24:[0,1],25:[-1,-1,0],26:[3],27:[0],30:[0],31:[0],33:[7,5,0],34:[7,5,0],35:[3],36:[3,6],37:[3]};
    (setup[id]||[]).forEach((slot,k)=>{if(slot>=0)sample.put(k+1,sample.teams[0][slot])});
    if(id===22)sample.tagChoice='도전';
    if(id>=24&&id<=26)sample.strategy.lead='과감';
    if(id===24)sample.strategy.run='더블스틸';
    if(id===26){sample.phase('ready');sample.pickoff(1)}
    // Repeatable adverse rolls for skill drills. Every drill uses the match engine.
-   if(id===28||id>=30)sample.rng=()=>0;
+   if(id===28||id>=30&&id<=32)sample.rng=()=>0;
    if(id===29){let tested=false;sample.rng=()=>{if(!tested){tested=true;return .99}return 0}}
    if(id===30)sample.p=Physics.pitch(0,.49,.4);
    if(id===32)sample.s=2
@@ -511,7 +535,19 @@ if(new URLSearchParams(location.search).has('review')){
     const f=sample.cover[base];
     if(empty){f.x=base===1?-15:base===3?15:0;f.y=base===2?4:42}
    }
-   sample.step(input,opt);
+   const scene=$('scene').selectedIndex;
+   if(scene>=35&&scene<=37&&sample.flyLive&&!sample.sent){sample.press('fire');sample.sent=true}
+   if(scene===37&&sample.sent&&!sample.recall&&sample.flyLive&&sample.t>.48){sample.press('bomb',1,0);sample.recall=true}
+   if(sample.waitTag&&!sample.chosen){
+    sample.chosen=true;
+    if(scene===33)sample.press('fire');
+    if(scene===34){sample.press('fire',-1,0);sample.press('fire',0,1)}
+   }
+   if(scene===38||scene===39){
+    const d=scene===38?1:-1;
+    const move=clock<33?1:clock<51?0:clock<71?-1:0;
+    sample.step({x:d*move,y:d*move},{...opt,sx:100,sy:100,acc:100,brake:100})
+   }else sample.step(input,opt);
 
   }
   clock++
@@ -528,7 +564,7 @@ if(new URLSearchParams(location.search).has('review')){
  function stop(){cancelAnimationFrame(loopId);playing=false;$('slow').textContent='재생'}
  function choose(){
   stop();init();
-  while(clock<860&&!(sample.state==='result'&&sample.t>=(sample.runners.length===4&&sample.label==='홈런'?2.38:.41)))advance();
+  while(clock<1150&&!(sample.state==='result'&&sample.t>=(sample.runners.length===4&&sample.label==='홈런'?2.38:.41)))advance();
   seek.max=clock;init();paint(0)
  }
  let then=0,loopId=0;
