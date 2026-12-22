@@ -1,0 +1,158 @@
+'use strict';
+const $=id=>document.getElementById(id),key=keyName;
+let game,draw,paused=false,last=0,lag=0,sx=0,sy=0,stickId,burst=0,force=0,theme=-1;
+const keys=new Set();
+function axis(){
+ const dir=a=>prefs.keys[a].some(k=>keys.has(k))?1:0;
+ return {x:sx||dir('right')-dir('left'),y:sy||dir('up')-dir('down')}
+}
+function clearInput(){keys.clear();sx=sy=0;stickId=null;$('knob').style.transform=''}
+function effect(k,q){
+ audioRack.fx(k,q);
+ if(k==='crack'){burst=.49;force=.35+q*.65}
+ if(k==='wall'){burst=.22;force=.45}
+}
+function launch(n){
+ try{draw??=View($('pixels'),$('hud'))}catch(e){$('quick').textContent='3D 그래픽을 시작할 수 없습니다. 브라우저의 하드웨어 가속을 확인하세요.';console.error(e);return}
+ game=new Game(n,+$('level').value,effect);paused=false;theme=-1;lag=burst=0;
+ $('menu').hidden=$('pausePanel').hidden=true;$('pad').hidden=false;$('pause').disabled=false;$('pause').textContent='일시 정지';
+ audioRack.music(0);theme=0;clearInput();document.activeElement.blur();draw(game,0);last=performance.now()
+}
+function pause(yes){
+ if(!game)return;
+ const end=game.state==='end';paused=yes||end;clearInput();$('pausePanel').hidden=!paused;$('pad').hidden=paused;
+ $('pause').textContent=paused&&!end?'계속하기':'일시 정지';
+ const [a,b]=game.score,[n,h,hr]=game.stats;
+ $('heading').textContent=end?(a===b?'무승부':a>b?'승리':'패배'):'일시 정지';
+ $('summary').textContent=game.practice?'투구 '+n+'  ·  페어 타구 '+h+'  ·  홈런 '+hr:'부산 볼츠　'+a+'  :  '+b+'　서울 폭스';
+ $('resume').textContent=end?'다시 경기':'계속하기';
+ if(paused)audioRack.stop();else{last=performance.now();audioRack.music(game.side)}
+}
+$('pause').disabled=true;$('pause').onclick=e=>{e.target.blur();pause(!paused)};
+$('resume').onclick=()=>game.state==='end'?launch(game.innings):pause(false);
+$('leave').onclick=()=>{paused=false;game=null;$('pausePanel').hidden=true;$('menu').hidden=false;$('pause').disabled=true;$('pause').textContent='일시 정지';clearInput()};
+$('start').onclick=()=>launch(+$('innings').value);$('practice').onclick=()=>launch(0);
+$('full').onclick=async e=>{e.target.blur();try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('full').textContent='화면 제한'}};
+window.beforeSettings=()=>{if(game&&!paused)pause(true);clearInput()};
+window.afterSettings=()=>{$('quick').textContent=key('left')+key('right')+key('up')+key('down')+' 조준　 '+key('fire')+' 스윙　 '+key('swap')+' 강타　 '+key('bomb')+' 번트';if(game)draw(game,0)};
+afterSettings();
+for(const b of document.querySelectorAll('.setup'))b.onclick=()=>$('settings').click();
+function press(a){if(!game||paused||$('options').open)return;let {x,y}=axis();game.press(a,x,y)}
+addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey||$('options').open)return;
+ if(e.key==='Enter'&&e.target===document.body&&!game){$('start').click();return}
+ const a=Object.keys(prefs.keys).find(k=>prefs.keys[k].includes(e.code));if(!a||!game)return;
+ if(paused&&a!=='pause')return;
+ e.preventDefault();if(e.repeat||keys.has(e.code))return;
+ keys.add(e.code);if(a==='pause')pause(!paused);else press(a)
+});
+addEventListener('keyup',e=>keys.delete(e.code));
+addEventListener('blur',()=>{if(game&&!paused)pause(true);clearInput()});
+for(const b of document.querySelectorAll('[data-a]'))b.onpointerdown=e=>{e.preventDefault();press(b.dataset.a)};
+function move(e){
+ if(stickId!==e.pointerId)return;let b=$('stick').getBoundingClientRect(),r=b.width*.385;
+ let x=(e.clientX-b.x-b.width/2)/r,y=(b.y+b.height/2-e.clientY)/r,k=Math.max(1,Math.hypot(x,y));
+ if(k===1&&Math.hypot(x,y)<prefs.deadzone/100)x=y=0;
+ sx=x/k;sy=y/k;$('knob').style.transform='translate('+sx*62+'%,'+(-sy*62)+'%)'
+}
+$('stick').onpointerdown=e=>{stickId=e.pointerId;$('stick').setPointerCapture(stickId);move(e)};
+$('stick').onpointermove=move;$('stick').onlostpointercapture=()=>{sx=sy=0;stickId=null;$('knob').style.transform=''};
+function frame(now){
+ requestAnimationFrame(frame);
+ if(!game||paused)return;
+ const d=Math.min(.095,Math.max(0,(now-last)/1000));last=now;lag+=d;burst=Math.max(0,burst-d);
+ let input=axis();while(lag>=Physics.dt){game.step(input,prefs);lag-=Physics.dt}
+ if(theme!==game.side){theme=game.side;audioRack.music(theme)}
+ draw(game,burst*force*prefs.shake*.002);
+ if(game.state==='end')pause(true)
+}
+requestAnimationFrame(frame);
+function overlay(c,g,pr){
+ const navy='#041127e8',mint='#53ffe0',yellow='#ffda5d',white='#fff',pink='#ff7565',side=g.side;
+ const text=(str,x,y,s=30,col=white,align='center')=>{
+  c.textAlign=align;c.textBaseline='middle';c.font='900 '+s+'px Arial,"Malgun Gothic"';c.fillStyle=col;
+  c.shadowColor='#020714bb';c.shadowBlur=5;c.shadowOffsetY=2;c.fillText(str,x,y);c.shadowBlur=c.shadowOffsetY=0
+ };
+ const box=(x,y,w,h,col=navy)=>{c.fillStyle=col;c.beginPath();c.roundRect(x,y,w,h,10);c.fill()};
+ const ring=(x,y,r,col,w=4,fill=false)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.lineWidth=w;c.strokeStyle=c.fillStyle=col;fill?c.fill():c.stroke()};
+ const segment=(x,y,X,Y,w,col)=>{c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.lineWidth=w;c.strokeStyle=col;c.stroke()};
+ let primary='스윙',second='강타',third='번트',hint='';
+ if(g.field){
+  if(g.landing&&!g.pick&&!g.ball.hr){
+   const [x,y]=pr(g.landing.x,g.landing.y,.05);
+   c.save();c.translate(x,y);c.scale(1,.59);ring(0,0,36+6*Math.sin(g.time*7),yellow);ring(0,0,20,'#fffa',2);c.restore()
+  }
+  if(g.active&&!g.pass){
+   const [x,y]=pr(g.active.x,g.active.y,.1);
+   c.save();c.translate(x,y);c.scale(1,.64);ring(0,0,36,mint);c.restore();
+   text((side?'▼ ':'')+g.active.name,x,y-98,23,mint)
+  }
+  let prev=null;
+  g.path.forEach(([x,h,y],i)=>{const pt=pr(x,y,h);if(prev)segment(...prev,...pt,2+8*i/g.path.length,'rgba(255,207,79,'+(.75*i/g.path.length)+')');prev=pt});
+  const b=g.ball,[bx,by]=pr(b.x,b.y,b.h);
+  ring(bx,by,12,'#101220',4);ring(bx,by,10,white,0,true);
+  if(side){
+   primary='송구';second='다이빙';third='교대';
+   hint=g.pass?'송구 중':key('fire')+' 송구   → 1루  ↑ 2루  ← 3루  ↓ 홈    '+key('swap')+' 다이빙   '+key('bomb')+' 교대';
+   const target=g.pass?.base||(g.queue>0?g.queue:g.suggestion);
+   box(655,28,290,61);text((g.pass?'송구':g.queue?'예약':'추천')+'  '+(target===4?'홈':target+'루'),800,59,32,mint)
+  }else{primary='진루';second='정지';third='';hint=key('fire')+' 추가 진루　'+key('swap')+' 다음 베이스 정지　 •　목표 '+(g.runners.at(-1).to===4?'홈':g.runners.at(-1).to+'루')}
+ }else if(g.state!=='change'){
+  const [x1,y1]=pr(-.25,0,1.374),[x2,y2]=pr(.25,0,.626),[x,y]=pr(g.x,0,g.h);
+  c.strokeStyle='#ffffffb0';c.lineWidth=3;c.strokeRect(x1,y1,x2-x1,y2-y1);
+  c.strokeStyle='#ffffff50';c.lineWidth=2;
+  for(let i of [1,2]){let a=x1+(x2-x1)*i/3,b=y1+(y2-y1)*i/3;segment(a,y1,a,y2,2,'#fff6');segment(x1,b,x2,b,2,'#fff6')}
+  c.save();c.translate(x,y);c.scale(1.65,1);ring(0,0,32,'#02122da6',9);ring(0,0,32,mint,4);c.restore();ring(x,y,4,mint,0,true);
+  if(!side&&g.state==='pitch'&&g.t/g.p.t>(g.practice?0:[.07,.17,.29][g.level])){
+   const [ax,ay]=pr(g.p.x,0,g.p.h);
+   const time=g.remaining;ring(ax,ay,18+Math.abs(time-.115)*161,time<.18?yellow:'#fff9',5);
+   ring(ax,ay,17,yellow,3);
+   if(time<.192&&time>.047&&!g.swing)text('지금!',ax,ay-62,31,yellow);
+  }
+  if(g.state==='pitch'){
+   let b=g.ball,[u,v]=pr(b.x,b.y,b.h);
+   ring(u,v,11+b.h*2,'#6b241b',3);ring(u,v,10+b.h*2,white,0,true);
+   segment(u-5,v-8,u-5,v+8,2,pink);segment(u+5,v-8,u+5,v+8,2,pink)
+  }
+  hint='방향키 조준　 '+key('fire')+' 스윙　 '+key('swap')+' 강타　 '+key('bomb')+' 번트';
+  if(side){
+   primary=g.state==='charge'?'릴리스':'투구';second='구종';third='중앙';
+   hint='방향키 코스　 '+key('swap')+' 구종　 '+key('fire')+' 시작 → 노란 칸에서 '+key('fire')+' 한 번 더';
+   if(g.state==='charge'){
+    box(587,661,426,64);box(605,681,390,22,'#677a90');box(897,681,61,22,yellow);box(600+g.meter*390,671,10,42,white)
+   }
+  }
+  if(side||g.practice){box(656,32,288,62);text(key('swap')+'  '+Physics.pitches[g.type][0]+(g.practice?' · 연습':''),800,64,29,yellow)}
+ }
+ const names=[third,second,primary];
+ document.querySelectorAll('[data-a]').forEach((b,i)=>{if(b.textContent!==names[i])b.textContent=names[i];b.hidden=!names[i]});
+ box(28,27,390,133);box(28,27,9,133,mint);
+ for(let i of [0,1]){text(['부산 볼츠','서울 폭스'][i],57,66+i*52,30,i?pink:mint,'left');text(g.score[i],233,66+i*52,39);if(side===i)text('◀',269,66+i*52,18,yellow)}
+ text(g.inning+' '+(side?'▼':'▲'),343,63,28,yellow);
+ for(let j=0;j<3;j++){c.save();c.translate(343+(1-j)*31,j===1?94:121);c.rotate(Math.PI/4);c.fillStyle=g.loaded[j]?yellow:'#536582';c.fillRect(-11,-11,22,22);c.restore()}
+ box(1352,27,220,133);
+ for(let i=0;i<3;i++){
+  text('BSO'[i],1391,55+i*39,27);
+  for(let j=0;j<[3,2,2][i];j++)ring(1440+j*40,55+i*39,12,j<[g.b,g.s,g.outs][i]?[mint,yellow,pink][i]:'#364964',1,true);
+ }
+ if(g.hit){box(1207,176,365,95);text('타구  '+g.hit.v+' km/h   •   '+g.hit.angle+'°',1390,205,26,yellow);text('거리  '+Math.round(Math.hypot(g.ball.x,g.ball.y))+' m',1390,246,26)}
+ else if(g.p&&['pitch','result'].includes(g.state)){box(1240,175,332,57);text(Physics.pitches[g.p.index][0]+'   '+g.p.speed+' km/h',1406,205,27)}
+ if(burst>0){
+  c.save();c.globalCompositeOperation='lighter';
+  for(let i=0;i<64*prefs.particles/100;i++){
+   let a=i*2.4,r=(.5-burst)*(600+(i%8)*116),x=800+Math.cos(a)*r,y=456+Math.sin(a)*r;
+   segment(x,y,x+Math.cos(a)*51,y+Math.sin(a)*51,2+i%5,'rgba(255,175,43,'+burst*force*1.5+')')
+  }
+  c.fillStyle='rgba(255,203,106,'+Math.max(0,burst-.31)*prefs.flash*.018+')';c.fillRect(0,0,1600,900);c.restore();
+ }
+ if(g.state==='result'||g.state==='change'){
+  const change=g.state==='change';
+  box(508,296,584,173);
+  text(change?g.inning+'회 '+(side?'말  •  수비':'초  •  공격'):g.label,800,357,62,yellow);
+  text(change?(side?'코스를 조준하고 '+key('fire')+'로 투구':'공이 올 때 원을 맞춰 스윙'):g.last||((g.line[side]+1)+'번 타자'),800,428,27);
+ }else if(hint&&prefs.guide){
+  const w=Math.max(650,Math.min(949,hint.length*24));
+  box(800-w/2,806,w,68);text(hint,800,842,Math.min(28,1480/hint.length),white)
+ }
+}
+
