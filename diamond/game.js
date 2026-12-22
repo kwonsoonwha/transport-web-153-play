@@ -553,6 +553,24 @@ class Match{
   if(this.pick)return 'grab';
   return this.ball.h<3.9&&dist(this.active,this.ball)<6.6?'approach':''
  }
+ // Advance the visible turn on simulation ticks, including in replays.
+ // Never feed this angle back into movement, throw targets or rulings.
+ facePlay(d){
+  const b=this.ball,s=this.pass;
+  for(const f of this.f){
+   if(!f)continue;
+   const dx=b.x-f.x,dy=b.y-f.y;
+   let target=Math.atan2(dx,-dy);
+   const run=f.run&&this.fieldTime-f.run<.09;
+   if(s?.thrower===f)target=Math.PI-s.angle;
+   else if(f===s?.receiver&&!s.wild)target=-s.angle;
+   else if(f===this.pick||run&&(f!==this.active||dx*dx+dy*dy>8))target=Math.PI-f.dir;
+   const yaw=f.poseYaw??Math.atan2(-f.x,f.y);
+   const delta=target-yaw;
+   const step=d*(13.4+(f.player.glove-75)*.025);
+   f.poseYaw=yaw+clamp(Math.atan2(Math.sin(delta),Math.cos(delta)),-step,step)
+  }
+ }
  // Ball ownership changes only when glove and throwing hand meet.
  handoff(){
   const a=this.pick,s=this.pass,t=this.fieldTime;
@@ -802,7 +820,7 @@ class Match{
     if(this.t>.245)this.callPitch();
     break;
    case 'impact':if(this.t>=.144){this.phase('field');this.field=true}break;
-   case 'field':this.play(d,x,y);this.watchRunners(d);this.trackPlay(d);break;
+   case 'field':this.play(d,x,y);this.facePlay(d);this.watchRunners(d);this.trackPlay(d);break;
    case 'result':
     if(this.returnPitch&&!this.returned&&this.t>=.85){
      this.returned=true;this.fx('tossCatch',.63)

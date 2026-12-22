@@ -285,9 +285,10 @@ function DiamondMotion(T){
  function arm(m,i,target,pole,rx=0,ry=0,rz=0){
   const {u,l,h,j}=m.arms[i],p=m.p;
   const sh=link(V(.225*j*p.build,.371,.002),m.body);
-  if(!m.low&&(m.role==='pitch'||m.role==='catch')){
+  if(m.role==='pitch'||m.role==='catch'||m.role==='field'){
    const delta=target.clone().sub(sh);
-   if(delta.lengthSq()>.668**2)target.copy(sh).add(delta.setLength(.668))
+   const reach=m.low?.665:.668;
+   if(delta.lengthSq()>reach*reach)target.copy(sh).add(delta.setLength(reach))
   }
   const elbow=joint(sh,target,pole,.336);
   seg(u,sh,elbow);seg(l,elbow,target);h.position.copy(target);h.rotation.set(rx,ry,rz,'YXZ');
@@ -579,19 +580,25 @@ function DiamondMotion(T){
   const tee=throwing?t-s.at:-5,age=owns?t-g.take:0;
   const receiving=!before&&a===g.receiver&&g.receiving;
   const taking=!before&&s?.released&&a===g.expectedGlove;
-  const inbound=receiving||taking;
+  const inbound=receiving&&!g.carry||taking;
   const tag=receiving&&g.tagRunner?ramp(g.tagAge+(g.state==='result'?g.t:0),0,g.tagDelay):0;
   const bend=throwing?pulse(tee,-.245,-.104,-.086,.05):0,follow=throwing?pulse(tee,-.096,.112,.21,.554):0;
   const gap=chases?Math.hypot(b.x-a.x,b.y-a.y):Infinity;
   const aerial=chases&&b.h>1.08&&b.vh<0;
   const pickup=chases?ramp(gap,aerial?8:3.64,.91)*ramp(b.h,6,2.1):0;
-  const gathered=owns?1-ramp(age,.018,g.dove?.38:.176):0;
+  // A pivot starts in the incoming catch, not a second ground-ball scoop.
+  const pivot=owns&&g.pivot?.fielder===a&&g.pivot.at===g.take;
+  const gatherEnd=throwing?min(g.dove?.38:.176,max(.038,s.at-g.take-.205)):g.dove?.38:.176;
+  const gathered=owns&&!pivot?1-ramp(age,.012,gatherEnd):0;
+  const recoil=pivot&&!g.pivot.carry?1-ramp(age,.006,gatherEnd):0;
   const high=chases?ramp(b.h,.36,1.57):owns?ramp(g.takeSpot?.h||0,.36,1.57):0;
   const grab=max(pickup,gathered),low=grab*(1-high);
-  const stretch=inbound?(receiving?1:ramp(t-s.at-s.duration,-.36,-.035)):0;
+  const stretch=receiving&&g.carry?tag:inbound?(receiving?1:ramp(t-s.at-s.duration,-min(.36,s.duration),-.035)):recoil;
   const diving=before?0:max(pulse(.72-(a.dive||0),0,.216,.437,.72),g.dove?gathered:0);
-  const running=before?0:(a.run?1-ramp(t-a.run,.024,.14):0)*(1-diving)*(1-.82*stretch);
-  let aim=before?Math.atan2(-a.x,a.y):inbound&&s?-s.angle:owns||running||diving?PI-(a.dir||0):Math.atan2(b.x-a.x,a.y-b.y);
+  const carrying=owns&&g.carry?.holder===a;
+  const plant=carrying?ramp(Math.hypot(a.x-Physics.bases[g.carry.base][0],a.y-Physics.bases[g.carry.base][1]),0,1.06):1;
+  const running=before?0:(a.run?1-ramp(t-a.run,.024,.14):0)*(1-diving)*(1-stretch)*(1-grab)*plant;
+  let aim=before||a.poseYaw==null?Math.atan2(-a.x,a.y):a.poseYaw;
   if(tag){
    const base=g.playBase,delta=g.picking||g.tagRunner.back?1:-1;
    const [u,v]=Physics.bases[clamp(base+delta,0,4)];
@@ -609,7 +616,8 @@ function DiamondMotion(T){
   const hips=V(.076*sin(beat*.72)*(1-intoPlay),.896-depth-.055*cos(q*2)*running,.176*stretch+.167*follow).lerp(V(0,.222,-.046),diving);
   const lean=.127+athletic*(1-intoPlay)+.699*low+.396*tag+.205*stretch+.226*running+.047*bend+.396*follow-.29*high*grab;
   trunk(m,hips,.24*swing+.69*bend-.48*follow,-.409*swing+.973*bend-1.068*follow,lean*(1-diving)+1.393*diving,.045*sin(beat)+.156*stretch,scan*(a.x<0?.68:-.68),.082+.49*low-.486*grab*high+.415*tag+.39*diving,g.time);
-  const hands=[];
+  const hands=[],release=V(-.28,1.51,.57);
+  const exchange=V(.023,1.145,.402);
   for(let i=0;i<2;i++){
    const j=i?1:-1,pump=stride(m,i,q),shoe=m.legs[i].f;
    const base=V(j*(.236+.425*depth),.113,j*(.071+.236*stretch+.289*follow));
@@ -619,23 +627,33 @@ function DiamondMotion(T){
    const hand=V(j*.226,.842-depth*1.48+j*.066*cos(beat),.464+.042*sin(beat));
    hand.lerp(pump,running).lerp(V(j*.083+.05,.163+.149*(1-i)+high*(1.37+.29*i),.764-.396*high),grab);
    if(owns){
-    const chest=V(.023,1.167,.37);
-    hand.lerp(chest,(1-gathered)*(1-running));
+    // Keep possession against the chest on a self-cover. Only the
+    // free arm pumps while the glove moves with the upper body.
+    hand.lerp(exchange,(1-gathered)*(carrying&&i?1:1-running));
     if(throwing){
-     const h=i?path(tee,[[-.244,.054,1.18,.394],[-.114,.232,1.19,.621],[0,.237,.99,.409],[.24,.393,.74,.24]]):
-      path(tee,[[-.244,-.028,1.174,.369],[-.119,-.51,1.458,-.318],[-.056,-.414,1.822,.062],[0,-.28,1.583,.721],[.108,.172,.896,.933],[.239,.398,.679,.42],[.568,-.279,.78,.31]]);
-     hand.lerp(h,ramp(tee,-.263,-.205))
+     // Bring both hands together before the arm loads. Use the same
+     // release point for the last held ball and the first flight sample.
+     const h=i?path(tee,[[-.19,...exchange.toArray()],[-.106,.205,1.19,.56],[0,.237,.99,.409],[.24,.393,.74,.24]]):
+      path(tee,[[-.19,...exchange.toArray()],[-.108,-.476,1.45,-.236],[-.05,-.413,1.77,.09],[0,...release.toArray()],[.108,.172,.896,.79],[.239,.398,.679,.42],[.568,-.279,.78,.31]]);
+     hand.lerp(h,ramp(tee,-.204,-.19))
     }
    }
-   if(inbound){
+   if(stretch){
     hand.lerp(i?V(.192-.217*tag,1.017-.842*tag,.911-.24*tag):V(-.416,.773,.162),stretch)
    }
    hand.lerp(V(.191*j,.144+.068*i,i?1.235:.782),diving);
    arm(m,i,hand,V(.83*j,-1+(!i?bend*1.96:0),-.532),i?-.48+low*2.78+tag*2.64:.08,.134*j);
    hands.push(hand)
   }
-  if(throwing&&tee>-.212&&!s.released){m.orb.position.copy(hands[0]);m.orb.visible=true}
-  return {mitt:at(m,hands[1]),start:at(m,V(-.28,1.583,.721)),pickup,gap}
+  // The palm centre is inside the fist. Roll the ball onto the
+  // fingertips as the hands separate and start the flight there.
+  const fingers=V(-.042,.082,.046);
+  release.add(fingers);
+  if(throwing&&tee>=-.204&&!s.released){
+   m.orb.position.copy(hands[0]).addScaledVector(fingers,ramp(tee,-.204,-.155));
+   m.orb.visible=true
+  }
+  return {mitt:at(m,hands[1]),start:at(m,release),pickup,gap}
  }
  function preDefense(g,lead){
   for(let a of g.f)if(a&&a.i>1){
@@ -711,6 +729,7 @@ function DiamondMotion(T){
    if(x< -2*scale||x>480+2*scale||y< -scale||y>270+2.5*scale)continue;
    const pose=defend(g,a,x,y,scale,false,a.i>5);
    if(s?.thrower===a)layer.from=pose.start;
+   if(g.pick===a)layer.held=pose.mitt;
    if(s?.released&&a===g.expectedGlove)layer.to=pose.mitt;
    if(!g.pick&&a===g.active&&pose.pickup>0){
     layer.near=pose.mitt;layer.weight=pose.pickup*ramp(pose.gap,2.6,.86)*ramp(b.h,3.2,1.96)

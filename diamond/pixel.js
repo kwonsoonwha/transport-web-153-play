@@ -1958,7 +1958,8 @@ function View(canvas,hud){
    const pocketAge=g.follow.deep&&g.pick?.i>=6&&g.caughtAt!=null?g.time-g.caughtAt:t0-g.take;
    if(g.pick&&g.takeSpot&&pocketAge<.18){
     let [x,y]=pt(g.takeSpot.x,g.takeSpot.y,g.takeSpot.h);
-    if(g.pivot?.relay&&g.pivot.fielder===g.pick){
+    if(layer?.held)[x,y]=layer.held;
+    else if(g.pivot?.relay&&g.pivot.fielder===g.pick){
      const f=g.pick,[px,py]=project(f.x,f.y);
      const size=(.188+clamp((py-150)*.00021,-.021,.025))*zoom;
      const lateral=Math.abs(Math.sin(g.pivot.angle))>.52;
