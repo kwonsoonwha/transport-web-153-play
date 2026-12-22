@@ -111,3 +111,14 @@ dialog#prefs{
 #prefs .prefShortcuts button{min-height:34px;font-size:13px;padding:5px 10px}
 @media(max-width:700px){header #settings{background:#071a29e0}}
 @media(max-height:420px){#touch:has(#touchGun:not([hidden])){grid-template-columns:repeat(4,auto)}}
+#touch button{padding-inline:0;white-space:nowrap}
+#touch:has(#touchGun:not([hidden])) #rocket{width:58px;height:58px}
+@media(max-aspect-ratio:4/5){
+ #touch:has(#touchGun:not([hidden])){bottom:max(74px,9%);gap:6px}
+}
+@media(max-height:420px){
+ #touch:has(#touchGun:not([hidden])){bottom:62px;gap:5px}
+}
+@media(max-width:380px){
+ #touch:has(#touchGun:not([hidden])){grid-template-columns:repeat(4,auto)}
+}
