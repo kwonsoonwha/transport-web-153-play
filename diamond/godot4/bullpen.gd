@@ -5,6 +5,18 @@ var motion: Delivery
 const W := .86
 const ARM := Delivery.MOUND+(Delivery.RELEASE-Delivery.PIVOT)*Delivery.SCALE
 const MITT := Vector2(640,372)
+const GLOVE_SCALE := 2.24
+const CLOSE_TIME := .108
+const OPEN := Vector2(168,82)
+const CLOSED := Vector2(153.5,94)
+const SHOULDER := Vector2(135,102)
+const ELBOW := Vector2(163,101)
+const POCKET_RADII := Vector2(26,28)
+const SHIFT_SPEED := 225.0
+var catcher_body: Texture2D
+var catcher_sleeve: Texture2D
+var catcher_mitt: Texture2D
+var entry_offset := Vector2.ZERO
 const BAT := Vector2(430,570)
 const BLUE := Color("112337")
 const GOLD := Color("ffce55")
@@ -39,7 +51,12 @@ func _ready():
             img.fill_rect(Rect2i(8*256+53,21,19,16),Color.TRANSPARENT)
             img.fill_rect(Rect2i(9*256+180,42,25,28),Color.TRANSPARENT)
         if asset == "catch":
+            # The open mitt has a painted ball. Sample adjacent leather on
+            # the working copy, preserving the seated ball in the closed cel.
+            var leather := img.get_region(Rect2i(6*256+159,74,7,4))
+            img.blit_rect(leather,Rect2i(0,0,7,4),Vector2i(6*256+167,79))
             img.fill_rect(Rect2i(7*256+201,47,23,22),Color.TRANSPARENT)
+            split_catcher(img.get_region(Rect2i(6*256,0,256,256)))
         strips[asset] = ImageTexture.create_from_image(img)
     motion = Delivery.new(strips["pitch"].get_image(),strips["miss"].get_image(),strips["contact"].get_image())
     prepare(0)
@@ -63,6 +80,7 @@ func prepare(index: int):
     paused = false
     rate_clock = 0.0
     secured = false
+    entry_offset = Vector2.ZERO
     result = ""
     queue_redraw()
 
@@ -73,6 +91,45 @@ func project(p:Vector3) -> Vector2:
 
 func pocket() -> Vector2:
     return MITT + Vector2(glove_offset,0)
+
+# The receiver absorbs the impact only after a valid pocket crossing.
+# Keep the original stance and the feet fixed. The elbow is derived from
+# the rigid glove/forearm transform so the cuff follows the wrist.
+func split_catcher(open_cel:Image):
+    catcher_mitt = Delivery.cut(open_cel,[
+        Vector2(149,60),Vector2(190,60),Vector2(190,116),Vector2(156,113),
+        Vector2(160,102),Vector2(158,95),Vector2(149,92)],false)
+    catcher_sleeve = Delivery.cut(open_cel,[
+        Vector2(130,90),Vector2(145,89),Vector2(158,94),Vector2(161,102),
+        Vector2(157,116),Vector2(144,116),Vector2(130,107)],false)
+    open_cel.fill_rect(Rect2i(145,60,45,56),Color.TRANSPARENT)
+    open_cel.fill_rect(Rect2i(142,90,3,25),Color.TRANSPARENT)
+    catcher_body = ImageTexture.create_from_image(open_cel)
+
+func glove_transform(age:float) -> Transform2D:
+    var u := smoothstep(0,CLOSE_TIME,age)
+    return Transform2D(-.31*u,OPEN.lerp(CLOSED,u)+Vector2(0,1.8*sin(PI*u)))
+
+func seated_ball(age:float) -> Vector2:
+    var hand := glove_transform(age)
+    var shift := Vector2(-GLOVE_SCALE,GLOVE_SCALE)*(hand.origin-OPEN)
+    var inset := entry_offset.rotated(-hand.get_rotation())*(1.0-smoothstep(0,.064,age))
+    return pocket()+shift+inset
+
+func draw_receive(age:float):
+    var hand := glove_transform(age)
+    var mirror := Vector2(-GLOVE_SCALE,GLOVE_SCALE)
+    var camera := Transform2D(0,mirror,0,pocket()-mirror*OPEN)
+    var arm := hand*(ELBOW-OPEN)-SHOULDER
+    var rest := ELBOW-SHOULDER
+    var sleeve := Transform2D(rest.angle_to(arm),Vector2(arm.length()/rest.length(),1),0,SHOULDER)
+    draw_set_transform_matrix(camera)
+    draw_texture(catcher_body,Vector2.ZERO)
+    draw_set_transform_matrix(camera*hand)
+    draw_texture(catcher_mitt,-OPEN)
+    draw_set_transform_matrix(camera*sleeve)
+    draw_texture(catcher_sleeve,-SHOULDER)
+    draw_set_transform(Vector2.ZERO)
 
 func ball_at(t:float) -> Vector2:
     if t<=0: return ARM
@@ -92,7 +149,8 @@ func fire():
         swinging=time
 
 func step(d:float):
-    glove_offset=move_toward(glove_offset,glove_target,d*225)
+    var previous_glove := glove_offset
+    glove_offset=move_toward(glove_offset,glove_target,d*SHIFT_SPEED)
     var old := time
     time += d
     if old<meeting and time>=meeting:
@@ -113,8 +171,12 @@ func step(d:float):
     if contact:
         hit.advance(time-maxf(old,meeting))
     elif old < caught_at and time>=caught_at:
-        var gap := (ball_at(caught_at)-pocket())/Vector2(26,28)
-        secured = gap.length_squared() <= 1.0
+        # Sample both objects at the crossing, even if the step overshoots.
+        var cross_x := move_toward(previous_glove,glove_target,(caught_at-old)*SHIFT_SPEED)
+        var gap := ball_at(caught_at)-(MITT+Vector2(cross_x,0))
+        secured = (gap/POCKET_RADII).length_squared() <= 1.0
+        if secured:
+            entry_offset = gap
         result = "SWING & MISS" if swinging!=INF else "CALLED STRIKE"
         if not secured:
             loose.pos = pitch.sample(caught_at)
@@ -129,7 +191,7 @@ func step(d:float):
 
 func _physics_process(d:float):
     if not playing and glove_offset != glove_target:
-        glove_offset = move_toward(glove_offset,glove_target,d*225)
+        glove_offset = move_toward(glove_offset,glove_target,d*SHIFT_SPEED)
         queue_redraw()
     if playing and not paused:
         # Limit visual jumps at a low render rate without skipping the handoff.
@@ -255,16 +317,17 @@ func _draw():
     var reach:=smoothstep(meeting-.16,meeting-.07,time)
     var glove_frame:=clampi(int((time+W)*7),0,5)
     if reach>.24:glove_frame=6
-    if secured and time>=caught_at+.056:glove_frame=7
-    # Keep both cleats grounded. Frame 7 already has the closed mitt lower and inward.
-    var root:=pocket()+Vector2(58,107)*2.24
-    cel("catch",glove_frame,root,Vector2(110,189),2.24,true)
+    var age := time-caught_at
+    if secured and age<CLOSE_TIME:
+        draw_receive(age)
+    else:
+        if secured: glove_frame=7
+        cel("catch",glove_frame,pocket(),OPEN,GLOVE_SCALE,true)
     if i==8 and time<0:draw_ball(ARM,4.7)
     if time>=0 and (contact or time<caught_at):
         draw_ball(ball_at(time),clampf(4.7+flight*8.3 if not contact else 13/(1+.076*hit.pos.y),2,13))
-    elif secured and time< caught_at+.056:
-        var sink := smoothstep(0,.056,time-caught_at)
-        draw_ball(ball_at(caught_at).lerp(pocket(),sink),lerpf(13,6,sink))
+    elif secured and age<CLOSE_TIME:
+        draw_ball(seated_ball(age),lerpf(13,6,smoothstep(0,CLOSE_TIME,age)))
     elif not secured and not contact and time>=caught_at and loose.pos.y>-5:
         draw_ball(project(loose.pos)+Vector2(0,-loose.pos.y*61),13-loose.pos.y*2)
     draw_rect(Rect2(0,0,1280,64),BLUE)

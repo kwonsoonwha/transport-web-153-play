@@ -13,6 +13,18 @@ var finish: Texture2D
 var back_foot: Texture2D
 var barrel: Texture2D
 var knob: Texture2D
+var lead_a: Texture2D
+var lead_b: Texture2D
+var trail_a: Texture2D
+var trail_b: Texture2D
+var trail_sock: Texture2D
+var trail_boot: Texture2D
+var off_glove: Texture2D
+const HIP := Vector2(110,119)
+const KNEE := Vector2(82,145)
+const ANKLE := Vector2(61,123)
+const LEAN := .284
+const STRIDE := .284
 const MOUND := Vector2(640,284)
 const PIVOT := Vector2(118,196)
 const SCALE := .82
@@ -38,6 +50,8 @@ static func cut(src:Image, points:PackedVector2Array, erase:bool) -> Texture2D:
 func _init(p:Image,m:Image,bat:Image):
     var first := p.get_region(Rect2i(8*256,0,256,256))
     var end := p.get_region(Rect2i(9*256,0,256,256))
+    # Two dark rows from the painted ball sit outside the cleared region.
+    first.fill_rect(Rect2i(58,37,7,2),Color.TRANSPARENT)
     fore = cut(first,[Vector2(58,34),Vector2(76,34),Vector2(103,57),Vector2(91,69),Vector2(60,51)],false)
     upper = cut(first,[Vector2(87,63),Vector2(98,53),Vector2(115,69),Vector2(111,84),Vector2(101,84)],false)
     # Preserve the red shoulder cap beneath the moving compression sleeve.
@@ -51,8 +65,17 @@ func _init(p:Image,m:Image,bat:Image):
         for x in range(126,171):
             if y>114-(x-128)*.45 and (y<126 or x>133):
                 end.set_pixel(x,y,Color.TRANSPARENT)
-    torso_a = ImageTexture.create_from_image(first)
-    torso_b = ImageTexture.create_from_image(end)
+    # Keep the lead cleat in its original coordinates. The overlap under
+    # the belt and inside the knee hides the seams as the hips turn.
+    lead_a = cut(first,[Vector2(108,135),Vector2(128,124),Vector2(153,138),Vector2(153,206),Vector2(110,206)],false)
+    lead_b = cut(end,[Vector2(106,131),Vector2(128,120),Vector2(139,136),Vector2(139,206),Vector2(110,206)],false)
+    trail_a = cut(first,[Vector2(75,148),Vector2(93,109),Vector2(135,124),Vector2(131,130),Vector2(111,141),Vector2(98,164),Vector2(88,163),Vector2(79,157)],false)
+    trail_b = cut(end,[Vector2(69,144),Vector2(93,112),Vector2(103,101),Vector2(130,117),Vector2(128,125),Vector2(109,135),Vector2(87,155),Vector2(73,154)],false)
+    trail_sock = cut(end,[Vector2(58,121),Vector2(66,122),Vector2(82,127),Vector2(81,140),Vector2(73,145),Vector2(60,132)],false)
+    trail_boot = cut(end,[Vector2(44,137),Vector2(44,123),Vector2(56,113),Vector2(67,114),Vector2(68,126),Vector2(62,130),Vector2(57,141)],false)
+    off_glove = cut(first,[Vector2(150,102),Vector2(164,111),Vector2(161,133),Vector2(137,130),Vector2(135,119),Vector2(143,110)],true)
+    torso_a = cut(first,[Vector2(88,32),Vector2(174,32),Vector2(174,130),Vector2(137,130),Vector2(100,116),Vector2(90,111)],false)
+    torso_b = cut(end,[Vector2(94,42),Vector2(168,42),Vector2(168,113),Vector2(133,123),Vector2(112,123),Vector2(98,106)],false)
     # Both gloves and the bat share one transform, including the knob.
     var body := m.get_region(Rect2i(8*256,0,256,256))
     var standing := m.get_region(Rect2i(3*256,0,256,256))
@@ -107,9 +130,44 @@ static func limb(canvas:Node2D,tex:Texture2D,base:Vector2,tip:Vector2,start:Vect
     canvas.draw_set_transform_matrix(trans)
     canvas.draw_texture(tex,-base)
 
+# All joints are in the original 256 px pitch cel. The knee rises before
+# the shoe swings out from behind it. Preserve foreshortening at release.
+static func hip_turn(t:float) -> float:
+    return smoothstep(0,HANDOFF*.91,t)
+
+static func knee_path(t:float) -> Vector2:
+    return HIP+(KNEE-HIP).rotated(STRIDE*(hip_turn(t)-1.0))
+
+static func ankle_path(t:float) -> Vector2:
+    var swing := smoothstep(.005,HANDOFF,t)
+    var reach := lerpf(.345,1.0,smoothstep(.0,.84,swing))
+    return knee_path(t)+(ANKLE-KNEE).rotated(-1.51*(1.0-swing))*reach
+
+static func pose(canvas:Node2D,tex:Texture2D,pivot:Vector2,at:Vector2,angle:float):
+    canvas.draw_set_transform(MOUND+(at-PIVOT)*SCALE,angle,Vector2.ONE*SCALE)
+    canvas.draw_texture(tex,-pivot)
+
 func deliver(canvas:Node2D,t:float):
-    canvas.draw_set_transform(MOUND,0,Vector2.ONE*SCALE)
-    canvas.draw_texture(torso_a if t<.052 else torso_b,-PIVOT)
+    var hip := hip_turn(t)
+    var knee := knee_path(t)
+    var ankle := ankle_path(t)
+    var boot := smoothstep(.009,HANDOFF,t)
+    # The glove tucks behind the rotating chest before the jersey changes.
+    var tuck := smoothstep(.0,.061,t)
+    pose(canvas,off_glove,Vector2(148,117),Vector2(148,117)-Vector2(27,17)*tuck,-.48*tuck)
+    pose(canvas,lead_a if hip<.45 else lead_b,PIVOT,PIVOT,0)
+    limb(canvas,trail_sock,ANKLE,KNEE,ankle,knee)
+    pose(canvas,trail_boot,ANKLE,ankle,-.56*(1.0-boot))
+    if hip<.45:
+        pose(canvas,trail_a,HIP,HIP,STRIDE*hip)
+    else:
+        pose(canvas,trail_b,HIP,HIP,STRIDE*(hip-1.0))
+    # Change the jersey drawing only once the silhouettes are aligned.
+    var lean := smoothstep(0,HANDOFF,t)
+    if lean<.5:
+        pose(canvas,torso_a,HIP,HIP,LEAN*lean)
+    else:
+        pose(canvas,torso_b,HIP,HIP,LEAN*(lean-1.0))
     var joint := elbow_path(t)
     limb(canvas,upper,SHOULDER,ELBOW,shoulder_path(t),joint)
     limb(canvas,fore,ELBOW,FIST,joint,wrist_path(t))
