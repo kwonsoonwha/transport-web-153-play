@@ -4,7 +4,7 @@
 const Physics=(()=>{
 const dt=1/240,R=.0366,clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),hyp=Math.hypot;
 const bases=[[0,0],[19.396,19.396],[0,38.792],[-19.396,19.396],[0,0]];
-const pitches=[['포심',151,38,195],['슬라이더',137,-155,-35],['커브',119,-105,-210],['체인지업',127,105,42]];
+const pitches=[['포심',151,38,195],['슬라이더',137,-155,-35],['커브',119,-105,-210],['체인지업',127,105,42],['커터',145,-87,105],['싱커',143,153,-42],['스플리터',133,22,-142],['스위퍼',129,-252,4],['투심',147,129,94],['너클커브',124,-67,-246]];
 const fence=a=>98+23*Math.cos(2*a);
 function ball(x,y,h,vx,vy,vh,top,side){
  return {x,y,h,vx,vy,vh,top,side,bounces:0,wall:0,land:0,hr:false};
@@ -59,18 +59,19 @@ function pitch(index,x,h,boost=0,breakScale=1){
 }
 // Arcade contact envelope around the barrel. Swing phase changes the face
 // normal; a glancing blow loses normal velocity and gains spin.
-function strike(p,x,h,late,kind,hand=1,batter=null){
+function strike(p,x,h,late,kind,hand=1,batter=null,style='기본'){
  const power=kind===2,bunt=kind===3;
  const dx=p.x-x,dz=p.h-h;
  // Contact expands the barrel and timing window. Power changes bat speed.
- const aim=1+((batter?.contact??75)-75)*.0065;
+ const aim=(style==='커트'?1.14:1)+((batter?.contact??75)-75)*.0065;
  const q=Math.hypot(dx/(power?.245:.34)/aim,dz/(power?.205:.29)/aim,late/(bunt?.18:power?.092:.122)/Math.sqrt(aim));
  if(q>=1)return null;
  const sweet=Math.pow(1-q*q,.82);
- const bat=(power?33.4:27.4)*(1+((batter?.power??75)-75)*(power?.005:.0038));
- const v=bunt?6+7*sweet:(1.27*bat+.207*p.speed/3.6)*(.36+.64*sweet);
- const yaw=clamp((bunt?x*1.8:hand*late*9.6+dx*1.65+p.x*.48),-1.38,1.38);
- const el=clamp((bunt?-.17:power?.44:.235)+dz*3.8+late*.7,-.76,1.32);
+ const bat=(style==='커트'?.82:1)*(power?33.4:27.4)*(1+((batter?.power??75)-75)*(power?.005:.0038));
+ const v=bunt?(6+7*sweet)*(style==='푸시번트'?1.38:style==='희생번트'?.7:1):(1.27*bat+.207*p.speed/3.6)*(.36+.64*sweet);
+ const bias=style==='당겨치기'?-.34:style==='밀어치기'?.34:0;
+ const yaw=clamp((bunt?x*1.8+(style==='3루 번트'?-.55:style==='1루 번트'?.55:0):hand*(late*9.6+bias)+dx*1.65+p.x*.48),-1.38,1.38);
+ const el=clamp((bunt?-.17:style==='어퍼스윙'?.53:style==='다운스윙'?-.16:power?.44:.235)+dz*3.8+late*.7,-.76,1.32);
  const b=ball(p.x,.03,p.h,v*Math.cos(el)*Math.sin(yaw),v*Math.cos(el)*Math.cos(yaw),v*Math.sin(el),clamp(110+dz*1040+(power?63:0),-170,340),-dx*420);
  // For a grounder near the chalk, check the baseline crossing. A fly is
  // judged at first landing, including the lateral drift from sidespin.

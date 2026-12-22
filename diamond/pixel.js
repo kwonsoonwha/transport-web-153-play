@@ -342,7 +342,7 @@ function View(canvas,hud){
  }
  function pitcher(g){
   const wind=g.state==='wind',live=g.state==='pitch',ready=['ready','charge','change'].includes(g.state);
-  const u=wind?clamp(g.t/.78,0,1):ready?0:1;
+  const u=wind?clamp(g.t/g.windTime,0,1):ready?0:1;
   let name='pitch',i=0;
   if(wind&&u<.69){
    name='knee';i=Math.min(8,Math.floor(u*14));
@@ -453,7 +453,7 @@ function View(canvas,hud){
   const lead=has?(g.p.t-g.swingT)/g.scale:0;
   const tooEarly=has&&!bunt&&lead>(g.swing===2?.226:.23);
   const swing=has?age/(tooEarly?duration:clamp(lead,duration*.62,duration*1.67)):0;
-  const load=g.state==='wind'?smooth(g.t/.78):g.state==='pitch'?1:0;
+  const load=g.state==='wind'?smooth(g.t/g.windTime):g.state==='pitch'?1:0;
   const fwd=impact?1:smooth(swing),power=g.swing===2;
   const target=zone(impact?g.p.x:has?g.ax:g.x,0,impact?g.p.h:has?g.ah:g.h);
   const [tx,ty]=target,step=clamp((tx-240)*.68,-24,27);
@@ -524,14 +524,14 @@ function View(canvas,hud){
   if(impact){comic(tx,ty,t/.14,power?64:48);dust(root-24*f,y,t/.145,-f)}
  }
  function windowShot(g){
-  if(!prefs.detail||g.leadBase&&!g.field)return;
+  if(!prefs.detail||g.picking||g.cut||g.waitTag||g.leadBase&&!g.field)return;
   const s=g.pass,field=g.field,clock=g.fieldTime;
   const pitch=!field&&(g.state==='wind'||g.state==='pitch'&&g.t<.155);
   const receiver=!field&&(g.state==='receive'||g.state==='result'&&g.received&&g.t<.23);
   const bag=g.cameraCut==='bag',getting=g.cameraCut==='grab'||g.cameraCut==='approach';
   if(!pitch&&!receiver&&!bag&&!getting)return;
   const x=bag?10:field||g.hand>0?359:13,y=bag?144:field?94:88;
-  const t=pitch?(g.state==='wind'?g.t-.78:g.t):receiver?(g.state==='receive'?g.t-(g.received?g.mittTime:Math.max(.01,g.t+(.59+g.ball.y)/Math.abs(g.ball.vy)/.14)):g.t+.143):bag?clock-s.at-s.duration:g.pick?clock-g.take:-Math.hypot(g.ball.x-g.active.x,g.ball.y-g.active.y)/23;
+  const t=pitch?(g.state==='wind'?g.t-g.windTime:g.t):receiver?(g.state==='receive'?g.t-(g.received?g.mittTime:Math.max(.01,g.t+(.59+g.ball.y)/Math.abs(g.ball.vy)/.14)):g.t+.143):bag?clock-s.at-s.duration:g.pick?clock-g.take:-Math.hypot(g.ball.x-g.active.x,g.ball.y-g.active.y)/23;
   const after=g.state==='result'?g.t:0;
   if(after>.48)return;
   const throwT=s?clock-s.at:-1;
@@ -629,16 +629,45 @@ function View(canvas,hud){
   const f=bag&&!tagging?-1:1;
   let name,i,ax=112,ay=190,scale=.94,w=224,point,hold=has;
   c.drawImage(grassField,0,0,W,H);
+  if(s?.homeTag){
+   const r=g.runners[0],left=(4-r.pos)*27.43;
+   const toe=230+Math.max(-.27,left-r.spd*after)*43;
+   line([232,217],[479,171],2,white);line([0,174],[232,217],2,white);
+   poly(ink,201,203,249,203,249,217,225,228,201,217);
+   poly(white,203,205,247,205,247,215,225,225,203,215);
+   shadow(165,213,49);
+   const reach=smooth((t-.12)/.26);
+   const shoulder=[175+5*reach,131];
+   c.save();c.beginPath();c.moveTo(0,0);c.lineTo(190,0);c.lineTo(190,114);
+   c.lineTo(shoulder[0]-1,132);c.lineTo(shoulder[0]+2,148);c.lineTo(260,159);
+   c.lineTo(260,240);c.lineTo(0,240);c.closePath();c.clip();
+   pose('catch',6,155+7*reach,214,.91,1,g.side,112,189);
+   c.restore();
+   if(left<4.4)slide(g,toe,(4.4-left)/r.spd,after);
+   const elbow=[198+5*reach,140+24*reach];
+   const palm=[225+10*reach,129+62*reach];
+   tube(shoulder,elbow,9,g.side?blue:red);
+   tube(elbow,palm,7,[ink,'#0f1733','#16223e','#273956','#476288']);
+   tube(lerp(elbow,palm,.64),palm,6,skin);
+   glove(...palm,1,1,reach,true);
+   if(has)comic(...palm,(after+arrive)/.22,27,1);
+   return ()=>palm
+  }
   if(bag){
    line([ref-246,270],[ref+211,174],2,white);
+   if(s.base===4){
+    poly(ink,ref-25,205,ref+25,205,ref+25,217,ref,228,ref-25,217);
+    poly(white,ref-23,207,ref+23,207,ref+23,216,ref,225,ref-23,216)
+   }else{
    poly(ink,ref-23,216,ref,207,ref+24,213,ref+24,220,ref,229,ref-23,222);
    poly(ice[2],ref-22,214,ref+23,213,ref+23,219,ref,227,ref-22,221);
    poly(white,ref-22,214,ref,206,ref+23,213,ref,222);
+   }
    const r=g.runners.find(r=>r.pos>=s.base-1&&r.pos<s.base&&r.to>=s.base)||g.runners.find(r=>r.tag===s.base);
    if(r){
     const left=(s.base-r.pos)*27.43-r.spd*(after+(r.pos===s.base&&r.touch&&r.tag===s.base?t-r.touch:0));
     const rx=ref+64+(tagging?Math.max(.73,left):left)*55;
-    if(g.stealPlay&&left<3.1){
+    if((g.stealPlay||g.tagPlay||g.tagRunner)&&left<3.1){
      const stop=g.tagRunner?Math.min(.72,Math.max(.17,left)):-.13;
      const heel=ref+Math.max(left,stop)*55;
      slide(g,heel,(3.1-left)/r.spd,after)
@@ -821,7 +850,7 @@ function View(canvas,hud){
   rect(3,72,120,4,'#38405c');
   if(!r){
    if(g.state==='wind'){
-    rect(46,72,40,4,mint);rect(3+g.t/.78*118,70,3,8,sun)
+    rect(46,72,40,4,mint);rect(3+g.t/g.windTime*118,70,3,8,sun)
    }else rect(3,72,9,4,mint)
   }else rect(3,72,120*g.stealDistance/27.43,4,sun);
   c.restore()

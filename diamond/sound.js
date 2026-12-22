@@ -126,7 +126,7 @@ const audioRack=(()=>{
    if(name==='pitch'){
     const i=Number.isInteger(q)?q:0;
     play('shot',kit.snap,t,.26,1.24,.15);
-    play('shot',kit.flight[i],t+.119,.26,r,pan);
+    play('shot',kit.flight[i%4],t+.119,.26,r*(i>=4?1+(i-6)*.041:1),pan);
     duck.gain.cancelScheduledValues(t);duck.gain.setValueAtTime(.64,t);duck.gain.linearRampToValueAtTime(1,t+.91)
    }
    if(name==='throw'){play('shot',kit.snap,t,.41,1.38,pan);play('shot',kit.flight[0],t+.06,.235,1.17,pan);crowd(t,.29,1.35)}

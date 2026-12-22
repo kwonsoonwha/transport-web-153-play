@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
 const $=s=>document.querySelector(s),storage='diamond.settings.2',base={
- keys:{left:['ArrowLeft','KeyA'],right:['ArrowRight','KeyD'],up:['ArrowUp','KeyW'],down:['ArrowDown','KeyS'],fire:['KeyZ','Space'],swap:['KeyX',''],bomb:['KeyC',''],pause:['Escape','KeyP']},
+ keys:{left:['ArrowLeft','KeyA'],right:['ArrowRight','KeyD'],up:['ArrowUp','KeyW'],down:['ArrowDown','KeyS'],fire:['KeyZ','Space'],swap:['KeyX',''],bomb:['KeyC',''],dugout:['KeyV',''] ,pause:['Escape','KeyP']},
  sx:100,sy:100,acc:100,brake:100,deadzone:19,size:100,opacity:86,auto:false,
  voice:86,detail:false,cinema:true,master:78,bgm:75,shot:55,boom:77,crowd:69,ui:76,stereo:88,mute:false,
  uhdVersion:1,quality:4,shake:55,particles:85,flash:70,guide:true
@@ -15,7 +15,7 @@ const fields=[[],[
 ],[
  ['quality','렌더링 해상도',1,4],['shake','화면 흔들림',0,100],['flash','섬광 강도',0,100],['particles','입자 밀도',0,100],['detail','손 · 글러브 확대창'],['cinema','타격 후 수비 확대 중계'],['guide','조작 안내']
 ]];
-const actions={left:'왼쪽',right:'오른쪽',up:'위',down:'아래',fire:'스윙 · 투구',swap:'강타 · 구종',bomb:'번트 · 도루 · 교대',pause:'일시 정지'};
+const actions={left:'왼쪽',right:'오른쪽',up:'위',down:'아래',fire:'스윙 · 투구',swap:'강타 · 구종',bomb:'번트 · 도루 · 견제 · 교대',dugout:'작전 · 선수 교체',pause:'일시 정지'};
 const copy=x=>JSON.parse(JSON.stringify(x));
 window.prefs=copy(base);
 try{
@@ -23,6 +23,10 @@ try{
  if(s){
   for(let [k,l,min,max] of fields.flat())if(typeof s[k]===typeof base[k]&&(min===undefined||s[k]>=min&&s[k]<=max))prefs[k]=s[k];
   if(!s.uhdVersion&&s.quality===3)prefs.quality=4;
+  if(s.keys&&!s.keys.dugout){
+   const taken=Object.values(s.keys).flat();
+   s.keys.dugout=[['KeyV','KeyB','KeyG','KeyM','KeyQ','KeyT','KeyR','KeyU','Digit9','Digit7','Digit8','Digit0','Digit6','Digit5','Digit4','Digit3','Digit2'].find(k=>!taken.includes(k)),'']
+  }
   if(Object.keys(actions).every(k=>Array.isArray(s.keys[k])&&s.keys[k][0]&&s.keys[k].length===2&&s.keys[k].every(v=>typeof v==='string'&&/^[a-zA-Z0-9]*$/.test(v))))prefs.keys=s.keys
  }else prefs.mute=localStorage.getItem('diamond.mute')==='1'
 }catch{}
