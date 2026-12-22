@@ -315,11 +315,13 @@ function DiamondMotion(T){
   const swing=g.swing>0,bunt=g.swing===3,power=g.swing===2;
   const follow=late?g.t+(g.state==='result'?.245:0):impact?g.t:0;
   const age=swing?((impact||late?g.plateTime:g.t)-g.swingT)/g.scale+follow:0;
-  const dur=power?.134:.108,lead=swing?(g.p.t-g.swingT)/g.scale:0;
-  const cut=swing?age/(lead>.228?dur:clamp(lead,dur*.55,dur*1.67)):0;
+  const dur=power?.134:.108;
+  // The step that crossed the plate can overshoot by a fraction of
+  // a tick. Anchor impact to the crossing, then finish at normal speed.
+  const cut=swing?(impact?1+follow/dur:age/g.swingSpan):0;
   // Let a late bunt reach the plate sooner, without snapping the
   // barrel through the middle of its arc on a normal square-up.
-  const square=bunt?sat(age/clamp(lead,.075,.14)):0;
+  const square=bunt?sat(cut):0;
   const q=bunt?square*.72+E(square)*.28:ramp(cut,.04,1);
   const settle=swing?ramp(age,.396+.012*step,.944+.016*step):late?ramp(follow,.08,.49):0;
   const hitNow=swing?(impact?1:q)*(1-settle):0;

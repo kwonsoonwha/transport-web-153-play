@@ -633,11 +633,13 @@ if(new URLSearchParams(location.search).has('review')){
   ['포수 · 왼쪽 폭투와 2루 송구',0,1,0,'',0],
   ['우타 · 낮은 공 번트',.15,.7,.162,'bomb',0],
   ['좌타 · 높은 공 번트',-.15,1.27,.148,'bomb',1],
-  ['강스윙 · 헛스윙과 회복',0,1,.322,'swap',3]
+  ['강스윙 · 헛스윙과 회복',0,1,.322,'swap',3],
+  ['늦은 스윙 · 포수 포구',0,1,.034,'fire',0],
+  ['늦은 번트 · 포수 포구',0,1,.034,'bomb',0]
  ];
  const bar=document.querySelector('header');
  document.querySelector('main').style.width='min(100vw, calc((100dvh - 44px)*16/9))';
- bar.innerHTML='<a href="./?v=2.7.3">경기 시작</a><select aria-label="장면" id="scene"></select><button id="prev" aria-label="이전 프레임">◀</button><button id="slow">재생</button><button id="next" aria-label="다음 프레임">▶</button><input id="seek" aria-label="프레임" type="range" min="0" step="1"><output id="frameNo"></output>';
+ bar.innerHTML='<a href="./?v=2.7.4">경기 시작</a><select aria-label="장면" id="scene"></select><button id="prev" aria-label="이전 프레임">◀</button><button id="slow">재생</button><button id="next" aria-label="다음 프레임">▶</button><input id="seek" aria-label="프레임" type="range" min="0" step="1"><output id="frameNo"></output>';
  bar.style.cssText='height:42px;gap:clamp(2px,1vw,12px);padding:3px;font:bold clamp(10px,1.6vw,14px) Arial';
  for(const e of bar.children)e.style.cssText='font-size:inherit;min-width:0;white-space:nowrap;padding:4px;border-radius:3px';
  $('scene').style.cssText+=';max-width:25vw;background:#183559;color:white;border:1px solid #4d759c';

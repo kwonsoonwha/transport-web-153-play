@@ -693,6 +693,14 @@ class Match{
  get jumpCloses(){return this.replay?.54:this.windTime*[.67,.69,.63][this.pitcher.motionType]}
  get jumpCue(){return this.state==='wind'&&this.t>=this.jumpOpens&&this.t<this.jumpCloses}
  get meter(){return .5-.5*Math.cos(this.t*5.5)}
+ // Time available in the same scaled seconds as the live input clock.
+ // A swing started too late must continue past the plate on a miss.
+ get swingLead(){return this.swing>0?(this.p.t-this.swingT)/this.scale:0}
+ get swingSpan(){
+  const lead=this.swingLead,power=this.swing===2,bunt=this.swing===3;
+  if(lead<((power||bunt)?.055:.04)||lead>.25)return power?.134:bunt?.14:.108;
+  return bunt?Math.min(lead,.14):lead
+ }
  get remaining(){return this.p?(this.p.t-this.t)/this.scale:0}
  get scale(){return this.practice?.44:[.51,.60,.73][this.level]}
  get isStrike(){return Math.abs(this.p.x)<=.25&&Math.abs(this.p.h-1)<=.374}
@@ -807,7 +815,7 @@ class Match{
   let late=this.side?this.cpuLate:(this.swingT-this.p.t)/this.scale+(this.swing===2?.134:.108);
   if(this.swing<=0&&this.p.x*this.hand<-.473&&this.p.h>.46&&this.p.h<1.55)return this.grantFirst('몸에 맞는 공');
   const style=this.side?'기본':this.swing===3?this.buntStyle:this.batStyle;
-  let hit=this.swing>0&&strike(this.p,this.ax,this.ah,late,this.swing,this.hand,this.batter,style);
+  let hit=this.swing>0&&this.swingLead>=this.swingSpan&&strike(this.p,this.ax,this.ah,late,this.swing,this.hand,this.batter,style);
   this.plateTime=this.t;
   if(this.practice)this.stats[0]++;
   if(!hit){
@@ -831,7 +839,7 @@ class Match{
  callPitch(){
    const late=this.side?this.cpuLate:(this.swingT-this.p.t)/this.scale+(this.swing===2?.134:.108);
    if(this.swing>0||this.isStrike){
-    this.s++;this.last=this.swing>0?Math.abs(late)>.08?late>0?'늦음':'빠름':'코스 빗나감':'지켜본 공';
+    this.s++;this.last=this.swing>0?this.swingLead<this.swingSpan?'늦음':Math.abs(late)>.08?late>0?'늦음':'빠름':'코스 빗나감':'지켜본 공';
     if(this.spill)return this.losePitch(this.spill,this.s===3);
     if(this.s===3){
      if(!this.steal||this.outs===2)return this.finish('삼진',true,1);

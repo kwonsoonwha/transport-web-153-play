@@ -1151,11 +1151,10 @@ function View(canvas,hud){
   const f=g.hand,center=240-101*f,y=228;
   const impact=g.state==='impact',late=g.state==='receive'||g.state==='result';
   const has=g.swing>0,miss=has&&late,bunt=g.swing===3;
-  const duration=g.swing===2?.134:.108;
   const age=has?((late||impact?g.plateTime:g.t)-g.swingT)/g.scale+(late?g.t+(g.state==='result'?.245:0):0):0;
-  const lead=has?(g.p.t-g.swingT)/g.scale:0;
-  const tooEarly=has&&!bunt&&lead>(g.swing===2?.226:.23);
-  const swing=has?age/(tooEarly?duration:clamp(lead,duration*.62,duration*1.67)):0;
+  const lead=g.swingLead;
+  const tooEarly=has&&!bunt&&lead>.25;
+  const swing=has?age/g.swingSpan:0;
   const load=g.state==='wind'?smooth(g.t/g.windTime):g.state==='pitch'?1:0;
   const fwd=impact?1:smooth(swing),power=g.swing===2;
   const target=zone(impact?g.p.x:has?g.ax:g.x,0,impact?g.p.h:has?g.ah:g.h);
@@ -1173,7 +1172,7 @@ function View(canvas,hud){
   const early=g.state==='pitch'&&tooEarly;
   const follow=age-(power?.167:.146);
   if(bunt){
-   const q=impact?1:smooth(age/.075),i=q<.48?9:ty>146?11:10;
+   const q=impact?1:smooth(swing),i=q<.48?9:ty>146?11:10;
    const sx=g.batter.build,sy=i===9?g.batter.tall:clamp((y-ty)/(i===11?67:96),.78,1.24);
    const settle=late?smooth((age-.32)/.27):0;
    if(settle>=1){stance(g,0,x,y,height);return}
