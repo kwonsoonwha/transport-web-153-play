@@ -268,7 +268,15 @@ function overlay(c,g,pr,hasModels=false){
    const [x,y]=pr(g.landing.x,g.landing.y,.05);
    c.save();c.translate(x,y);c.scale(1,.59);ring(0,0,36+6*Math.sin(g.time*7),yellow);ring(0,0,20,'#fffa',2);c.restore()
   }
-  if(g.defenseReview&&g.state==='field'&&!g.pick&&g.support?.length){
+  if(g.baseReview&&g.state==='field'){
+   const lead=g.runners.find(r=>r.start===2);
+   if(lead){
+    box(566,24,468,67);
+    const status=lead.tag===4?'홈 통과':lead.pos>=3?'3루 통과 · 홈으로':lead.to===4?'홈까지 진루 지시':'3루로 출발';
+    text(lead.player.name+'  ·  '+status,800,58,27,mint)
+   }
+  }
+  if(g.defenseReview&&!g.baseReview&&g.state==='field'&&!g.pick&&g.support?.length){
    for(const [j,job] of g.support.entries()){
     if(!job.f.run)continue;
     const [x,y]=pr(job.f.x,job.f.y,.1);
@@ -424,7 +432,8 @@ function overlay(c,g,pr,hasModels=false){
   }
   for(let r of g.runners){
    if(r.out||r.outAt!=null||r.safe&&r.tag===4)continue;
-   const pos=g.caught?r.start:r.pos,n=Math.min(3,Math.floor(pos)),k=pos-n,a=bags[n],b=bags[n+1];
+   if(g.caught&&!r.start||r.pos>=4)continue;
+   const pos=r.pos,n=Math.min(3,Math.floor(pos)),k=pos-n,a=bags[n],b=bags[n+1];
    const u=a[0]*(1-k)+b[0]*k,v=a[1]*(1-k)+b[1]*k;
    ring(u,v,14,'#101b36',1,true);ring(u,v,10,r.safe?mint:r.back?pink:yellow,1,true)
   }
@@ -614,11 +623,12 @@ if(new URLSearchParams(location.search).has('review')){
   ['타석 루틴 · 박이든 · 레그 킥',0,1,.108,'fire',5],
   ['타석 루틴 · 류지환 · 두 번 찍기',0,1,.108,'fire',1],
   ['타석 루틴 · 최도윤 · 좌타',0,1,.108,'fire',6],
-  ['타석 루틴 · 정한결 · 우타',0,1,.108,'fire',7]
+  ['타석 루틴 · 정한결 · 우타',0,1,.108,'fire',7],
+  ['2루 주자 · 3루 돌아 홈까지',0,.97,.145,'fire',8]
  ];
  const bar=document.querySelector('header');
  document.querySelector('main').style.width='min(100vw, calc((100dvh - 44px)*16/9))';
- bar.innerHTML='<a href="./?v=2.7.0">경기 시작</a><select aria-label="장면" id="scene"></select><button id="prev" aria-label="이전 프레임">◀</button><button id="slow">재생</button><button id="next" aria-label="다음 프레임">▶</button><input id="seek" aria-label="프레임" type="range" min="0" step="1"><output id="frameNo"></output>';
+ bar.innerHTML='<a href="./?v=2.7.1">경기 시작</a><select aria-label="장면" id="scene"></select><button id="prev" aria-label="이전 프레임">◀</button><button id="slow">재생</button><button id="next" aria-label="다음 프레임">▶</button><input id="seek" aria-label="프레임" type="range" min="0" step="1"><output id="frameNo"></output>';
  bar.style.cssText='height:42px;gap:clamp(2px,1vw,12px);padding:3px;font:bold clamp(10px,1.6vw,14px) Arial';
  for(const e of bar.children)e.style.cssText='font-size:inherit;min-width:0;white-space:nowrap;padding:4px;border-radius:3px';
  $('scene').style.cssText+=';max-width:25vw;background:#183559;color:white;border:1px solid #4d759c';
@@ -643,7 +653,7 @@ if(new URLSearchParams(location.search).has('review')){
   const id=$('scene').selectedIndex;
   if(id>=20){
    sample.clearBases();
-   const setup={20:[3,6],21:[0],22:[-1,-1,0],23:[-1,-1,0],24:[0,1],25:[-1,-1,0],26:[3],27:[0],30:[0],31:[0],33:[7,5,0],34:[7,5,0],35:[3],36:[3,6],37:[3],40:[0],45:[0],47:[-1,-1,3],48:[3],49:[-1,-1,7]};
+   const setup={20:[3,6],21:[0],22:[-1,-1,0],23:[-1,-1,0],24:[0,1],25:[-1,-1,0],26:[3],27:[0],30:[0],31:[0],33:[7,5,0],34:[7,5,0],35:[3],36:[3,6],37:[3],40:[0],45:[0],47:[-1,-1,3],48:[3],49:[-1,-1,7],59:[-1,0]};
    (setup[id]||[]).forEach((slot,k)=>{if(slot>=0)sample.put(k+1,sample.teams[0][slot])});
    if(defend){
     [7,5,0].forEach((slot,k)=>sample.put(k+1,sample.teams[1][slot]));
@@ -652,7 +662,8 @@ if(new URLSearchParams(location.search).has('review')){
    if(id===22)sample.tagChoice='도전';
    if(id>=24&&id<=26)sample.strategy.lead='과감';
    if(id===24)sample.strategy.run='더블스틸';
-   if(id===46||id>=53){sample.phase('ready');sample.tried=true}
+   if(id===59){sample.outs=2;sample.defenseReview=sample.baseReview=true}
+   if(id===46||id>=53&&id<59){sample.phase('ready');sample.tried=true}
    if(id===45){sample.strategy.lead='보통';sample.phase('ready');sample.pickoff(1)}
    if(id===26){sample.phase('ready');sample.pickoff(1)}
    // Repeatable adverse rolls for skill drills. Every drill uses the match engine.
@@ -685,6 +696,9 @@ if(new URLSearchParams(location.search).has('review')){
     if(empty)sample.cover[base]=null;
    }
    const scene=$('scene').selectedIndex;
+   if(scene===59&&sample.state==='field'&&!sample.sent&&sample.t>=.37){
+    sample.press('fire');sample.sent=true
+   }
    if(scene>=35&&scene<=37&&sample.flyLive&&!sample.sent){sample.press('fire');sample.sent=true}
    if(scene===37&&sample.sent&&!sample.recall&&sample.flyLive&&sample.t>.48){sample.press('bomb',1,0);sample.recall=true}
    if(sample.waitTag&&!sample.chosen){

@@ -325,9 +325,18 @@ class Match{
   if(this.tagPlay&&!this.waitTag)this.resolveOrder();
   this.fx('select')
  }
+ // Keep an out batter available for animation only. Base decisions
+ // and the scorebook continue to use the active runners exclusively.
+ get drawRunners(){
+  const list=[...this.runners,...this.retired];
+  if(this.flyExit)list.push(this.flyExit);
+  return list
+ }
  flyCaught(a){
   this.caught=true;this.participants.push(a.player);this.entry(a.player).po++;
   if(this.outs>=2||!this.runners.some(r=>r.start))return this.finish(this.infieldFly?'인필드 플라이':'플라이 아웃',true,1);
+  const batter=this.runners.find(r=>!r.start);
+  if(batter)this.flyExit={...batter,outAt:this.t,deadBase:Math.ceil(batter.pos)};
   this.runners=this.runners.filter(r=>r.start);
   this.tagPlay=true;this.caught=false;this.turns=1;this.outs++;
   this.tagOuts=[];this.tagSent=new Set();this.tagStart=this.t;
@@ -511,7 +520,7 @@ class Match{
  }
  phase(s){this.state=s;this.t=0}
  reset(){
-  this.pivot=null;this.arrivals=null;this.follow={x:0,y:12,zoom:6.25};this.carry=null;this.infieldAction=false;this.extraCover=null;this.support=[];this.skyBall=this.sacFly=false;this.tagOuts=[];this.picking=0;this.waitTag=0;this.tagPlay=this.tagRequest=this.cutDone=this.infieldFly=this.rushedK=false;
+  this.flyExit=null;this.pivot=null;this.arrivals=null;this.follow={x:0,y:12,zoom:6.25};this.carry=null;this.infieldAction=false;this.extraCover=null;this.support=[];this.skyBall=this.sacFly=false;this.tagOuts=[];this.picking=0;this.waitTag=0;this.tagPlay=this.tagRequest=this.cutDone=this.infieldFly=this.rushedK=false;
   this.tagChoice='자동';this.participants=[];this.retired=[];this.turns=this.nextThrow=this.recoverAt=this.baseHit=0;
   this.cut=null;this.loosePlay=this.event=this.spill='';this.cpuLead=2.65+this.rng()*3.4;
   this.phase('ready');this.last='';this.x=this.dx=this.dh=0;this.h=1;this.setFeet();this.swing=0;this.swingT=-1;this.ball=this.p=this.hit=this.pass=null;
@@ -781,7 +790,7 @@ class Match{
     if(this.t>.245)this.callPitch();
     break;
    case 'impact':if(this.t>=.144){this.phase('field');this.field=true}break;
-   case 'field':this.play(d,x,y);this.watchRunners();this.trackPlay(d);break;
+   case 'field':this.play(d,x,y);this.watchRunners(d);this.trackPlay(d);break;
    case 'result':
     if(this.returnPitch&&!this.returned&&this.t>=.85){
      this.returned=true;this.fx('tossCatch',.63)
@@ -1266,8 +1275,14 @@ class Match{
   if(gap>length)return null;
   return {base,back,gap,length}
  }
- watchRunners(){
+ watchRunners(d){
   for(const r of this.runners){
+   // Replayable footwork. A short lead is recovered with a shuffle.
+   // A full reversal needs several steps before the hips face the bag.
+   const target=this.picking?1:r.back||r.appeal||r.slide?.back&&r.to===r.slide.base?(this.flyLive?.32:1):0;
+   const rate=d/(.239+((r.player?.face||0)%5)*.012);
+   const prior=r.pivotPhase??(this.picking?1:0);
+   r.pivotPhase=prior+clamp(target-prior,-rate,rate);
    const a=this.slideState(r);
    if(!a){if(r.slide&&r.to!==r.slide.base)r.slide=null;continue}
    if(!r.slide||r.slide.base!==a.base||r.slide.back!==a.back){

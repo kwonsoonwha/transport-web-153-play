@@ -459,7 +459,7 @@ function DiamondMotion(T){
   leg(m,i,V(j*.125,.113+lift*(.296-.121*reach),reach*.406-.074),.076*j,.89*lift-.25*reach);
   return V(.297*j,1.024-.219*reach,.21-.443*reach)
  }
- function runner(g,p,x,y,size,angle,distance,amount,slide=0,back=false){
+ function runner(g,p,x,y,size,angle,distance,amount,slide=0,back=false,bank=0){
   const m=place(p,'run',x,y,size,1,2*y-251,true);
   m.root.rotation.set(.363,angle,0);
   const q=pace(m,distance),beat=g.time*(3.19+p.face%5*.19)+p.face;
@@ -468,7 +468,7 @@ function DiamondMotion(T){
   const reach=back?1.32:.881;
   const hip=V(.032*cos(beat)*(1-amount),.761+.062*strideQ-.055*cos(2*q)*strideQ+.031*sin(beat)*(1-amount),0);
   hip.lerp(V(0,.202,-reach),slide);
-  trunk(m,hip,.246*swing,-.41*swing,.334+(back?1.061:-1.27)*slide,.062*swing,(!amount?.59*sin(beat*.66):-.066*swing),.115+(back?.775:-.287)*slide,g.time);
+  trunk(m,hip,.246*swing,-.41*swing+.164*bank,.334+(back?1.061:-1.27)*slide,.062*swing-.198*bank,(1-amount)*.59*sin(beat*.66)-.066*swing+.41*bank,.115+(back?.775:-.287)*slide,g.time);
   for(let i=0;i<2;i++){
    const j=i?1:-1,hand=stride(m,i,q),foot=m.legs[i].f;
    const normal=V(j*.275,.113,j*.119).lerp(foot.position,amount);
@@ -560,6 +560,57 @@ function DiamondMotion(T){
    runner(g,p,x,y,(i===1?13:16)*p.tall,[-1.88,-1.23,1.12][i],d,take?1:ramp(g.lead-d,0,.29))
   }
  }
+ // Project the current leg, never the eventual destination. The simulation
+ // remains the sole owner of touches, outs and runs. All offsets below are
+ // presentation only and depend on the replay clock, not render history.
+ function route(g,r,t,after){
+  const returning=!!(r.back||g.picking||r.slide?.back||r.appeal);
+  const slide=r.slide&&!(g.flyLive&&r.slide.back)&&(returning||r.to===r.slide.base||r.out)?r.slide:null;
+  const speed=r.spd||0,dir=returning?-1:1;
+  const dead=r.outAt!=null||g.caught;
+  const age=dead?max(0,t-(r.outAt??g.fieldTime)):0;
+  const end=returning?r.start:r.deadBase??r.to;
+  const gap=max(0,(end-r.pos)*dir*27.43);
+  let pos=r.pos,amount=speed&&!r.waiting&&gap>.00001?1:0,exit=0;
+  if(dead){
+   // Drift to a stop, then step out of the running lane. Do not remove
+   // a retired runner while a second or third throw is still in progress.
+   const brake=min(.86,2*gap/(speed||1)),dt=min(age,brake);
+   if(brake>0)pos+=dir*speed*dt*(1-.5*dt/brake)/27.43;
+   amount*=1-ramp(age,0,brake||.01);
+   if(r.outAt!=null)exit=ramp(age,slide?1.36:.86,slide?2.64:2.14)
+  }else if(!returning&&!slide&&speed&&(end===4||end===1&&!r.start&&g.playBase===1)){
+   // A touch at third cannot start the run-through at home.
+   const crossed=r.pos>=end&&r.tag===end&&r.touch!=null;
+   const coast=clamp(crossed?t-r.touch:after-gap/speed,0,.85);
+   const through=min(after*speed,gap)+speed*coast*(1-.5*coast/.85);
+   pos+=through/27.43;
+   if(through>0)amount=1-ramp(coast,.08,.85)
+  }else if(!slide&&amount&&!returning&&end===Math.ceil(pos)){
+   amount*=ramp(gap,0,1.55)
+  }
+  const bases=Physics.bases,j=clamp(Math.floor(pos),0,3);
+  const [x0,y0]=bases[j],[x1,y1]=bases[j+1];
+  let x=x0+(x1-x0)*(pos-j),y=y0+(y1-y0)*(pos-j);
+  // Start turning the shoulders two metres before an intermediate bag.
+  // At the bag the planted foot is still on the measured baseline.
+  const corner=clamp(Math.round(pos),1,3);
+  let leg=clamp(j,r.start,3),bank=0;
+  if(slide)leg=clamp(slide.base-(slide.back?0:1),0,3);
+  else if(!returning&&corner>r.start){
+   leg=corner-1+(corner<end?ramp(pos,corner-.076,corner+.076):0);
+   if(corner<end)bank=amount*pulse(pos,corner-.141,corner-.044,corner+.008,corner+.11)
+  }
+  const pivot=E(r.pivotPhase??(returning?1:0));
+  let yaw=.75*PI+leg*.5*PI+pivot*PI;
+  const side=sin(yaw)>0?1:-1;
+  const angle=-side*.46*PI;
+  x+=exit*2.42*sin(angle);y-=exit*2.42*cos(angle);
+  yaw+=Math.atan2(sin(angle-yaw),cos(angle-yaw))*ramp(exit,0,.24);
+  const walk=4*exit*(1-exit);
+  const u=slide?ramp(t-slide.at,0,clamp(slide.length/(speed||6)*.68,.12,.30))*(dead?1-ramp(age,.73,1.35):1):0;
+  return {x,y,yaw,bank,distance:pos*27.43+exit*2.42,amount:max(amount,.54*walk),u,slide}
+ }
  function field(c,g,k,project,zoom,dust){
   begin(k);
   const layer={},s=g.pass,b=g.ball,after=g.state==='result'?g.t:0,t=g.fieldTime+after;
@@ -574,29 +625,14 @@ function DiamondMotion(T){
     layer.near=pose.mitt;layer.weight=pose.pickup*ramp(pose.gap,2.6,.86)*ramp(b.h,3.2,1.96)
    }
   }
-  const bases=Physics.bases;
-  for(let r of [...g.runners,...g.retired]){
-   if(g.caught&&!r.start||r.out&&!r.slide&&r.outAt==null||r.safe&&r.tag===4&&!r.slide)continue;
-   const p=r.player||(r.start?g.occupant(r.start):g.batter),age=r.outAt==null?0:t-r.outAt;
-   if(age>1.14)continue;
-   const returning=r.back||g.picking||r.slide?.back;
-   const cross=!returning&&((g.playBase===1&&r.start===0&&r.to===1)||r.to===4)&&!r.slide;
-   const over=cross?clamp(r.touch!=null?t-r.touch:after-max(0,r.to-r.pos)*27.43/(r.spd||1),0,.85):0;
-   const pos=g.caught?r.start:r.pos+(cross?(min(after,max(0,r.to-r.pos)*27.43/(r.spd||1))+over*(1-over*.51))*r.spd/27.43:0);
-   const j=clamp(cross?r.to-1:Math.floor(pos),0,3);
-   const [x0,y0]=bases[j],[x1,y1]=bases[j+1];
-   const [x,y]=project(x0+(x1-x0)*(pos-j),y0+(y1-y0)*(pos-j));
-   const slide=r.slide&&(r.back||r.to===r.slide.base||r.out||g.picking)?r.slide:null;
-   const leg=slide?clamp(slide.base-(slide.back?0:1),0,3):j;
-   const dir=returning?-1:1;
-   const yaw=Math.atan2(dir*(bases[leg+1][0]-bases[leg][0]),dir*(bases[leg][1]-bases[leg+1][1]));
-   const moving=!g.caught&&!r.waiting&&(abs(pos-r.to)>.0001||over>0)&&r.spd>0;
-   const amount=moving?1-ramp(max(age,over),.06,.825):0;
-   const u=slide?ramp(t-slide.at,0,clamp(slide.length/(r.spd||6)*.68,.12,.30)):0;
-   runner(g,p,x,y,size(y,p),yaw,pos*27.43,amount,u,!!slide?.back);
-   if(slide||amount){
+  for(const r of g.drawRunners){
+   const p=r.player||(r.start?g.occupant(r.start):g.batter);
+   const {x:wx,y:wy,yaw,bank,distance,amount,u,slide}=route(g,r,t,after);
+   const [x,y]=project(wx,wy);
+   runner(g,p,x,y,size(y,p),yaw,distance,amount,u,!!slide?.back,bank);
+   if(slide||amount>.65){
     c.save();c.translate(x,y);c.scale(zoom*(slide?.67:.28),zoom*(slide?.66:.22));
-    dust(0,0,slide?(t-slide.at)*1.55:pos*27.43*.57%1,-Math.sign(sin(yaw)));c.restore()
+    dust(0,0,slide?(t-slide.at)*1.55:distance*.57%1,-Math.sign(sin(yaw)));c.restore()
    }
   }
   for(let m of models.values())if(m.root.visible)shade(c,m);

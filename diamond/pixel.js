@@ -1647,8 +1647,8 @@ function View(canvas,hud){
  }
  function runnerOnField(g,r,ground,zoom,after){
   if(r.outAt!=null)return exitingRunner(g,r,ground,zoom,after);
-  if(r.out&&!r.slide||r.safe&&r.tag===4&&!r.slide)return;
-  const pos=g.caught?r.start:r.pos,j=Math.min(3,Math.max(0,Math.floor(pos)));
+  if(r.out&&!r.slide)return;
+  const pos=r.pos,j=Math.min(3,Math.max(0,Math.floor(pos)));
   const [x,y]=lerp(ground[j],ground[j+1],pos-j);
   if(r.slide&&(r.back||r.to===r.slide.base||r.out||g.picking)){
    const i=r.slide.base,dir=r.slide.back?(i===3?-1:1):(i===1||i===4?1:-1);
@@ -1665,7 +1665,7 @@ function View(canvas,hud){
   const coast=cross?clamp(after-remaining+(r.touch!=null?g.fieldTime-r.touch:0),0,.74):0;
   const through=cross?(Math.min(after,remaining)+coast*(1-.38*coast))*r.spd/27.43:0;
   const p=cross?lerp(ground[0],ground[1],pos+through):[x,y];
-  const moving=!r.waiting&&coast<.74&&(Math.abs(r.pos-r.to)>.00001||coast>0);
+  const moving=!g.caught&&!r.waiting&&coast<.74&&(Math.abs(r.pos-r.to)>.00001||coast>0);
   const stride=(pos+through)*27.43;
   const dir=cross?1:(j===0||j===3?1:-1)*(r.back||g.picking?-1:1);
   mini(...p,g.side,moving?stride:0,dir,-1,9+r.start,null,.19*zoom);
@@ -1673,7 +1673,7 @@ function View(canvas,hud){
  }
  function wide(g){
   const b=g.ball,t=g.fieldTime;
-  const deep=g.defenseReview&&g.landing?.y>55;
+  const deep=g.defenseReview&&!g.baseReview&&g.landing?.y>55;
   const track=g.nearPlay&&!g.defenseReview&&prefs.cinema;
   const overview=g.follow.deep&&!g.defenseReview&&!track;
   const centerX=track?g.follow.x:g.defenseReview?0:b.x*.78;
@@ -1826,7 +1826,7 @@ function View(canvas,hud){
   }
   const actors=[];
   for(const a of g.f)if(a)actors.push({depth:a.y,paint:()=>fielder(a)});
-  for(const r of [...g.runners,...g.retired]){
+  for(const r of g.drawRunners){
    const j=Math.max(0,Math.min(3,Math.floor(r.pos)));
    const depth=mix(bases[j][1],bases[j+1][1],r.pos-j)+(g.playBase===1&&!r.start&&after?Math.min(after*r.spd,Math.max(0,(1-r.pos)*27.43)+2)*.707:0);
    actors.push({depth:depth-.19,paint:()=>runnerOnField(g,r,ground,zoom,after)})
