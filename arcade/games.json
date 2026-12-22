@@ -186,10 +186,10 @@
     "number": 8,
     "id": "diamond",
     "title": "다이아몬드 러시",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "genre": "코믹 픽셀 야구",
     "players": "1인",
-    "url": "../diamond/?v=2.0.0",
+    "url": "../diamond/?v=2.1.0",
     "description": "28명의 선수와 10가지 구종. 팬들의 응원 속에서 주자별 태그업, 귀루 병살, 홈스틸과 스퀴즈에 도전하세요.",
     "controls": [
       [

@@ -401,7 +401,7 @@ function View(canvas,hud){
  function energy(g){
   if(!g)return .24;
   if(g.state==='impact'||g.label==='홈런'&&g.state==='result')return 1;
-  if(g.field)return g.turns||g.hit?.v>140||g.tagPlay?.94:.61;
+  if(g.field)return (g.turns||g.hit?.v>140||g.tagPlay) ? .94 : .61;
   return (g.loaded[2]?.59:.2)+(g.state==='pitch'?.22:0)
  }
  // Separate light and dark decks, entry tunnels, seat banks and aisles.
@@ -463,59 +463,180 @@ function View(canvas,hud){
   }
   for(const x of [98,382]){rect(x-.5,top,1,bottom-top,sun);rect(x-.15,top,.31,bottom-top,white)}
  }
- // Feet stay on the dirt between steps. Ready, load, split step and
- // reach use different poses. A fielder with the ball completes the throw.
+ // A stance starts at the cleats. Hip height, hand targets and head direction
+ // follow the individual assignment. Screen +Y faces home in both cameras.
+ const positions=[
+  // width, knee bend, glove height, glove side, pitch-load onset
+  [33,12,104,8,.65],[47,32,97,20,.34],
+  [36,20,126,24,.40],[34,16,132,4,.45],[39,23,143,0,.56],
+  [44,29,158,0,.30],[30,11,113,19,.54],[33,14,122,6,.48],[35,9,117,28,.63]
+ ];
+ const defenseFrames=new Map();
+ function guard(a,x,y,s,front,look,prepare,check,step,track=0,run=0,reach=0,throwFrame=0){
+  if(!strips.pitch)return;
+  const i=a.i,p=a.player;
+  const poseKey=[p.team,p.no,i,+front,look,prepare,check,step,track,run,reach,throwFrame].join('/');
+  let image=defenseFrames.get(poseKey);
+  if(!image){
+   const saved=c;image=sheet(216,212,1);c=image.getContext('2d');c.translate(108,0);
+   const kit=p.team?red:blue;
+   const [spread,bend,height,side]=positions[i],q=prepare/8;
+   const turn=look/4,glance=check/5,field=i>=6,corner=i===2||i===5;
+   const gait=run?(run-1)*pi/4:0,v=run?Math.sin(gait):0;
+   const lift=4*step*(1-step),extra=(p.no%5)-2;
+   const hipX=round(turn*4+glance*5+v*3),hipY=round(114+(bend+extra)*q-4*lift-(run?4+4*Math.abs(v):0));
+   const headX=hipX+round(turn*5+glance*6),chest=hipY-36+round(q*5);
+   const wide=run?14:spread-8+(extra+8)*q;
+   const pants=ice;
+   for(let d of [-1,1]){
+    const stride=v*d;
+    const footX=round(d*(wide+(d===1?lift*4:0))),footY=round(181-(run?Math.max(0,-stride)*19:d===1?lift*9:0));
+    const kneeX=round(hipX*.5+d*(wide*.70+q*15+(run?0:3))),kneeY=round((footY+hipY)*.5+5-Math.max(0,stride)*17);
+    const ankle=[footX,footY-3],knee=[kneeX,kneeY];
+    tube(knee,ankle,7.9,kit);tube([hipX+9*d,hipY+6],knee,11.5,pants);
+    line([hipX+18*d,hipY+5],[kneeX+8*d,kneeY-1],1.1,kit[2]);
+    line([kneeX-7,kneeY+3],[kneeX+6,kneeY+5],.8,ice[1]);
+    local(footX,footY,1,d,()=>{
+     poly(ink,-6,-5,6,-6,14,3,15,8,-8,8);
+     rect(-6,4,18,2,ice[1]);rect(-4,-4,8,2,ice[2]);rect(1,0,6,1.7,white)
+    })
+   }
+   tube([hipX-10,hipY+5],[hipX+10,hipY+5],9,ice);
+   const chestX=hipX+round(3*turn);
+   const left=[chestX-17,chest+3],right=[chestX+17,chest+3];
+   tube([hipX,hipY-8],[chestX,chest+9],18,kit);
+   tube(left,right,11,kit);
+   rect(hipX-18,hipY-2,36,5,ink);rect(hipX-4,hipY,8,2,ice[2]);
+   if(front){
+    line([chestX-11,chest-4],[chestX,chest+6],1.1,white);line([chestX,chest+6],[chestX+10,chest-4],1.1,white);
+    line([chestX,chest+6],[hipX,hipY-4],.75,ice[2]);
+    number(p.no%10,chestX+6,chest+9,white);
+    c.drawImage(strips.pitch[p.team?0:1],96,32,34,35,headX-17,chest-36-track,34,36);
+    if(Math.abs(turn)>.2)rect(headX-11+turn*6,chest-22-track,22,3,kit[1])
+   }else{
+    oval(headX,chest-16,16,17,ink);oval(headX,chest-21,15,13,kit[1]);
+    oval(headX-2,chest-24,12,9,kit[3]);rect(headX-12,chest-16,24,4,kit[0]);
+    rect(headX-6,chest-13,12,3,skin[2]);rect(headX-9,chest-29,9,2,kit[4]);
+    local(chestX-(p.no>=10?11:5),chest+5,1.55,1,()=>number(p.no,0,0,white))
+   }
+   const gd=front?1:-1;
+   let glX=round(hipX+gd*mix((field?26:i===2?30:i===5?5:15)+extra*3,side,q)+turn*7+glance*14+reach*5);
+   let glY=round(mix((i===2?92:i===5?135:i===6?131:i===8?115:100)+extra*3,height+extra,q)-track*3+(run?v*20:0)-reach*10);
+   const signal=i===3||i===4||i===7;
+   let openX=hipX-gd*(run?29:mix(31,corner?18:field?30:15,q)+(signal?Math.abs(glance)*21:0));
+   let openY=round(mix(130,glY-4,q)-(signal?Math.abs(glance)*(i===7?62:41):0)-(run?v*22:0));
+   // Straight throws: gather at chest, raise the throwing elbow,
+   // release above the shoulder and finish across the body.
+   if(throwFrame){
+    const [ox,oy,mx,my]=[[0,0,0,0],[2,94,8,95],[24,90,17,91],
+      [46,72,34,92],[38,46,31,98],[21,31,23,103],
+      [9,53,16,115],[-10,88,22,122],[-17,127,34,121]][throwFrame];
+    openX=hipX-gd*ox;openY=oy;glX=hipX+gd*mx;glY=my
+   }
+   for(const d of [-1,1]){
+    const mitt=d===gd,hand=mitt?[glX,glY]:[openX,openY],shoulder=d<0?left:right;
+    const elbow=[chestX+d*(run?37:32),Math.min(chest+31,(hand[1]+shoulder[1])*.5+9)];
+    if(!mitt&&throwFrame>=3&&throwFrame<=6){
+     elbow[0]=chestX+d*(throwFrame<5?44:30);
+     elbow[1]=chest+13-6*(throwFrame-2)
+    }
+    tube(shoulder,elbow,8,kit);tube(lerp(shoulder,elbow,.61),lerp(shoulder,elbow,.68),8.1,[kit[0],ice[1],ice[2],ice[3],white]);
+    tube(elbow,hand,5.8,skin);tube(elbow,lerp(elbow,hand,.46),6.7,[ink,'#172641','#25365b','#384974','#6473a0']);
+    if(!mitt){oval(...hand,7,7,ink);oval(...hand,5.5,5.5,skin[3])}
+   }
+   glove(glX,glY,i===2?1.02:.88,gd,.42*(1-q),false);
+   c=saved;
+   if(defenseFrames.size>=210)defenseFrames.delete(defenseFrames.keys().next().value);
+   defenseFrames.set(poseKey,image)
+  }
+  shadow(x,y,54*s);
+  c.drawImage(image,x-108*s,y-189*s,216*s,212*s)
+ }
+ function prePitch(g,a,x,y,s){
+  const i=a.i,p=a.player;
+  const wind=g.state==='wind',hold=g.state==='ready'||g.state==='charge';
+  const u=wind?clamp(g.t/g.windTime,0,1):hold?0:1;
+  const set=hold?smooth((g.t-.12-(p.no%6)*.047)/.33):1;
+  const alert=i===2&&g.loaded[0]?1:i===5&&g.loaded[2]?-1:
+   (i===3||i===4)&&(g.loaded[0]||g.loaded[1])?(i===3?-1:1):0;
+  // Corners check the runner. Middle infielders signal who has second.
+  // With nobody on, the center fielder briefly signals the alignment.
+  const start=.18+(p.no%6)*.062;
+  const cue=hold?smooth((g.t-start)/.24)*(1-smooth((g.t-start-.34)/.29)):0;
+  const check=alert?alert*set*(1-smooth((u-.04)/.28)):(i===7||i===3?1:i===6||i===4?-1:0)*cue;
+  const onset=positions[i][4]+(90-p.glove)*.002;
+  const load=smooth((u-onset)/(.95-onset));
+  const step=clamp((u-onset)/.30,0,1);
+  const ready=(.13+.12*((p.no%3)/2))*set+load*(.86-.12*((p.no%3)/2));
+  const facing=clamp(-a.x/a.y,-1,1);
+  guard(a,x,y,s,true,round(facing*4),round(ready*8),round(check*5),round(step*6)/6)
+ }
+ function leadDistance(g){
+  if(g.steal)return g.stealDistance;
+  if(g.state!=='ready'&&g.state!=='charge')return g.lead;
+  return g.lead*(.53+.25*smooth((g.t-.12)/.22)+.22*smooth((g.t-.37)/.24))
+ }
  function mini(x,y,team,run,dir=1,stretch=0,slot=0,state=null,scale=.19){
   if(x<-29||x>509||y<-8||y>307)return;
-  const g=liveGame,t=g?.time||0,runner=stretch<0;
-  const phase=t*3.7+slot*1.82,breath=Math.sin(phase),cycle=Math.floor((t*19+slot*2)%8)+1;
-  const field=g?.field,ready=g?.state==='wind'?smooth(g.t/g.windTime):g?.state==='pitch'?1:0;
-  const hop=field?0:Math.sin(pi*clamp((ready-.53)*3.3,0,1));
+  const g=liveGame,runner=stretch<0,field=g.field;
+  const travel=run?Math.abs(run):0,cycle=1+Math.floor(travel*2.25)%8;
   let name=runner?'run':'scoop',i=0,ax=runner?114:112,ay=runner?194:190,w=224;
   if(runner){
    if(run)i=cycle;
-   else if(!field&&ready>.65)i=1;
-   else if(!field&&breath>.85)i=5
-  }else if(field&&state===g.pick&&g.pass&&!g.receiving){
+   else if(!field&&(g.state==='pitch'||g.state==='wind'&&g.t/g.windTime>.63))i=1
+  }else if(state===g.pick&&g.pass&&!g.receiving){
    const rel=g.fieldTime-g.pass.at;
+   const vx=Math.sin(g.pass.angle),vy=Math.cos(g.pass.angle);
+   if(Math.abs(vx)<.71){
+    const stage=rel<-.24?1:rel<-.18?2:rel<-.115?3:rel<-.055?4:rel<.02?5:rel<.08?6:rel<.16?7:8;
+    const step=stage===3?.4:stage===4?.8:0;
+    return guard(state,x,y,scale,vy<=0,round(vx*4),stage>6?5:2,0,step,0,0,0,stage)
+   }
    name='throw';i=rel<-.24?4:rel<-.18?5:rel<-.12?6:rel<-.06?7:rel<0?8:rel<.09?9:10
-  }else if(field&&state&&state===g.pass?.receiver&&g.pass.released){
-   const left=g.pass.at+g.pass.duration-g.fieldTime;
-   name='bag';i=left>.28?2:left>.14?3:left>.06?4:5;if(i===5)w=197
-  }else if(field&&state?.dive>0){
+  }else if(state?.dive>0){
    name='dive';i=Math.min(8,Math.floor((.72-state.dive)*13))
-  }else if(stretch>0){
+  }else{
+   const toBag=state===g.pass?.receiver&&g.pass?.released;
+   const dx=g.ball.x-state.x,dy=g.ball.y-state.y,len=Math.hypot(dx,dy);
+   const vx=run?Math.sin(state.dir):dx/(len||1),vy=run?Math.cos(state.dir):dy/(len||1);
+   const view=vy<=0;
+   const left=toBag?g.pass.at+g.pass.duration-g.fieldTime:1;
+   const track=!g.pick&&g.ball.h>3?Math.min(4,round(g.ball.h*.25)):0;
    const high=g.ball.h>1.22;
-   name=high?'bag':'scoop';i=high?4:3;w=high?224:195
-  }else if(run){name='sprint';i=cycle}
-  else if(field&&state===g.pick){name='throw';i=4}
-  else if(!field&&slot===1){name='catch';i=3}
-  else{
-   const prep=ready*.78+.34*breath+(field?.51:.26);
-   i=prep<.13?0:prep<.54?1:2;
-   if(!field&&ready>.91&&slot<6){i=breath>.35?3:8;w=i===3?195:224}
+   // Face the flight path. Use a profile only when the action really
+   // crosses the screen. The catch is facing the incoming throw.
+   if(state===g.pick){
+    const target=g.queue||g.suggestion||4,bag=bases[target]||bases[4];
+    const angle=Math.atan2(bag[0]-state.x,bag[1]-state.y);
+    return guard(state,x,y,scale,Math.cos(angle)<=0,round(Math.sin(angle)*4),1,0,0,0,0,1)
+   }
+   else if(slot===1&&!run&&!toBag&&!stretch){name='catch';i=3}
+   else if(Math.abs(vx)<.72||!run&&!stretch&&!toBag){
+    const glove=toBag?round(4*smooth(1-left/.34)):stretch&&high?4:0;
+    const bend=stretch&&!high?8:run?2:glove?3:slot>=6?5:7;
+    return guard(state,x,y,scale,view,round(vx*4),bend,0,0,track,run?cycle:0,glove)
+   }else if(toBag){
+    name='bag';i=left>.28?2:left>.14?3:left>.06?4:5;if(i===5)w=197
+   }else if(stretch>0){
+    name=high?'bag':'scoop';i=high?4:3;w=high?224:195
+   }else{name='sprint';i=cycle;dir=Math.sign(vx)||dir}
   }
   shadow(x,y,10*scale/.19);
-  const lift=run?0:hop*(runner?.8:1.6);
-  const shift=run?0:dir*(breath*.68+ready*1.4);
-  pose(name,i,x+shift,y-lift,scale,dir,runner?team:!team,ax,ay,w,scale*(1+breath*.012))
+  pose(name,i,x,y,scale,dir,runner?team:!team,ax,ay,w)
  }
  function diamondCast(g){
-  const t=g.time,phase=g.state==='wind'?smooth(g.t/g.windTime):g.state==='pitch'?1:0;
-  const follow=g.state==='pitch'?g.t/g.p.t:0;
-  // Project all three outfielders as well as the four infielders.
   for(const i of [6,7,8,4,3,5,2]){
-   const a=g.f[i],out=i>5,dir=a.x>0?-1:1;
-   const x=240+(i===7?39:0)+a.x*(out?3.34:9.28), y=out?60-(a.y-65)*.36:158-a.y*2.34;
-   const beat=t*3.2+i*1.32,weight=Math.sin(beat)*(out?2.2:3.6),lead=phase*(i%2?3:5);
-   mini(x+dir*(weight+lead)+follow*g.x*7,y+3.6*phase+Math.sin(beat*2)*.85,1-g.side,0,dir,0,i,a,out?.128:.188)
+   const a=g.f[i],out=i>5;
+   const x=240+(i===7?39:0)+a.x*(out?1.91:i===2?8.68:9.28);
+   const y=out?54-(a.y-65)*.26:158-a.y*2.34-(i===2?5:0);
+   prePitch(g,a,x,y,out?.142:.21)
   }
   for(let i=0;i<3;i++)if(g.loaded[i]){
    const from=[450,237,30][i],f=i===2?1:-1;
    const start=g.steal?.from===i+1||i===0&&g.steal?.trail;
-   const gap=start?g.stealDistance:g.lead*(.74+.24*phase)+.3*Math.sin(t*4+i);
-   const k=clamp(gap/27.43,0,1);
-   mini(mix(from,[250,25,240][i],k),mix([114,64,114][i],[64,114,215][i],k),g.side,start?t:0,f,-1,9+i,null,i===1?.15:.19)
+   const gap=start||!g.steal?leadDistance(g):g.lead;
+   const k=clamp(gap/27.43,0,1),taking=!g.steal&&gap<g.lead&&g.t>.12;
+   mini(mix(from,[250,25,240][i],k),mix([114,64,114][i],[64,114,215][i],k),g.side,start||taking?gap:0,f,-1,9+i,null,i===1?.15:.19)
   }
  }
  function zone(x,y,h){
@@ -531,11 +652,28 @@ function View(canvas,hud){
    name='knee';i=Math.min(8,Math.floor(u*14));
   }else if(wind)i=u<.76?5:u<.84?6:u<.95?7:8;
   else if(live)i=g.t<.012?8:g.t<.057?9:g.t<.217?10:g.t<.32?2:0;
-  const breathe=Math.sin(g.time*3.5);
-  if(ready)i=breathe>.65?1:0;
-  const x=240+(ready?.8*breathe:0),y=108,s=.51;
+  const x=240,y=108,s=.51;
   shadow(x,y,22);
-  pose(name,i,x,y,s,1,g.side,112,i>=7&&name==='pitch'?197:190,i===9?179:224,ready?s*(1+.017*breathe):s);
+  const gather=ready?(g.state==='charge'?1:smooth((g.t-.19-(g.pitcher.no%5)*.038)/.36)):wind?1-smooth(u/.2):0;
+  if(gather>.01&&strips.pitch){
+   // Keep the pivot foot down. Bring the free hand up to the mitt once,
+   // then separate at the first stride, before the knee reaches its apex.
+   local(x,y,s,1,()=>{
+    c.translate(-112,-190);
+    c.save();c.beginPath();
+    c.moveTo(0,0);c.lineTo(224,0);c.lineTo(224,224);c.lineTo(0,224);
+    c.lineTo(0,144);c.lineTo(86,144);c.lineTo(86,110);c.lineTo(93,96);c.lineTo(0,89);c.closePath();c.clip();
+    sprite(strips.pitch[g.side?1:0],0,0,224,224,0,0,224,224);c.restore();
+    const elbow=[75+4*gather,105+2*gather],hand=[76+38*gather,131-41*gather];
+    tube([81,91],elbow,6.9,[ink,'#172641','#25365b','#384974','#6473a0']);
+    tube(elbow,hand,5.5,skin);
+    oval(...hand,7.2,7.3,ink);oval(...hand,6.1,6,skin[3]);
+    if(gather<.84)ball(hand[0]+3,hand[1]-2,5,.2);
+    for(let j=0;j<3;j++)line([hand[0]-4+j*3,hand[1]],[hand[0]-3+j*3,hand[1]+4],.83,skin[3]);
+   });return
+  }
+  if(live&&g.t>.28||g.state==='impact'||g.state==='receive')i=2;
+  pose(name,i,x,y,s,1,g.side,112,i>=7&&name==='pitch'?197:190,i===9?179:224,s);
   if(name==='knee'&&i>=5){
    const q=[[156,64],[144,65],[149,50],[148,48]][i-5];
    glove(x+(q[0]-112)*s,y+(q[1]-190)*s,.37,1,.18,false)
@@ -552,7 +690,7 @@ function View(canvas,hud){
   let face=dest[0]<240?-1:1;
   const x=240+reach*(dest[0]-240-53*face*.78);
   const y=293+reach*(dest[1]+85-293)+recoil*24;
-  const i=receiving?reach>.52?6:5:g.state==='wind'?Math.min(4,1+Math.floor(g.t*5)):g.state==='pitch'?reach>.055?5:4:Math.sin(g.time*4)>.4?1:2;
+  const i=receiving?reach>.52?6:5:g.state==='wind'?Math.min(4,2+Math.floor(g.t*4)):g.state==='pitch'?reach>.055?5:4:g.state==='ready'?(g.t<.16?0:g.t<.39?1:2):3;
   pose('catch',i,x,y,.78,face,g.side,112,189);
   if(receiving&&g.received){
    const gx=dest[0],gy=dest[1]+recoil*24;
@@ -629,32 +767,47 @@ function View(canvas,hud){
    }
   })
  }
- // A planted foot, flexing knee and rigid torso. All joints share the
- // same belt line on both sides, even as the lead foot clears the dirt.
- function stance(g,i,x,y,h,lean,stride,tension){
+ // The source leg on the stride frame has a clear gap below the hips.
+ // Separate the two legs there, with independent knee and ankle targets.
+ function stance(g,i,x,y,h,load=0,push=0){
   const f=g.hand,side=g.side,src=strips.bat?.[side?1:0];
   if(!src)return;
-  const low=Math.max(0,-h),hip=low*13-Math.max(0,h)*8+tension*1.15;
-  const knee=hip*.47-Math.abs(stride)*1.7,dx=lean+low*2.3;
-  const yaw=.022*tension+.046*h-.012*dx;
+  const ft=g.feet,low=Math.max(0,-h);
+  const weight=load*(1-push),hip=low*10-Math.max(0,h)*6+weight*2;
+  const lean=low*2.5-weight*3;
+  const tilt=h*.065+weight*.025;
+  const center=240-101*f;
+  const legs=g.side?[0,0]:ft.at;
+  const offset=j=>((center-x)*f+legs[j])/.97;
   local(x,y,.97,f,()=>{
    c.imageSmoothingEnabled=true;
-   // Keep the hands, bat and helmet fixed to the shoulders.
-   c.save();c.translate(dx,-69+hip);c.transform(1,0,yaw,1,0,0);
-   sprite(src,i*256,0,232,128.35,-116,-128,232,128.35);
+   const strip=(lo,hi,x0,x1,y0,y1,left,right)=>{
+    c.save();c.translate(x0,lo-197+y0);
+    c.transform(1,0,(x1-x0)/(hi-lo),1+(y1-y0)/(hi-lo),0,0);
+    sprite(src,4*256+left,lo,right-left,hi-lo+.38,left-116,0,right-left,hi-lo+.38);c.restore()
+   };
+   const waist=lean*.86;
+   for(const j of [1,0]){
+    const back=!j,lift=g.side||ft.moving!==j?0:ft.lift*(1-push);
+    const plant=offset(j)*(1-push);
+    const boot=back?plant+6*(1-push):plant-17*(1-push)+3*weight;
+    const rise=back?lift:Math.max(lift,weight*(g.batter.power>=85?13:9));
+    const kneeX=waist*.5+boot*(back?.40:.28)+low*3.1+rise*.18;
+    const kneeY=hip*.51-rise*.55;
+    const a=back?73:133,b=back?133:188;
+    strip(146,158,waist,kneeX,hip,kneeY,a,b);
+    strip(158,178,kneeX,boot,kneeY,-rise,a,b);
+    sprite(src,4*256+a,178,b-a,24,a-116+boot,-19-rise,b-a,24)
+   }
+   strip(128,146,lean,waist,hip,hip,76,169);
+   // Helmet, forearms, grip and barrel rotate together about the belt.
+   rect(lean-14,-71+hip,26,6,ink);
+   c.save();c.translate(lean,-69+hip);c.rotate(-tilt);
+   sprite(src,i*256,0,232,129,-116,-128,232,129);
    if(crests.bat?.[i]){
     const [cx,cy]=crests.bat[i];helmet(cx-116,cy-128,side)
    }
-   c.restore();
-   function joint(a,b,x0,x1,y0,y1){
-    c.save();c.translate(x0,a-197+y0);
-    c.transform(1,0,(x1-x0)/(b-a),1+(y1-y0)/(b-a),0,0);
-    sprite(src,i*256,a,232,b-a+.4,-116,0,232,b-a+.4);c.restore()
-   }
-   const bend=low*4.8-h*1.4+stride*1.6+dx*.46;
-   joint(128,155,dx,bend,hip,knee);
-   joint(155,181,bend,0,knee,0);
-   sprite(src,i*256,181,232,43,-116,-16,232,43)
+   c.restore()
   })
  }
  function batter(g){
@@ -672,11 +825,9 @@ function View(canvas,hud){
   const [tx,ty]=target;
   // Use the same world coordinates as strike(), locking them at swing input.
   // Pitching controls belong to the defense and must not give the CPU a tell.
-  const aimX=g.side?0:has?g.ax:g.x,aimH=g.side?1:has?g.ah:g.h;
+  const aimH=g.side?1:has?g.ah:g.h;
   const height=clamp((aimH-1)/.62,-1,1);
-  const motion=!g.side&&!late&&!has&&Math.abs(g.x)<.489?clamp(g.dx/1.06,-1,1):0;
-  const stride=motion*Math.sin(g.time*25);
-  const x=center+aimX*54;
+  const x=center+(g.side?0:g.feet.hip*f);
   const step=clamp((tx-240)*.69,-28,28);
   const root=mix(x,center+f*6+step,fwd);
   const t=impact?g.t:0;
@@ -689,7 +840,7 @@ function View(canvas,hud){
    const i=follow<.082?5:follow<.155?6:follow<.22?7:follow<.40?8:follow<.50?7:follow<.59?6:5;
    const reset=smooth((follow-.60)/.20);
    const angle=-.54*smooth(follow/.061)+.21*smooth((follow-.06)/.22)-.08*smooth((follow-.28)/.105)-.16*settle-2.04*reset;
-   if(follow>.80)stance(g,0,x,y,height*reset,0,0,0);
+   if(follow>.80)stance(g,0,x,y,height*reset);
    else stumble(i,mix(root,x,settle)-lean,y-13*hop,f,g.side,angle,reset);
    if(u>=1)return;
    stars(root-lean,y-162-13*hop,u);
@@ -700,12 +851,12 @@ function View(canvas,hud){
    dust(root-19*f,y,(u-.72)*3.57,-f);return
   }
   if(!has){
-   const wave=Math.sin(g.time*4.6+g.batter.no*.34);
-   const footwork=Math.abs(motion)>.2?(stride>.37?2:1):0;
-   const i=load<.24?footwork:load<.58?Math.max(footwork,1):load<.83?2:3;
-   const tension=(1-load)*wave;
-   stance(g,i,x,y,height,f*(motion*2.5+aimX*3.8),stride,tension);
-   if(Math.abs(stride)>.68)dust(x-f*11,y,(Math.abs(stride)-.68)*2.3,-Math.sign(motion));
+   const timing=(g.batter.no%5)*.022;
+   const set=g.state==='ready'?smooth((g.t-.24-timing)/.25):1;
+   const strideAt=(g.batter.no%3)*.045;
+   const weight=late?1-smooth(g.t/.23):smooth((load-strideAt)/(.94-strideAt));
+   const i=weight>.80?3:weight>.37?2:set>.52?1:0;
+   stance(g,i,x,y,height,weight);
    return
   }
   const contact=impact||swing>.87;
@@ -734,7 +885,7 @@ function View(canvas,hud){
    })
   }else{
    const i=swing<.33?4:swing<.66?5:6;
-   if(i===4)stance(g,4,root,y,height*(1-fwd),0,0,0);
+   if(i===4)stance(g,4,root,y,height*(1-fwd),1,smooth(swing/.34));
    else pose('contact',i,root,y,.97,f,g.side,116,197,224,.97+height*.09)
   }
   if(!bunt&&swing>.58&&(!impact||t<.123)&&prefs.particles){
@@ -896,7 +1047,7 @@ function View(canvas,hud){
      const heel=ref+Math.max(left,stop)*55;
      slide(g,heel,(3.1-left)/r.spd,after)
     }else if(rx>-100&&rx<570){
-     const stride=Math.abs(left)<.42?3:1+Math.floor((t+after)*19)%8;
+     const stride=Math.abs(left)<.42?3:1+Math.floor(Math.abs(27.43-left)*2.25)%8;
      shadow(rx,212,28);pose('run',stride,rx,216,.73,-1,g.side,112,191);
      dust(rx+29,213,((t+after)*5)%1,1)
     }
@@ -1038,7 +1189,9 @@ function View(canvas,hud){
  const fieldMap=park();
  function wide(g){
   const b=g.ball,t=g.fieldTime;
-  const centerX=b.x*.78,centerY=b.y*.84+4,scale=clamp(6.2-b.h*.065,3.4,6.2);
+  const deep=g.defenseReview&&g.landing?.y>55;
+  const centerX=g.defenseReview?0:b.x*.78,centerY=g.defenseReview?(deep?44:17):b.y*.84+4;
+  const scale=g.defenseReview?(deep?3.08:6.55):clamp(6.2-b.h*.065,3.4,6.2);
   const pt=(x,y,h=0)=>[240+(x-centerX)*scale,167-(y-centerY)*scale*.58-h*scale*.72];
   const z=scale/6.2,[ox,oy]=pt(0,0);
   c.imageSmoothingEnabled=true;rect(0,0,480,270,night);
@@ -1056,12 +1209,12 @@ function View(canvas,hud){
    if(!a)continue;
    const [x,y]=pt(a.x,a.y);
    const facing=a===g.pick&&g.pass?g.pass.end[0]-a.x:b.x-a.x;
-   mini(x,y,1-g.side,a.run?t:0,Math.sign(facing)||1,a===g.active&&Math.hypot(b.x-a.x,b.y-a.y)<5?1:0,a.i,a,.188+clamp((y-100)*.00028,-.03,.036))
+   mini(x,y,1-g.side,a.run?a.travel:0,Math.sign(facing)||1,a===g.active&&Math.hypot(b.x-a.x,b.y-a.y)<5?1:0,a.i,a,deep?.147:.188+clamp((y-100)*.00028,-.03,.036))
   }
   for(const r of g.runners){
    if(r.out||r.safe&&r.tag===4)continue;
    const j=Math.min(3,Math.floor(r.pos)),p=lerp(ground[j],ground[j+1],r.pos-j);
-   mini(...p,g.side,!r.waiting&&Math.abs(r.pos-r.to)>.00001?t:0,(j===0||j===3?1:-1)*(r.back?-1:1),-1,9+r.start)
+   mini(...p,g.side,!r.waiting&&Math.abs(r.pos-r.to)>.00001?r.pos*27.43:0,(j===0||j===3?1:-1)*(r.back?-1:1),-1,9+r.start,null,deep?.143:.19)
   }
   oval(...pt(b.x,b.y),7,2,'#0c1727db');
   return pt
@@ -1080,10 +1233,10 @@ function View(canvas,hud){
   for(let i=0;i<56;i++)rect((i*61+256-(r?g.stealDistance*4:0))%126,53+i*11%26,2,1,i%3?'#994a39':'#ffbc6b');
   line([0,66],[126,60],1,white);
   poly(ice[2],5,64,16,59,26,63,17,69,5,67);poly(white,5,64,16,59,26,62,17,66);
-  const rx=r?37+g.stealDistance*3.4:36+Math.sin(clock*6)*1.5;
+  const rx=26+leadDistance(g)*3.4;
   shadow(rx,66,14);shadow(15,57,10);
-  pose('pitch',0,15,57,.245,1,g.side);
-  pose('run',r?1+Math.floor(clock*18)%8:0,rx,67,.315,1,g.side,112,192);
+  const first=g.f[g.leadBase===1?2:g.leadBase===2?4:5];prePitch(g,first,14,57,.253);
+  pose('run',r||g.t>.12&&leadDistance(g)<g.lead?1+Math.floor(leadDistance(g)*2.25)%8:g.state==='wind'&&g.t>.4||g.state==='pitch'?1:0,rx,67,.315,1,g.side,112,192);
   if(r)dust(rx-5,66,clock*5%1,-1);
   rect(0,0,126,13,'#08152e');rect(0,69,126,11,'#08152e');
   rect(3,72,120,4,'#38405c');
@@ -1129,7 +1282,8 @@ function View(canvas,hud){
   poly(white,home-28,220,home+28,220,home+28,226,home,236,home-28,226);
   for(let i=0;i<3;i++){
    const hx=home+116+i*45,hy=204-i*5;
-   shadow(hx,hy,20);pose('run',1+Math.floor(t*14+i*3)%8,hx,hy-12*Math.max(0,Math.sin(t*12+i)),.49,-1,g.side)
+   const greet=clamp((t-1.02-i*.19)/.44,0,1);
+   shadow(hx,hy,20);pose('run',greet>.24&&greet<.8?2:0,hx,hy-48*greet*(1-greet),.49,-1,g.side)
   }
   const x=240+(t-1.12)*79;
   const jump=Math.max(0,Math.sin(pi*clamp((t-.49)/.63,0,1)))*31;
@@ -1158,7 +1312,7 @@ function View(canvas,hud){
   if(g.field&&shake>.025)c.translate(round(shake*32*(Math.random()-.5)),0);
   g.cameraCut=g.field&&prefs.cinema?g.focusPlay:'';
   let pr=!g.field?plateScene(g):g.cameraCut&&g.cameraCut!=='flight'?closeScene(g):wide(g);
-  if(!g.field)leadShot(g);
+  if(!g.field&&!g.defenseReview)leadShot(g);
   if(g.state==='result'&&g.label==='홈런')victory(g);
   c.restore();ui.clearRect(0,0,1600,900);
   overlay(ui,g,(x,y,h)=>pr(x,y,h).map(v=>v*10/3))

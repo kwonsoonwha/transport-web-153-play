@@ -145,7 +145,7 @@ class Match{
  retreat(d){
   const r=this.runners[0],s=this.pass,b=this.ball,f=s.receiver;
   const [x,y]=s.end,distBag=Math.hypot(x-f.x,y-f.y)||1;
-  const k=Math.min(1,coverSpeed(f)*d/distBag);f.x+=(x-f.x)*k;f.y+=(y-f.y)*k;f.run=k===1?0:this.t;
+  const k=Math.min(1,coverSpeed(f)*d/distBag);f.travel+=k*distBag;f.dir=Math.atan2(x-f.x,y-f.y);f.x+=(x-f.x)*k;f.y+=(y-f.y)*k;f.run=k===1?0:this.t;
   if(this.t>this.backDelay)r.pos=Math.max(r.to,r.pos-r.spd*d/27.43);
   if(this.t<s.at)Object.assign(b,this.handoff());
   else{
@@ -429,13 +429,13 @@ class Match{
  }
  phase(s){this.state=s;this.t=0}
  reset(){
-  this.skyBall=this.sacFly=false;this.tagOuts=[];this.picking=0;this.waitTag=0;this.tagPlay=this.tagRequest=this.cutDone=this.infieldFly=this.rushedK=false;
+  this.support=[];this.skyBall=this.sacFly=false;this.tagOuts=[];this.picking=0;this.waitTag=0;this.tagPlay=this.tagRequest=this.cutDone=this.infieldFly=this.rushedK=false;
   this.tagChoice='자동';this.participants=[];this.retired=[];this.turns=this.nextThrow=this.recoverAt=this.baseHit=0;
   this.cut=null;this.loosePlay=this.event=this.spill='';this.cpuLead=2.65+this.rng()*3.4;
-  this.phase('ready');this.last='';this.x=this.dx=this.dh=0;this.h=1;this.swing=0;this.swingT=-1;this.ball=this.p=this.hit=this.pass=null;
+  this.phase('ready');this.last='';this.x=this.dx=this.dh=0;this.h=1;this.setFeet();this.swing=0;this.swingT=-1;this.ball=this.p=this.hit=this.pass=null;
   this.f=defense.map(([x,y],i)=>{
    const player=this.teams[1-this.side].find(p=>p.pos===i);
-   return {x,y,i,player,name:fieldNames[i]+' '+player.name,run:0,dir:Math.PI,dive:0}
+   return {x,y,i,player,travel:0,name:fieldNames[i]+' '+player.name,run:0,dir:Math.PI,dive:0}
   });
   this.positionField();this.active=null;this.runners=[];this.landing=null;this.path=[];this.field=false;this.plan=0;this.pick=null;this.queue=0;this.caught=false;
   this.plateTime=0;this.received=false;this.gap=null;this.callTime=0;this.cover=null;this.motion=0;
@@ -550,6 +550,34 @@ class Match{
  get remaining(){return this.p?(this.p.t-this.t)/this.scale:0}
  get scale(){return this.practice?.44:[.51,.60,.73][this.level]}
  get isStrike(){return Math.abs(this.p.x)<=.25&&Math.abs(this.p.h-1)<=.374}
+ // Lateral adjustments are alternating steps in the batter's own frame.
+ // A committed step lands before another foot can leave the ground.
+ setFeet(){
+  const target=this.x*this.hand*54;
+  this.feet={at:[target,target],moving:-1,from:0,to:0,age:0,lift:0,hip:target}
+ }
+ adjustFeet(){
+  const f=this.feet,target=this.x*this.hand*54;
+  if(f.moving<0){
+   const toward=target>(f.at[0]+f.at[1])*.5?1:0;
+   const n=Math.abs(target-f.at[1-toward])>Math.abs(target-f.at[toward])+1?1-toward:toward;
+   const delta=target-f.at[n],speed=Math.abs(this.dx);
+   if(Math.abs(delta)>(speed>.18?3.6:1.35)){
+    f.moving=n;f.from=f.at[n];f.age=0;
+    const advance=this.dx*this.hand*3.3;
+    f.to=clamp(target+advance,-26.46,26.46);
+    f.duration=clamp(.073+Math.abs(delta)*.002,.076,.11)
+   }
+  }
+  if(f.moving>=0){
+   const t=Math.min(1,(f.age+=dt)/f.duration);
+   f.at[f.moving]=f.from+(f.to-f.from)*t*t*(3-2*t);
+   f.lift=4*t*(1-t)*Math.min(6,Math.abs(f.to-f.from)*.72);
+   if(t===1)f.moving=-1
+  }
+  const middle=(f.at[0]+f.at[1])*.5;
+  f.hip=middle+clamp(target-middle,-5.5,5.5)*.68
+ }
  step(input,opt){
   if(this.state==='end')return;
   const {x,y}=input;
@@ -567,6 +595,7 @@ class Match{
    this.dx+=(x*gain*opt.sx/100-this.dx)*Math.min(1,dt*(x?19*opt.acc:24*opt.brake)/100);
    this.dh+=(y*gain*opt.sy/100-this.dh)*Math.min(1,dt*(y?19*opt.acc:24*opt.brake)/100);
    this.x=clamp(this.x+this.dx*dt,-.49,.49);this.h=clamp(this.h+this.dh*dt,.38,1.62);
+   if(!this.side)this.adjustFeet()
   }
   switch(this.state){
    case 'ready':
@@ -673,6 +702,35 @@ class Match{
   this.pass.at+=(r.base===3?.34:.075)+.12*Math.abs(this.p.x)+.13*Math.abs(this.p.h-1);
   this.fx('steal',1)
  }
+ // Read the hit once. The nearest free outfielder takes the backup angle.
+ // The opposite corner shades towards the gap without abandoning its side.
+ assignBackup(){
+  this.support=[];
+  if(this.hit.foul||this.target.y<25)return;
+  const depth=Math.max(1,Math.hypot(this.target.x,this.target.y));
+  const ux=this.target.x/depth,uy=this.target.y/depth;
+  const behind=Math.min(depth+10,Physics.fence(Math.atan2(ux,uy))-3);
+  const out=this.f.slice(6).filter(f=>f!==this.active&&!this.cover.includes(f))
+   .sort((l,r)=>dist(l,this.target)-dist(r,this.target));
+  for(const [j,f] of out.entries()){
+   const u=behind*ux-f.x,v=behind*uy-f.y;
+   const ratio=Math.min(1,(j?8:31)/Math.max(.1,Math.hypot(u,v)));
+   this.support.push({f,x:f.x+u*ratio,y:f.y+v*ratio,
+    start:.22+(96-f.player.glove)*.003+j*.12,rate:j?.55:.9})
+  }
+ }
+ helpField(d){
+  for(const job of this.support){
+   const f=job.f;
+   if(f===this.active||f===this.cut||this.cover.includes(f))continue;
+   f.run=0;
+   if(this.t<job.start||this.pick||this.missBase)continue;
+   const u=job.x-f.x,v=job.y-f.y,l=Math.hypot(u,v);
+   if(l<.08)continue;
+   const delta=Math.min(coverSpeed(f)*d*job.rate,l);
+   f.x+=u*delta/l;f.y+=v*delta/l;f.travel+=delta;f.dir=Math.atan2(u,v);f.run=this.t
+  }
+ }
  planField(){
   this.loadedBefore=this.loaded.some(Boolean);this.fore=forecast(this.ball);
   this.landing=this.fore.find(pt=>pt.h<.23&&pt.t>.1)||this.fore.at(-1);
@@ -690,7 +748,7 @@ class Match{
    }
   }
   this.active??=this.f[this.ball.vx>4?8:this.ball.vx< -4?6:7];
-  this.coverBases();
+  this.coverBases();this.assignBackup();
   for(let i=3;i>=0;i--)if(!i||this.loaded[i-1]){
    const player=i?this.occupant(i):this.batter;
    this.runners.push({player,start:i,pos:i,to:i+1,spd:runSpeed(player)})
@@ -806,12 +864,13 @@ class Match{
    return;
   }
   if(!this.callTime&&this.hit.closeLine&&this.t>=Math.min(this.hit.judge,1.45))this.callTime=this.t;
+  this.helpField(d);
   // Off-ball defenders run into position instead of appearing on the bag at release.
   for(let i=1;i<=4;i++){
    const f=this.cover[i];if(!f||f===a||!this.f.includes(f))continue;
    const [x0,y0]=bases[i],u=x0-f.x,v=y0-f.y,l=Math.hypot(u,v);
    if(this.t>.10&&l>.024){
-    const k=Math.min(1,coverSpeed(f)*d/l);f.x+=u*k;f.y+=v*k;f.dir=Math.atan2(u,v);f.run=this.t
+    const k=Math.min(1,coverSpeed(f)*d/l);f.x+=u*k;f.y+=v*k;f.travel+=l*k;f.dir=Math.atan2(u,v);f.run=this.t
    }else{f.run=0;f.dir=this.pass?.base===i?this.pass.angle+Math.PI:Math.atan2(b.x-f.x,b.y-f.y)}
   }
   if(!this.pick){
@@ -834,7 +893,7 @@ class Match{
    let speed=a.dive>.36?12:a.dive>0?1.2:manual?8.65:this.side?6.6:7.4*this.rate;
    speed*=1+(a.player.speed-75)*.0035;
    let stride=this.t<.155-(a.player.glove-80)*.002?0:Math.min(manual?100:l,speed*d)/Math.max(1,Math.hypot(vx,vy));
-   a.x+=vx*stride;a.y+=vy*stride;a.run=stride>.001?this.t:0;
+   a.travel+=Math.hypot(vx,vy)*stride;a.x+=vx*stride;a.y+=vy*stride;a.run=stride>.001?this.t:0;
    if(a.run)a.dir=Math.atan2(vx,vy);a.dive=Math.max(0,a.dive-d);
    if(this.t>Math.max(.1,this.recoverAt)&&b.h<2.05&&dist(a,b)<(a.dive>.23&&b.h<1.15?1.88:.91)+(a.player.glove-80)*.005){
     if(!this.infieldFly&&this.catchRisk(a)){if(this.skyBall)this.runners.forEach(r=>r.back=r.waiting=false);this.muff(a);return}
