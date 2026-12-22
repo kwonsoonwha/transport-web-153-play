@@ -32,6 +32,9 @@ function ballpark(T,scene){
   for(let i=0;i<155000;i++){c.fillStyle=i%2?'#ffd9a62a':'#32100f24';c.fillRect(rand()*1024,rand()*1024,rand()*5,rand()*4)}
  });
  let patch=mesh(new T.CircleGeometry(4.5,64),flat(plate),0,.004,0);patch.rotation.x=-Math.PI/2;
+ for(const [x,y] of [...Physics.bases.slice(1,4),[0,18.44]]){
+  const m=mesh(new T.CircleGeometry(x||y>30?3.51:2.87,64),flat(plate),x,.004,-y);m.rotation.x=-Math.PI/2
+ }
  const box=new T.BoxGeometry(),white=flat('#fff5dc');
  function cube(x,h,z,w,l,d,m,a=0){let o=mesh(box,m,x,h,z);o.scale.set(w,l,d);o.rotation.y=a;return o}
  for(let i of [-1,1]){
@@ -42,7 +45,12 @@ function ballpark(T,scene){
   }
  }
  cube(0,.03,-18.44,.63,.05,.18,white);
- for(let [x,y] of Physics.bases.slice(1,4))cube(x,.075,-y,.43,.15,.43,white,Math.PI/4);
+ for(let [x,y] of Physics.bases.slice(1,4)){
+  cube(x,.055,-y,.48,.11,.48,flat('#b8a68b'),Math.PI/4);
+  cube(x,.119,-y,.47,.028,.47,white,Math.PI/4);
+  cube(x,.139,-y,.43,.016,.43,flat('#fffef2'),Math.PI/4);
+  for(const i of [-1,1])cube(x+i*.165,.067,-y+i*.165,.142,.059,.016,flat('#173369'),-Math.PI/4);
+ }
  cube(0,.026,-.05,.43,.04,.23,white);cube(0,.025,.06,.3,.04,.3,white,.785);
  const wall=texture(2048,128,c=>{
   c.fillStyle='#0b3551';c.fillRect(0,0,2048,128);
@@ -61,7 +69,7 @@ function ballpark(T,scene){
  function band(r1,r2,h1,h2,m,reps=1){
   const pos=[],uv=[],ix=[];
   for(let i=0;i<=100;i++){
-   let a=(i/100-.5)*1.98,r=Physics.fence(a);
+   let a=(i/100-.5)*Math.PI*2,r=Math.abs(a)<.99?Physics.fence(a):Math.max(44,Physics.fence(.99)-45*(Math.abs(a)-.99));
    for(let j of [0,1]){
     let d=r+(j?r2:r1);pos.push(d*Math.sin(a),j?h2:h1,-d*Math.cos(a));uv.push(i*reps/100,j)
    }
@@ -71,10 +79,10 @@ function ballpark(T,scene){
   if(m.map)m.map.wrapS=T.RepeatWrapping;m.side=T.DoubleSide;
   mesh(geo,m,0,0,0);
  }
- band(0,0,0,3.3,flat(wall),5);
+ band(0,0,0,3.3,flat(wall),12);
  for(let j=0;j<2;j++){
   const h=3.3+j*12,r=2+j*15;
-  band(r,r+14,h,h+11,flat(crowd),6);band(r+14,r+15,h+11,h+12,flat('#13264b'));
+  band(r,r+14,h,h+11,flat(crowd),16);band(r+14,r+15,h+11,h+12,flat('#13264b'));
   band(r+14,r+15,h+11,h+11.24,flat(j?'#ffd689':'#37ffff'))
  }
  const lights=texture(512,256,c=>{

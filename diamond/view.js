@@ -69,6 +69,24 @@ function View(canvas,hud){
    }
   }
  }
+
+ const baseball=new T.Group();scene.add(baseball);
+ const leatherBall=new T.Mesh(new T.SphereGeometry(1,32,20),new T.MeshStandardMaterial({color:0xfff9ea,roughness:.62}));
+ baseball.add(leatherBall);
+ const stitch=new T.MeshStandardMaterial({color:0xbd132b});
+ const seamPoint=(t,d=0)=>{
+  let h=.64*Math.sin(2*t)+d;
+  return new T.Vector3(Math.cos(h)*Math.cos(t),Math.sin(h),Math.cos(h)*Math.sin(t))
+ };
+ const seam=new T.CatmullRomCurve3(Array.from({length:96},(_,i)=>seamPoint(i*Math.PI/48)),true);
+ baseball.add(new T.Mesh(new T.TubeGeometry(seam,144,.022,5,true),stitch));
+ const threads=new T.InstancedMesh(new T.CylinderGeometry(.022,.022,.17,5),72,stitch);
+ for(let i=0;i<72;i++){
+  let t=i*Math.PI/36;o.position.copy(seamPoint(t)).multiplyScalar(1.003);
+  o.quaternion.setFromUnitVectors(up,seamPoint(t+.029,.077).sub(seamPoint(t-.029,-.077)).normalize());
+  o.updateMatrix();threads.setMatrixAt(i,o.matrix)
+ }
+ baseball.add(threads);
  const ctx=hud.getContext('2d'),W=1600,H=900;
  let prev,cacheQ=0,trackX=0,trackY=0,focus=0;
  function project(x,y,h){
@@ -90,6 +108,25 @@ function View(canvas,hud){
   }else{
    cam.position.set(0,2.04,3.91);cam.lookAt(0,.96,0);cam.fov=39
   }
+
+  const shot=g.cameraCut=prefs.cinema?(g.state==='wind'||g.state==='pitch'&&g.t<.047?'arm':g.focusPlay):'';
+  if(shot==='arm'){
+   cam.position.set(4.35,2.12,-14.77);cam.lookAt(.04,1.42,-17.79);cam.fov=35
+  }else if(shot==='approach'||shot==='grab'){
+   const a=g.active,k=g.pick?0:Math.min(.31,1.1/Math.max(.01,Math.hypot(b.x-a.x,b.y-a.y)));
+   const x=a.x+(b.x-a.x)*k,y=a.y+(b.y-a.y)*k;
+   const sign=a.x>0?-1:1;
+   cam.position.set(x+sign*3.6,2.07,4.48-y);
+   cam.lookAt(x,.99+Math.max(0,b.h-2)*.28,-y);cam.fov=31
+  }else if(shot==='flight'){
+   const s=g.pass,dist=Math.hypot(s.end[0]-s.start.x,s.end[1]-s.start.y);
+   const gap=Math.min(21,8+dist*.23);
+   cam.position.set(b.x*.93,5.1+b.h*.71,gap-b.y);
+   cam.lookAt(b.x,b.h*.64,-b.y);cam.fov=43
+  }else if(shot==='bag'){
+   const s=g.pass,[x,y]=s.end,dx=[0,-1.66,-3.3,1.66,3.3][s.base];
+   cam.position.set(x+dx,1.84,5.24-y);cam.lookAt(x+(s.pocket.x-x)*.59,1.12,-y-(s.pocket.y-y)*.59);cam.fov=31
+  }
   prev=field;cam.position.x+=shake*(Math.random()-.5);cam.updateProjectionMatrix();cam.updateMatrixWorld();
   function person(x,y,dir,team,s,role,a){
    let start=meshes.map(m=>m.count);
@@ -102,10 +139,15 @@ function View(canvas,hud){
     }
    }
   }
+  const grip=players(g);
   for(let a of g.f){
    if(!field&&a.i<=1)continue;
    let x=a.x,y=a.y;
-   person(x,y,a.dir,1-g.side,field?1.66:a.i===0?1.33:1.25,!field&&a.i===0?'arm':'field',a)
+   if(field&&(g.active===a||g.pass?.receiver===a)){
+    orb([x,.021,-y],.61,.009,.41,'#2b1425',shadow);continue
+   }
+   if(shot&&shot!=='flight'&&Math.hypot(cam.position.x-x,cam.position.z+y)<14)continue;
+   person(x,y,a.dir,1-g.side,field?1.25:a.i===0?1.33:1.25,!field&&a.i===0?'arm':'field',a)
   }
   if(!field){
    orb([-.86*g.hand,.024,0],.38,.01,.57,'#142034',shadow);orb([0,.065,-18.44],.56,.018,.38,'#142034',shadow);
@@ -113,15 +155,33 @@ function View(canvas,hud){
    g.loaded.forEach((l,i)=>{if(l)person(...Physics.bases[i+1],Math.PI,g.side,1.25,'run')})
   }else for(let r of g.runners){
    let j=Math.min(3,Math.floor(r.pos)),a=Physics.bases[j],q=Physics.bases[j+1],k=r.pos-j;
-   person(a[0]+k*(q[0]-a[0]),a[1]+k*(q[1]-a[1]),Math.atan2(q[0]-a[0],q[1]-a[1]),g.side,1.66,'run',{run:r.pos<r.to?g.time:0});
+   if(g.pass&&r===g.runners.find(p=>p.to===g.pass.base)){
+    if(g.runnerFocus)orb([g.runnerFocus.x,.022,-g.runnerFocus.y],.45,.01,.35,'#20121a',shadow);continue
+   }
+   person(a[0]+k*(q[0]-a[0]),a[1]+k*(q[1]-a[1]),Math.atan2(q[0]-a[0],q[1]-a[1]),g.side,1.25,'run',{run:r.pos<r.to?g.time:0});
   }
-  if(b&&(field||g.state==='pitch'||g.state==='impact'||g.state==='receive'&&!g.received)){
-   const r=field?.245:.054+Math.max(0,b.y)*.002;
-   orb([b.x,b.h,-b.y],r,r,r,'#ffffef');
-   orb([b.x,.027,-b.y],r*1.55,.01,r,'#0b0d16',shadow);
+  baseball.visible=!!g.cradled||!!grip||!!(b&&(field&&!g.receiving&&!g.caught||g.state==='pitch'||g.state==='impact'||g.state==='receive'&&!g.received));
+  if(baseball.visible){
+   const close=shot&&shot!=='flight'||g.pick&&!g.pass?.released;
+   const r=field?(close?.088:.208):((shot==='arm'||grip)?.079:.054+Math.max(0,b.y)*.002);
+   const current=g.cradled||b;
+   if(grip)baseball.position.copy(grip);else baseball.position.set(current.x,current.h,-current.y);
+   baseball.scale.setScalar(g.cradled?r*Math.min(1,(.2-g.t)/.13):r);
+   const spin=g.field?g.fieldTime:g.t;
+   baseball.rotation.set((grip||g.pick&&!g.pass?.released)?.4:spin*31,.18,spin*5);
+   const p=baseball.position;
+   orb([p.x,.027,p.z],r*1.55,.01,r,'#0b0d16',shadow);
+  }
+  if(shot==='bag'||shot==='grab'){
+   const a=shot==='bag'?g.pass.receiver:g.active,t=(shot==='bag'?g.fieldTime-g.pass.at-g.pass.duration+.19:g.fieldTime-g.take)+(g.state==='result'?g.t:0);
+   for(let i=0;i<34*prefs.particles/100&&t<.51;i++){
+    const k=t-i%7*.018;if(k<0||k>.37)continue;
+    const rad=(.021+i%3*.005)*(1-k/.38),angle=i*3.88;
+    orb([a.x+Math.sin(angle)*(.22+k*2),.033+(1+i%3*.44)*k*(1-k/.37),-a.y+Math.cos(angle)*(.23+k*1.8)],rad,rad*.65,rad,i%2?'#e99b55':'#9c5531')
+   }
   }
   for(let m of meshes){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
-  players(g);gl.render(scene,cam);ctx.clearRect(0,0,W,H);overlay(ctx,g,project)
+  gl.render(scene,cam);ctx.clearRect(0,0,W,H);overlay(ctx,g,project)
  }
  return draw;
 }

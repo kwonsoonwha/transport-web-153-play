@@ -1,9 +1,11 @@
 'use strict';
 // Web Audio. The park recording atlas has six short impacts, a crowd bed and a roar.
 const audioRack=(()=>{
+ const broadcast=fetch('booth.mp3?v=130').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+ let boothReady,voice,voiceEnd=0,serial=0;
  const atlas=fetch('ballpark.mp3').then(r=>{if(!r.ok)throw Error('audio');return r.arrayBuffer()}).catch(()=>null);
  let ac,bus={},master,mixState,duck,wet,sample,ready,clock,stopAt,next,tick,theme,kit={},bed=null,gen=0,previous={};
- const playing=new Set(),groups=['bgm','shot','boom','crowd','ui'];
+ const playing=new Set(),groups=['bgm','shot','boom','crowd','ui','voice'];
  function now(){return ac.currentTime}
  function start(){
   if(ac){if(ac.state==='suspended'&&!ac.startRendering)ac.resume();return ready}
@@ -24,6 +26,7 @@ const audioRack=(()=>{
   for(const k of ['shot','boom','ui','bgm']){
    const echo=ac.createGain();echo.gain.value={shot:.45,boom:.31,ui:.16,bgm:.13}[k];bus[k].connect(echo).connect(wet)
   }
+  boothReady=broadcast.then(data=>data&&ac.decodeAudioData(data)).catch(()=>null);
   prepare();ready=atlas.then(d=>d?ac.decodeAudioData(d):null).then(b=>{sample=b}).catch(()=>{sample=null});
   return ready
  }
@@ -113,7 +116,7 @@ const audioRack=(()=>{
    duck.gain.cancelScheduledValues(t);duck.gain.setValueAtTime(.36,t);duck.gain.linearRampToValueAtTime(1,t+.87)
   }else if(name==='mitt'||name==='catch'){
    let i=variant('mitt');pop('boom',3+i,t,i===2?.52:1.17,r*(name==='catch'?.9:1.03),pan);
-   play('boom',kit.thump,t+.003,.47,1.41*r,pan)
+   play('boom',kit.thump,t+.003,.47,1.41*r,pan);play('boom',kit.snap,t+.009,.34,name==='mitt'?.94:1.26,pan)
   }else if(name==='throw'||name==='pitch'||name==='swish'){
    let swing=name==='swish';play('shot',kit.swoop,t,swing?.65:.36,r*(swing?1.39:name==='throw'?1.19:.86),swing?-.32:pan)
    if(name==='pitch'){
@@ -122,7 +125,7 @@ const audioRack=(()=>{
     play('shot',kit.flight[i],t+.119,.26,r,pan);
     duck.gain.cancelScheduledValues(t);duck.gain.setValueAtTime(.64,t);duck.gain.linearRampToValueAtTime(1,t+.91)
    }
-   if(name==='throw')play('shot',kit.flight[0],t+.126,.19,1.28,pan)
+   if(name==='throw'){play('shot',kit.snap,t,.41,1.38,pan);play('shot',kit.flight[0],t+.06,.235,1.17,pan);crowd(t,.29,1.35)}
   }else if(name==='ball'){
    play('ui',kit.organ,t,.26,pitch(57),.24,.174);play('ui',kit.organ,t+.107,.18,pitch(52),-.24,.24)
   }else if(name==='foulCall'){
@@ -153,7 +156,25 @@ const audioRack=(()=>{
    if(index>=0)hit('brass',.117,pitch(chord[index]+(bar>=8?7:0)),.14,unit*2.54)
   }
  }
+ function say(key,urgent=false){
+  if(!key||!ac||!boothLines[key])return;
+  const id=gen,order=++serial;
+  boothReady.then(buffer=>{
+   if(!buffer||gen!==id||order!==serial||!mixState.voice||mixState.mute)return;
+   const t=now();
+   if(!urgent&&voiceEnd>t+.24)return;
+   const lines=boothLines[key],i=previous[key]===undefined?Math.floor(Math.random()*lines.length):(previous[key]+1)%lines.length;
+   const [offset,len]=lines[previous[key]=i],rate=key==='intro'||key==='change'?1.04:1.105;
+   const at=Math.max(t,Math.min(t+(urgent?.15:.25),voiceEnd+.023));
+   if(voice&&voiceEnd>at)try{voice.stop(at)}catch{}
+   voiceEnd=at+len/rate;
+   voice=play('voice',buffer,at,1.21,rate,0,len/rate,offset);
+   duck.gain.cancelScheduledValues(t);duck.gain.setTargetAtTime(.34,t,.032);duck.gain.setTargetAtTime(1,voiceEnd,.092)
+  })
+ }
  function stop(){
+  voice=null;voiceEnd=0;
+  if(duck){duck.gain.cancelScheduledValues(now());duck.gain.setValueAtTime(1,now())}
   clearInterval(clock);clearTimeout(stopAt);gen++;bed=null;
   for(let s of playing)try{s.stop()}catch{}playing.clear()
  }
@@ -169,8 +190,9 @@ const audioRack=(()=>{
  }
  function preview(k,i){
   start();stop();let id=gen;
+  if(k==='voice'){say('intro',true);return}
   if(k==='bgm'){music(i,true);stopAt=setTimeout(stop,8000)}
   else ready.then(()=>{if(gen!==id)return;if(k==='crowd')crowd(now(),.84,2);else if(k==='ui')riff([55,50,43],now(),.102,.33);else fx(k==='shot'?'crack':'mitt',.66)})
  }
- return {start,stop,mix,music,preview,fx}
+ return {start,stop,mix,music,preview,fx,say}
 })();

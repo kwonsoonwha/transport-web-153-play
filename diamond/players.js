@@ -88,7 +88,13 @@ function Players(T,scene){
    if(pitcher&&j===-1){
     ell(hand,'#5d291a',0,0,0,.144,.133,.097);
     for(let i=-2;i<=2;i++)ell(hand,'#a35327',i*.049,.069,.033,.043,.113,.053).rotation.z=-i*.19;
-    ell(hand,'#46211c',0,0,.08,.099,.095,.052)
+    ell(hand,'#46211c',0,0,.08,.099,.095,.052);
+    for(let k=-2;k<=2;k++){
+     ell(hand,'#d28c4d',k*.054,.088,.075,.009,.077,.011).rotation.z=-k*.19;
+     for(let p of [0,1,2])ell(hand,'#3b201a',k*.052,.073+p*.032,.087,.018,.006,.008).rotation.z=k*.08
+    }
+    for(let i=-2;i<=2;i++)ell(hand,'#c98648',i*.043,-.073,.082,.014,.026,.009).rotation.z=.36;
+    ell(hand,'#784120',-.13,.018,.054,.053,.111,.059).rotation.z=.6
    }else{
     ell(hand,pitcher?skin:white,0,0,0,.071,.065,.073);
     for(let k=-1;k<=2;k++)ell(hand,pitcher?skin:white,k*.025-.015,.003,.04,.018,.056,.044);
@@ -103,7 +109,7 @@ function Players(T,scene){
    for(let i of [.18,.39,.435,.70])form(bat,i===.18?trim:hat,[[i,i<.2?.024:i<.47?.036:.043],[i+.018,i<.2?.024:i<.47?.036:.043]]);
    for(let i=0;i<9;i++)form(bat,hat,[[i*.026-.102,.023],[i*.026-.095,.023]],16)
   }
-  const ball=ell(root,white,0,0,0,.044,.044,.044);
+  const ball=group(root);ball.visible=false;
   return {root,head,torso,hip,limbs,bat,ball,jersey}
  }
  function backstop(team){
@@ -160,6 +166,120 @@ function Players(T,scene){
   }
  }
  const catchers=[backstop(0),backstop(1)],shirts=new Map();
+ // Primary action players use the same articulated bodies as the batter.
+ const fieldPool=new Map();
+ function fieldPose(g,a,kind,x,y,dir,running){
+  const runner=kind==='runner',bag=kind==='bag',team=runner?g.side:1-g.side;
+  const id=kind+team;
+  if(!fieldPool.has(id))fieldPool.set(id,make(team,runner?g.line[g.side]%3:1,!runner));
+  const {root,head,torso,hip,limbs,bat,ball,jersey}=fieldPool.get(id);
+  root.visible=true;bat.visible=ball.visible=false;
+  jersey.material=kit.shirt(team,runner?jerseyNos[g.line[team]]:[18,28,39,15,6,5,24,31,44][a.i]);
+  const clock=g.fieldTime,pass=g.pass,held=!runner&&!bag&&g.pick===a;
+  const after=g.state==='result'?g.t:0,slow=ease(after/.29);
+  const since=held?clock-g.take+after:0,release=pass?clock-pass.at:-5;
+  const ballPos=g.ball,dist=Math.hypot(ballPos.x-x,ballPos.y-y);
+  const near=runner?0:bag?ease(1-(pass.duration-release)/.46):held?1:ease((4.4-dist)/3.7);
+  const recovery=held?ease(since/(g.dove?.49:.25)):0;
+  const dive=!runner&&!bag&&a.dive?Math.sin(Math.PI*a.dive/.72)*(1-recovery):0;
+  const bend=runner?0:bag?.21*near:near*(1-recovery)*clamp((1.29-ballPos.h)/1.13);
+  const strain=bag?near*(1-.48*slow):0;
+  const turn=held&&pass?ease((release+.215)/.32):0;
+  const action=held&&pass?Math.sin(Math.PI*ease((release+.25)/.37)):0;
+  const run=running&&!held?Math.sin((clock+after)*16)*(1-near*.76)*(runner?1:1-slow):0;
+  const yaw=Math.PI-dir;
+  root.position.set(x,0,-y);root.rotation.set(0,yaw,0);root.scale.setScalar(1.26);
+  function local(p){return V(p.x-x,p.h,y-p.y).applyAxisAngle(Y,-yaw).multiplyScalar(1/1.26)}
+  let pelvis=V(0,.84-.34*bend-.12*strain-.41*dive+.048*Math.abs(run),.19*strain+.23*dive);
+  const tilt=.09+.79*bend+.26*strain+.18*Math.abs(run)+.66*dive;
+  const twist=runner?.27*run:held?.72*action-.46*turn:-.22*near;
+  hip.position.copy(pelvis);hip.rotation.set(tilt*.2,twist*.5,0);
+  torso.position.copy(pelvis);torso.rotation.set(tilt,twist,0,'YXZ');
+  head.position.copy(pelvis).add(V(0,.675,.032).applyQuaternion(torso.quaternion));
+  head.rotation.set(runner?.11:clamp((1.3-ballPos.h)*.45)*.73,twist*.18,0);
+  let glove=V(-.31,1,.37),hand=V(.30,.93,.34);
+  if(bag){
+   glove.lerp(local(pass.pocket),near);
+   if(after>0)glove.lerp(V(-.18,1.08,.53),slow);
+   hand.lerp(V(.45,1.03,-.38),strain)
+  }else if(!runner){
+   if(!held){
+    const p=local(ballPos);p.y=Physics.clamp(p.y,.08,1.69);p.z=clamp(p.z/1.24)*.79;p.x=Physics.clamp(p.x,-.51,.48);
+    glove.lerp(p,near)
+   }else{
+    const transfer=release<-.25||!pass;
+    if(transfer){
+     glove.copy(local(ballPos));
+     hand.lerp(glove,ease((since-(g.dove?.20:.035))/.19));
+     if(g.caught)glove.lerp(V(-.17,1.18,.38),slow)
+    }else{
+     glove.set(-.09,1.28/1.26,.37/1.26).lerp(V(-.41,.89,-.05),ease((release+.25)/.245));
+     hand.copy(local(release<=0?ballPos:pass.start));
+     hand.lerp(V(-.22,.67,.54),ease(release/.20))
+    }
+   }
+  }
+  for(let {j,thigh,shin,foot,arm,fore,hand:palm} of limbs){
+   const plant=bag&&near>.08;
+   let ankle=V(j*(.18+.12*bend),.10+Math.max(0,-j*run)*.25,.42*j*run);
+   if(runner&&pass.base===1&&j<0){
+    const [bx,by]=pass.end,footTarget=local({x:bx+.09,y:by-.09,h:.27});
+    const contact=ease(1-Math.abs(footTarget.z)/.51);
+    ankle.lerp(footTarget,contact)
+   }
+   if(plant)ankle.lerp(j===1?V(.04,.206,.065):V(-.16,.095,.81),near);
+   if(held&&!bag)ankle.z-=j*(.18+.23*turn);
+   if(dive)ankle.lerp(V(j*.17,.25,-.62),dive);
+   let joint=V(j*.099,-.06,0).applyQuaternion(hip.quaternion).add(pelvis);
+   const knee=mix(joint,ankle,.52).add(V(j*(.036+.097*bend),Math.max(0,j*run)*.11,.078+.18*bend+.133*Math.max(0,run*j)));
+   segment(thigh,joint,knee);segment(shin,knee,ankle);foot.position.copy(ankle);foot.rotation.y=j*.18;
+   let shoulder=V(j*.22,.365,0).applyQuaternion(torso.quaternion).add(pelvis);
+   let target=runner?V(j*.29,1.06-.17*j*run,.19-.36*j*run):j<0?glove:hand;
+   const delta=target.clone().sub(shoulder),len=delta.length();delta.normalize();
+   const axis=V(j*.7,-.87,-.65);axis.addScaledVector(delta,-axis.dot(delta)).normalize();
+   const elbow=mix(shoulder,target,.5).addScaledVector(axis,Math.sqrt(Math.max(.002,.328**2-len*len*.25)));
+   segment(arm,shoulder,elbow);segment(fore,elbow,target);palm.position.copy(target);
+   if(!runner&&j===1&&held&&pass&&release>=-.25)palm.position.add(V(0,-.02,-.081));
+   if(!runner&&j<0){
+    if((bag&&g.receiving||!bag&&g.caught)&&after<.2){
+     const center=glove.clone().applyAxisAngle(Y,yaw).multiplyScalar(1.26);
+     g.cradled={x:x+center.x,y:y-center.z,h:center.y};
+    }
+    palm.rotation.set(.1-bend*1.85,-.23,.24+near*.16);
+    palm.position.add(V(0,-.014,-.104).applyQuaternion(palm.quaternion));
+    palm.scale.x=1-.38*(bag?slow:held?ease(since/.08):0)
+   }
+  }
+ }
+ function fullField(g){
+  for(const m of fieldPool.values())m.root.visible=false;
+  g.cradled=g.runnerFocus=null;if(!g.field||!g.active)return;
+  const a=g.active,s=g.pass;
+  let dir=a.dir;
+  if(!g.pick&&Math.hypot(a.x-g.ball.x,a.y-g.ball.y)<3)dir=Math.atan2(g.ball.x-a.x,g.ball.y-a.y);
+  fieldPose(g,a,'pick',a.x,a.y,dir,a.run);
+  if(s){
+   const f=s.receiver;
+   fieldPose(g,f,'bag',f.x,f.y,s.angle+Math.PI,f.run);
+   const lead=g.runners.find(r=>r.to===s.base);
+   if(lead){
+    const j=Math.min(s.base-1,Math.floor(lead.pos)),p=Physics.bases[j],q=Physics.bases[j+1];
+    const k=lead.pos-j,theta=Math.atan2(q[0]-p[0],q[1]-p[1]);
+    const after=g.state==='result'?g.t:0,toFirst=s.base===1;
+    const travel=(lead.to-lead.pos)*27.43;
+    const passed=lead.tag===s.base?Math.max(0,g.fieldTime-lead.touch):0;
+    const offset=Math.min(travel+(toFirst?3.6:0),(after+passed)*lead.spd);
+    const right=toFirst?.38:0;
+    const x=p[0]+k*(q[0]-p[0])+offset*Math.sin(theta)+right*Math.cos(theta);
+    const y=p[1]+k*(q[1]-p[1])+offset*Math.cos(theta)-right*Math.sin(theta);
+    fieldPose(g,lead,'runner',x,y,theta,offset<travel+(toFirst?3.6:0));
+    g.runnerFocus={x,y};
+   }
+  }
+ }
+
+
+
  function pose(g,pitcher){
   const team=pitcher?1-g.side:g.side,idx=pitcher?0:g.line[team]%3,id=team*4+(pitcher?3:idx);
   const {root,head,torso,hip,limbs,bat,ball,jersey}=models[id]??=make(team,idx,pitcher);
@@ -214,7 +334,15 @@ function Players(T,scene){
    let target,elbow;
    if(pitcher){
     target=j>0?V(.074+.204*release,1.24+.149*release-.69*through+.35*Math.sin(Math.PI*release),.33+release*.9-.82*Math.sin(Math.PI*release)+.51*through):V(-.113-.145*release,1.235+.16*kick-.43*release,.41+.55*release);
-    elbow=mix(sh,target,.48).add(V(j*.17,release*.21-.16,-.145));if(j>0)ball.position.copy(target).add(V(0,.043,.053))
+    if(j>0&&g.p&&(live||state==='wind')){
+     const b=g.p.start,at=V(b.x/1.53,b.h/1.53-.041,(18.44-b.y)/1.53-.076);
+     if(live)target=at.lerp(V(-.29,.73,1.34),ease(t/.183));
+     else {
+      const turn=ease((wind-.74)/.26);
+      target.lerp(at,turn);target.y+=.32*Math.sin(Math.PI*turn);
+     }
+    }
+    elbow=mix(sh,target,.48).add(V(j*.125,release*.24-.16,-.12));if(j>0)ball.position.copy(target).add(V(0,.041,.076))
    }else{
     target=h.clone().addScaledVector(dir,-j*.058);
     let delta=target.clone().sub(sh),l=delta.length();delta.normalize();
@@ -225,6 +353,8 @@ function Players(T,scene){
    segment(arm,sh,elbow);segment(fore,elbow,target);hand.position.copy(target);hand.rotation.z=-j*.29
   }
  }
- return g=>{models.forEach(m=>m.root.visible=false);catchers.forEach(fn=>fn(g));if(!g.field){pose(g,false);pose(g,true)}};
+ return g=>{fullField(g);models.forEach(m=>m.root.visible=false);catchers.forEach(fn=>fn(g));if(!g.field){pose(g,false);pose(g,true);
+    if(['wind','ready','charge'].includes(g.state))return models[(1-g.side)*4+3].ball.getWorldPosition(V(0,0,0))
+   }};
 }
 

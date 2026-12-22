@@ -17,8 +17,32 @@ class Match{
   this.f=defense.map(([x,y],i)=>({x,y,i,name:fieldNames[i],run:0,dir:Math.PI,dive:0}));
   this.active=null;this.runners=[];this.landing=null;this.path=[];this.field=false;this.plan=0;this.pick=null;this.queue=0;this.caught=false;
   this.plateTime=0;this.received=false;this.gap=null;this.callTime=0;this.cover=null;this.motion=0;
+  this.takeSpot=null;this.take=0;this.scored=0;this.dove=false;this.receiving=false;
  }
  get hand(){return [1,3,6,8].includes(this.line[this.side])?-1:1}
+ get fieldTime(){return this.state==='result'||this.state==='end'?this.motion:this.t}
+ get focusPlay(){
+  if(!this.field||!this.active||this.hit.foul||this.ball.hr)return '';
+  if(this.pass){
+   const left=this.pass.at+this.pass.duration-this.fieldTime;
+   if(left<Math.min(.33,this.pass.duration*.52))return 'bag';
+   if(this.fieldTime>this.pass.at+.09)return 'flight';
+  }
+  if(this.pick)return 'grab';
+  return this.ball.h<3.9&&dist(this.active,this.ball)<6.6?'approach':''
+ }
+ // Ball ownership changes only when glove and throwing hand meet.
+ handoff(){
+  const a=this.pick,s=this.pass,t=this.fieldTime;
+  const point=(u,h,w)=>({x:a.x+Math.cos(a.dir)*w-Math.sin(a.dir)*u,y:a.y+Math.sin(a.dir)*w+Math.cos(a.dir)*u,h});
+  const blend=(p,q,z)=>{z=clamp(z,0,1);z*=z*(3-2*z);return {x:p.x+(q.x-p.x)*z,y:p.y+(q.y-p.y)*z,h:p.h+(q.h-p.h)*z}};
+  const chest=point(-.09,1.28,.37),cock=point(.52,1.68,-.34);
+  const lift=blend(this.takeSpot,chest,(t-this.take-.045)/(this.dove?.39:.19));
+  if(!s||t<=s.at-.25)return lift;
+  if(t<s.at-.112)return blend(lift,cock,(t-s.at+.25)/.138);
+  const v=clamp((t-s.at+.112)/.112,0,1),p=blend(cock,s.start,v);
+  p.h+=.24*Math.sin(v*Math.PI);return p
+ }
  setPitch(){
   let i=this.practice?this.type:Math.floor(Math.random()*4),x=rand(.23),h=1+rand(.34);
   if(this.practice){x=rand(.13);h=1+rand(.15)}
@@ -69,7 +93,15 @@ class Match{
  step(input,opt){
   if(this.state==='end')return;
   const {x,y}=input;
-  const d=dt*(this.state==='pitch'?this.scale:this.state==='field'&&this.t<.16?.56:1);
+  let pace=this.state==='pitch'?this.scale:this.state==='field'&&this.t<.16?.56:1;
+  if(opt.cinema!==false&&this.state==='field'){
+   const f=this.focusPlay;
+   if(f==='bag')pace=.54;
+   if(f==='grab')pace=.79;
+   if(f==='approach')pace=.66
+  }
+  if(opt.cinema!==false&&this.state==='pitch'&&this.t<.047)pace*=.46;
+  const d=dt*pace;
   this.time+=dt;this.t+=d;
   if(['ready','charge','wind','pitch'].includes(this.state)&&!this.swing&&(!this.side||!this.p)){
    let gain=this.side?.86:1.18;
@@ -155,7 +187,11 @@ class Match{
    }
   }
   this.active??=this.f[this.ball.vx>4?8:this.ball.vx< -4?6:7];
-  this.cover=[null,...[[2,3,0],[3,4,6],[5,4,0],[1,0,2]].map(group=>group.map(i=>this.f[i]).find(f=>f!==this.active))];
+  this.cover=[null];
+  for(const candidates of [[2,3,0],[3,4,6],[5,4,0],[1,0,2]]){
+   const next=candidates.map(i=>this.f[i]).find(f=>f!==this.active&&!this.cover.includes(f));
+   this.cover.push(next)
+  }
   for(let i=3;i>=0;i--)if(!i||this.loaded[i-1])this.runners.push({start:i,pos:i,to:i+1,spd:(7.25+rand(.43))*(this.side?1:.99)});
   this.destinations();
  }
@@ -184,9 +220,9 @@ class Match{
   for(let i=1;i<=4;i++){
    const f=this.cover[i];if(!f||f===a)continue;
    const [x0,y0]=bases[i],u=x0-f.x,v=y0-f.y,l=Math.hypot(u,v);
-   if(this.t>.15&&l>.18){
+   if(this.t>.10&&l>.024){
     const k=Math.min(1,7.78*d/l);f.x+=u*k;f.y+=v*k;f.dir=Math.atan2(u,v);f.run=this.t
-   }else{f.run=0;f.dir=Math.atan2(b.x-f.x,b.y-f.y)}
+   }else{f.run=0;f.dir=this.pass?.base===i?this.pass.angle+Math.PI:Math.atan2(b.x-f.x,b.y-f.y)}
   }
   if(!this.pick){
    const wall=b.wall,n=b.bounces;advance(b,d);
@@ -205,8 +241,11 @@ class Match{
    let stride=this.t<.155?0:Math.min(manual?100:l,speed*d)/Math.max(1,Math.hypot(vx,vy));
    a.x+=vx*stride;a.y+=vy*stride;a.run=stride>.001?this.t:0;
    if(a.run)a.dir=Math.atan2(vx,vy);a.dive=Math.max(0,a.dive-d);
-   if(this.t>.1&&b.h<2.15&&dist(a,b)<(a.dive>.23?2.65:1.37)){
-    this.fx('catch',1,Math.sign(a.x)*.4);this.pick=a;this.take=this.t;a.run=0;
+   if(this.t>.1&&b.h<2.05&&dist(a,b)<(a.dive>.23&&b.h<1.15?1.88:.91)){
+    this.pick=a;this.take=this.t;a.run=0;this.dove=a.dive>.23;
+    this.takeSpot={x:b.x,y:b.y,h:Math.max(.09,b.h)};
+    Object.assign(b,this.takeSpot);a.dir=Math.atan2(b.x-a.x,b.y-a.y);
+    this.fx('catch',1,Math.sign(a.x)*.4);
     if(!b.bounces&&!b.wall){this.caught=true;return this.finish('플라이 아웃',true,1)}
     if(this.queue)this.send();
    }
@@ -214,24 +253,38 @@ class Match{
    if(this.side&&this.t>9.1&&this.plan===1&&dist(a,b)>14){this.plan=2;this.destinations()}
    if(this.t>15)return this.settle(0);
   }else if(!this.pass){
-   if(this.t-this.take>(this.side?1.55:.36/this.rate))this.send();
+   Object.assign(b,this.handoff());
+   if(this.t-this.take>(this.side?1.19:.23/this.rate))this.send();
   }else{
    const k=clamp((this.t-this.pass.at)/this.pass.duration,0,1),s=this.pass;
-   b.x=s.x+(s.end[0]-s.x)*k;b.y=s.y+(s.end[1]-s.y)*k;
-   b.h=1.36-.4*k+4.905*s.duration*s.duration*k*(1-k);
-   if(k>=1){this.fx('mitt',1,Math.sign(s.end[0])*.42);return this.settle(s.base)}
+   const turn=clamp((this.t-s.turnAt)/(s.at-s.turnAt),0,1);
+   a.dir=s.from+Math.atan2(Math.sin(s.angle-s.from),Math.cos(s.angle-s.from))*Math.sin(turn*Math.PI*.5);
+   if(this.t<s.at)Object.assign(b,this.handoff());
+   else{
+    if(!s.released){s.released=true;this.path.length=0;this.fx('throw',1,Math.sign(s.end[0])*.45)}
+    b.x=s.start.x+(s.pocket.x-s.start.x)*k;b.y=s.start.y+(s.pocket.y-s.start.y)*k;
+    b.h=s.start.h+(s.pocket.h-s.start.h)*k+4.905*s.duration*s.duration*k*(1-k);
+    if(k>=1){this.receiving=true;this.fx('mitt',1,Math.sign(s.end[0])*.42)}
+   }
   }
-  this.path.push([b.x,b.h,b.y]);if(this.path.length>49)this.path.shift();
+  if(this.pick&&!this.pass?.released)this.path.length=0;
+  else this.path.push([b.x,b.h,b.y]);if(this.path.length>49)this.path.shift();
   for(const r of this.runners){
    const old=r.pos;r.pos=Math.min(r.to,r.pos+d*r.spd/27.43*clamp(this.t*2.9,0,1));
    if(Math.floor(old)<Math.floor(r.pos)){r.touch=this.t;r.tag=Math.floor(r.pos)}
   }
+  if(this.receiving)this.settle(this.pass.base);
  }
  send(){
   const a=this.pick,base=this.queue>0?this.queue:this.suggestion,end=bases[base];
-  const l=Math.hypot(end[0]-a.x,end[1]-a.y);
-  this.pass={base,end,at:this.t+.19+(a.dive>.1?.23:0),duration:Math.max(.08,l/(this.side?34:32*this.rate**.45)),x:a.x,y:a.y};
-  a.dir=Math.atan2(end[0]-a.x,end[1]-a.y);this.fx('throw');
+  const angle=Math.atan2(end[0]-a.x,end[1]-a.y),u=Math.sin(angle),v=Math.cos(angle);
+  const short=Math.min(1,Math.hypot(end[0]-a.x,end[1]-a.y)/3);
+  const start={x:a.x+(.64*u-.31*v)*short,y:a.y+(.64*v+.31*u)*short,h:1.68};
+  const pocket={x:end[0]+(-1.33*u-.26*v)*short,y:end[1]+(-1.33*v+.26*u)*short,h:1.06};
+  const at=Math.max(this.t+.25,this.take+(this.dove?.71:.505));
+  const receiver=this.cover[base],travel=Math.hypot(receiver.x-end[0],receiver.y-end[1])/7.78;
+  const duration=Math.max(.14,travel-(at-this.t)+.06,dist(start,pocket)/(this.side?34:32*this.rate**.45));
+  this.pass={base,end,at,duration,start,pocket,receiver,angle,released:false,from:a.dir,turnAt:this.t};
  }
  settle(base){
   // A throw that beats a runner to their target also beats a queued advance.
@@ -246,7 +299,7 @@ class Match{
    if(end===4)runs++;else this.loaded[end-1]=true;
   }
   if(out&&this.outs===2)runs=0;
-  this.score[this.side]+=runs;
+  this.scored=runs;this.score[this.side]+=runs;
   this.last=(runs?runs+'점 득점  ':'')+(base?baseName(base)+' 송구':'')+(this.gap!==null&&this.gap<1?'  ·  '+this.gap.toFixed(2)+'초 차':'');
   const batter=this.runners.at(-1);
   const basesTaken=Math.min(batter.to,Math.max(1,Math.ceil(batter.pos)));

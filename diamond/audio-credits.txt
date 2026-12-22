@@ -1,4 +1,4 @@
-Diamond Rush 1.1.0 • Sound credits
+Diamond Rush 1.3.0 • Sound credits
 
 The ballpark.mp3 sound bank contains excerpts from these Freesound recordings,
 trimmed, normalized, mixed to mono and arranged for use in the game.
@@ -18,3 +18,6 @@ https://freesound.org/people/tylermyers1992/sounds/649156/
 
 Music, percussion, swing, seam rush, wall and ground impacts are synthesized
 in sound.js. No league or team affiliation is implied.
+
+Korean play-by-play in booth.mp3 was synthesized with Supertonic 2 (M3)
+from original game-specific lines. No broadcast recordings are used.

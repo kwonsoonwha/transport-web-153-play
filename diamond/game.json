@@ -1,6 +1,6 @@
 {
   "title": "다이아몬드 러시",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "settings": {
     "keys": true,
     "sensitivity": true,
@@ -10,7 +10,7 @@
   },
   "genre": "3D 액션 야구",
   "players": "1인",
-  "description": "부산 볼츠와 서울 폭스의 맞대결. 구종을 읽고 강타한 뒤 직접 달리고 다이빙해 홈을 지켜보세요.",
+  "description": "한국어 해설로 즐기는 부산 볼츠와 서울 폭스의 맞대결. 구종을 읽고 강타한 뒤 직접 달리고 다이빙해 홈을 지켜보세요.",
   "controls": [
     [
       "타격",

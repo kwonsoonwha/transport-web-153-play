@@ -3,7 +3,7 @@
 const $=s=>document.querySelector(s),storage='diamond.settings.2',base={
  keys:{left:['ArrowLeft','KeyA'],right:['ArrowRight','KeyD'],up:['ArrowUp','KeyW'],down:['ArrowDown','KeyS'],fire:['KeyZ','Space'],swap:['KeyX',''],bomb:['KeyC',''],pause:['Escape','KeyP']},
  sx:100,sy:100,acc:100,brake:100,deadzone:19,size:100,opacity:86,auto:false,
- master:78,bgm:75,shot:55,boom:77,crowd:69,ui:76,stereo:88,mute:false,
+ voice:86,cinema:true,master:78,bgm:75,shot:55,boom:77,crowd:69,ui:76,stereo:88,mute:false,
  quality:3,shake:55,particles:85,flash:70,guide:true
 };
 const titles=['키 설정','감도 · 터치','사운드','화면 효과'];
@@ -11,9 +11,9 @@ const fields=[[],[
  ['sx','가로 조준 속도',60,150],['sy','세로 조준 속도',60,150],['acc','가속 반응',40,180],['brake','제동 반응',40,180],
  ['deadzone','스틱 무반응 범위',4,42],['size','터치 버튼 크기',75,115],['opacity','터치 버튼 불투명도',25,100]
 ],[
- ['mute','전체 음소거'],['master','전체 음량',0,100],['bgm','배경 음악',0,100],['shot','타격 · 투구',0,100],['boom','포구 · 충돌',0,100],['crowd','관중 · 응원',0,100],['ui','판정 · 알림',0,100],['stereo','좌우 공간감',0,100]
+ ['mute','전체 음소거'],['master','전체 음량',0,100],['bgm','배경 음악',0,100],['voice','한국어 해설',0,100],['shot','타격 · 투구',0,100],['boom','포구 · 충돌',0,100],['crowd','관중 · 응원',0,100],['ui','판정 · 알림',0,100],['stereo','좌우 공간감',0,100]
 ],[
- ['quality','렌더링 해상도',1,3],['shake','화면 흔들림',0,100],['flash','섬광 강도',0,100],['particles','입자 밀도',0,100],['guide','조작 안내']
+ ['quality','렌더링 해상도',1,3],['shake','화면 흔들림',0,100],['flash','섬광 강도',0,100],['particles','입자 밀도',0,100],['cinema','투구 · 수비 확대 중계'],['guide','조작 안내']
 ]];
 const actions={left:'왼쪽',right:'오른쪽',up:'위',down:'아래',fire:'스윙 · 투구',swap:'강타 · 구종',bomb:'번트 · 교대',pause:'일시 정지'};
 const copy=x=>JSON.parse(JSON.stringify(x));
@@ -75,7 +75,7 @@ function render(){
   const sel=document.createElement('select');sel.setAttribute('aria-label','음악 선택');
   ['타석','수비'].forEach((s,i)=>sel.add(new Option(s,i)));sel.value=theme;
   sel.onchange=()=>{theme=+sel.value};wrap.append(sel);
-  for(const [k,label] of [['bgm','음악'],['shot','타격'],['boom','포구'],['crowd','관중'],['ui','알림'],['stop','정지']])wrap.append(btn(label,()=>{
+  for(const [k,label] of [['bgm','음악'],['shot','타격'],['boom','포구'],['crowd','관중'],['ui','알림'],['voice','해설'],['stop','정지']])wrap.append(btn(label,()=>{
    if(k==='stop'){audioRack.stop();msg.textContent='';return}
    audioRack.preview(k,theme);msg.textContent=edit.mute||!edit.master||!edit[k]?'음소거 또는 음량을 확인하세요.':label+' 미리 듣기'
   }));
