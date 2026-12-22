@@ -186,7 +186,7 @@ class Match{
   this.coverBases();this.cover[base]=f;
   for(let i=1;i<=4;i++)if(i!==base&&this.cover[i]===f)this.cover[i]=null;
 
-  this.runners=[{start:base,pos:base+this.lead/27.43,to:base,player:runner,spd:runSpeed(runner)}];
+  this.runners=[{start:base,slideLead:this.lead,pos:base+this.lead/27.43,to:base,player:runner,spd:runSpeed(runner)}];
   this.backDelay=.15+(80-runner.stealing)*.003+this.rng()*.24;
   this.queue=base;this.send();
   const canCatchAt=Math.hypot(f.x-x,f.y-y)/coverSpeed(f);
@@ -198,8 +198,8 @@ class Match{
  }
  retreat(d){
   const r=this.runners[0],s=this.pass,b=this.ball,f=s.receiver;
-  const [x,y]=s.end,distBag=Math.hypot(x-f.x,y-f.y)||1;
-  const k=Math.min(1,coverSpeed(f)*d/distBag);f.travel+=k*distBag;f.dir=Math.atan2(x-f.x,y-f.y);f.x+=(x-f.x)*k;f.y+=(y-f.y)*k;f.run=k===1?0:this.t;
+  const [x,y]=s.end,distBag=Math.hypot(x-f.x,y-f.y);
+  const k=distBag>0?Math.min(1,coverSpeed(f)*d/distBag):1;f.travel+=k*distBag;f.dir=Math.atan2(x-f.x,y-f.y);f.x+=(x-f.x)*k;f.y+=(y-f.y)*k;f.run=k===1?0:this.t;
   if(this.t>this.backDelay)r.pos=Math.max(r.to,r.pos-r.spd*d/27.43);
   if(this.t<s.at)Object.assign(b,this.handoff());
   else{
@@ -209,8 +209,8 @@ class Match{
    b.h+=4.905*s.duration*s.duration*t*(1-t);
    if(t>=1){
     if(s.wild||!this.atBag(s)){this.picking=0;this.loosePlay='견제 악송구';r.to=r.start+1;this.missedThrow(s);return}
-    if(!this.receiving){this.fx('mitt');this.receiving=true;this.tagRunner=r}
-    if(this.t<s.at+s.duration+.095)return;
+    if(!this.receiving){s.receivedAt=this.t;this.fx('mitt');this.receiving=true;this.tagRunner=r}
+    if(this.t<s.at+s.duration+.095||(r.pos-r.to)*27.43>.78)return;
     const caught=r.pos>r.to+.001;
     if(caught){this.put(r.start,null);this.entry(this.pitcher).pk++;this.entry(f.player).po++}
     this.last=r.player.name+'  ·  '+baseName(r.start)+' 귀루';
@@ -263,7 +263,7 @@ class Match{
  }
  muff(a){
   const b=this.ball;
-  this.event=b.bounces?'알까기!':'포구 실책';this.errors++;this.entry(a.player).e++;
+  this.errorCall=this.event=b.bounces?'알까기!':'포구 실책';this.errors++;this.entry(a.player).e++;
   this.missBase=this.suggestion;this.looseAt=this.t;this.recoverAt=this.t+.55;
   b.vx=b.vx*.56+2;b.vy=Math.max(5,b.vy*.58);b.vh=-1.5;b.h=Math.max(.13,b.h);b.bounces++;
   this.queue=0;this.trackLoose();this.fx('bounce',.95)
@@ -283,7 +283,7 @@ class Match{
  }
  transfer(f,base){
   this.active=this.pick=f;this.take=this.t;this.takeSpot={x:this.ball.x,y:this.ball.y,h:this.ball.h};
-  this.path=[];this.tagRunner=this.pass=this.cut=null;this.receiving=this.dove=false;
+  this.path=[];this.tagRunner=this.pass=this.cut=this.carry=null;this.receiving=this.dove=false;
   this.coverBases();this.queue=base;this.send()
  }
  // Airborne balls have a separate base-running phase. Each runner owns
@@ -399,7 +399,7 @@ class Match{
   return this.runners.some(r=>!r.out&&!r.safe&&(!r.cleared||r.pos!==r.to))
  }
  flyReceive(){
-  const s=this.pass,n=s.base;
+  const s=this.carry?{base:this.carry.base,receiver:this.carry.holder}:this.pass,n=s.base;
   const appeal=this.runners.find(r=>!r.out&&!r.cleared&&r.start===n);
   const live=this.runners.find(r=>!r.out&&!r.safe&&r.cleared&&r.to===n&&r.pos!==r.to);
   const r=appeal||live;
@@ -443,7 +443,7 @@ class Match{
   if(!out||this.stealPlay||this.loosePlay&&!this.rushedK||this.tagPlay||!this.forced(out,base)||this.outs>=2||base<2)return false;
   const follow=this.runners.filter(r=>r!==out&&r.start<out.start&&r.pos<r.start+1&&this.forced(r,r.start+1));
   if(!follow.length)return false;
-  const f=this.pass.receiver,next=follow.find(r=>r.start+1===this.nextThrow)||follow[0];
+  const f=this.receiver,next=follow.find(r=>r.start+1===this.nextThrow)||follow[0];
   if(!f)return false;
   this.participants.push(this.pick.player,f.player);this.turns++;this.outs++;this.entry(f.player).po++;
   this.retired.push(out);this.runners=this.runners.filter(r=>r!==out);
@@ -484,7 +484,7 @@ class Match{
  }
  phase(s){this.state=s;this.t=0}
  reset(){
-  this.extraCover=null;this.support=[];this.skyBall=this.sacFly=false;this.tagOuts=[];this.picking=0;this.waitTag=0;this.tagPlay=this.tagRequest=this.cutDone=this.infieldFly=this.rushedK=false;
+  this.follow={x:0,y:12,zoom:6.25};this.carry=null;this.infieldAction=false;this.extraCover=null;this.support=[];this.skyBall=this.sacFly=false;this.tagOuts=[];this.picking=0;this.waitTag=0;this.tagPlay=this.tagRequest=this.cutDone=this.infieldFly=this.rushedK=false;
   this.tagChoice='자동';this.participants=[];this.retired=[];this.turns=this.nextThrow=this.recoverAt=this.baseHit=0;
   this.cut=null;this.loosePlay=this.event=this.spill='';this.cpuLead=2.65+this.rng()*3.4;
   this.phase('ready');this.last='';this.x=this.dx=this.dh=0;this.h=1;this.setFeet();this.swing=0;this.swingT=-1;this.ball=this.p=this.hit=this.pass=null;
@@ -494,7 +494,7 @@ class Match{
   });
   this.positionField();this.active=null;this.runners=[];this.landing=null;this.path=[];this.field=false;this.plan=0;this.pick=null;this.queue=0;this.caught=false;
   this.plateTime=0;this.received=false;this.gap=null;this.callTime=0;this.cover=null;this.motion=0;
-  this.takeSpot=null;this.take=0;this.scored=0;this.dove=false;this.receiving=false;this.tagRunner=null;this.missBase=0;this.errors=0;this.looseAt=0;this.holdRunners=false;this.steal=null;this.stealPlay=false;
+  this.takeSpot=null;this.take=0;this.scored=0;this.dove=false;this.receiving=false;this.tagRunner=null;this.missBase=0;this.errors=0;this.errorCall='';this.looseAt=0;this.holdRunners=false;this.steal=null;this.stealPlay=false;
  }
  get leadBase(){return this.side?0:this.stealFrom}
  get stealDistance(){
@@ -504,10 +504,11 @@ class Match{
  get hand(){return this.batter.hand}
  get fieldTime(){return this.state==='result'||this.state==='end'?this.motion:this.t}
  get focusPlay(){
+  if(this.nearPlay)return 'flight';
   if(this.cut||this.picking||this.waitTag||!this.field||!this.active||this.hit.foul||this.ball.hr)return '';
   if(this.missBase&&!this.pick&&this.fieldTime-this.looseAt<.36)return '';
   if(this.tagPlay&&this.pass&&this.runners.some(r=>!r.out&&r.start===this.pass.base&&!r.cleared&&r.pos-r.start>.15))return 'flight';
-  if(this.tagRunner&&Math.abs(this.pass.base-this.tagRunner.pos)*27.43>4)return 'flight';
+  if(this.tagRunner&&Math.abs(this.playBase-this.tagRunner.pos)*27.43>4)return 'flight';
   if(this.pass){
    const left=this.pass.at+this.pass.duration-this.fieldTime;
    if(left<Math.min(.33,this.pass.duration*.52)&&this.atBag(this.pass))return 'bag';
@@ -629,9 +630,9 @@ class Match{
      this.holdRunners=false;this.plan=batter.to;this.fx('select');this.destinations()
     }
     if(alt){this.holdRunners=true;this.plan=0;this.destinations();this.fx('select')}
-   }else if(this.pass&&z){
+   }else if((this.pass||this.carry)&&z){
     this.nextThrow=Math.abs(x)>Math.abs(y)?(x>0?1:3):(y>0?2:4)
-   }else if(!this.pass){
+   }else if(!this.pass&&!this.carry){
     if(z){
      this.queue=Math.abs(x)+Math.abs(y)<.4?-1:Math.abs(x)>Math.abs(y)?(x>0?1:3):(y>0?2:4);
      if(this.pick)this.send();
@@ -690,7 +691,13 @@ class Match{
    const f=this.focusPlay;
    if(f==='bag')pace=.54;
    if(f==='grab')pace=.79;
-   if(f==='approach')pace=.66
+   if(f==='approach')pace=.66;
+   if(this.nearPlay){
+    if(this.runners.some(r=>r.slide&&!r.slide.touch)||this.carry||this.receiving)pace=.51;
+    else if(this.pick&&!this.pass?.released)pace=.68;
+    else if(this.pass&&this.pass.at+this.pass.duration-this.t<.28)pace=.61;
+    else if(!this.pick&&dist(this.active,this.ball)<4.5)pace=.72
+   }
   }
   const d=dt*pace;
   this.time+=dt;this.t+=d;
@@ -739,7 +746,7 @@ class Match{
     if(this.t>.245)this.callPitch();
     break;
    case 'impact':if(this.t>=.144){this.phase('field');this.field=true}break;
-   case 'field':this.play(d,x,y);break;
+   case 'field':this.play(d,x,y);this.watchRunners();this.trackPlay(d);break;
    case 'result':if(this.t>this.hold)this.next();break;
    case 'change':if(this.t>1.65)this.reset();break;
   }
@@ -796,8 +803,7 @@ class Match{
   this.takeSpot={x:this.ball.x,y:this.ball.y,h:Math.max(.1,this.ball.h)};
   this.coverBases();this.queue=r.base;
   if(r.base===4){
-   this.cover[4]=this.pick;
-   this.pass={base:4,end:bases[4],pocket:{x:0,y:0,h:.55},start:{...this.takeSpot},duration:.19,at:.15+(100-this.pick.player.glove)*.002,angle:0,from:0,turnAt:0,receiver:this.pick,homeTag:true};
+   this.startCarry(4);this.carry.ready=.19+(100-this.pick.player.glove)*.002;
    this.fx('steal',1);return
   }
   this.send();
@@ -860,6 +866,7 @@ class Match{
    }
   }
   this.active??=this.f[this.ball.vx>4?8:this.ball.vx< -4?6:7];
+  this.infieldAction=this.active.i<=5||this.target.y<44;
   this.coverBases();this.assignBackup();
   for(let i=3;i>=0;i--)if(!i||this.loaded[i-1]){
    const player=i?this.occupant(i):this.batter;
@@ -894,9 +901,9 @@ class Match{
  // A receiver has to be on the field, distinct from the thrower, and
  // actually in range. Never manufacture a catch for an empty assignment.
  atBag(s){
-  if(s.homeTag)return this.pick;
+  if(!s||s.wild||s.homeTag)return null;
   const cover=this.cover?.[s.base],help=this.extraCover?.base===s.base?this.extraCover.f:null;
-  return [cover,help].find(f=>f&&f!==this.pick&&this.f.includes(f)&&f.dive<=0&&
+  return [cover,help,...this.f].find(f=>f&&f!==this.pick&&f.player!==this.pick?.player&&this.f.includes(f)&&f.dive<=0&&
    Math.hypot(f.x-s.end[0],f.y-s.end[1])<=.32&&dist(f,s.pocket)<=1.68)||null
  }
  coverBases(){
@@ -905,9 +912,10 @@ class Match{
    const [x,y]=bases[i];
    let best=Infinity;
    for(const f of this.f){
-    if(!f||f===this.active||this.cover.includes(f))continue;
+    if(!f||f===this.active||f===this.pick||f===this.cut||this.cover.includes(f))continue;
     const d=Math.hypot(f.x-x,f.y-y);
-    if(d<best){best=d;this.cover[i]=f}
+    const rank=i===1&&this.active?.i===2&&f.i===0?d*.73:d;
+    if(rank<best){best=rank;this.cover[i]=f}
    }
   }
  }
@@ -915,7 +923,7 @@ class Match{
  // the unoccupied pocket. Let the backup play the bounce off the fence.
  missedThrow(s){
   const b=this.ball;
-  this.event=s.wild?'악송구!':s.drop?'포구 실책':'송구 빠짐!';
+  this.errorCall=this.event=s.wild?'악송구!':s.drop?'포구 실책':'송구 빠짐!';
   this.entry(s.drop?s.receiver.player:this.pick.player).e++;
   this.missBase=s.base;this.errors++;this.looseAt=this.t;
   this.tagRunner=null;this.receiving=false;this.pass=null;this.pick=null;this.queue=0;
@@ -1022,6 +1030,8 @@ class Match{
    if(!this.missBase&&this.side&&this.t>5.7&&!this.plan&&dist(a,b)>10){this.plan=1;this.destinations()}
    if(!this.missBase&&this.side&&this.t>9.1&&this.plan===1&&dist(a,b)>14){this.plan=2;this.destinations()}
    if(this.t-this.looseAt>15)return this.tagPlay?this.endFly():this.settle(0);
+  }else if(this.carry){
+   this.carryStep(d)
   }else if(!this.pass){
    Object.assign(b,this.handoff());
    if(this.tagPlay){
@@ -1041,10 +1051,15 @@ class Match{
     b.x=s.start.x+(s.pocket.x-s.start.x)*k;b.y=s.start.y+(s.pocket.y-s.start.y)*k;
     b.h=s.start.h+(s.pocket.h-s.start.h)*k+4.905*s.duration*s.duration*k*(1-k);
     if(k>=1&&!this.receiving){
-     if(this.cut){this.fx('mitt',1);this.transfer(this.cut,s.base);return}
+     if(this.cut){
+      const f=this.cut;
+      if(f===this.pick||!this.f.includes(f)||f.dive>0||dist(f,s.pocket)>1.68){this.cut=null;this.missedThrow(s);return}
+      this.fx('mitt',1);this.transfer(f,s.base);return
+     }
      const f=this.atBag(s);
+     if(f)s.receiver=f;
      if(f&&!this.missBase&&!this.practice&&!this.stealPlay&&this.rng()<f.player.error*.003)s.drop=true;
-     if(f&&!s.drop&&!s.wild){s.receiver=f;this.receiving=true;this.fx('mitt',1,Math.sign(s.end[0])*.42)}
+     if(f&&!s.drop&&!s.wild){s.receiver=f;this.receiving=true;s.receivedAt=this.t;this.fx('mitt',1,Math.sign(s.end[0])*.42)}
      else this.missedThrow(s)
     }
    }
@@ -1069,7 +1084,7 @@ class Match{
    if(Math.floor(old)<Math.floor(r.pos)){r.touch=this.t;r.tag=Math.floor(r.pos)}
   }
   if(this.receiving){
-   const base=this.pass.base;
+   const base=this.playBase;
    const runner=this.runners.find(r=>r.pos>=base-1&&r.pos<base&&r.to>=base);
    // A non-forced advance needs a tag. The defender waits for the
    // approaching runner instead of recording an out at the catch.
@@ -1080,17 +1095,106 @@ class Match{
    this.settle(base)
   }
  }
+ // A carry is not a pass. The owner has to plant a cleat before a force
+ // can be applied. The lead runner still advances on every simulation tick.
+ startCarry(base){
+  const f=this.pick;
+  this.carry={base,holder:f,ready:Math.max(this.t,this.take+(this.dove?.54:.115)),touch:null};
+  this.queue=base;this.path.length=0;
+  const backup=this.cover[base];
+  if(backup&&backup!==f)backup.run=0;
+  this.cover[base]=null;
+  if(this.extraCover?.base===base)this.extraCover=null;
+  this.event=f.player.name+' · '+baseName(base)+' 직접 처리'
+ }
+ carryStep(d){
+  const c=this.carry,f=c.holder,b=this.ball,[x,y]=bases[c.base];
+  if(f!==this.pick||!this.f.includes(f)||f!==this.active){
+   this.carry=null;this.receiving=false;this.pick=null;this.queue=0;
+   this.missBase=c.base;this.looseAt=this.t;this.recoverAt=this.t+.1;this.trackLoose();return
+  }
+  if(this.t<c.ready){Object.assign(b,this.handoff());return}
+  const dx=x-f.x,dy=y-f.y,l=Math.hypot(dx,dy),speed=coverSpeed(f);
+  const stride=Math.min(l,speed*d*clamp(.62+(this.t-c.ready)*2.5,.62,1));
+  f.dive=0;f.run=0;
+  if(stride>0){
+   f.dir=Math.atan2(dx,dy);f.x+=dx*stride/l;f.y+=dy*stride/l;
+   f.travel+=stride;f.run=this.t
+  }
+  b.x=f.x+.14*Math.sin(f.dir);b.y=f.y+.14*Math.cos(f.dir);b.h=this.tagRunner?.56:1.12;
+  if(l<=stride+.000001&&!this.receiving){
+   f.run=0;c.touch=this.t;this.receiving=true;this.fx('bagStep',1,Math.sign(x)*.36);
+   this.event=f.player.name+' · '+baseName(c.base)+' 베이스 터치'
+  }
+ }
+ get receiver(){return this.carry?.holder||this.pass?.receiver||null}
+ get playBase(){return this.carry?.base||this.pass?.base||0}
+ // Integrate the infield camera at the simulation tick. It cannot change
+ // the ball, receiver, or any of the distances used by the umpire.
+ trackPlay(d){
+  const c=this.follow,b=this.ball;
+  if(!b||!this.nearPlay)return;
+  const n=this.playBase||(this.queue>0?this.queue:this.suggestion);
+  const target=this.cut?[this.cut.x,this.cut.y]:bases[n]||[b.x,b.y];
+  const dx=target[0]-b.x,dy=target[1]-b.y,len=Math.hypot(dx,dy);
+  const fraction=(this.pass||this.carry||this.picking) ? .4 : this.pick ? .24 : .11;
+  const s=this.pass;
+  const chase=this.pick||this.stealPlay||this.picking;
+  const x=b.x+dx*fraction,y=b.y+dy*fraction;
+  const near=chase?1:clamp(1-dist(this.active,b)/20,0,1);
+  const zoom=clamp(Math.min(8.4+near*5+(this.receiving?3.6:0),280/(len+3)+3),6.25,17);
+  const blend=1-Math.exp(-d*(s?.released?14:8));
+  c.x+=(x-c.x)*blend;c.y+=(y-c.y)*blend;c.zoom+=(zoom-c.zoom)*(1-Math.exp(-d*4.3));
+  // Keep fast throws in shot even if the camera was tracking a relay.
+  c.x=clamp(c.x,b.x-145/c.zoom,b.x+145/c.zoom);
+  c.y=clamp(c.y,b.y-125/c.zoom,b.y+95/c.zoom)
+ }
+ get nearPlay(){
+  return !!(this.field&&!this.hit?.foul&&!this.ball?.hr&&(this.carry||this.picking||this.stealPlay||
+   this.infieldAction||this.pass&&!this.cut&&!this.pass.homeTag||this.missBase))
+ }
+ slideState(r){
+  if(!this.field||this.hit?.foul||this.ball?.hr||r.out||r.waiting||!r.spd)return null;
+  const back=!!(this.picking||r.back||this.tagPlay&&!r.cleared&&r.start);
+  const base=back?r.start:r.to;
+  if(!base||base===1&&!back||!back&&base<=r.start||this.picking&&this.fieldTime<this.backDelay)return null;
+  const gap=(back?r.pos-base:base-r.pos)*27.43;
+  if(gap<-.001||gap>4.5)return null;
+  const contested=this.picking||this.stealPlay||this.tagPlay||this.playBase===base||this.queue===base||
+   this.suggestion===base||this.turns||this.loosePlay||r.slide;
+  if(!contested)return null;
+  const length=back?Math.min(3.75,Math.max(1.55,(r.slideLead||this.lead)*.86)):3.85;
+  if(gap>length)return null;
+  return {base,back,gap,length}
+ }
+ watchRunners(){
+  for(const r of this.runners){
+   const a=this.slideState(r);
+   if(!a){if(r.slide&&r.to!==r.slide.base)r.slide=null;continue}
+   if(!r.slide||r.slide.base!==a.base||r.slide.back!==a.back){
+    r.slide={...a,at:this.fieldTime};this.fx('slide',a.back?.78:1,Math.sign(bases[a.base][0])*.43)
+   }
+   if(a.gap<=.0001&&r.slide.touch==null){
+    r.slide.touch=this.fieldTime;this.fx('bagStep',.7,Math.sign(bases[a.base][0])*.43)
+   }
+  }
+ }
  send(){
-  if(!this.pick||this.pass||this.receiving||this.state!=='field')return;
+  if(!this.pick||this.pass||this.carry||this.receiving||this.state!=='field')return;
   const a=this.pick,base=this.queue>0?this.queue:this.suggestion;
   let end=bases[base];
+  if(!end||!this.f.includes(a))return;
+  const gap=Math.hypot(end[0]-a.x,end[1]-a.y);
+  const cover=this.cover[base];
+  const eta=cover&&cover!==a&&this.f.includes(cover)?Math.hypot(cover.x-end[0],cover.y-end[1])/coverSpeed(cover):Infinity;
+  if(!this.picking&&!this.stealPlay&&(gap<=5.25||gap<=9.5&&eta>gap/coverSpeed(a)+.02)){this.startCarry(base);return}
   if(this.cutTo(a,base,Math.hypot(end[0]-a.x,end[1]-a.y)))end=[this.cut.x,this.cut.y];
   const angle=Math.atan2(end[0]-a.x,end[1]-a.y),u=Math.sin(angle),v=Math.cos(angle);
   const short=Math.min(1,Math.hypot(end[0]-a.x,end[1]-a.y)/3);
   const start={x:a.x+(.64*u-.31*v)*short,y:a.y+(.64*v+.31*u)*short,h:1.68};
   const pocket={x:end[0]+(-1.33*u-.26*v)*short,y:end[1]+(-1.33*v+.26*u)*short,h:1.06};
   let at=Math.max(this.t+.25,this.take+(this.dove?.71:.505)-(a.player.glove-80)*.003);
-  const receiver=this.cut||this.cover[base];
+  const receiver=[this.cut||this.cover[base],this.extraCover?.base===base?this.extraCover.f:null].find(f=>f&&f!==a&&f.player!==a.player&&this.f.includes(f))||null;
   if(this.turns&&!this.tagPlay||this.cutDone&&!this.cut)at=Math.max(this.t+.25,this.take+.34-(a.player.glove-80)*.002);
   const wild=!this.cut&&!this.picking&&!this.practice&&!this.stealPlay&&!this.missBase&&this.rng()<(101-a.player.accuracy)*.0007*(this.dove?2:1)*clamp(dist(start,pocket)/32,.45,2.1);
   if(wild){pocket.x+=v*3.8;pocket.y-=u*3.8}
@@ -1099,9 +1203,9 @@ class Match{
   // Ball speed after release never depends on the receiver.
   if(receiver&&receiver!==a&&this.f.includes(receiver)){
    const ready=this.t+Math.hypot(receiver.x-end[0],receiver.y-end[1])/coverSpeed(receiver);
-   at+=clamp(ready-(at+duration)+.02,0,.46)
+   at+=clamp(ready-(at+duration)+.02,0,base===1&&a.i===2?.76:.46)
   }
-  this.pass={base,wild,end,at,duration,start,pocket,receiver,angle,released:false,from:a.dir,turnAt:this.t};
+  this.pass={base,wild,end,at,duration,start,pocket,thrower:a,receiver,angle,released:false,from:a.dir,turnAt:this.t};
  }
  forced(r,base){
   return !this.tagPlay&&!this.stealPlay&&(!this.loosePlay||this.rushedK&&this.runners.some(x=>x.start===0))&&base===r.start+1&&!this.retired.some(k=>k.start<r.start)&&this.loaded.slice(0,r.start).every(Boolean)
@@ -1113,7 +1217,7 @@ class Match{
   if(out)this.gap=(base-out.pos)*27.43/out.spd;
   else if(safe)this.gap=this.t-safe.touch;
   if(this.continueTurn(out,base))return;
-  if(out&&this.pass?.receiver)this.entry(this.pass.receiver.player).po++;
+  if(out&&this.receiver)this.entry(this.receiver.player).po++;
   if(this.stealPlay){
    const r=this.steal;this.put(r.from,null);
    if(out)this.entry(r.player).cs++;
@@ -1147,14 +1251,14 @@ class Match{
    return this.finish(this.rushedK?(out?'낫아웃 · 아웃':'낫아웃 · 출루'):this.loosePlay,!!this.rushedK,+!!out)
   }
   this.turns+=Number(!!out);
-  this.last=(this.missBase?baseName(this.missBase)+' 송구 빠짐  ':'')+(runs?runs+'점 득점  ':'')+(base?baseName(base)+' 송구':'')+(this.gap!==null&&this.gap<1?'  ·  '+this.gap.toFixed(2)+'초 차':'');
+  this.last=(this.missBase?baseName(this.missBase)+' 송구 빠짐  ':'')+(runs?runs+'점 득점  ':'')+(this.carry?this.pick.player.name+' 직접 처리':base?baseName(base)+' 송구':'')+(this.gap!==null&&this.gap<1?'  ·  '+this.gap.toFixed(2)+'초 차':'');
   const batter=this.runners.at(-1);
   const basesTaken=Math.min(batter.to,Math.max(1,Math.ceil(batter.pos)));
   const sacrifice=this.tagPlay&&runs>0;
   const bunt=this.swing===3&&out===batter&&this.loadedBefore&&this.outs<2&&!this.errors&&this.turns===1;
   this.baseHit=!this.errors&&!this.tagPlay&&!this.turns&&basesTaken;
   const label=this.turns>=3?'삼중살!':this.turns===2?'병살!':sacrifice?'희생플라이':this.tagPlay?'태그업':bunt?(runs?'스퀴즈':'희생번트'):
-   out?baseName(base)+(this.tagRunner?' 태그 아웃':' 아웃'):this.errors?(this.event||'송구 실책'):this.turns?'야수 선택':basesTaken===4?'장내 홈런':basesTaken+'루타';
+   out?baseName(base)+(this.tagRunner?' 태그 아웃':' 아웃'):this.errors?(this.errorCall||'송구 실책'):this.turns?'야수 선택':basesTaken===4?'장내 홈런':basesTaken+'루타';
   this.finish(label,true,out?1:0)
  }
  finish(label,done=false,out=0){

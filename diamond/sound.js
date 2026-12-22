@@ -43,6 +43,8 @@ const audioRack=(()=>{
  const sin=t=>Math.sin(t*Math.PI*2),exp=Math.exp,rnd=()=>2*Math.random()-1;
  function prepare(){
   // A short, moving tonal layer reinforces the air rush and the bat transient.
+  let grain=0,bass=0;
+  kit.gravel=synth(.54,t=>{const v=t/.54;grain+=(rnd()-grain)*(.42-.28*v);bass+=(grain-bass)*.055;return (grain-bass)*Math.min(1,t*26)*(1-v)**1.35*(1.3+.28*sin(19*t)+.2*sin(34*t))});
   kit.flight=[0,1,2,3].map(i=>synth(.34,t=>{
    let p=t/.34,phase=[642,521,364,472][i]*t+[573,-228,713,-148][i]*t*t;
    return Math.sin(Math.PI*p)**2*(.51*sin(phase+.13*sin(8*t))+.13*sin(phase*2.016))
@@ -118,6 +120,12 @@ const audioRack=(()=>{
    }
    if(!bunt&&!foul&&q>.71){pop('shot',1,t+.124,.17,.92,-.78);crowd(t+.21,.33,1.51)}
    duck.gain.cancelScheduledValues(t);duck.gain.setValueAtTime(.36,t);duck.gain.linearRampToValueAtTime(1,t+.87)
+  }else if(name==='slide'){
+   play('boom',kit.gravel,t,.83*q,.92*r,pan);play('boom',kit.thump,t+.056,.33*q,.85,pan);
+   for(let j=0;j<6;j++)play('boom',kit.hat,t+.05+j*.052,.105*(1-j*.13),1.26-.13*j,pan*.85);
+   crowd(t+.075,.24*q,.82)
+  }else if(name==='bagStep'){
+   play('boom',kit.thump,t,.59*q,1.14*r,pan);play('boom',kit.snap,t+.008,.23*q,.8*r,pan)
   }else if(name==='mitt'||name==='catch'){
    let i=variant('mitt');pop('boom',3+i,t,i===2?.52:1.17,r*(name==='catch'?.9:1.03),pan);
    play('boom',kit.thump,t+.003,.47,1.41*r,pan);play('boom',kit.snap,t+.009,.34,name==='mitt'?.94:1.26,pan)

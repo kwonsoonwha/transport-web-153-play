@@ -270,7 +270,7 @@ function View(canvas,hud){
   if(order.join()===colorKey)return;
   colorKey=order.join();tiles.clear();playerCels.clear();fieldCels.clear();
   for(const [name,image] of Object.entries(originals)){
-   const hitter=['bat','contact','miss','run'].includes(name);
+   const hitter=['bat','contact','miss','run','slide'].includes(name);
    strips[name]=[0,1].map(j=>{
     const target=document.createElement('canvas');target.width=image.width;target.height=image.height;
     const ac=target.getContext('2d',{willReadFrequently:true});ac.drawImage(image,0,0);
@@ -300,9 +300,9 @@ function View(canvas,hud){
    })
   }
  }
- const roster=['pitch','knee','bat','contact','miss','run','scoop','catch','sprint','dive','bag','throw','defense','delivery'];
+ const roster=['pitch','knee','bat','contact','miss','run','scoop','catch','sprint','dive','bag','throw','defense','delivery','slide'];
  const loading=Promise.all(roster.map(async name=>{
-  const image=new Image();image.src=name+(['defense','delivery'].includes(name)?'.webp?v=220':'.png?v=160');
+  const image=new Image();image.src=name==='slide'?'slide.webp?v=240':name+(['defense','delivery'].includes(name)?'.webp?v=220':'.png?v=160');
   await image.decode();originals[name]=image
  })).then(()=>{outfit([0,1]);if(liveGame)draw(liveGame,0);else draw.title()});
  // Native cel landmarks: eye, scale, facing. The profile, eye whites,
@@ -410,6 +410,75 @@ function View(canvas,hud){
    const [cx,cy]=crests[name][i];helmet(cx-ax,cy-ay,swap)
   }
   c.restore()
+ }
+ // Project the current pose from the cleats onto the infield.
+ const casts=new WeakMap();
+ function cast(src,u,v,w,h,x,y,ax,ay,sx,sy,dir=1,opacity=.235){
+  if(!src)return;
+  let map=casts.get(src);
+  if(!map){map=new Map();casts.set(src,map)}
+  const key=u+':'+v;let layer=map.get(key);
+  if(!layer){
+   layer=document.createElement('canvas');layer.width=w;layer.height=h;
+   const b=layer.getContext('2d');
+   b.drawImage(src,u,v,w,h,0,0,w,h);b.globalCompositeOperation='source-in';
+   b.fillStyle='#0c1833';b.fillRect(0,0,w,h);map.set(key,layer)
+  }
+  c.save();c.translate(x,y+1);
+  c.transform(sx*dir,0,-.34*sy,.22*sy,0,0);
+  c.globalAlpha*=opacity;c.drawImage(layer,-ax,-ay);c.restore()
+ }
+ const pulse=(t,start,up,hold,down)=>smooth((t-start)/up)*(1-smooth((t-start-up-hold)/down));
+ const grips=new WeakMap();
+ // Keep the knob and both hands in the pose. The barrel turns about
+ // the upper glove and the free shoulder follows the batter's step.
+ function gripParts(cel,i){
+  let data=grips.get(cel);if(data)return data;
+  const [x,y,slope]=[[116,79,.49],[112,79,.60],[111,80,.70],[108,80,.91]][i];
+  const split=()=>{const a=document.createElement('canvas');a.width=256;a.height=224;return a};
+  const body=split(),bat=split(),b=body.getContext('2d'),k=bat.getContext('2d');
+  body.atlas=cel.atlas+'H';bat.atlas=cel.atlas+'B';
+  b.drawImage(cel,0,0);const img=b.getImageData(0,0,256,224),pixels=img.data;
+  const out=k.createImageData(256,224);
+  for(let u=25;u<=x+1;u++){
+   const center=y+(u-x)*slope,thick=5+(x-u)*.069;
+   for(let v=Math.max(0,Math.floor(center-thick));v<=center+thick;v++){
+    const a=(v*256+u)*4;
+    if(!pixels[a+3])continue;
+    if(u>92&&pixels[a+2]>pixels[a]*1.24&&pixels[a+2]>50)continue;
+    for(let j=0;j<4;j++)out.data[a+j]=pixels[a+j];
+    if(u<x-2){
+     if(u<94||u<99&&v<79)pixels[a+3]=0;
+     else{pixels[a]=21;pixels[a+1]=24;pixels[a+2]=48}
+    }
+   }
+  }
+  for(let u=25;u<=91;u++)for(let v=22;v<90;v++){
+   const a=(v*256+u)*4;
+   if(!pixels[a+3])continue;
+   for(let j=0;j<4;j++)out.data[a+j]=pixels[a+j];pixels[a+3]=0
+  }
+  b.putImageData(img,0,0);k.putImageData(out,0,0);
+  data={body,bat,x,y};grips.set(cel,data);return data
+ }
+ function moundSet(cel,x,y,xs,ys,dir,side,ax,lift,nod){
+  local(x,y,1,dir,()=>{
+   c.scale(xs,ys);c.translate(-ax,-204);
+   // Fixed lower half, chin dipping towards the catcher, elbows
+   // flexing about the upper arms as the hands come to the set.
+   sprite(cel,0,122,224,102,0,122,224,102);sprite(cel,95,120,37,2,95,120,37,2);
+   sprite(cel,0,75,224,27,0,75,224,27);
+   const torso=playerCel('delivery',0,strips.delivery[side?1:0],liveGame.pitcher);
+   sprite(torso,99,93,32,26,95,96,38,24);
+   c.save();c.translate(114,76);c.rotate(nod*.055);c.translate(-114,-76+nod*3.5);
+   sprite(cel,93,41,43,38,93,41,43,38);
+   c.save();c.translate(114,54);c.scale(.70,.70);crest(side);c.restore();c.restore();
+   c.save();c.translate(0,-lift*7);c.beginPath();
+   c.moveTo(76,101);c.lineTo(97,101);c.lineTo(103,88);c.lineTo(124,88);
+   c.lineTo(130,101);c.lineTo(152,101);c.lineTo(152,120);
+   c.lineTo(134,120);c.lineTo(127,114);c.lineTo(99,114);c.lineTo(91,120);c.lineTo(76,120);
+   c.closePath();c.clip();sprite(cel,76,87,76,34,76,87,76,34);c.restore()
+  })
  }
  function shadow(x,y,w){
   oval(x,y+1,w,Math.max(1,w*.14),'#2815314a');
@@ -616,14 +685,16 @@ function View(canvas,hud){
    k=(front?24:28)+phase
   }else if(!g.field){
    const low=i===5||i===4;
-   if(out)k=prepare<3?(check?1:0):i===7&&prepare>=7?2:8;
+   if(check===9)k=7;
+   else if(check===8)k=6;
+   else if(out)k=prepare<3?(check?1:0):i===7&&prepare>=7?2:8;
    else if(prepare<3)k=check&&i===2?7:check?6:prepare===0?0:i===5?8:1;
    else if(prepare<6)k=2;
    else k=low?3:i===3?8:2
   }else if(a===g.pick){
    const elapsed=g.fieldTime-g.take;
    const high=(g.takeSpot?.h??0)>1;
-   k=elapsed<.065?(high?10:4):elapsed<.146?(high?6:5):elapsed<.23?6:front?24:28
+   k=elapsed<.065?(high?10:4):elapsed<.146?(high?6:5):6
   }else if(reach){
    k=front?(reach===1?6:reach<4?10:11):run?23:15
   }else if(a===g.active&&!g.pick&&g.ball.h<=1.15&&Math.hypot(g.ball.x-a.x,g.ball.y-a.y)<5){
@@ -635,7 +706,9 @@ function View(canvas,hud){
   else k=prepare>=8?3:out?8:i===2?1:2;
   const sx=s*1.28*p.build,sy=s*1.28*p.tall;
   shadow(x,y,49*s);
-  c.drawImage(fielderCel(strips.defense[p.team?0:1],k,p),x-72*sx,y-136*sy,144*sx,144*sy)
+  const cel=fielderCel(strips.defense[p.team?0:1],k,p);
+  cast(cel,0,0,144,144,x,y,72,136,sx,sy);
+  c.drawImage(cel,x-72*sx,y-136*sy,144*sx,144*sy)
  }
 
  function prePitch(g,a,x,y,s){
@@ -653,9 +726,22 @@ function View(canvas,hud){
   const onset=positions[i][4]+(90-p.glove)*.002;
   const load=smooth((u-onset)/(.95-onset));
   const step=clamp((u-onset)/.30,0,1);
-  const ready=(.13+.12*((p.no%3)/2))*set+load*(.86-.12*((p.no%3)/2));
+  let ready=(.13+.12*((p.no%3)/2))*set+load*(.86-.12*((p.no%3)/2));
+  let signal=round(check*5);
+  if(hold){
+   // Each position responds to a different cue. Stagger the reset by
+   // glove rating and by the runner the fielder has to hold.
+   const q=(g.time+(p.no%7)*.083)%(2.35+(p.glove%7)*.16);
+   const first=i===2||i===5,mid=i===3||i===4;
+   const sink=pulse(q,first?.28:mid?.48:.69,.33,.29,.51);
+   const look=pulse(q,.11,.13,.22,.21);
+   if(alert&&look>.38)signal=9;
+   else if(mid&&look>.62)signal=8;
+   else signal=0;
+   ready=i>5?.065+.44*sink:.125+sink*(first?.66:.46)
+  }
   const facing=clamp(-a.x/a.y,-1,1);
-  guard(a,x,y,s,true,round(facing*4),round(ready*8),round(check*5),round(step*6)/6)
+  guard(a,x,y,s,true,round(facing*4),round(ready*8),signal,round(step*6)/6)
  }
  function leadDistance(g){
   if(g.steal)return g.stealDistance;
@@ -670,7 +756,7 @@ function View(canvas,hud){
   if(runner){
    if(run)i=cycle;
    else if(!field&&(g.state==='pitch'||g.state==='wind'&&g.t/g.windTime>.63))i=1
-  }else if(state===g.pick&&g.pass&&!g.receiving){
+  }else if(state===g.pick&&g.pass&&!g.receiving&&g.fieldTime>=g.pass.at-.25){
    const rel=g.fieldTime-g.pass.at;
    const vx=Math.sin(g.pass.angle),vy=Math.cos(g.pass.angle);
    if(Math.abs(vx)<.71){
@@ -682,9 +768,10 @@ function View(canvas,hud){
   }else if(state?.dive>0){
    name='dive';i=Math.min(8,Math.floor((.72-state.dive)*13))
   }else{
-   const toBag=state===g.pass?.receiver&&g.pass?.released;
+   const toBag=!!(g.pass?.released&&state===g.pass.receiver&&g.f.includes(state)&&Math.hypot(state.x-g.pass.end[0],state.y-g.pass.end[1])<1.4);
    const dx=g.ball.x-state.x,dy=g.ball.y-state.y,len=Math.hypot(dx,dy);
-   const vx=run?Math.sin(state.dir):dx/(len||1),vy=run?Math.cos(state.dir):dy/(len||1);
+   const vx=toBag&&!run?-Math.sin(g.pass.angle):run?Math.sin(state.dir):dx/(len||1);
+   const vy=toBag&&!run?-Math.cos(g.pass.angle):run?Math.cos(state.dir):dy/(len||1);
    const view=vy<=0;
    const left=toBag?g.pass.at+g.pass.duration-g.fieldTime:1;
    const track=!g.pick&&g.ball.h>3?Math.min(4,round(g.ball.h*.25)):0;
@@ -697,7 +784,9 @@ function View(canvas,hud){
     return guard(state,x,y,scale,Math.cos(angle)<=0,round(Math.sin(angle)*4),1,0,0,0,0,1)
    }
    else if(slot===1&&!run&&!toBag&&!stretch){name='catch';i=3}
-   else if(Math.abs(vx)<.72||!run&&!stretch&&!toBag){
+   else if(toBag&&!run&&Math.abs(vx)>.52&&left<=.28){
+    name='bag';dir=Math.sign(vx);i=left>.14?3:left>.075?4:g.receiving?6:5;if(i===5)w=193
+   }else if(Math.abs(vx)<.72||!run&&!stretch&&!toBag){
     const glove=toBag?round(4*smooth(1-left/.34)):stretch&&high?4:0;
     const bend=stretch&&!high?8:run?2:glove?3:slot>=6?5:7;
     return guard(state,x,y,scale,view,round(vx*4),bend,0,0,track,run?cycle:0,glove)
@@ -707,7 +796,14 @@ function View(canvas,hud){
     name=high?'bag':'scoop';i=high?4:3;w=high?224:195
    }else{name='sprint';i=cycle;dir=Math.sign(vx)||dir}
   }
-  shadow(x,y,10*scale/.19);
+  const plant=name==='bag'&&state===g.pass?.receiver&&!g.picking&&g.playBase===1;
+  if(plant){
+   const relax=g.state==='result'?smooth((g.t-.16)/.36):0;
+   if(relax===1)return guard(state,x,y,scale,true,0,4,0,0);
+   if(relax>.62)i=2;else if(relax>.28)i=3;
+   ax-=round(54*smooth((g.fieldTime-g.pass.at-g.pass.duration+.19)/.16)*(1-relax))
+  }
+  shadow(x+dir*(112-ax)*scale,y,10*scale/.19);
   const model=runner?(g.runners.find(r=>r.start===slot-9)?.player||g.bags[slot-9]||g.batter):state?.player;
   pose(name,i,x,y,scale*(model?.build||1),dir,runner?team:!team,ax,ay,w,scale*(model?.tall||1))
  }
@@ -759,13 +855,21 @@ function View(canvas,hud){
   const quick=g.pitchStyle==='퀵모션'&&g.side;
   const form=quick?2:p.motionType;
   const breaks=[[.17,.34,.565,.75,.94],[.12,.245,.635,.78,.95],[.315,.48,.48,.655,.91]][form];
+  const waiting=g.state==='ready',beat=g.t%(2.95+.14*form);
+  const gather=waiting&&beat<.33+.07*form;
   const i=wind?1+breaks.filter(t=>u>=t).length:
-   live?(g.t<.033?6:g.t<.29?7:0):g.state==='charge'||g.state==='ready'&&(form===2||g.t>.29+(p.no%5)*.041)?1:0;
+   live?(g.t<.033?6:g.t<.29?7:0):g.state==='charge'||waiting&&!gather?1:0;
   const ax=[112,112,113,112,107,115,124,120][i];
   const stride=live?1:smooth((u-breaks[2])/(breaks[4]-breaks[2]));
   const x=240+dir*(stride*2-(form===1?2.8:1.4)*(i===2||i===3?1:0));
   shadow(x,108,21);
-  delivery(i,x,108,xs,ys,dir,g.side,ax);
+  const cel=strips.delivery&&playerCel('delivery',i,strips.delivery[g.side?1:0],p);
+  if(cel)cast(cel,0,0,224,224,x,108,ax,204,xs,ys,dir,.30);
+  if(cel&&i===1&&(waiting||g.state==='charge')){
+   const lift=waiting?pulse(beat,.38+.06*form,.34,.21,.54)+.42*pulse(beat,1.68,.32,.08,.43):.44*pulse(g.t,0,.2,.11,.39);
+   const nod=waiting?pulse(beat,.44,.17,.07,.23)+pulse(beat,1.49,.21,.14,.28):0;
+   moundSet(cel,x,108,xs,ys,dir,g.side,ax,lift,nod)
+  }else delivery(i,x,108,xs,ys,dir,g.side,ax);
   if(wind&&i===4)ball(x+dir*(76-ax)*xs,108-71*ys,2.3,-.4);
   if(wind&&i===5)ball(x+dir*(94-ax)*xs,108-147*ys,2.6,-.4);
   if(wind&&i===6)ball(...handAtRelease(p),2.8,-.4);
@@ -781,8 +885,9 @@ function View(canvas,hud){
   let face=dest[0]<240?-1:1;
   const x=240+reach*(dest[0]-240-53*face*.78);
   const y=293+reach*(dest[1]+85-293)+recoil*24;
-  const i=receiving?reach>.52?6:5:g.state==='wind'?Math.min(4,2+Math.floor(g.t*4)):g.state==='pitch'?reach>.055?5:4:g.state==='ready'?(g.t<.16?0:g.t<.39?1:2):3;
-  pose('catch',i,x,y,.78,face,g.side,112,189);
+  const i=receiving?reach>.52?6:5:g.state==='wind'?Math.min(4,2+Math.floor(g.t*4)):g.state==='pitch'?reach>.055?5:4:g.state==='ready'?[0,1,2,3,3,4,4,3,3,2,2,2,2,2][Math.floor(g.t/.16)%14]:3;
+  const shift=g.state==='ready'?pulse(g.t%2.24,.15,.35,.14,.36):0;
+  pose('catch',i,x+shift*4,y,.78,face,g.side,112,189);
   if(receiving&&g.received){
    const gx=dest[0],gy=dest[1]+recoil*24;
    glove(gx,gy,.67,face,recoil,true);comic(gx,gy,(dt-g.mittTime)/.16,24,1)
@@ -868,9 +973,14 @@ function View(canvas,hud){
   c.save();c.translate(x,y);c.scale(g.batter.build,g.batter.tall);c.translate(-x,-y);
   const ft=g.feet,low=Math.max(0,-h);
   const style=g.batter.stance,ready=1-load;
-  const weight=load*(1-push),hip=low*10-Math.max(0,h)*6+weight*2+ready*[0,3,-2,6][style];
-  const lean=low*2.5-weight*(2.4+g.batter.lift*.13)+transfer*3;
-  const tilt=h*.065+weight*.025+ready*[.04,-.02,.095,-.064][style];
+  const waiting=g.state==='ready'||g.state==='charge';
+  const phase=g.time%([1.36,1.62,1.15,1.83][style]);
+  const heel=waiting&&ft.moving<0?pulse(phase,.2,.18,.05,.21):0;
+  const rock=waiting?pulse(phase,.07,.30,.11,.41):0;
+  const wag=waiting?pulse(phase,.08,.25,.07,.34)+.62*pulse(phase,.74,.17,.02,.21):0;
+  const weight=load*(1-push),hip=rock*4+low*10-Math.max(0,h)*6+weight*2+ready*[0,3,-2,6][style];
+  const lean=low*2.5-rock*4-weight*(2.4+g.batter.lift*.13)+transfer*3;
+  const tilt=h*.065+rock*.023+weight*.025+ready*[.04,-.02,.095,-.064][style];
   const center=240-101*f;
   const legs=g.side?[0,0]:ft.at;
   const offset=j=>((center-x)*f+legs[j])/.97;
@@ -887,7 +997,7 @@ function View(canvas,hud){
     const plant=offset(j)*(1-push);
     const spread=ready*[-3,1,3,6][style]+(1-push)*(g.batter.step===3?3:g.batter.step===4?2:0);
     const boot=back?plant+6*(1-push)-spread:plant-17*(1-push)+3*weight+spread+transfer*[3,4,8,3,0,6][g.batter.step];
-    const rise=back?lift:Math.max(lift,weight*g.batter.lift*raise);
+    const rise=back?lift:Math.max(lift,heel*(6+style),weight*g.batter.lift*raise);
     const kneeX=waist*.5+boot*(back?.40:.28)+low*3.1+rise*.18;
     const kneeY=hip*.51-rise*.55;
     const a=back?73:133,b=back?133:188;
@@ -900,7 +1010,13 @@ function View(canvas,hud){
    rect(lean-14,-71+hip,26,6,ink);
    const belt=[123,125,127,128,128][i],offsetX=[4,4,3,0,0][i];
    c.save();c.translate(lean+offsetX,-69+hip);c.rotate(-tilt);
-   sprite(playerCel('bat',i,src,g.batter),0,0,232,belt+1,-116,-belt,232,belt+1);
+   const cel=playerCel('bat',i,src,g.batter);
+   if(waiting&&i<4){
+    const a=gripParts(cel,i);
+    sprite(a.body,0,0,232,belt+1,-116,-belt,232,belt+1);
+    c.save();c.translate(a.x-116,a.y-belt);c.rotate(wag*[.245,.18,.275,.165][style]);
+    sprite(a.bat,0,0,136,101,-a.x,-a.y,136,101);c.restore()
+   }else sprite(cel,0,0,232,belt+1,-116,-belt,232,belt+1);
    {
     c.save();c.translate(i<3?-17:i===3?3:6,(i<3?95:107)-belt);c.rotate(i<3?-.23:0);c.scale(f,1);
     c.fillStyle=white;c.font='900 8px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(g.batter.no,0,0);c.restore()
@@ -932,6 +1048,7 @@ function View(canvas,hud){
   const step=clamp((tx-240)*.69,-28,28);
   const root=mix(x,center+f*6+step,fwd);
   const t=impact?g.t:0;
+  if(strips.bat&&!has)cast(strips.bat[g.side?1:0],4*256,0,224,224,root,y,116,197,g.batter.build,g.batter.tall,f,.255);
   shadow(root,y,38);
   const early=g.state==='pitch'&&tooEarly;
   const follow=age-(power?.167:.146);
@@ -975,7 +1092,8 @@ function View(canvas,hud){
    const transfer=late?1-smooth(g.t/.23):smooth((flight-[.38,.34,.26,.33,.47,.22][p.step])/.43);
    const weight=late?1-smooth(g.t/.23):gather*(1-.50*transfer);
    const base=p.stance;
-   const i=weight>.80?3:weight>.37?Math.max(base,2):set>.52?base:Math.max(0,base-1);
+   const settle=g.state==='ready'?pulse(g.time%2.48,.22,.32,.19,.28):0;
+   const i=weight>.80?3:weight>.37?Math.max(base,2):set>.52?clamp(base+(base<2?1:-1)*(settle>.59?1:0),0,3):Math.max(0,base-1);
    const tap=p.step===5?.60*smooth((gather-.25)/.16)*(1-smooth((gather-.45)/.20)):
     p.step===1?.72*smooth((gather-.51)/.29):0;
    stance(g,i,x,y,height,weight,0,late?0:(1-tap)*(1-transfer),transfer);
@@ -1309,12 +1427,92 @@ function View(canvas,hud){
   c=ctx;return layer
  }
  const fieldMap=park();
+ // Hand and cleat are the leading anchors in the two slide sequences.
+ // Runners reach the bag on the same tick used for the safe/out call.
+ function slideRun(g,r,x,y,s,dir,after){
+  const a=r.slide,age=g.fieldTime+after-a.at;
+  const gap=Math.max(0,Math.abs(r.pos-a.base)*27.43);
+  const u=clamp(1-gap/a.length,0,1);
+  const rest=a.touch!=null?g.fieldTime+after-a.touch:r.out||g.state==='result'?after:0;
+  let frame=Math.min(5,Math.floor(6*u));
+  if(rest>.35)frame=7;else if(rest>.13)frame=6;
+  else if(after>0)frame=Math.min(5,frame+Math.floor(after*10));
+  if(a.back)frame+=8;
+  const face=r.player||g.batter,scale=s*(.84+.16*face.tall),lift=frame===10?9:0;
+  const anchor=frame===8?157:frame===9?191:frame===0?175:frame===1?199:202;
+  const skew=((a.base===2||a.base===3)?-.1:.1)*(a.back?-1:1);
+  const t=frame%8;
+  shadow(x-dir*72*scale,y,scale*(t<2?57:88));
+  local(x,y,scale,dir,()=>{
+   c.transform(1,skew,0,1,0,0);
+   c.drawImage(strips.slide[g.side?1:0],frame%4*256,(frame>>2)*224,224,224,-anchor,-198-lift,224,224);
+   if(t>1){
+    const amount=prefs.particles/100;
+    for(let k=0;k<36*amount;k++){
+     const v=clamp((age-.08-(k%9)*.035)/.53,0,1);
+     if(v===0||v===1)continue;
+     const px=-13-(k*43%108)-v*(k%5*16+34),py=-4-v*(1-v)*(54+(k*17%120));
+     const size=(1-v)*(k%4+2);
+     rect(px,py,size*1.85,size,['#ffce82','#ffe0ac','#e69152','#934c36'][k%4])
+    }
+    for(let j=0;j<7*amount;j++){
+     const v=clamp((age-.08-j*.055)/.45,0,1);
+     if(v===0||v===1)continue;
+     c.save();c.globalAlpha=.57*(1-v);
+     oval(-60-j*13-36*v,-5-v*27,13+v*21,5+v*14,'#ffcc89');c.restore()
+    }
+   }
+  })
+ }
+ function runnerOnField(g,r,ground,zoom,after){
+  if(r.out&&!r.slide||r.safe&&r.tag===4&&!r.slide)return;
+  const pos=g.caught?r.start:r.pos,j=Math.min(3,Math.max(0,Math.floor(pos)));
+  const [x,y]=lerp(ground[j],ground[j+1],pos-j);
+  if(r.slide&&(r.back||r.to===r.slide.base||r.out||g.picking)){
+   const i=r.slide.base,dir=r.slide.back?(i===3?-1:1):(i===1||i===4?1:-1);
+   slideRun(g,r,x,y,.21*zoom,dir,after);return
+  }
+  const cross=g.playBase===1&&r.start===0&&!r.back&&r.to===1;
+  const remaining=Math.max(0,1-pos)*27.43/r.spd;
+  const coast=cross?clamp(after-remaining+(r.touch!=null?g.fieldTime-r.touch:0),0,.74):0;
+  const through=cross?(Math.min(after,remaining)+coast*(1-.38*coast))*r.spd/27.43:0;
+  const p=cross?lerp(ground[0],ground[1],pos+through):[x,y];
+  const moving=!r.waiting&&coast<.74&&(Math.abs(r.pos-r.to)>.00001||coast>0);
+  const stride=(pos+through)*27.43;
+  const dir=cross?1:(j===0||j===3?1:-1)*(r.back||g.picking?-1:1);
+  mini(...p,g.side,moving?stride:0,dir,-1,9+r.start,null,.19*zoom);
+  if(moving&&prefs.particles&&(!after||cross))local(p[0],p[1],zoom*.33,dir,()=>dust(-6,0,stride*.57%1,-1))
+ }
  function wide(g){
   const b=g.ball,t=g.fieldTime;
   const deep=g.defenseReview&&g.landing?.y>55;
-  const centerX=g.defenseReview?0:b.x*.78,centerY=g.defenseReview?(deep?44:17):b.y*.84+4;
-  const scale=g.defenseReview?(deep?3.08:6.55):clamp(6.2-b.h*.065,3.4,6.2);
-  const pt=(x,y,h=0)=>[240+(x-centerX)*scale,167-(y-centerY)*scale*.58-h*scale*.72];
+  const track=g.nearPlay&&!g.defenseReview&&prefs.cinema;
+  const centerX=track?g.follow.x:g.defenseReview?0:b.x*.78,centerY=track?g.follow.y:g.defenseReview?(deep?44:17):b.y*.84+4;
+  const scale=track?g.follow.zoom:g.defenseReview?(deep?3.08:6.55):clamp(6.2-b.h*.065,3.4,6.2);
+  const project=(x,y,h=0)=>[240+(x-centerX)*scale,167-(y-centerY)*scale*.58-h*scale*.72];
+  // Enlarge the characters for readability, and project the endpoints
+  // of a throw into the enlarged glove and release hand. Never bend
+  // an errant throw or the ball passing a missing receiver into a glove.
+  const pt=(x,y,h=0,flight=false)=>{
+   const at=project(x,y,h),s=g.pass;
+   if(!flight||!s?.released||!g.nearPlay||s.wild||g.cut)return at;
+   const u=s.pocket.x-s.start.x,v=s.pocket.y-s.start.y;
+   const q=clamp(((x-s.start.x)*u+(y-s.start.y)*v)/(u*u+v*v||1),0,1);
+   const fx=Math.sin(s.angle),z=Math.pow(scale/6.2,.82);
+   const shift=(a,anchor,dx,dy,weight)=>{
+    if(!a||!weight)return;
+    const [px,py]=project(a.x,a.y),[tx,ty]=project(anchor.x,anchor.y,anchor.h);
+    const size=(.188+clamp((py-150)*.00021,-.021,.025))*z;
+    at[0]+=weight*(px+dx*size*a.player.build-tx);
+    at[1]+=weight*(py+dy*size*a.player.tall-ty)
+   };
+   if(Math.abs(fx)>.7)shift(s.thrower,s.start,Math.sign(fx)*59,-86,1-smooth(q/.32));
+   if(s.receiver&&g.atBag(s)===s.receiver){
+    const lateral=Math.abs(fx)>.52;
+    shift(s.receiver,s.pocket,lateral?-Math.sign(fx)*(s.base===1&&!g.picking?128:74):21,lateral?-116:-127,smooth((q-.57)/.43))
+   }
+   return at
+  };
   const z=scale/6.2,[ox,oy]=pt(0,0);
   c.imageSmoothingEnabled=true;rect(0,0,480,270,night);
   c.drawImage(fieldMap,ox-880*z,oy-620*z,1760*z,850*z);
@@ -1327,18 +1525,79 @@ function View(canvas,hud){
    if(x< -9||x>489||y<0||y>350||u>820&&u<940)continue;
    for(let row=0;row<3;row++)fan(7*k+row*23,x,y-row*28*z,.47*z,g.time,energy(g))
   }
-  for(const a of g.f){
-   if(!a)continue;
+  const after=g.state==='result'?g.t:0;
+  const zoom=deep?.76:Math.pow(z,.82);
+  const fielder=(a)=>{
+   if(!a)return;
    const [x,y]=pt(a.x,a.y);
    const facing=a===g.pick&&g.pass?g.pass.end[0]-a.x:b.x-a.x;
-   mini(x,y,1-g.side,a.run?a.travel:0,Math.sign(facing)||1,a===g.active&&Math.hypot(b.x-a.x,b.y-a.y)<5?1:0,a.i,a,deep?.147:.188+clamp((y-100)*.00028,-.03,.036))
+   const s=(.188+clamp((y-150)*.00021,-.021,.025))*zoom;
+   if(g.carry&&a===g.pick&&t>=g.carry.ready){
+    const face=Math.sign(Math.sin(a.dir))||1;
+    const frame=a.run?1+Math.floor(a.travel*2.25)%8:0;
+    shadow(x,y,46*s);
+    if(a.run){
+     pose('sprint',frame,x,y,s*a.player.build,face,g.side,112,190,224,s*a.player.tall);
+     local(x,y,.36*zoom,face,()=>dust(-4,0,a.travel*.45%1,-1))
+    }else{
+     const reach=g.tagRunner?4:6;
+     const cel=fielderCel(strips.defense[a.player.team?0:1],reach,a.player);
+     c.drawImage(cel,x-72*s*1.28,y-136*s*1.28,144*s*1.28,144*s*1.28)
+    }
+   }else if(g.receiving&&a===g.receiver&&g.tagRunner){
+    const back=g.picking||g.tagRunner.back||g.tagRunner.slide?.back;
+    const dir=back?(g.playBase===3?1:-1):g.playBase===1||g.playBase===4?-1:1;
+    shadow(x,y,48*s);pose('scoop',4,x,y,s,dir,g.side,112,190)
+   }else mini(x,y,1-g.side,a.run?a.travel:0,Math.sign(facing)||1,a===g.active&&Math.hypot(b.x-a.x,b.y-a.y)<5?1:0,a.i,a,s);
+  };
+  const base=g.playBase||(g.queue>0?g.queue:g.suggestion);
+  const plays=g.nearPlay&&base&&ground[base];
+  if(plays){
+   const [x,y]=plays;
+   const v=g.receiving&&g.playBase===base;
+   const safe=g.runners.some(r=>r.tag===base&&!r.out);
+   const ready=g.carry?g.carry.touch!=null:g.pass?g.atBag(g.pass):false;
+   const color=safe?mint:v?sun:ready?'#66e9ff':'#fff5ce';
+   c.save();c.globalAlpha=v?.86:.48;c.strokeStyle=color;c.lineWidth=1.2*z;
+   c.beginPath();c.ellipse(x,y,9*z,4.6*z,0,0,2*pi);c.stroke();c.restore()
   }
+  const actors=[];
+  for(const a of g.f)if(a)actors.push({depth:a.y,paint:()=>fielder(a)});
   for(const r of g.runners){
-   if(r.out||r.safe&&r.tag===4)continue;
-   const j=Math.min(3,Math.floor(r.pos)),p=lerp(ground[j],ground[j+1],r.pos-j);
-   mini(...p,g.side,!r.waiting&&Math.abs(r.pos-r.to)>.00001?r.pos*27.43:0,(j===0||j===3?1:-1)*(r.back?-1:1),-1,9+r.start,null,deep?.143:.19)
+   const j=Math.max(0,Math.min(3,Math.floor(r.pos)));
+   const depth=mix(bases[j][1],bases[j+1][1],r.pos-j)+(g.playBase===1&&!r.start&&after?Math.min(after*r.spd,Math.max(0,(1-r.pos)*27.43)+2)*.707:0);
+   actors.push({depth:depth-.19,paint:()=>runnerOnField(g,r,ground,zoom,after)})
   }
-  oval(...pt(b.x,b.y),7,2,'#0c1727db');
+  actors.sort((a,b)=>b.depth-a.depth);
+  for(const a of actors)a.paint();
+  if(g.nearPlay){
+   const t0=t+after;
+   if(g.receiving&&g.tagRunner&&g.receiver){
+    const r=g.tagRunner,base=g.playBase;
+    const gap=Math.abs(base-r.pos)*27.43;
+    if(gap<.82&&g.state==='result'&&g.t<.27&&g.label!=='귀루 성공'){
+     const bag=ground[base],side=ground[g.picking||r.slide?.back?Math.min(base+1,4):base-1];
+     const [x,y]=lerp(bag,side,gap/27.43);
+     comic(x,y-3*zoom,g.t/.27,10*zoom)
+    }
+   }
+   if(g.pick&&g.takeSpot&&t0-g.take<.18){
+    const [x,y]=pt(g.takeSpot.x,g.takeSpot.y,g.takeSpot.h);
+    comic(x,y,(t0-g.take)/.18,10*zoom,1)
+   }
+   if(g.pass?.released&&t0-g.pass.at<.13){
+    comic(...pt(g.pass.start.x,g.pass.start.y,g.pass.start.h,true),(t0-g.pass.at)/.13,8*zoom)
+   }
+   const contact=g.carry?.touch??g.pass?.receivedAt;
+   if(contact!=null&&t0-contact<.4){
+    const [x,y]=ground[g.playBase];
+    const u=(t0-contact)/.4;
+    local(x,y,zoom*.49,1,()=>{dust(0,0,u,1);dust(0,0,u,-1)});
+    const spot=g.carry?[x,y]:pt(b.x,b.y,b.h,true);
+    comic(...spot,u*1.6,13*zoom,1)
+   }
+  }
+  if(!g.pick||g.pass?.released&&!g.receiving)oval(...pt(b.x,b.y),6,1.7,'#0c1727db');
   return pt
  }
  // Side camera, looking down the line. Keep an eye on the runner
@@ -1437,7 +1696,7 @@ function View(canvas,hud){
   if(!g.field&&!g.defenseReview)leadShot(g);
   if(g.state==='result'&&g.label==='홈런')victory(g);
   c.restore();ui.clearRect(0,0,1600,900);
-  overlay(ui,g,(x,y,h)=>pr(x,y,h).map(v=>v*10/3))
+  overlay(ui,g,(x,y,h,flight)=>pr(x,y,h,flight).map(v=>v*10/3))
  }
  draw.ready=loading;
  draw.title=()=>{
