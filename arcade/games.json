@@ -132,10 +132,10 @@
     "number": 6,
     "id": "emberfall",
     "title": "잿불의 맹세",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "genre": "횡스크롤 액션",
     "players": "1인",
-    "url": "../emberfall/?v=1.1.0",
+    "url": "../emberfall/?v=1.2.0",
     "description": "마을의 등불이 꺼진 밤, 대장장이 연은 딸에게 한 약속을 지키러 길을 떠납니다. 도끼가 빛날 때 사슬에 묶인 수호자의 약점을 노리세요.",
     "controls": [
       [
