@@ -186,10 +186,10 @@
     "number": 8,
     "id": "diamond",
     "title": "다이아몬드 러시",
-    "version": "1.6.0",
+    "version": "1.6.1",
     "genre": "코믹 픽셀 야구",
     "players": "1인",
-    "url": "../diamond/?v=1.6.0",
+    "url": "../diamond/?v=1.6.1",
     "description": "무릎을 번쩍 든 투수와 호쾌한 풀스윙! 땅볼 다이빙부터 1루 접전까지 한국어 해설과 함께 즐기는 픽셀 야구.",
     "controls": [
       [

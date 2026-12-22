@@ -17,15 +17,17 @@ class Match{
   this.f=defense.map(([x,y],i)=>({x,y,i,name:fieldNames[i],run:0,dir:Math.PI,dive:0}));
   this.active=null;this.runners=[];this.landing=null;this.path=[];this.field=false;this.plan=0;this.pick=null;this.queue=0;this.caught=false;
   this.plateTime=0;this.received=false;this.gap=null;this.callTime=0;this.cover=null;this.motion=0;
-  this.takeSpot=null;this.take=0;this.scored=0;this.dove=false;this.receiving=false;
+  this.takeSpot=null;this.take=0;this.scored=0;this.dove=false;this.receiving=false;this.tagRunner=null;this.missBase=0;this.errors=0;this.looseAt=0;this.holdRunners=false;
  }
  get hand(){return [1,3,6,8].includes(this.line[this.side])?-1:1}
  get fieldTime(){return this.state==='result'||this.state==='end'?this.motion:this.t}
  get focusPlay(){
   if(!this.field||!this.active||this.hit.foul||this.ball.hr)return '';
+  if(this.missBase&&!this.pick&&this.fieldTime-this.looseAt<.36)return '';
+  if(this.tagRunner&&(this.pass.base-this.tagRunner.pos)*27.43>4)return 'flight';
   if(this.pass){
    const left=this.pass.at+this.pass.duration-this.fieldTime;
-   if(left<Math.min(.33,this.pass.duration*.52))return 'bag';
+   if(left<Math.min(.33,this.pass.duration*.52)&&this.atBag(this.pass))return 'bag';
    if(this.fieldTime>this.pass.at+.09)return 'flight';
   }
   if(this.pick)return 'grab';
@@ -68,9 +70,9 @@ class Match{
    if(!this.side){
     const batter=this.runners.at(-1);
     if(z&&batter.to<4&&!this.pass&&batter.pos>=batter.to-1){
-     this.plan=batter.to;this.fx('select');this.destinations()
+     this.holdRunners=false;this.plan=batter.to;this.fx('select');this.destinations()
     }
-    if(alt){this.plan=0;this.destinations();this.fx('select')}
+    if(alt){this.holdRunners=true;this.plan=0;this.destinations();this.fx('select')}
    }else if(!this.pass){
     if(z){
      this.queue=Math.abs(x)+Math.abs(y)<.4?-1:Math.abs(x)>Math.abs(y)?(x>0?1:3):(y>0?2:4);
@@ -79,8 +81,8 @@ class Match{
     if(alt&&!this.pick&&!this.active.dive){this.active.dive=.72;this.fx('swish')}
     if(c&&!this.pick){
      const old=this.active;old.run=old.dive=0;
-     this.active=this.f.filter(a=>a!==old).sort((a,b)=>dist(a,this.target)-dist(b,this.target))[0];
-     const bag=this.cover.indexOf(this.active);if(bag>0)this.cover[bag]=old;
+     this.active=this.f.filter(a=>a&&a!==old).sort((a,b)=>dist(a,this.target)-dist(b,this.target))[0];
+     this.coverBases();
      this.fx('select');
     }
    }
@@ -186,11 +188,7 @@ class Match{
    }
   }
   this.active??=this.f[this.ball.vx>4?8:this.ball.vx< -4?6:7];
-  this.cover=[null];
-  for(const candidates of [[2,3,0],[3,4,6],[5,4,0],[1,0,2]]){
-   const next=candidates.map(i=>this.f[i]).find(f=>f!==this.active&&!this.cover.includes(f));
-   this.cover.push(next)
-  }
+  this.coverBases();
   for(let i=3;i>=0;i--)if(!i||this.loaded[i-1])this.runners.push({start:i,pos:i,to:i+1,spd:(7.25+rand(.43))*(this.side?1:.99)});
   this.destinations();
  }
@@ -203,6 +201,68 @@ class Match{
   const lead=options.find(r=>r.to===4&&r.pos>3);
   if(lead&&this.outs<2)return 4;
   return options.sort((a,b)=>(b.to-b.pos)-(a.to-a.pos))[0].to;
+ }
+ // A receiver has to be on the field, distinct from the thrower, and
+ // actually in range. Never manufacture a catch for an empty assignment.
+ atBag(s){
+  const f=this.cover?.[s.base];
+  return f&&f!==this.pick&&this.f.includes(f)&&f.dive<=0&&
+   Math.hypot(f.x-s.end[0],f.y-s.end[1])<=.32&&dist(f,s.pocket)<=1.68?f:null
+ }
+ coverBases(){
+  this.cover=[null,null,null,null,null];
+  for(const i of [4,1,3,2]){
+   const [x,y]=bases[i];
+   let best=Infinity;
+   for(const f of this.f){
+    if(!f||f===this.active||this.cover.includes(f))continue;
+    const d=Math.hypot(f.x-x,f.y-y);
+    if(d<best){best=d;this.cover[i]=f}
+   }
+  }
+ }
+ // On an overthrow the same ball carries its launch velocity through
+ // the unoccupied pocket. Let the backup play the bounce off the fence.
+ missedThrow(s){
+  const b=this.ball;
+  this.missBase=s.base;this.errors++;this.looseAt=this.t;
+  this.tagRunner=null;this.receiving=false;this.pass=null;this.pick=null;this.queue=0;
+  this.dove=false;this.takeSpot=null;this.take=0;
+  Object.assign(b,{vx:(s.pocket.x-s.start.x)/s.duration,vy:(s.pocket.y-s.start.y)/s.duration,
+   vh:(s.pocket.h-s.start.h)/s.duration-4.905*s.duration,top:0,side:0});
+  this.path.length=0;
+  let copy={...b};this.fore=[];
+  for(let i=1;i<=2400;i++){
+   this.rollLoose(copy,dt);
+   if(i%12===0)this.fore.push({x:copy.x,y:copy.y,h:copy.h,t:this.t+i*dt});
+   if(this.fore.length&&copy.h<.05&&Math.hypot(copy.vx,copy.vy,copy.vh)<.1)break
+  }
+  this.landing=this.fore.find(pt=>pt.h<.18)||this.fore.at(-1);
+  let best=Infinity;
+  for(const f of this.f){
+   if(!f)continue;
+   f.run=0;f.dive=0;
+   for(const pt of this.fore){
+    const eta=dist(f,pt)/7.6+.12,age=pt.t-this.t;
+    if(eta<=age||pt===this.fore.at(-1)){
+     const rank=Math.max(age,eta)+.08*eta;
+     if(rank<best){best=rank;this.active=f;this.target=pt}
+     break
+    }
+   }
+  }
+  this.coverBases();
+ }
+ rollLoose(b,d){
+  advance(b,d);
+  // Foul territory ends at the side rails and the backstop.
+  const edge=Math.sign(b.x)||1,over=Math.abs(b.x)-b.y-15;
+  if(over>0){
+   b.x-=edge*over*.5;b.y+=over*.5;
+   const normal=(b.vx*edge-b.vy)*.5;
+   if(normal>0){b.vx-=1.38*normal*edge;b.vy+=1.38*normal;b.wall++}
+  }
+  if(b.y< -10){b.y=-10;if(b.vy<0){b.vy*=-.38;b.wall++}}
  }
  play(d,x,y){
   const b=this.ball,a=this.active;
@@ -217,14 +277,14 @@ class Match{
   if(!this.callTime&&this.hit.closeLine&&this.t>=Math.min(this.hit.judge,1.45))this.callTime=this.t;
   // Off-ball defenders run into position instead of appearing on the bag at release.
   for(let i=1;i<=4;i++){
-   const f=this.cover[i];if(!f||f===a)continue;
+   const f=this.cover[i];if(!f||f===a||!this.f.includes(f))continue;
    const [x0,y0]=bases[i],u=x0-f.x,v=y0-f.y,l=Math.hypot(u,v);
    if(this.t>.10&&l>.024){
     const k=Math.min(1,7.78*d/l);f.x+=u*k;f.y+=v*k;f.dir=Math.atan2(u,v);f.run=this.t
    }else{f.run=0;f.dir=this.pass?.base===i?this.pass.angle+Math.PI:Math.atan2(b.x-f.x,b.y-f.y)}
   }
   if(!this.pick){
-   const wall=b.wall,n=b.bounces;advance(b,d);
+   const wall=b.wall,n=b.bounces;if(this.missBase)this.rollLoose(b,d);else advance(b,d);
    if(b.wall>wall)this.fx('wall',1,Math.sign(b.x)*.6);
    if(b.bounces>n&&n<3)this.fx('bounce',1/(n+1),Math.sign(b.x)*.45);
    if(b.hr){
@@ -245,14 +305,18 @@ class Match{
     this.takeSpot={x:b.x,y:b.y,h:Math.max(.09,b.h)};
     Object.assign(b,this.takeSpot);a.dir=Math.atan2(b.x-a.x,b.y-a.y);
     this.fx('catch',1,Math.sign(a.x)*.4);
-    if(!b.bounces&&!b.wall){this.caught=true;return this.finish('플라이 아웃',true,1)}
+    if(!this.missBase&&!b.bounces&&!b.wall){this.caught=true;return this.finish('플라이 아웃',true,1)}
     if(this.queue)this.send();
    }
-   if(this.side&&this.t>5.7&&!this.plan&&dist(a,b)>10){this.plan=1;this.destinations()}
-   if(this.side&&this.t>9.1&&this.plan===1&&dist(a,b)>14){this.plan=2;this.destinations()}
-   if(this.t>15)return this.settle(0);
+   if(this.missBase&&!this.pick&&!this.holdRunners&&this.t-this.looseAt>.26&&this.plan<this.errors&&dist(a,b)>4){
+    this.plan=Math.min(3,this.errors);this.destinations()
+   }
+   if(!this.missBase&&this.side&&this.t>5.7&&!this.plan&&dist(a,b)>10){this.plan=1;this.destinations()}
+   if(!this.missBase&&this.side&&this.t>9.1&&this.plan===1&&dist(a,b)>14){this.plan=2;this.destinations()}
+   if(this.t-this.looseAt>15)return this.settle(0);
   }else if(!this.pass){
    Object.assign(b,this.handoff());
+   if(this.missBase&&this.t-this.take>.25&&(this.errors>=3||this.runners.every(r=>r.pos>=r.to)))return this.settle(0);
    if(this.t-this.take>(this.side?1.19:.23/this.rate))this.send();
   }else{
    const k=clamp((this.t-this.pass.at)/this.pass.duration,0,1),s=this.pass;
@@ -263,7 +327,11 @@ class Match{
     if(!s.released){s.released=true;this.path.length=0;this.fx('throw',1,Math.sign(s.end[0])*.45)}
     b.x=s.start.x+(s.pocket.x-s.start.x)*k;b.y=s.start.y+(s.pocket.y-s.start.y)*k;
     b.h=s.start.h+(s.pocket.h-s.start.h)*k+4.905*s.duration*s.duration*k*(1-k);
-    if(k>=1){this.receiving=true;this.fx('mitt',1,Math.sign(s.end[0])*.42)}
+    if(k>=1&&!this.receiving){
+     const f=this.atBag(s);
+     if(f){s.receiver=f;this.receiving=true;this.fx('mitt',1,Math.sign(s.end[0])*.42)}
+     else this.missedThrow(s)
+    }
    }
   }
   if(this.pick&&!this.pass?.released)this.path.length=0;
@@ -272,23 +340,42 @@ class Match{
    const old=r.pos;r.pos=Math.min(r.to,r.pos+d*r.spd/27.43*clamp(this.t*2.9,0,1));
    if(Math.floor(old)<Math.floor(r.pos)){r.touch=this.t;r.tag=Math.floor(r.pos)}
   }
-  if(this.receiving)this.settle(this.pass.base);
+  if(this.receiving){
+   const base=this.pass.base;
+   const runner=this.runners.find(r=>r.pos>=base-1&&r.pos<base&&r.to>=base);
+   // A non-forced advance needs a tag. The defender waits for the
+   // approaching runner instead of recording an out at the catch.
+   if(runner&&!this.forced(runner,base)){
+    this.tagRunner=runner;
+    if((base-runner.pos)*27.43>.78)return
+   }
+   this.settle(base)
+  }
  }
  send(){
+  if(!this.pick||this.pass||this.receiving||this.state!=='field')return;
   const a=this.pick,base=this.queue>0?this.queue:this.suggestion,end=bases[base];
   const angle=Math.atan2(end[0]-a.x,end[1]-a.y),u=Math.sin(angle),v=Math.cos(angle);
   const short=Math.min(1,Math.hypot(end[0]-a.x,end[1]-a.y)/3);
   const start={x:a.x+(.64*u-.31*v)*short,y:a.y+(.64*v+.31*u)*short,h:1.68};
   const pocket={x:end[0]+(-1.33*u-.26*v)*short,y:end[1]+(-1.33*v+.26*u)*short,h:1.06};
-  const at=Math.max(this.t+.25,this.take+(this.dove?.71:.505));
-  const receiver=this.cover[base],travel=Math.hypot(receiver.x-end[0],receiver.y-end[1])/7.78;
-  const duration=Math.max(.14,travel-(at-this.t)+.06,dist(start,pocket)/(this.side?34:32*this.rate**.45));
+  let at=Math.max(this.t+.25,this.take+(this.dove?.71:.505));
+  const receiver=this.cover[base];
+  const duration=Math.max(.14,dist(start,pocket)/(this.side?34:32*this.rate**.45));
+  // Pause briefly with the ball in hand for a teammate already closing in.
+  // Ball speed after release never depends on the receiver.
+  if(receiver&&receiver!==a&&this.f.includes(receiver)){
+   const ready=this.t+Math.hypot(receiver.x-end[0],receiver.y-end[1])/7.78;
+   at+=clamp(ready-(at+duration)+.02,0,.46)
+  }
   this.pass={base,end,at,duration,start,pocket,receiver,angle,released:false,from:a.dir,turnAt:this.t};
  }
+ forced(r,base){
+  return base===r.start+1&&this.loaded.slice(0,r.start).every(Boolean)
+ }
  settle(base){
-  // A throw that beats a runner to their target also beats a queued advance.
-  const out=this.runners.find(r=>r.pos<base&&r.to===base)||
-   this.runners.find(r=>r.pos<base&&r.pos>=base-1&&r.to>base);
+  // Only the runner actually on this leg can be retired here.
+  const out=base&&this.runners.find(r=>r.pos>=base-1&&r.pos<base&&r.to>=base);
   const safe=this.runners.find(r=>r.tag===base);
   if(out)this.gap=(base-out.pos)*27.43/out.spd;
   else if(safe)this.gap=this.t-safe.touch;
@@ -297,12 +384,12 @@ class Match{
    let end=Math.min(r.to,Math.max(r.start+1,Math.ceil(r.pos)));
    if(end===4)runs++;else this.loaded[end-1]=true;
   }
-  if(out&&this.outs===2)runs=0;
+  if(out&&this.outs===2)runs=this.forced(out,base)?0:this.runners.filter(r=>r!==out&&r.pos===4&&r.touch<this.t).length;
   this.scored=runs;this.score[this.side]+=runs;
-  this.last=(runs?runs+'점 득점  ':'')+(base?baseName(base)+' 송구':'')+(this.gap!==null&&this.gap<1?'  ·  '+this.gap.toFixed(2)+'초 차':'');
+  this.last=(this.missBase?baseName(this.missBase)+' 송구 빠짐  ':'')+(runs?runs+'점 득점  ':'')+(base?baseName(base)+' 송구':'')+(this.gap!==null&&this.gap<1?'  ·  '+this.gap.toFixed(2)+'초 차':'');
   const batter=this.runners.at(-1);
   const basesTaken=Math.min(batter.to,Math.max(1,Math.ceil(batter.pos)));
-  this.finish(out?baseName(base)+' 아웃':basesTaken===4?'장내 홈런':basesTaken+'루타',true,out?1:0);
+  this.finish(out?baseName(base)+(this.tagRunner?' 태그 아웃':' 아웃'):this.missBase?'송구 실책':basesTaken===4?'장내 홈런':basesTaken+'루타',true,out?1:0);
  }
  finish(label,done=false,out=0){
   this.label=label;this.done=done;this.outs+=out;this.hold=label==='홈런'?2.45:done?1.54:1.04;

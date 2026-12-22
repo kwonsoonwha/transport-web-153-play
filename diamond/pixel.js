@@ -192,6 +192,10 @@ function View(canvas,hud){
   c.save();c.imageSmoothingEnabled=false;
   c.translate(round(x),round(y));c.scale(scale*face,sy);
   if(name==='bat'&&i===6){c.beginPath();c.rect(40-ax,-ay,width-40,224);c.clip()}
+  if(name==='contact'&&i===7){
+   c.beginPath();c.rect(-ax,-ay,224,85);c.rect(86-ax,85-ay,57,16);
+   c.rect(-ax,101-ay,224,123);c.clip()
+  }
   c.drawImage(strips[name][swap?1:0],256*i,0,width,224,-ax,-ay,width,224);c.restore()
  }
  function shadow(x,y,w){
@@ -270,13 +274,85 @@ function View(canvas,hud){
    glove(gx,gy,.67,face,recoil,true);comic(gx,gy,(dt-g.mittTime)/.16,24,1)
   }
  }
+ // The loose end of the generated bat changes length between poses.
+ // Use just the body pixels. In grip space the knob, both gloves and
+ // barrel share a single transform, mirrored together for lefties.
+ function stumble(i,x,y,f,side,angle,reset){
+  if(!strips.miss)return;
+  local(x,y,.97,f,()=>{
+   c.translate(-116,-197);
+   const [gx,gy]=[[118,114],[124,124],[120,124],[116,119]][i-5];
+   const body=strips.miss[side?1:0],frame=256*i;
+   const patch=(pts,fn)=>{
+    c.save();c.beginPath();for(let j=0;j<pts.length;j+=2)c.lineTo(pts[j],pts[j+1]);
+    c.closePath();c.clip();fn();c.restore()
+   };
+   // Cut the old bat at the edges of the jersey, not at the canvas edge.
+   const masks=[
+    [0,0,146,0,146,84,134,93,127,100,126,104,140,109,158,133,158,216,0,216,0,170,96,170,96,126,105,120,101,116,0,116],
+    [0,0,146,0,146,108,135,113,135,127,154,137,154,216,0,216,0,154,73,154,78,142,95,140,95,130,110,126,107,119,0,119],
+    [0,0,148,0,148,117,132,117,131,132,165,132,165,216,0,216,0,132,101,132,106,120,0,120],
+    [0,0,154,0,154,115,130,115,129,136,154,136,154,216,0,216,0,119,94,119,102,114,99,110,80,107,80,96,0,96]
+   ];
+   patch(masks[i-5],()=>c.drawImage(body,frame,0,224,224,0,0,224,224));
+   if(i===5||i===6||i===7){
+    // Restore the hip seam previously covered by the extra handle.
+    const low=i===5?133:i===6?139:134,top=i===5?119:124;
+    poly(ink,96,top,110,top,110,low,96,low,94,low-6);
+    poly(ice[1],97,top+2,109,top+2,109,low,97,low,95,low-6);
+    poly(ice[2],98,128,110,128,110,low,98,low);
+    line([100,128],[102,low],1,blue[2]);rect(97,top,15,4,ink)
+   }
+   if(i===8){
+    poly(ink,83,104,99,106,110,113,105,122,91,117,83,112);
+    poly('#252d48',85,104,98,107,108,114,104,120,92,116,85,111)
+   }
+   if(i===5){
+    // Far elbow sits behind the bat. Keep the cuff joined to the wrist.
+    poly(ink,128,92,142,88,143,106,137,113,122,118,119,106);
+    poly('#232946',130,93,140,91,140,105,134,111,124,115,122,106);
+    line([128,93],[140,90],1,ice[2]);
+    line([129,95],[139,93],1,blue[1])
+   }
+   if(i===6||i===7){
+    line([135,112],[130,119],3,ink);line([135,111],[130,118],2,'#252d48')
+   }
+   const px=gx+19*reset,py=gy-17*reset;
+   if(reset){
+    const palm=[px,py];
+    tube([107,114],palm,5,[ink,'#192039','#253252','#32486d','#5e7dac']);
+    tube([138,105],palm,4,[ink,'#192039','#253252','#32486d','#5e7dac']);
+    oval(...palm,7,7,ice[1])
+   }
+   c.translate(px,py);c.rotate(angle);
+   c.save();c.scale(.79,1);
+   poly(ink,-20,-4,18,-4,54,-7,100,-7,104,-4,104,4,100,7,54,7,18,4,-20,4);
+   poly(hide[1],9,-3,53,-6,100,-6,103,-3,103,3,100,6,53,6,9,3);
+   poly(hide[3],12,-2,53,-5,100,-5,102,-3,101,2,46,2,12,0);
+   line([30,-2],[65,-4],0,hide[4]);rect(66,-4,34,2,hide[4]);
+   rect(92,-5,2,10,hide[2]);rect(94,-5,1,9,hide[4]);
+   c.restore();rect(-18,-2,34,4,'#354468');rect(-18,-2,34,1,ice[1]);
+   oval(-19,0,4,6,ink);oval(-19,0,3,5,hide[2]);rect(-21,-3,2,4,hide[4]);
+   for(const k of [-7,7]){
+    const v=k<0?-1:1;
+    oval(k,0,7,8,ink);oval(k,0,6,7,ice[1]);oval(k-v,0,5,6,ice[2]);
+    for(let j=-1;j<2;j++){
+     rect(k+3*j-1,-4,2,9,ice[3]);rect(k+3*j-1,-4,2,2,ice[4]);
+     rect(k+3*j,3,1,3,ice[1])
+    }
+    line([k-4*v,-1],[k-v,-5],1,ink);line([k-5*v,-2],[k-v,-6],1,ice[3])
+   }
+  })
+ }
  function batter(g){
   const f=g.hand,x=240-101*f,y=228;
   const impact=g.state==='impact',late=g.state==='receive'||g.state==='result';
   const has=g.swing>0,miss=has&&late,bunt=g.swing===3;
   const duration=g.swing===2?.134:.108;
   const age=has?((late||impact?g.plateTime:g.t)-g.swingT)/g.scale+(late?g.t+(g.state==='result'?.245:0):0):0;
-  const swing=has?age/clamp((g.p.t-g.swingT)/g.scale,duration*.62,duration*1.67):0;
+  const lead=has?(g.p.t-g.swingT)/g.scale:0;
+  const tooEarly=has&&!bunt&&lead>(g.swing===2?.226:.23);
+  const swing=has?age/(tooEarly?duration:clamp(lead,duration*.62,duration*1.67)):0;
   const load=g.state==='wind'?smooth(g.t/.78):g.state==='pitch'?1:0;
   const fwd=impact?1:smooth(swing),power=g.swing===2;
   const target=zone(impact?g.p.x:has?g.ax:g.x,0,impact?g.p.h:has?g.ah:g.h);
@@ -284,15 +360,21 @@ function View(canvas,hud){
   const root=x+f*6*fwd+step*fwd;
   const t=impact?g.t:0;
   shadow(root,y,38);
-  if(miss&&age>.14){
-   const u=clamp((age-.14)/.41,0,1);
-   const i=clamp(3+Math.floor(u*6),3,8);
-   const hop=Math.sin(u*pi);
-   pose('miss',i,root-11*f*hop,y-15*hop,.97,f,g.side,116,197);
-   stars(root-7*f,y-162-15*hop,u);
+  const early=g.state==='pitch'&&tooEarly;
+  const follow=age-(power?.167:.146);
+  if((miss||early)&&follow>=0){
+   const u=clamp(follow/.48,0,1),settle=smooth((follow-.39)/.28);
+   const hop=Math.sin(u*pi),lean=f*(10*hop+(14+Math.max(0,f*step))*smooth(follow/.14)*(1-settle));
+   const i=follow<.082?5:follow<.155?6:follow<.22?7:follow<.40?8:follow<.50?7:follow<.59?6:5;
+   const reset=smooth((follow-.60)/.20);
+   const angle=-.54*smooth(follow/.061)+.21*smooth((follow-.06)/.22)-.08*smooth((follow-.28)/.105)-.16*settle-2.04*reset;
+   if(follow>.80)pose('bat',0,x,y,.97,f,g.side,116,197);
+   else stumble(i,mix(root,x,settle)-lean,y-13*hop,f,g.side,angle,reset);
+   if(u>=1)return;
+   stars(root-lean,y-162-13*hop,u);
    if(u>.23&&u<.78&&prefs.particles){
     const q=(u-.23)/.55;
-    for(let k=0;k<3;k++){const a=root-f*(32+q*(10+k*11)),b=y-133-15*hop-19*Math.sin(pi*q)+k*10;line([a,b],[a-4*f,b+k*2-3],2,ink);line([a,b],[a-4*f,b+k*2-3],1,mint)}
+    for(let k=0;k<3;k++){const a=root-lean-f*(32+q*(10+k*11)),b=y-133-15*hop-19*Math.sin(pi*q)+k*10;line([a,b],[a-4*f,b+k*2-3],2,ink);line([a,b],[a-4*f,b+k*2-3],1,mint)}
    }
    dust(root-19*f,y,(u-.72)*3.57,-f);return
   }
@@ -308,14 +390,23 @@ function View(canvas,hud){
   }else if(contact||bunt&&swing>.51){
    // Extend the barrel from the player's hands to the true impact point.
    const sy=clamp((y-ty)/101,.75,1.12);
-   pose('contact',7,root,y,.97,f,g.side,116,196,147,sy);
-   const a=[root+25*f,y-101*sy],b=[tx+13*f,ty];
-   const hand=lerp(a,b,.14);
-   line(a,b,3,ink);line(a,b,2,hide[2]);line(lerp(a,b,.34),b,4,ink);
-   line(lerp(a,b,.34),b,3,hide[3]);line(lerp(a,b,.36),b,1,hide[4]);
-   line([hand[0]-4,hand[1]],[hand[0]+3,hand[1]],3,ink);
-   line([hand[0]-3,hand[1]],[hand[0]+2,hand[1]],2,ice[3]);
-   rect(hand[0],hand[1]-2,1,5,ice[1])
+   pose('contact',7,root,y,.97,f,g.side,116,196,224,sy);
+   const a=[root+21*f,y-101*sy],b=[tx+13*f,ty];
+   const reach=Math.hypot(b[0]-a[0],b[1]-a[1]);
+   local(a[0],a[1],1,f,()=>{
+    c.rotate(Math.atan2(b[1]-a[1],(b[0]-a[0])*f));
+    line([0,0],[13,0],5,ink);line([0,0],[12,0],4,'#2b3551');
+    line([0,-3],[9,-3],0,'#596b99');
+    rect(9,-3,reach-9,7,ink);rect(10,-2,reach-11,5,hide[2]);
+    const taper=Math.max(21,reach*.49);
+    poly(ink,taper-6,-3,taper+5,-6,reach-3,-6,reach,-3,reach,3,reach-3,6,taper+5,6,taper-6,3);
+    poly(hide[3],taper-7,-2,taper+6,-5,reach-3,-5,reach-1,-2,reach-1,2,reach-3,4,taper+6,4,taper-7,2);
+    rect(taper+4,-3,reach-taper-8,2,hide[4]);
+    for(const k of [11,20]){
+     oval(k,0,5,6,ink);oval(k,-1,4,5,ice[1]);rect(k-3,-4,6,7,ice[3]);
+     rect(k-2,-3,1,5,ice[1]);rect(k+1,-3,1,5,ice[1]);rect(k-3,-4,5,1,white)
+    }
+   })
   }else{
    const i=swing<.33?4:swing<.66?5:6;
    if(i===4)pose('bat',4,root,y,.97,f,g.side,116,197);
@@ -373,7 +464,9 @@ function View(canvas,hud){
   c.drawImage(plate,0,0);
   for(let x of [39,138,172,308,342,441])mini(x,x===39||x===441?103:67,1-g.side,0,x<240?1:-1);
   for(let i=0;i<3;i++)if(g.loaded[i])mini([464,250,16][i],i===1?58:114,g.side,0,i===2?1:-1,-1);
-  pitcher(g);catcher(g);batter(g);
+  pitcher(g);
+  if(g.swing>0&&(g.state==='receive'||g.state==='result')){batter(g);catcher(g)}
+  else{catcher(g);batter(g)}
   if(g.state==='pitch'){
    const a=zone(g.ball.x,g.ball.y,0);oval(...a,3+g.t*7,2,'#24122999')
   }
@@ -402,7 +495,8 @@ function View(canvas,hud){
   const launch=!bag&&s&&release>-.255;
   const dive=!bag&&(g.dove||a.dive>.02);
   const high=!bag&&(g.takeSpot?.h??g.target?.h??b.h)>1.18;
-  const f=bag?-1:1;
+  const tagging=bag&&g.tagRunner&&has&&lapse>.14;
+  const f=bag&&!tagging?-1:1;
   let name,i,ax=112,ay=190,scale=.94,w=224,point,hold=has;
   c.drawImage(grassField,0,0);
   if(bag){
@@ -410,10 +504,10 @@ function View(canvas,hud){
    poly(ink,ref-23,216,ref,207,ref+24,213,ref+24,220,ref,229,ref-23,222);
    poly(ice[2],ref-22,214,ref+23,213,ref+23,219,ref,227,ref-22,221);
    poly(white,ref-22,214,ref,206,ref+23,213,ref,222);
-   const r=g.runners.find(r=>r.to===s.base);
+   const r=g.runners.find(r=>r.pos>=s.base-1&&r.pos<s.base&&r.to>=s.base)||g.runners.find(r=>r.tag===s.base);
    if(r){
-    const left=(r.to-r.pos)*27.43-r.spd*(after+(r.touch&&r.tag===s.base?t-r.touch:0));
-    const rx=ref+64+left*55;
+    const left=(s.base-r.pos)*27.43-r.spd*(after+(r.pos===s.base&&r.touch&&r.tag===s.base?t-r.touch:0));
+    const rx=ref+64+(tagging?Math.max(.73,left):left)*55;
     if(rx>-100&&rx<570){
      const stride=Math.abs(left)<.42?3:1+Math.floor((t+after)*19)%8;
      shadow(rx,212,28);pose('run',stride,rx,216,.73,-1,g.side,112,191);
@@ -430,7 +524,8 @@ function View(canvas,hud){
   }else if(bag||high){
    name='bag';i=has?(lapse<.13?6:lapse<.18?4:3):[1,2,3,4,5][Math.min(4,Math.floor(reach*5))];
    const anchors=[104,96,84,63,33,32,32];
-   ax=bag?anchors[i]:109;
+   if(tagging)i=(s.base-g.tagRunner.pos)*27.43<1.8?4:3;
+   ax=tagging?(i===4?59:68):bag?anchors[i]:109;
    scale=bag?.83:.94;
    point=[[137,81],[138,87],[147,78],[154,70],[161,80],[188,80],[190,83]][i];
    if(i===5)w=197;
@@ -446,10 +541,10 @@ function View(canvas,hud){
   }
   const palm=[ref+(point[0]-ax)*scale*f,Y+(point[1]-ay)*scale];
   const pocket=bag?[ref-(190-32)*scale,Y+(83-190)*scale]:high?[ref+81*.94,Y-107*.94]:dive?[ref+78*.94,Y-13*.94]:[ref+57*.94,Y-12*.94];
-  shadow(bag?ref-60:ref,Y,bag?71:52);
+  shadow(bag?ref+f*52:ref,Y,bag?71:52);
   // Keep the wind-up hand attached through the release and wrist snap.
   const whip=launch&&release>=-.069&&release<.029;
-  if(whip){
+  if(whip&&strips.throw){
    local(ref-112*scale,Y-190*scale,scale,1,()=>{
     c.save();c.beginPath();c.rect(0,98,224,126);c.rect(98,0,126,98);c.clip();
     c.drawImage(strips.throw[g.side?1:0],2048,0,224,224,0,0,224,224);c.restore();
@@ -483,6 +578,8 @@ function View(canvas,hud){
     if(prefs.particles)for(let j=0;j<4;j++)line([X-9,H-3+2*j],[X-24-u*18,H+3*j],0,j%2?white:sun);
     ball(X,H,6,t*25)
    }
+  }else if(tagging){
+   if(g.state==='result')comic(...palm,after/.18,30,1)
   }else if(hold){
    if(lapse<.095)ball(palm[0],palm[1],Math.max(2,6-lapse*46),t*11);
    comic(...palm,lapse/.155,30,1);dust(ref-32,Y,lapse/.32,-1)
@@ -560,7 +657,7 @@ function View(canvas,hud){
   const ground=bases.map(p=>pt(...p));
   const [xx,yy]=[ox+z*28,oy-z*505];
   for(let j=0;j<2;j++)local(xx,yy+j*z*17,z,1,()=>number(g.score[j],0,0,j?white:sun));
-  for(let a of g.f){const [x,y]=pt(a.x,a.y);mini(x,y,1-g.side,a.run?t:0,Math.sign(b.x-a.x)||1,a===g.active&&Math.hypot(b.x-a.x,b.y-a.y)<5?1:0)}
+  for(let a of g.f){if(!a)continue;const [x,y]=pt(a.x,a.y);mini(x,y,1-g.side,a.run?t:0,Math.sign(b.x-a.x)||1,a===g.active&&Math.hypot(b.x-a.x,b.y-a.y)<5?1:0)}
   for(let r of g.runners){
    let j=Math.min(3,Math.floor(r.pos)),p=lerp(ground[j],ground[j+1],r.pos-j);mini(...p,g.side,r.pos<r.to?t:0,j===0||j===3?1:-1,-1)
   }
