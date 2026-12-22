@@ -317,8 +317,11 @@ function DiamondMotion(T){
   const age=swing?((impact||late?g.plateTime:g.t)-g.swingT)/g.scale+follow:0;
   const dur=power?.134:.108,lead=swing?(g.p.t-g.swingT)/g.scale:0;
   const cut=swing?age/(lead>.228?dur:clamp(lead,dur*.55,dur*1.67)):0;
-  const q=bunt?ramp(age,.005,.089):ramp(cut,.04,1);
-  const settle=swing?ramp(age,.53,.94):late?ramp(follow,.08,.49):0;
+  // Let a late bunt reach the plate sooner, without snapping the
+  // barrel through the middle of its arc on a normal square-up.
+  const square=bunt?sat(age/clamp(lead,.075,.14)):0;
+  const q=bunt?square*.72+E(square)*.28:ramp(cut,.04,1);
+  const settle=swing?ramp(age,.396+.012*step,.944+.016*step):late?ramp(follow,.08,.49):0;
   const hitNow=swing?(impact?1:q)*(1-settle):0;
   const over=swing&&!bunt?ramp(cut,1,2.32)*(1-settle):0;
   const pitch=flight?g.t/g.p.t:late||impact?1:0;
@@ -344,10 +347,11 @@ function DiamondMotion(T){
   const front=-stance+.16*weight-.17*stride*(step===4?.09:1);
   const adjust=i=>g.side?0:(foot.at[i]-foot.hip)/size;
   const toe=i=>g.side||foot.moving!==i?0:foot.lift/size;
-  const aft=.28+style*.03,press=power?.095:.05;
+  const aft=.28+style*.03,press=power?.057:.05;
   const frontTilt=ramp(cut,.4,1.28)*(1-settle);
-  const rearLift=.1*frontTilt+.054*over;
-  const pelvis=V(.035+.051*hitNow+.06*aim,.839-.048*style+.066*aim-.066*weight-press*hitNow+.041*over+.013*sin(beat)+shake,.097*weight-.138*stride-.1*hitNow+.033*sin(beat*.55));
+  // Pivot on the back cleats instead of lifting the whole shoe.
+  const rearLift=.222*sin(.63*frontTilt)-.108*(1-cos(.63*frontTilt));
+  const pelvis=V(.035+.051*hitNow+.06*aim+(bunt?.078*hitNow:0),.839-.048*style+.066*aim-.066*weight-press*hitNow+.041*over+.013*sin(beat)+shake,.097*weight-.138*stride-.1*hitNow+.033*sin(beat*.55));
   const turn=ramp(cut,.15,1.51)*(1-settle);
   const windBack=.39*weight+.18*load*(1-hitNow)*(1-settle);
   const hip=1.48+.08*act-.21*weight+1.11*turn;
@@ -369,22 +373,59 @@ function DiamondMotion(T){
   const angles=[[-.412,.91,.13],[-.79,.59,.28],[-.31,.74,.65],[-.94,.21,.17],[-.63,.66,.31],[-.55,.73,.36]];
   const flourish=[[.06,.91,.46],[-.12,.86,-.56],[.54,.29,-.78],[-.51,.85,.11],[.65,.73,-.22],[-.906,.299,.346]];
   v.lerp(V(...angles[step]),(1-load)*.84).lerp(V(...flourish[step]),act).normalize();
-  const hitAngle=.098+.28*aim;
+  // Drop the barrel on low pitches instead of pulling the shoulders apart.
+  const hitAngle=-.012+.56*aim;
   const toward=V(cos(hitAngle),sin(hitAngle),-.06).normalize();
-  const pointHit=point(m,V(0,0,-.235),...target);
+  const pointHit=point(m,V(0,0,bunt?-.236:-.262),...target);
   const meet=pointHit.clone().addScaledVector(toward,-.622);
   if(bunt){
-   grip.lerp(meet,hitNow);v.lerp(toward,hitNow).normalize()
+   // Square around the hands. A linear blend between opposing bat
+   // directions can flip the barrel through the helmet in a single frame.
+   grip.lerp(meet,hitNow);
+   grip.x+=.118*sin(PI*hitNow);
+   // Swing in a single plane through the space in front of the body.
+   const arc=V(0,.68,.735).normalize();
+   const start=Math.atan2(v.x,v.dot(arc)),end=Math.atan2(toward.x,toward.dot(arc));
+   const angle=start+(end-start)*hitNow;
+   const side=V(0,arc.z,-arc.y);
+   const lift=(1-hitNow)*v.dot(side)+hitNow*toward.dot(side);
+   const radius=Math.sqrt(max(0,1-lift*lift));
+   v.copy(arc).multiplyScalar(radius*cos(angle)).addScaledVector(side,lift);
+   v.x=radius*sin(angle)
   }else if(swing){
    const d=clamp(cut,0,2.48);
-   const hand=path(d,[[0,...home.toArray()],[.5,.437,1.112+.078*aim,.23],[1,...meet.toArray()],[1.48,.38,1.066+.13*aim,-.541],[1.91,.12,1.356,-.559],[2.48,-.179,1.499,-.369]]);
-   const bat=path(d,[[0,...v.toArray()],[.48,.075,.372,.94],[.79,.771,.052+.23*aim,.616],[1,...toward.toArray()],[1.4,.49,.21,-.87],[1.82,-.62,.438,-.643],[2.48,-.724,.43,.551]]).normalize();
-   grip.lerp(hand,1-settle);v.lerp(bat,1-settle).normalize()
+   const finishHeight=[.03,-.044,.064,.084,-.074,.006][step]+(power?.046:0);
+   const coast=ramp(age,.24,.47);
+   const hand=path(d,[[0,...home.toArray()],[.5,.437,1.112+.078*aim,.23],[1,...meet.toArray()],[1.48,.38,1.066+.13*aim,-.541],[1.91,.146,1.297+finishHeight,-.69],[2.48,-.19+.05*coast,1.406+finishHeight-.071*coast,-.69]]);
+   const bat=path(d,[[0,...v.toArray()],[.48,.075,.372,.94],[.79,.771,.052+.23*aim,.616],[1,...toward.toArray()],[1.4,.49,.21,-.87],[1.82,-.62,.438,-.643],[2.48,-.774,.5+finishHeight-.16*coast,.33]]).normalize();
+   // Recoil around the outside shoulder, then bring the handle down
+   // in front of the chest before lifting the barrel back to ready.
+   grip.copy(path(settle,[[0,...hand.toArray()],[.32,.266,1.092,-.574],[.64,.47,1.02,-.047],[1,...home.toArray()]]));
+   v.copy(path(settle,[[0,...bat.toArray()],[.32,-.16,.93,-.36],[.64,.34,.888,.38],[1,...v.toArray()]])).normalize()
+  }
+  // Solve one rigid handle for both hands. The knob and barrel never
+  // detach, even when the top hand slides up for a bunt.
+  const upper=.065+(bunt?.148*hitNow:0);
+  const reach=m.arms.map(({j},i)=>link(V(.225*j*b,.371,.002),m.body).addScaledVector(v,i?.063:-upper));
+  const offset=V(),near=V();
+  for(let pass=0;pass<10;pass++){
+   let moved=false;
+   offset.subVectors(m.head.position,grip);
+   near.copy(offset).addScaledVector(v,-clamp(offset.dot(v),-.182,.853));
+   if(near.lengthSq()<.35**2){
+    grip.addScaledVector(near,1-.351/max(.001,near.length()));moved=true
+   }
+   for(const center of reach){
+    offset.subVectors(grip,center);
+    if(offset.lengthSq()>.667**2){grip.copy(center).add(offset.setLength(.666));moved=true}
+   }
+   if(!moved)break
   }
   const knob=grip.clone().addScaledVector(v,-.063);
-  const top=grip.clone().addScaledVector(v,.065+(bunt?.192*hitNow:0));
+  const top=grip.clone().addScaledVector(v,upper);
   arm(m,0,top,V(-.13,-.41-.41*hitNow,1),.28,.14,0);
   arm(m,1,knob,V(.09,-.94,-.62),.28,.14,0);
+  for(const {h} of m.arms)h.quaternion.setFromUnitVectors(Y,v);
   m.bat.position.copy(grip);m.bat.quaternion.setFromUnitVectors(Y,v);
   return {m,grip:at(m,grip),end:at(m,grip.clone().addScaledVector(v,.842)),swing,cut,power,over}
  }
