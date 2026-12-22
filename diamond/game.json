@@ -1,6 +1,6 @@
 {
   "title": "다이아몬드 러시",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "settings": {
     "keys": true,
     "sensitivity": true,
@@ -8,7 +8,7 @@
     "display": true,
     "restore": true
   },
-  "genre": "코믹 픽셀 야구",
+  "genre": "코믹 3D 야구",
   "players": "1인",
   "description": "6개 구단 84명의 선수로 승부하세요. 10가지 구종을 공략하고 도루와 슬라이딩, 베이스 커버로 한 점을 다투세요.",
   "controls": [

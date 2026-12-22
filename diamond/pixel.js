@@ -264,7 +264,8 @@ function View(canvas,hud){
  // The atlas contains individual, separately drawn poses. Only the ball is
  // simulated between frames. Anchors are given in native sprite pixels.
  const strips={};
- let liveGame;
+ let liveGame,rig,release3;
+ try{rig=DiamondMotion(window.THREE)}catch(e){console.warn('3D 선수 렌더링 불가',e)}
  const originals={};let colorKey='';
  function outfit(order){
   if(order.join()===colorKey)return;
@@ -869,6 +870,7 @@ function View(canvas,hud){
   }
  }
  function handAtRelease(p){
+  if(release3)return release3;
   // Native cel 6 closes around (116,101). Keep launch and projection
   // registered to these fingertips for either hand and all builds.
   return [240+p.throwHand*(2-8*.5*p.build),108-103*.5*p.tall]
@@ -1290,10 +1292,14 @@ function View(canvas,hud){
  }
  function plateScene(g){
   c.drawImage(plate,0,0,W,H);
-  bleachers(g);diamondCast(g);
-  pitcher(g);
+  bleachers(g);if(!rig?.ok())diamondCast(g);
+  if(rig?.ok()){
+   release3=rig.plate(c,g,resolution,zone,ball,dust,stars,leadDistance(g)).release
+  }else{
+  release3=null;pitcher(g);
   if(g.swing>0&&(g.state==='receive'||g.state==='result')){batter(g);catcher(g)}
   else{catcher(g);batter(g)}
+  }
   if(g.state==='pitch'){
    const a=zone(g.ball.x,g.ball.y,0);oval(...a,3+g.t*7,2,'#24122999');ball(...zone(g.ball.x,g.ball.y,g.ball.h),3+3*(g.t/g.p.t)**2,g.t*16)
   }
@@ -1694,8 +1700,23 @@ function View(canvas,hud){
   const inRange=.91+((actor?.player.glove??80)-80)*.005;
   const reach=projectCatch&&fly?smooth((12-gap)/10.75)*smooth((8-b.h)/4):
    projectCatch&&b.h<=1.1?smooth((1.62-gap)/(1.62-inRange)):0;
+  let layer;
   const pt=(x,y,h=0,flight=false)=>{
    const at=project(x,y,h),s=g.pass;
+   if(flight&&layer){
+    const align=(hand,anchor,weight)=>{
+     if(!hand||!weight)return;
+     const v=project(anchor.x,anchor.y,anchor.h);
+     at[0]+=(hand[0]-v[0])*weight;at[1]+=(hand[1]-v[1])*weight
+    };
+    if(s?.released){
+     const dx=s.pocket.x-s.start.x,dy=s.pocket.y-s.start.y;
+     const q=clamp(((x-s.start.x)*dx+(y-s.start.y)*dy)/(dx*dx+dy*dy||1),0,1);
+     align(layer.from,s.start,(1-q)**2);
+     if(!s.wild)align(layer.to,s.pocket,q**3)
+    }else if(layer.near)align(layer.near,b,layer.weight*smooth(1-Math.hypot(x-b.x,y-b.y)/4));
+    return at
+   }
    if(flight&&reach){
     const palm=pocket(actor,fly),center=project(b.x,b.y,b.h);
     const hi=fly?Math.max(0,b.h-2.05):0;
@@ -1811,7 +1832,8 @@ function View(canvas,hud){
    actors.push({depth:depth-.19,paint:()=>runnerOnField(g,r,ground,zoom,after)})
   }
   actors.sort((a,b)=>b.depth-a.depth);
-  for(const a of actors)a.paint();
+  if(rig?.ok())layer=rig.field(c,g,resolution,project,zoom,dust);
+  else for(const a of actors)a.paint();
   if(g.nearPlay){
    const t0=t+after;
    if(g.receiving&&g.tagRunner&&g.receiver){
@@ -1949,19 +1971,19 @@ function View(canvas,hud){
  function draw(g,shake){
   if(strips.bat)outfit(g.order);liveGame=g;seed=343;prepare();c.save();
   if(g.field&&shake>.025)c.translate(round(shake*32*(Math.random()-.5)),0);
-  g.cameraCut=g.field&&prefs.cinema?g.focusPlay:'';
+  g.cameraCut=g.field&&prefs.cinema?(rig?.ok()?'flight':g.focusPlay):'';
   let pr=!g.field?plateScene(g):g.cameraCut&&g.cameraCut!=='flight'?closeScene(g):wide(g);
   if(!g.field&&!g.defenseReview)leadShot(g);
   if(g.state==='result'&&g.label==='홈런')victory(g);
   c.restore();ui.clearRect(0,0,1600,900);
-  overlay(ui,g,(x,y,h,flight)=>pr(x,y,h,flight).map(v=>v*10/3))
+  overlay(ui,g,(x,y,h,flight)=>pr(x,y,h,flight).map(v=>v*10/3),!!rig?.ok())
  }
- draw.ready=loading;
+ draw.rig=rig;draw.ready=loading;
  draw.title=()=>{
   if(strips.bat)outfit([0,1]);liveGame=null;prepare();
   ui.clearRect(0,0,1600,900);
   c.drawImage(plate,0,0,W,H);
-  bleachers(null);pose('bat',0,373,271,1.51,-1,0,116,197);
+  bleachers(null);if(rig?.ok())rig.title(c,resolution);else pose('bat',0,373,271,1.51,-1,0,116,197);
   for(let i=0;i<5;i++)line([236+i*7,129+i*8],[290,136+i*6],0,i%2?sun:white);
   ball(308,148,18,.6);
  };

@@ -110,7 +110,7 @@ header button,header a,main button,main select,#options,#options button{border-r
 #filmSeek{min-width:32px;flex:1;max-width:49vw;accent-color:#4cf0ca;cursor:pointer;height:34px}
 @media(max-width:580px){#filmCall{display:none}#filmBar button,#filmBar select{padding:.2em .38em}}
 </style><link rel="stylesheet" href="options.css"></head>
-<body><header><a href="../arcade/">‹ 오락실</a><b>DIAMOND RUSH</b><small>2.6.0</small><button id="strategy">작전</button><button id="pause">일시 정지</button><button id="settings">설정</button><button id="audio">소리 켜짐</button><button id="full">전체 화면</button></header>
+<body><header><a href="../arcade/">‹ 오락실</a><b>DIAMOND RUSH</b><small>2.7.0</small><button id="strategy">작전</button><button id="pause">일시 정지</button><button id="settings">설정</button><button id="audio">소리 켜짐</button><button id="full">전체 화면</button></header>
 <div id="filmBar" hidden role="group" aria-label="직전 플레이 다시보기">
 <strong id="filmCall">투구</strong><button id="filmPrev" aria-label="한 프레임 뒤로">◀</button><button id="filmPlay" aria-label="재생">▶</button><button id="filmNext" aria-label="한 프레임 앞으로">▶</button>
 <input id="filmSeek" type="range" aria-label="재생 위치" min="0" max="1" step="1">
@@ -121,7 +121,7 @@ header button,header a,main button,main select,#options,#options button{border-r
 <div id="pad" hidden><div id="stick"><i id="knob"></i></div><button data-a="bomb">번트</button><button data-a="swap">강타</button><button data-a="fire">스윙</button></div>
 <section id="menu"><div id="stamp">BADA ARCADE　 /　 PIXEL 08</div><h1>DIAMOND<br><em>RUSH</em></h1><h2>다이아몬드 러시</h2>
 <nav><select id="innings" aria-label="이닝"><option value="3">3이닝</option><option value="6">6이닝</option><option value="9">9이닝</option></select><select id="level" aria-label="난이도"><option value="0">루키</option><option value="1" selected>프로</option><option value="2">에이스</option></select></nav>
-<nav><button id="start">팀 선택　▶</button><button id="practice">타격 연습</button><button class="roster">선수 명단</button><button class="setup">설정</button></nav><p><a id="films" href="./?v=2.6.0&amp;review=1&amp;scene=52&amp;frame=218&amp;play=1">▶ 기술 리플레이 · 53장면</a></p><p id="quick"></p></section>
+<nav><button id="start">팀 선택　▶</button><button id="practice">타격 연습</button><button class="roster">선수 명단</button><button class="setup">설정</button></nav><p><a id="films" href="./?v=2.7.0&amp;review=1&amp;scene=53&amp;frame=1&amp;play=1">▶ 기술 리플레이 · 59장면</a></p><p id="quick"></p></section>
 <section id="matchup" hidden aria-label="팀 선택">
 <div class="matchTop"><b>구단 선택</b><span id="mode22"></span><select id="first22" aria-label="공수 순서"><option value="0">선공 · 먼저 타격</option><option value="1">후공 · 먼저 수비</option></select></div>
 <div id="cards22"><article id="card220">
@@ -145,4 +145,4 @@ header button,header a,main button,main select,#options,#options button{border-r
 <div id="pitchInfo"></div><div id="rated">타율·홈런·평균자책은 가상 시즌 기록입니다. 능력치는 100점 기준입니다.</div></div>
 </dialog>
 <dialog id="options" aria-label="게임 설정"><h2>게임 설정</h2><div id="tabs"></div><div id="hint"></div><div id="rows"></div><div id="status" role="status"></div><footer><button id="reset">기본값 복원</button><button id="cancel">취소</button><button id="apply">적용 · 저장</button></footer></dialog>
-<script src="booth.js?v=160"></script><script src="sound.js?v=250"></script><script src="options.js?v=220"></script><script src="physics.js?v=230"></script><script src="game.js?v=260"></script><script src="pixel.js?v=260"></script><script src="dugout.js?v=230"></script><script src="instant.js?v=250"></script><script src="play.js?v=260"></script></body></html>
+<script src="booth.js?v=160"></script><script src="sound.js?v=250"></script><script src="options.js?v=220"></script><script src="physics.js?v=230"></script><script src="game.js?v=260"></script><script src="three.min.js"></script><script src="motion.js?v=270"></script><script src="pixel.js?v=270"></script><script src="dugout.js?v=230"></script><script src="instant.js?v=250"></script><script src="play.js?v=270"></script></body></html>
