@@ -1147,6 +1147,104 @@ function View(canvas,hud){
    c.restore()
   });c.restore()
  }
+ // Split the original bunt cel at the cuffs. Cache per recoloured player
+ // so the lead glove can slide along the handle at every resolution.
+ const buntLayers=new WeakMap();
+ function buntParts(cel){
+  let parts=buntLayers.get(cel);if(parts)return parts;
+  function piece(id,coords){
+   const layer=sheet(256,224,1),ctx=layer.getContext('2d');
+   layer.atlas=cel.atlas+'-bunt-'+id;
+   ctx.beginPath();
+   for(let k=0;k<coords.length;k+=2)ctx.lineTo(coords[k],coords[k+1]);
+   ctx.closePath();ctx.clip();ctx.drawImage(cel,0,0);
+   return layer
+  }
+  const body=piece('body',[0,0,140,0,140,95,130,102,121,111,111,114,94,119,92,129,128,140,170,140,170,224,0,224]);
+  // Rebuild only the belt/jersey hidden by the near forearm.
+  const b=body.getContext('2d');
+  b.save();b.beginPath();b.moveTo(65,116);b.lineTo(106,113);b.lineTo(97,133);b.lineTo(66,133);b.closePath();b.clip();
+  b.fillStyle=ink;b.fillRect(65,112,41,21);
+  b.drawImage(cel,83,102,19,8,65,112,39,17);
+  b.drawImage(cel,92,102,7,10,94,113,7,14);
+  b.fillStyle=ink;b.fillRect(65,127,37,5);b.restore();
+  const sleeve=piece('sleeve',[110,93,117,93,129,103,120,114,109,113,108,107]);
+  parts={body,sleeve,bat:piece('bat',[92,118,100,113,110,112,112,114,135,110,140,102,148,101,151,104,194,93,195,120,150,118,136,123,134,118,115,119,111,128,94,128]),
+   arm:piece('arm',[65,119,72,116,88,119,94,119,94,129,82,134,70,134,65,130])};
+  // Shade the section of handle uncovered as the top hand slides.
+  parts.glove=piece('grip',[136,109,141,103,148,103,153,110,152,115,146,120,138,119]);
+  const wood=parts.bat.getContext('2d');
+  wood.clearRect(134,99,20,24);
+  wood.save();wood.translate(134,113);wood.rotate(-.19);
+  wood.fillStyle=ink;wood.fillRect(-1,-5,22,10);
+  wood.fillStyle='#b88046';wood.fillRect(-1,-4,22,8);
+  wood.fillStyle='#f7cf91';wood.fillRect(-1,-3,22,5);
+  wood.fillStyle='#ffeaba';wood.fillRect(-1,-3,22,2);wood.restore();
+  buntLayers.set(cel,parts);return parts
+ }
+ function squareBunt(g,x,y,tx,ty,q){
+  if(!strips.delivery)return;
+  const p=g.batter,f=g.hand,sx=p.build,sy=p.tall;
+  const parts=buntParts(playerCel('delivery',10,strips.delivery[g.side?1:0],p));
+  const dx=(tx-x)*f,dy=ty-y;
+  // The cleats stay in the batter's box. Move the waist above bent
+  // knees and leave the helmet and torso at the player's own scale.
+  const low=clamp((dy+80)/44,-1,1);
+  // Move into the reach before contact. The last 18 units of the
+  // barrel are usable, so an outside pitch does not lengthen the arm.
+  const hip=clamp((dx-96)*.42,-7,12),knee=low*10;
+  const rx=dx+5*sx-hip,ry=dy+80*sy-knee;
+  const reach=Math.hypot(rx,ry),angle=Math.atan2(ry,rx);
+  const close=clamp(reach-clamp(reach,91,109),-15,18);
+  const shift=mix(-11*sx,hip+close*Math.cos(angle),q);
+  const drop=mix(-8,knee+close*Math.sin(angle),q);
+  const ex=-5*sx+shift,ey=-80*sy+drop;
+  const length=clamp(reach-close-30,61,79);
+  const a=mix(-2.39-.022*p.step,angle,q);
+  const gx=mix(10*sx,dx-length*Math.cos(angle),q);
+  const gy=mix(-102*sy,dy-length*Math.sin(angle),q);
+  const slide=15+27*smooth((q-.24)/.68);
+  const fx=gx+slide*Math.cos(a),fy=gy+slide*Math.sin(a);
+  local(x,y,1,f,()=>{
+   const segment=(from,to,top,bottom,left=0,right=180)=>{
+    c.save();c.translate(top.x,top.y+(from-204)*sy);
+    c.transform(sx,0,(bottom.x-top.x)/(to-from),sy+(bottom.y-top.y)/(to-from),0,0);
+    sprite(parts.body,left,from,right-left,to-from+.4,left-79,0,right-left,to-from+.4);c.restore()
+   };
+   const waist={x:shift,y:drop},thigh={x:shift*.73,y:drop*.72};
+   segment(132,155,waist,thigh);
+   for(const front of [false,true]){
+    const l=front?86:0,r=front?180:86;
+    const step=g.side?0:g.feet.at[+front]-g.feet.hip;
+    const lift=!g.side&&g.feet.moving===+front?g.feet.lift*(1-q):0;
+    const boot={x:step+(front?-20:16)*sx,y:(front?-5:1)-lift};
+    const knee={x:thigh.x*.43+boot.x*.57,y:drop*.43+boot.y*.4};
+    segment(155,171,thigh,knee,l,r);segment(171,187,knee,boot,l,r);
+    segment(187,207,boot,boot,l,r)
+   }
+   const arm=(x0,y0,x1,y1,r)=>{
+    c.save();c.translate(x0,y0);c.rotate(Math.atan2(y1-y0,x1-x0)+.09);
+    c.scale(Math.max(1,Math.hypot(x1-x0,y1-y0))/24,r);
+    sprite(parts.arm,60,110,38,28,-14,-14,38,28);c.restore()
+   };
+   c.save();c.translate(shift,drop);c.scale(sx,sy);
+   sprite(parts.body,0,0,160,132.5,-79,-204,160,132.5);
+   c.translate(28,-133);c.scale(.70,.70);crest(g.side);c.restore();
+   // Keep the far elbow below the sleeve while the glove moves up the bat.
+   const ax=36*sx+shift,ay=-102*sy+drop;
+   const bend=clamp((43-Math.hypot(fx-ax,fy-ay))*.43,2,14);
+   const elbowX=mix(ax,fx,.39)+6*(1-q),elbowY=mix(ay,fy,.39)+bend;
+   arm(ax,ay,elbowX,elbowY,.79);
+   arm(elbowX,elbowY,fx,fy,.76);
+   c.save();c.translate(ax,ay);c.rotate(.5*Math.atan2(elbowY-ay,elbowX-ax)-.32);
+   sprite(parts.sleeve,106,91,26,25,-12,-11,26,25);c.restore();
+   arm(ex,ey,gx,gy,1);
+   c.save();c.translate(gx,gy);c.rotate(a+Math.atan2(16,81));
+   sprite(parts.bat,90,92,108,42,-13,-28,108,42);c.restore();
+   c.save();c.translate(fx,fy);c.rotate(a+.195);
+   sprite(parts.glove,135,102,20,20,-9,-10,20,20);c.restore()
+  })
+ }
  function batter(g){
   const f=g.hand,center=240-101*f,y=228;
   const impact=g.state==='impact',late=g.state==='receive'||g.state==='result';
@@ -1168,18 +1266,16 @@ function View(canvas,hud){
   const root=mix(x,center+f*6+step,fwd);
   const t=impact?g.t:0;
   if(strips.bat&&!has)cast(strips.bat[g.side?1:0],4*256,0,224,224,root,y,116,197,g.batter.build,g.batter.tall,f,.255);
+  if(bunt){
+   const settle=late?smooth((age-.32)/.27):0;
+   shadow(x,y,43);
+   if(settle>=1){stance(g,0,x,y,height);return}
+   squareBunt(g,x,y,tx,ty,(impact?1:smooth(swing))*(1-settle));
+   return
+  }
   shadow(root,y,38);
   const early=g.state==='pitch'&&tooEarly;
   const follow=age-(power?.167:.146);
-  if(bunt){
-   const q=impact?1:smooth(swing),i=q<.48?9:ty>146?11:10;
-   const sx=g.batter.build,sy=i===9?g.batter.tall:clamp((y-ty)/(i===11?67:96),.78,1.24);
-   const settle=late?smooth((age-.32)/.27):0;
-   if(settle>=1){stance(g,0,x,y,height);return}
-   delivery(i,mix(x,tx-f*72*sx,q*(1-settle)),y,sx,sy,f,g.side);
-   if(impact){oval(tx,ty,5,5,sun);ball(tx,ty,3.7,0)}
-   return
-  }
   if(power&&!impact&&swing<.63){
    delivery(swing<.29?13:14,root,y,g.batter.build,g.batter.tall,f,g.side);return
   }
@@ -1302,7 +1398,7 @@ function View(canvas,hud){
    release3=rig.plate(c,g,resolution,zone,ball,dust,stars,leadDistance(g)).release
   }else{
   release3=null;pitcher(g);
-  if(g.swing>0&&(g.state==='receive'||g.state==='result')){batter(g);catcher(g)}
+  if(g.swing===3||g.swing>0&&(g.state==='receive'||g.state==='result')){batter(g);catcher(g)}
   else{catcher(g);batter(g)}
   }
   if(g.state==='pitch'){

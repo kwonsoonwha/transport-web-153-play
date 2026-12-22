@@ -635,11 +635,13 @@ if(new URLSearchParams(location.search).has('review')){
   ['좌타 · 높은 공 번트',-.15,1.27,.148,'bomb',1],
   ['강스윙 · 헛스윙과 회복',0,1,.322,'swap',3],
   ['늦은 스윙 · 포수 포구',0,1,.034,'fire',0],
-  ['늦은 번트 · 포수 포구',0,1,.034,'bomb',0]
+  ['늦은 번트 · 포수 포구',0,1,.034,'bomb',0],
+  ['우타 · 높은 공 번트',.15,1.27,.162,'bomb',0],
+  ['좌타 · 낮은 공 번트',-.15,.7,.148,'bomb',1]
  ];
  const bar=document.querySelector('header');
  document.querySelector('main').style.width='min(100vw, calc((100dvh - 44px)*16/9))';
- bar.innerHTML='<a href="./?v=2.7.4">경기 시작</a><select aria-label="장면" id="scene"></select><button id="prev" aria-label="이전 프레임">◀</button><button id="slow">재생</button><button id="next" aria-label="다음 프레임">▶</button><input id="seek" aria-label="프레임" type="range" min="0" step="1"><output id="frameNo"></output>';
+ bar.innerHTML='<a href="./?v=2.7.5">경기 시작</a><select aria-label="장면" id="scene"></select><button id="prev" aria-label="이전 프레임">◀</button><button id="slow">재생</button><button id="next" aria-label="다음 프레임">▶</button><input id="seek" aria-label="프레임" type="range" min="0" step="1"><output id="frameNo"></output>';
  bar.style.cssText='height:42px;gap:clamp(2px,1vw,12px);padding:3px;font:bold clamp(10px,1.6vw,14px) Arial';
  for(const e of bar.children)e.style.cssText='font-size:inherit;min-width:0;white-space:nowrap;padding:4px;border-radius:3px';
  $('scene').style.cssText+=';max-width:25vw;background:#183559;color:white;border:1px solid #4d759c';
@@ -681,7 +683,7 @@ if(new URLSearchParams(location.search).has('review')){
    if(id===28||id>=30&&id<=32)sample.rng=()=>0;
    if(id===29){let tested=false;sample.rng=()=>{if(!tested){tested=true;return .99}return 0}}
    if(id===30)sample.p=Physics.pitch(0,.49,.4);
-   if(id===63||id===64)sample.p=Physics.pitch(0,ax,ah);
+   if(id===63||id===64||id===68||id===69)sample.p=Physics.pitch(0,ax,ah);
    if(id>=60&&id<=62){
     const [type,x,h]=[[0,.48,1.6],[6,-.46,.42],[2,-.49,.39]][id-60];
     const p=sample.pitcher;
