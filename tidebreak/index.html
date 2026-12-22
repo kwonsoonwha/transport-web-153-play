@@ -38,6 +38,21 @@ h1 b{-webkit-text-stroke-width:.023em}
 @media(max-width:420px){header p{font-size:13px}.routes{gap:4px}.routes button{font-size:12px}.row{gap:8px}.primary,.secondary{padding:0 14px}section{padding:18px}dl{grid-template-columns:1fr 1.8fr;font-size:13px}}
 @media(max-aspect-ratio:4/5){.tools{right:5%;top:14px}}
 @media(min-aspect-ratio:4/5) and (max-aspect-ratio:6/5){header{left:5%}header p{max-width:36vw}.routes{gap:14px}.rank{display:none}}
+#mission{word-break:keep-all;text-wrap:balance}
+@media(max-width:700px) and (min-aspect-ratio:4/5){#mission{max-width:34vw;font-size:13px}header .row{gap:8px}header button{padding:0 14px!important}header button.primary{gap:6px}}
+h1,h1 b{font-weight:900;letter-spacing:-.06em;color:#f6f7f4;text-shadow:0 4px 28px #0006;-webkit-text-stroke:0}
+h1{transform:none;font-size:min(8.7vw,15vh);margin:.16em 0 .15em -.05em}
+main{background:linear-gradient(90deg,#081a29d9,#091a2859 36%,transparent 66%),linear-gradient(0deg,#081420ba,transparent 29%,transparent 75%,#03172a40)}
+.kicker{color:#d7dfe1;font-size:clamp(12px,1vw,16px);letter-spacing:.3em}
+.kicker:before{background:#ec973c;height:2px;width:34px}
+nav a svg{fill:#f3f4ef}nav a{font-size:14px;letter-spacing:.04em}
+.primary,.secondary,.tools button,.close,section{border-radius:3px}
+.primary{background:#e7a54e;box-shadow:none;color:#0a1823}
+.secondary,.tools button,.close{background:#07152170;border-color:#c6dae452}
+.routes button[aria-pressed=true],.routes button:hover{color:#fff;border-color:#e8a24e}
+.routes button[aria-pressed=true] span{color:#f2b05c}
+#touch button,#touch button:first-child{background:#08171d90;border:1px solid #c6d8d8aa;color:#fff}
+@media(max-aspect-ratio:4/5){main{background:linear-gradient(0deg,#07131ff0,#081d2ca6 38%,transparent 66%,#04152978)}h1{font-size:16vw}}
 </style>
 </head>
 <body>
@@ -45,15 +60,15 @@ h1 b{-webkit-text-stroke-width:.023em}
 <main id="home">
 <nav><a href="../arcade/" title="게임 목록"><svg viewBox="0 0 36 26"><path d="M0 3L15 7L18 0L21 7L36 3L32 10L21 14L19 20L26 22L26 25L18 24L10 25L10 22L17 20L15 14L4 10Z"/></svg>바다 오락실</a></nav>
 <header><div class="kicker">제7 해양 비행단</div><h1>창공 <b>돌파</b></h1>
-<p id="mission">섬 사이로 침투한 적 편대를 요격하세요.</p>
+<p id="mission">군도에 침투한 적기를 요격하세요.</p>
 <div class="row"><button class="primary" id="go">출격하기<svg viewBox="0 0 24 24" style="stroke-width:3"><path d="M4 5l6 7-6 7M13 5l6 7-6 7"/></svg></button><button class="secondary" id="help">조작법</button></div></header>
 <footer><div class="routes"><button aria-pressed="true"><span>01</span>백파 군도</button><button aria-pressed="false"><span>02</span>적운 협곡</button><button aria-pressed="false"><span>03</span>천둥 전선</button></div><div class="rank">최고 점수 <b id="best">0</b></div></footer>
-<div id="build">1.0.0</div></main>
+<div id="build">1.1.0</div></main>
 <div class="tools"><button id="sound" aria-label="소리 끄기"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path id="wav" d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button>
 <button id="full" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
 <button hidden id="pause" aria-label="일시 정지"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></svg></button></div>
 <div id="touch" hidden><button id="rocket">미사일</button><button id="roll">회피</button><button id="fast">가속</button></div>
 <div id="dialog" hidden role="dialog" aria-modal="true"><section><button class="close" id="dismiss" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button><small id="eyebrow"></small><h2 id="heading"></h2><div id="body"></div><div class="row"><button class="primary" id="next"></button><button class="secondary" id="back">첫 화면</button></div></section></div>
 <div id="error" hidden><section><h2>3D 화면을 열 수 없습니다</h2><p>브라우저에서 그래픽 가속을 켜고 다시 열어주세요.</p><a href="../arcade/" class="primary">게임 목록</a></section></div>
-<script src="three.min.js"></script><script src="world.js?v=100"></script><script src="jets.js?v=100"></script><script src="combat.js?v=100"></script><script src="sound.js?v=100"></script><script src="game.js?v=100"></script>
+<script src="three.min.js"></script><script src="world.js?v=110"></script><script src="jets.js?v=110"></script><script src="combat.js?v=110"></script><script src="sound.js?v=100"></script><script src="optics.js?v=110"></script><script src="game.js?v=110"></script>
 </body></html>
