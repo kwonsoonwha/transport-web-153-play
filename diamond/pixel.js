@@ -1767,6 +1767,10 @@ function View(canvas,hud){
   const coast=cross?clamp(after-remaining+(r.touch!=null?g.fieldTime-r.touch:0),0,.74):0;
   const through=cross?(Math.min(after,remaining)+coast*(1-.38*coast))*r.spd/27.43:0;
   const p=cross?lerp(ground[0],ground[1],pos+through):[x,y];
+  if(r.box){
+   const shift=r.box*(1-smooth(pos/.29))*(ground[1][0]-ground[0][0])/19.396;
+   p[0]+=shift;p[1]-=Math.abs(shift)*.42*.58
+  }
   const moving=!g.caught&&!r.waiting&&coast<.74&&(Math.abs(r.pos-r.to)>.00001||coast>0);
   const stride=(pos+through)*27.43;
   const dir=cross?1:(j===0||j===3?1:-1)*(r.back||g.picking?-1:1);
@@ -1778,9 +1782,9 @@ function View(canvas,hud){
   const deep=g.defenseReview&&!g.baseReview&&g.landing?.y>55;
   const track=g.nearPlay&&!g.defenseReview&&prefs.cinema;
   const overview=g.follow.deep&&!g.defenseReview&&!track;
-  const centerX=track?g.follow.x:g.defenseReview?0:b.x*.78;
-  const centerY=track?g.follow.y:g.defenseReview?(deep?44:17):overview?b.y*.91+4+b.h*.72:b.y*.84+4;
-  const scale=track?g.follow.zoom:g.defenseReview?(deep?3.08:6.55):clamp(6.2-b.h*.065,3.4,6.2);
+  const centerX=g.award?0:track?g.follow.x:g.defenseReview?0:b.x*.78;
+  const centerY=g.award?16.4:track?g.follow.y:g.defenseReview?(deep?44:17):overview?b.y*.91+4+b.h*.72:b.y*.84+4;
+  const scale=g.award?7.35:track?g.follow.zoom:g.defenseReview?(deep?3.08:6.55):clamp(6.2-b.h*.065,3.4,6.2);
   const project=(x,y,h=0)=>[240+(x-centerX)*scale,167-(y-centerY)*scale*.58-h*scale*.72];
   // Enlarge the characters for readability, and project the endpoints
   // of a throw into the enlarged glove and release hand. Never bend
@@ -1921,7 +1925,7 @@ function View(canvas,hud){
    const [x,y]=plays;
    const v=g.receiving&&g.playBase===base;
    const safe=g.runners.some(r=>r.tag===base&&!r.out);
-   const ready=g.carry?g.carry.touch!=null:g.pass?g.atBag(g.pass):false;
+   const ready=plays&&(g.carry?g.carry.touch!=null:g.pass?g.atBag(g.pass):false);
    const color=safe?mint:v?sun:ready?'#66e9ff':'#fff5ce';
    c.save();c.globalAlpha=v?.86:.48;c.strokeStyle=color;c.lineWidth=1.2*z;
    c.beginPath();c.ellipse(x,y,9*z,4.6*z,0,0,2*pi);c.stroke();c.restore()

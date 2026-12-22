@@ -576,7 +576,7 @@ function DiamondMotion(T){
   const p=a.player,m=place(p,a.i===1?'catch':'field',x,y,size,1,before?y-208:y*2-252,true);
   const s=g.pass,t=g.fieldTime+(g.state==='result'?g.t:0),b=g.ball;
   const chases=!before&&a===g.active&&!g.pick&&!g.caught;
-  const owns=!before&&a===g.pick,throwing=owns&&s?.thrower===a;
+  const owns=!before&&a===g.pick,throwing=owns&&s?.thrower===a&&(!s.returning||t<s.at+.55);
   const tee=throwing?t-s.at:-5,age=owns?t-g.take:0;
   const receiving=!before&&a===g.receiver&&g.receiving;
   const taking=!before&&s?.released&&a===g.expectedGlove;
@@ -684,6 +684,7 @@ function DiamondMotion(T){
   const end=returning?r.start:r.deadBase??r.to;
   const gap=max(0,(end-r.pos)*dir*27.43);
   let pos=r.pos,amount=speed&&!r.waiting&&gap>.00001?1:0,exit=0;
+  if(g.award)amount*=r.gait;
   if(dead){
    // Drift to a stop, then step out of the running lane. Do not remove
    // a retired runner while a second or third throw is still in progress.
@@ -704,6 +705,12 @@ function DiamondMotion(T){
   const bases=Physics.bases,j=clamp(Math.floor(pos),0,3);
   const [x0,y0]=bases[j],[x1,y1]=bases[j+1];
   let x=x0+(x1-x0)*(pos-j),y=y0+(y1-y0)*(pos-j);
+  // Start in the actual batter's box and merge into the line over the
+  // first strides. The catcher stays behind the plate until the toss.
+  if(r.box){
+   const side=r.box*(1-ramp(pos,0,.29));
+   x+=side;y+=Math.abs(side)*.42
+  }
   // Start turning the shoulders two metres before an intermediate bag.
   // At the bag the planted foot is still on the measured baseline.
   const corner=clamp(Math.round(pos),1,3);
@@ -715,6 +722,7 @@ function DiamondMotion(T){
   }
   const pivot=E(r.pivotPhase??(returning?1:0));
   let yaw=.75*PI+leg*.5*PI+pivot*PI;
+  if(r.box)yaw-=Math.sign(r.box)*.51*(1-ramp(pos,0,.23));
   const side=sin(yaw)>0?1:-1;
   const angle=-side*.46*PI;
   x+=exit*2.42*sin(angle);y-=exit*2.42*cos(angle);
