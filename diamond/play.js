@@ -57,6 +57,7 @@ function callPlay(g){
   say(g.swing===3?'bunt':g.hit.v>138&&g.hit.angle>19&&g.hit.angle<47?'deep':(g.hit.angle<9?'ground':'field')+lane,true)
  }
  if(state==='result'){
+  if(g.stealPlay){say(g.outs&&g.label==='도루 실패'?'out':'safe',true);return}
   const tight=g.gap!==null&&g.gap<.13;
   let key={'스트라이크':'strike','헛스윙':'miss','삼진':'outK','볼넷':'walk','볼':'ball','파울':'foul','플라이 아웃':g.dove?'dive':'fly','홈런':g.runners.length===4?'slam':'hr','장내 홈런':'score'}[g.label];
   if(!key)key=g.label.includes('아웃')?(tight?'tightOut':'out'):g.scored?'score':tight?'tightSafe':g.label==='2루타'?'double':g.label==='3루타'?'triple':'safe';
@@ -124,6 +125,28 @@ function frame(now){
  if(game.state==='end'){pause(true);audioRack.say(game.score[0]>game.score[1]?'win':'end',true)}
 }
 requestAnimationFrame(frame);
+function headline(c,caption,x,y,size,color,t,accent='#cc3546'){
+ c.save();c.translate(x,y);
+ const scale=.81+.19*Math.min(1,t*16)+.135*Math.sin(Math.min(1,t*5)*Math.PI);
+ c.scale(scale,scale);c.transform(1,-.028,-.125,1,0,0);
+ c.font='1000 '+size+'px "Malgun Gothic",Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';
+ const w=c.measureText(caption).width/2;
+ c.lineJoin='round';
+ const shape=(col,...pts)=>{c.fillStyle=col;c.beginPath();for(let j=0;j<pts.length;j+=2)c.lineTo(pts[j],pts[j+1]);c.closePath();c.fill()};
+ for(const f of [-1,1]){
+  const a=(w+size*.23)*f;
+  for(let j=-1;j<2;j++){
+   const h=size*.32*j;
+   shape(j?accent:color,a,h-size*.08,a+(size*(j?.48:.9)*f),h*1.52-size*.06,a,h+size*.08)
+  }
+ }
+ for(const [dy,b,paint] of [[size*.105,size*.245,'#0c102d'],[size*.076,size*.137,accent],[0,size*.145,'#0b1434'],[0,size*.047,'#fff6cd']]){
+  c.strokeStyle=paint;c.lineWidth=b;c.strokeText(caption,0,dy)
+ }
+ const fill=c.createLinearGradient(0,-size*.44,0,size*.49);
+ fill.addColorStop(0,'#fffddd');fill.addColorStop(.46,color);fill.addColorStop(.51,color);fill.addColorStop(1,accent);
+ c.fillStyle=fill;c.fillText(caption,0,0);c.restore()
+}
 function overlay(c,g,pr){
  const navy='#041127e8',mint='#53ffe0',yellow='#ffda5d',white='#fff',pink='#ff7565',side=g.side;
  const text=(str,x,y,s=30,col=white,align='center')=>{
@@ -135,7 +158,7 @@ function overlay(c,g,pr){
  const segment=(x,y,X,Y,w,col)=>{c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.lineWidth=w;c.strokeStyle=col;c.stroke()};
  let primary='스윙',second='강타',third='번트',hint='';
  if(g.field){
-  if(!g.cameraCut||g.cameraCut==='flight'){
+  if((!g.cameraCut||g.cameraCut==='flight')&&!(g.state==='result'&&g.label==='홈런')){
   if(g.landing&&!g.pick&&!g.ball.hr&&!g.missBase){
    const [x,y]=pr(g.landing.x,g.landing.y,.05);
    c.save();c.translate(x,y);c.scale(1,.59);ring(0,0,36+6*Math.sin(g.time*7),yellow);ring(0,0,20,'#fffa',2);c.restore()
@@ -156,7 +179,8 @@ function overlay(c,g,pr){
    c.restore()
   }
   }
-  if(g.hit.foul){primary=second=third=''}
+  if(g.stealPlay){primary=second=third='';hint=''}
+  else if(g.hit.foul){primary=second=third=''}
   else if(side){
    primary='송구';second='다이빙';third='교대';
    hint=g.pass?'송구 중':key('fire')+' 송구   → 1루  ↑ 2루  ← 3루  ↓ 홈    '+key('swap')+' 다이빙   '+key('bomb')+' 교대';
@@ -183,15 +207,12 @@ function overlay(c,g,pr){
   }
   if(g.state==='pitch'){
    let b=g.ball,[u,v]=pr(b.x,b.y,b.h);
-   const r=10+10*Math.pow(g.t/g.p.t,2);
+
    const prev=g.pitchTrail;
    if(prev&&prev.p===g.p)for(let i=1;i<prev.points.length;i++)segment(...prev.points[i-1],...prev.points[i],i*1.3,'rgba(255,231,146,'+i*.065+')');
    if(!prev||prev.p!==g.p)g.pitchTrail={p:g.p,points:[]};
    g.pitchTrail.points.push([u,v]);if(g.pitchTrail.points.length>6)g.pitchTrail.points.shift();
-   ring(u,v,r+1,'#6b241b',3);ring(u,v,r,white,0,true);
-   c.save();c.translate(u,v);c.rotate(g.t*16);
-   for(let j of [-1,1]){c.beginPath();c.moveTo(j*r*.67,-r*.73);c.quadraticCurveTo(0,0,j*r*.67,r*.73);c.strokeStyle=pink;c.lineWidth=2.4;c.stroke()}
-   c.restore()
+   // Leave the seam and shadow visible on the scene layer.
   }
   const moveKeys=['left','right','up','down'].map(key).join('');
   hint=moveKeys+' 조준　 '+key('fire')+' 스윙　 '+key('swap')+' 강타　 '+key('bomb')+' 번트';
@@ -203,6 +224,31 @@ function overlay(c,g,pr){
    }
   }
   if((side||g.practice)&&g.state!=='pitch'){box(983,36,288,62);text(key('swap')+'  '+Physics.pitches[g.type][0]+(g.practice?' · 연습':''),1127,68,29,yellow)}
+ }
+ const hr=g.state==='result'&&g.label==='홈런';
+ if(hr){
+  const runs=g.runners.length,now=g.score[g.side],opp=g.score[1-g.side];
+  const title=runs===4?(now>opp&&now-runs<opp?'역전 만루 홈런':'만루 홈런'):now>opp&&now-runs<opp?'역전 홈런':now===opp?'동점 홈런':runs===1?'솔로 홈런':runs+'점 홈런';
+  headline(c,title,800,138,126,yellow,g.t);
+  box(518,233,564,71);
+  text(Math.round(Math.hypot(g.ball.x,g.ball.y))+' m   •   '+g.hit.v+' km/h    +'+runs+'점',800,270,38,white);
+  if(g.t>.67){
+   box(41,469,396,179);
+   text('부산                 서울',239,509,33,mint);
+   text((g.t<1.08&&!g.side?now-runs:g.score[0])+'   :   '+(g.t<1.08&&g.side?now-runs:g.score[1]),239,583,75,yellow)
+  }
+  document.querySelectorAll('[data-a]').forEach(b=>b.hidden=true);
+  return
+ }
+ if(g.leadBase&&!g.field&&['ready','wind','pitch','receive'].includes(g.state)){
+  const xx=g.hand>0?1360:240,r=g.steal;
+  const jump=g.state==='wind'&&g.t>=.28&&g.t<.54;
+  const label=r?r.early?'발이 꼬였다!':r.clean?'스타트 성공!':'늦은 출발':g.state==='pitch'||g.state==='receive'?'주자 대기':key('bomb')+'  '+(g.leadBase+1)+'루 도루'+(jump?'  지금!':'');
+  text(label,xx,309,29,r?r.clean?mint:yellow:jump?mint:white);
+  if(g.state==='wind'||g.state==='ready'){
+   third=r?'출발!':'도루';
+   if(!r)hint='투수가 무릎을 들 때  '+key('bomb')+'  도루    •    그대로 타격 가능'
+  }
  }
  const names=[third,second,primary];
  document.querySelectorAll('[data-a]').forEach((b,i)=>{if(b.textContent!==names[i])b.textContent=names[i];b.hidden=!names[i]});
@@ -247,6 +293,7 @@ function overlay(c,g,pr){
   box(1207,176,365,95);
   text(g.pick?'다시 잡음':'송구 실책',1390,205,26,yellow);
   text(g.active.name+'  '+(g.pick?'포구':'추격 중'),1390,246,26)
+ }else if(g.stealPlay){box(1207,176,365,61);text('포수의 송구',1390,205,28,yellow)
  }else if(g.hit){box(1207,176,365,95);text('타구  '+g.hit.v+' km/h   •   '+g.hit.angle+'°',1390,205,26,yellow);text('거리  '+Math.round(Math.hypot(g.ball.x,g.ball.y))+' m',1390,246,26)}
  else if(g.p&&['pitch','result'].includes(g.state)){box(1240,175,332,57);text(Physics.pitches[g.p.index][0]+'   '+g.p.speed+' km/h',1406,205,27)}
  if(!g.field&&g.state==='ready'){
@@ -264,6 +311,17 @@ function overlay(c,g,pr){
  }
  if(g.state==='result'||g.state==='change'){
   const change=g.state==='change';
+  if(!change){
+   const tight=g.gap!==null&&g.gap<.15;
+   const failed=/아웃|삼진|실패|헛스윙/.test(g.label);
+   const special=g.scored>0||g.stealPlay||tight;
+   const dy=g.cameraCut?98:g.field?209:203;
+   const title=g.stealPlay?g.label:g.receiving&&!failed&&!g.missBase?'세이프!':g.label;
+   headline(c,title,800,dy,special?84:70,failed?'#ff9881':g.label==='스트라이크'?yellow:mint,g.t,failed?'#d52455':g.label==='스트라이크'?'#fe7d22':'#168cb0');
+   const note=g.scored?'+'+g.scored+'점    '+g.score[0]+'  :  '+g.score[1]:tight?'접전!   '+g.gap.toFixed(3)+'초 차':g.last;
+   if(note){box(531,dy+65,538,50);text(note,800,dy+90,25,special?yellow:white)}
+   return
+  }
   const dy=change?374:g.cameraCut?76:g.field?201:220;
   c.save();c.translate(800,dy);let scale=1+.21*Math.sin(Math.PI*Math.min(1,g.t/.21));c.scale(scale,scale);
   c.transform(1,0,-.12,1,0,0);
@@ -292,11 +350,14 @@ if(new URLSearchParams(location.search).has('review')){
   ['지켜본 공',0,1,0,'',0],
   ['우타 · 헛스윙',0,1,.304,'fire',0],
   ...[1,2,3,4].flatMap(base=>[false,true].map(empty=>[
-   (base===4?'홈':base+'루')+(empty?' · 수비 지연':' · 정상 포구'),.098,1.15,.151,'fire',0,base,empty]))
+   (base===4?'홈':base+'루')+(empty?' · 수비 지연':' · 정상 포구'),.098,1.15,.151,'fire',0,base,empty])),
+  ['2루 도루 · 성공',0,1,0,'',0,0,false,.47,1],
+  ['3루 도루 · 실패',0,1,0,'',0,0,false,.69,2],
+  ['역전 만루 홈런',0,.982,.134,'swap',0,0,false,0,3]
  ];
  const bar=document.querySelector('header');
  document.querySelector('main').style.width='min(100vw, calc((100dvh - 44px)*16/9))';
- bar.innerHTML='<a href="./?v=1.6.1">경기 시작</a><select aria-label="장면" id="scene"></select><button id="prev" aria-label="이전 프레임">◀</button><button id="slow">재생</button><button id="next" aria-label="다음 프레임">▶</button><input id="seek" aria-label="프레임" type="range" min="0" step="1"><output id="frameNo"></output>';
+ bar.innerHTML='<a href="./?v=1.7.0">경기 시작</a><select aria-label="장면" id="scene"></select><button id="prev" aria-label="이전 프레임">◀</button><button id="slow">재생</button><button id="next" aria-label="다음 프레임">▶</button><input id="seek" aria-label="프레임" type="range" min="0" step="1"><output id="frameNo"></output>';
  bar.style.cssText='height:42px;gap:clamp(2px,1vw,12px);padding:3px;font:bold clamp(10px,1.6vw,14px) Arial';
  for(const e of bar.children)e.style.cssText='font-size:inherit;min-width:0;white-space:nowrap;padding:4px;border-radius:3px';
  $('scene').style.cssText+=';max-width:25vw;background:#183559;color:white;border:1px solid #4d759c';
@@ -311,12 +372,16 @@ if(new URLSearchParams(location.search).has('review')){
   const [,ax,ah,,,hand]=examples[$('scene').selectedIndex];
   sample=new Game(3,1);sample.phase('wind');sample.p=Physics.pitch(0,0,1);
   const base=examples[$('scene').selectedIndex][6];
+  const on=examples[$('scene').selectedIndex][9];
+  if(on)sample.loaded=[true,on>=2,on>=3];
+  if(on===3)sample.score=[1,4];
   if(base)sample.loaded=[base>=2,base>=3,base>=4];
   sample.line[0]=hand;sample.x=ax;sample.h=ah;clock=-1
  }
  function advance(){
-  const [,,,rem,action,,base,empty]=examples[$('scene').selectedIndex];
+  const [,,,rem,action,,base,empty,jump]=examples[$('scene').selectedIndex];
   for(let i=0;i<4;i++){
+   if(jump&&sample.state==='wind'&&sample.t>=jump&&!sample.steal)sample.press('bomb');
    if(action&&sample.state==='pitch'&&!sample.swing&&sample.remaining<=rem)sample.press(action);
    if(base&&sample.state==='field'&&!sample.setupPlay){
     // Simulate a defender out of position. Run actual throw physics
@@ -326,7 +391,7 @@ if(new URLSearchParams(location.search).has('review')){
     if(empty){f.x=base===1?-15:base===3?15:0;f.y=base===2?4:42}
    }
    sample.step(input,opt);
-   for(const runner of sample.runners)runner.spd=7.25*.99
+   if(!sample.stealPlay)for(const runner of sample.runners)runner.spd=7.25*.99
   }
   clock++
  }
@@ -342,7 +407,7 @@ if(new URLSearchParams(location.search).has('review')){
  function stop(){cancelAnimationFrame(loopId);playing=false;$('slow').textContent='재생'}
  function choose(){
   stop();init();
-  while(clock<860&&!(sample.state==='result'&&sample.t>=.41))advance();
+  while(clock<860&&!(sample.state==='result'&&sample.t>=(sample.runners.length===4&&sample.label==='홈런'?2.38:.41)))advance();
   seek.max=clock;init();paint(0)
  }
  let then=0,loopId=0;

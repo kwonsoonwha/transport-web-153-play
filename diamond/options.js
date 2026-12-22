@@ -4,7 +4,7 @@ const $=s=>document.querySelector(s),storage='diamond.settings.2',base={
  keys:{left:['ArrowLeft','KeyA'],right:['ArrowRight','KeyD'],up:['ArrowUp','KeyW'],down:['ArrowDown','KeyS'],fire:['KeyZ','Space'],swap:['KeyX',''],bomb:['KeyC',''],pause:['Escape','KeyP']},
  sx:100,sy:100,acc:100,brake:100,deadzone:19,size:100,opacity:86,auto:false,
  voice:86,detail:false,cinema:true,master:78,bgm:75,shot:55,boom:77,crowd:69,ui:76,stereo:88,mute:false,
- quality:3,shake:55,particles:85,flash:70,guide:true
+ uhdVersion:1,quality:4,shake:55,particles:85,flash:70,guide:true
 };
 const titles=['키 설정','감도 · 터치','사운드','화면 효과'];
 const fields=[[],[
@@ -13,15 +13,16 @@ const fields=[[],[
 ],[
  ['mute','전체 음소거'],['master','전체 음량',0,100],['bgm','배경 음악',0,100],['voice','한국어 해설',0,100],['shot','타격 · 투구',0,100],['boom','포구 · 충돌',0,100],['crowd','관중 · 응원',0,100],['ui','판정 · 알림',0,100],['stereo','좌우 공간감',0,100]
 ],[
- ['quality','렌더링 해상도',1,3],['shake','화면 흔들림',0,100],['flash','섬광 강도',0,100],['particles','입자 밀도',0,100],['detail','손 · 글러브 확대창'],['cinema','타격 후 수비 확대 중계'],['guide','조작 안내']
+ ['quality','렌더링 해상도',1,4],['shake','화면 흔들림',0,100],['flash','섬광 강도',0,100],['particles','입자 밀도',0,100],['detail','손 · 글러브 확대창'],['cinema','타격 후 수비 확대 중계'],['guide','조작 안내']
 ]];
-const actions={left:'왼쪽',right:'오른쪽',up:'위',down:'아래',fire:'스윙 · 투구',swap:'강타 · 구종',bomb:'번트 · 교대',pause:'일시 정지'};
+const actions={left:'왼쪽',right:'오른쪽',up:'위',down:'아래',fire:'스윙 · 투구',swap:'강타 · 구종',bomb:'번트 · 도루 · 교대',pause:'일시 정지'};
 const copy=x=>JSON.parse(JSON.stringify(x));
 window.prefs=copy(base);
 try{
  const s=JSON.parse(localStorage.getItem(storage));
  if(s){
   for(let [k,l,min,max] of fields.flat())if(typeof s[k]===typeof base[k]&&(min===undefined||s[k]>=min&&s[k]<=max))prefs[k]=s[k];
+  if(!s.uhdVersion&&s.quality===3)prefs.quality=4;
   if(Object.keys(actions).every(k=>Array.isArray(s.keys[k])&&s.keys[k][0]&&s.keys[k].length===2&&s.keys[k].every(v=>typeof v==='string'&&/^[a-zA-Z0-9]*$/.test(v))))prefs.keys=s.keys
  }else prefs.mute=localStorage.getItem('diamond.mute')==='1'
 }catch{}
@@ -40,7 +41,7 @@ function style(){
 function persist(){
  try{localStorage.setItem(storage,JSON.stringify(prefs));return true}catch{return false}
 }
-function value(k){return k==='quality'?['','960 × 540','1440 × 810','1920 × 1080'][edit[k]]:edit[k]+'%'}
+function value(k){return k==='quality'?['','960 × 540','1440 × 810','1920 × 1080','3840 × 2160'][edit[k]]:edit[k]+'%'}
 function row(...els){let r=document.createElement('div');r.className='line';for(let e of els)r.append(e);body.append(r);return r}
 function btn(label,fn){let b=document.createElement('button');b.textContent=label;b.onclick=fn;return b}
 function render(){

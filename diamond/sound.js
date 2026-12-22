@@ -130,6 +130,10 @@ const audioRack=(()=>{
     duck.gain.cancelScheduledValues(t);duck.gain.setValueAtTime(.64,t);duck.gain.linearRampToValueAtTime(1,t+.91)
    }
    if(name==='throw'){play('shot',kit.snap,t,.41,1.38,pan);play('shot',kit.flight[0],t+.06,.235,1.17,pan);crowd(t,.29,1.35)}
+  }else if(name==='break'){
+   play('shot',kit.swoop,t,.44,q?1.8:.86,-.44);riff(q?[64,71]:[55,49],t,.073,.22)
+  }else if(name==='steal'){
+   crowd(t,.44,2.73);for(let j=0;j<7;j++)play('boom',kit.thump,t+j*.147,.20+j*.027,1+j*.03,-.25+.078*j)
   }else if(name==='whiff'){
    play('shot',kit.whiff,t+.027,.225,r*(.95+.07*variant('whiff')),pan);
    play('shot',kit.ring,t+.147,.08,1.65*r,-pan,.24);
@@ -140,7 +144,7 @@ const audioRack=(()=>{
    riff([64,61,57],t,.074,.23);crowd(t,.17,.73)
   }else if(name==='wall'){play('boom',kit.wall,t,1,r,pan);play('boom',kit.thump,t+.04,.51,.77,pan)}
   else if(name==='bounce'){play('boom',kit.bounce,t,.38*q,.8+r*.22,pan);play('boom',kit.hat,t+.007,.2*q,.53,pan)}
-  else if(name==='homer'){crowd(t,.66,4.2);riff([60,64,67,72,0,67,72,76],t+.06,.132,.42);play('ui',kit.crash,t,.32)}
+  else if(name==='homer'){crowd(t,.66,4.2);riff([60,64,67,72,0,67,72,76],t+.06,.132,.42);play('ui',kit.crash,t,.32);for(let j=0;j<5;j++){play('boom',kit.thump,t+.21+j*.42,.37,.71+r*.06*j,j%2?.55:-.55);play('boom',kit.snap,t+.245+j*.42,.23,.73+r*.15*j,j%2?.55:-.55)}}
   else if(name==='cheer'){crowd(t,.52,2.12);riff([60,67,72],t+.097,.086,.31)}
   else if(name==='out'){riff([55,50,43],t+.073,.102,.33);play('ui',kit.snare,t+.081,.18);crowd(t,.23,.87)}
   else if(name==='strike'){play('ui',kit.organ,t+.06,.26,pitch(65),0,.14);play('ui',kit.organ,t+.171,.24,pitch(58),0,.18)}
