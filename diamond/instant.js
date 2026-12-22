@@ -60,7 +60,7 @@ const InstantReplay=(()=>{
   const stamp=rec.time-frames[0].time;
   id('filmTime').textContent=stamp.toFixed(2)+'초';
   id('filmCall').textContent=rec.state.state==='result'?rec.state.label:
-    rec.state.award?rec.state.award:rec.state.picking?'견제':rec.state.stealPlay?'도루':rec.state.pass?'송구':rec.state.field?'수비':
+    rec.state.state==='recoil'?'몸에 맞는 공':rec.state.award?rec.state.award:rec.state.picking?'견제':rec.state.stealPlay?'도루':rec.state.pass?'송구':rec.state.field?'수비':
     rec.state.state==='impact'?'타격':rec.state.state==='receive'?'포구':'투구'
  }
  function stop(){

@@ -252,7 +252,7 @@ class Match{
    const running=this.steal&&(this.steal.from===start||start===1&&this.steal.trail);
    const spd=runSpeed(player)*(back?.58:.81);
    legs.push({player,start,pos:start+lead/27.43,to:back?start:start+1,back,spd,
-    delay:running?0:start?.12+.036*(player.no%4):label==='몸에 맞는 공'?.57:.32,
+    delay:running?0:start?.12+.036*(player.no%4):label==='몸에 맞는 공'?.16:.32,
     box:start?0:-this.hand*2.8,protected:true,pivotPhase:0,gait:running?1:0,waiting:!running})
   }
   if(live){
@@ -274,9 +274,6 @@ class Match{
    this.pick=pitcher;this.take=-1;
    this.ball=Physics.ball(pitcher.x,pitcher.y,1.25,0,0,0,0,0);
    this.takeSpot={...this.ball}
-  }else{
-   // Body contact kills the play. The deflected ball still has momentum.
-   Object.assign(this.ball,{vx:this.hand*2.9,vy:1.8,vh:-1.6,top:0,side:0})
   }
  }
  awardStep(d){
@@ -606,7 +603,7 @@ class Match{
  }
  phase(s){this.state=s;this.t=0}
  reset(){
-  this.award=null;this.walkSteal=false;this.flyExit=null;this.pivot=null;this.arrivals=null;this.follow={x:0,y:12,zoom:6.25};this.carry=null;this.infieldAction=false;this.extraCover=null;this.support=[];this.skyBall=this.sacFly=false;this.tagOuts=[];this.picking=0;this.waitTag=0;this.tagPlay=this.tagRequest=this.cutDone=this.infieldFly=this.rushedK=false;
+  this.bodyHit=null;this.award=null;this.walkSteal=false;this.flyExit=null;this.pivot=null;this.arrivals=null;this.follow={x:0,y:12,zoom:6.25};this.carry=null;this.infieldAction=false;this.extraCover=null;this.support=[];this.skyBall=this.sacFly=false;this.tagOuts=[];this.picking=0;this.waitTag=0;this.tagPlay=this.tagRequest=this.cutDone=this.infieldFly=this.rushedK=false;
   this.tagChoice='자동';this.participants=[];this.retired=[];this.turns=this.nextThrow=this.recoverAt=this.baseHit=0;
   this.cut=null;this.loosePlay=this.event=this.spill='';this.cpuLead=2.65+this.rng()*3.4;
   this.phase('ready');this.last='';this.x=this.dx=this.dh=0;this.h=1;this.setFeet();this.swing=0;this.swingT=-1;this.ball=this.p=this.hit=this.pass=null;
@@ -628,7 +625,7 @@ class Match{
   const runner=this.runners.find(r=>r.start===base);
   if(runner)return (runner.pos-base)*27.43;
   const p=base===s.from?s.player:s.trail;
-  const elapsed=Math.max(0,this.time-s.start),ramp=(s.clean?.22:.36)+(75-p.stealing)*.002;
+  const elapsed=Math.max(0,(this.bodyHit?.at??this.time)-s.start),ramp=(s.clean?.22:.36)+(75-p.stealing)*.002;
   const travel=elapsed<ramp?.5*elapsed*elapsed/ramp:elapsed-.5*ramp;
   return Math.min(27.43,s.lead+travel*this.breakSpeed(p,s.clean))
  }
@@ -885,8 +882,9 @@ class Match{
    case 'wind':
     if(this.jumpAt&&this.t>=this.jumpAt&&!this.steal)this.breakAway(this.stealFrom);
     if(this.t>=this.windTime){this.ball={...this.p.start};this.phase('pitch');this.fx('pitch',this.p.index,this.p.x)}break;
-   case 'pitch':
-    fly(this.ball,d);
+   case 'pitch':{
+    const b=this.ball,px=b.x,py=b.y,ph=b.h;
+    fly(b,d);
     if(this.side&&!this.swing&&this.remaining<=.127){
      let n=this.sequence.filter(([i,x,h])=>i===this.p.index&&Math.hypot(x-this.p.x,h-this.p.h)<.18).length;
      let bat=this.isStrike?(.81+.05*this.s):(Math.abs(this.p.x)>.34||Math.abs(this.p.h-1)>.49?.09:.39);
@@ -896,7 +894,20 @@ class Match{
       this.cpuLate=rand(.088)*error;this.fx('swish');
      }else this.swing=-1;
     }
-    if(this.ball.y<=0)this.contact();break;
+    if(b.y<=0){
+     const u=py/(py-b.y);
+     if(this.swing<=0&&this.checkBody(px+(b.x-px)*u,ph+(b.h-ph)*u))break;
+     this.contact()
+    }
+    break
+   }
+   case 'recoil':{
+    const hops=this.ball.bounces;
+    advance(this.ball,d*.68);
+    if(this.ball.bounces!==hops)this.fx('bounce',.42);
+    if(this.t>=.76)this.grantFirst('몸에 맞는 공');
+    break
+   }
    case 'receive':
     if(!this.received){
      fly(this.ball,d*.14);
@@ -928,9 +939,33 @@ class Match{
    case 'change':if(this.t>1.65)this.reset();break;
   }
  }
+ // Intersect the pitch at the plate in the batter's local pose. These
+ // capsules use the same stance and projection in both graphics modes.
+ checkBody(x,h){
+  if(x*this.hand>=-.25||this.isStrike||this.swing>0)return false;
+  const p=this.batter,size=93*p.tall,shift=this.side?0:this.feet.hip;
+  const u=(91-shift+84*x*this.hand)/size,v=(9+68*h)/size;
+  const aim=this.side?0:clamp((this.h-1)/.62,-1,1);
+  const waist=.839-.048*p.stance+.066*aim+.013*Math.sin(this.time*(3.18+.22*(p.face%6))+p.face*.68);
+  const hip=.035+.06*aim,foot=.189+.021*p.stance+(this.side?0:(this.feet.at[1]-shift)/size);
+  const intersects=(a,b,c,d,r)=>{
+   const dx=c-a,dy=d-b,k=clamp(((u-a)*dx+(v-b)*dy)/(dx*dx+dy*dy),0,1);
+   return Math.hypot(u-a-k*dx,v-b-k*dy)<=r+6/size
+  };
+  const knee=foot+.085;
+  const part=intersects(hip,waist-.065,hip+.065,waist+.33,.169*p.build)?'body':
+   intersects(hip+.105,waist+.29,.216,1.23-.043*p.stance+.048*aim,.094)?'arm':
+   intersects(hip,waist-.054,knee,.502,.115)||intersects(knee,.502,foot,.169,.086)?'leg':null;
+  if(!part)return false;
+  const b=this.ball,speed=Math.hypot(b.vx,b.vy,b.vh);
+  this.bodyHit={part,x,h,at:this.time};
+  Object.assign(b,{x,h,y:0,vx:this.hand*speed*(part==='leg'?.056:.076),vy:speed*.046,
+   vh:part==='leg'?.54:-1.56,top:0,side:0});
+  this.phase('recoil');this.fx('bodyHit',clamp(speed/40,.6,1.2),-this.hand*.48);
+  return true
+ }
  contact(){
   let late=this.side?this.cpuLate:(this.swingT-this.p.t)/this.scale+(this.swing===2?.134:.108);
-  if(this.swing<=0&&this.p.x*this.hand<-.473&&this.p.h>.46&&this.p.h<1.55)return this.grantFirst('몸에 맞는 공');
   const style=this.side?'기본':this.swing===3?this.buntStyle:this.batStyle;
   let hit=this.swing>0&&this.swingLead>=this.swingSpan&&strike(this.p,this.ax,this.ah,late,this.swing,this.hand,this.batter,style);
   this.plateTime=this.t;

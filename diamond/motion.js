@@ -311,7 +311,11 @@ function DiamondMotion(T){
  }
  function hit(g,zone,c){
   const p=g.batter,h=g.hand,n=p.face,step=p.step,b=p.build;
-  const ready=g.state==='ready'||g.state==='charge',wind=g.state==='wind',flight=g.state==='pitch',impact=g.state==='impact',late=g.state==='receive'||g.state==='result';
+  const struck=g.state==='recoil',ageHit=struck?g.t:0;
+  const low=struck&&g.bodyHit.part==='leg',high=struck&&g.bodyHit.part==='arm';
+  const flinch=pulse(ageHit,0,.115,.165,.54),brace=pulse(ageHit,.043,.234,.32,.74);
+  const retreat=pulse(ageHit,.059,.198,.227,.455),tuck=pulse(ageHit,.012,.15,.345,.745);
+  const ready=g.state==='ready'||g.state==='charge',wind=g.state==='wind',flight=g.state==='pitch',impact=g.state==='impact',late=g.state==='receive'||g.state==='result'||struck;
   const clock=g.time,beat=clock*(3.18+.22*(n%6))+n*.68,load=wind?ramp(g.t/g.windTime,p.start,1):ready?0:1;
   const swing=g.swing>0,bunt=g.swing===3,power=g.swing===2;
   const follow=late?g.t+(g.state==='result'?.245:0):impact?g.t:0;
@@ -357,13 +361,19 @@ function DiamondMotion(T){
   const pelvis=V(.035+.051*hitNow+.06*aim+(bunt?.078*hitNow:0),.839-.048*style+.066*aim-.066*weight-press*hitNow+.041*over+.013*sin(beat)+shake,.097*weight-.138*stride-.1*hitNow+.033*sin(beat*.55));
   const turn=ramp(cut,.15,1.51)*(1-settle);
   const windBack=.39*weight+.18*load*(1-hitNow)*(1-settle);
-  const hip=1.48+.08*act-.21*weight+1.11*turn;
+  // Transfer weight to the back leg, turn the ribs away and draw
+  // the front foot in. Both hands still share the solved handle.
+  const fold=brace*(.87+p.stance*.07);
+  pelvis.x-=.118*flinch+.069*fold;pelvis.y-=.048*flinch+.076*fold;
+  pelvis.z+=.169*fold;
+  const hip=1.48+.08*act-.21*weight+1.11*turn-.34*fold;
   const yaw=1.04+act*[.26,-.11,.12,-.22,.315,.088][step]-.074*style+.063*sin(beat)-windBack+(bunt?.77*hitNow:1.19*hitNow+1.27*over);
   const lean=.14+bow*1.45+.028*style-.065*aim+.087*weight+.065*hitNow-.13*over;
   const gaze=1.089-check*[.03,.17,.42,.16,.35,.28][step]+.041*cos(beat)+.27*weight-.142*pitch-.07*hitNow+1.39*over;
-  trunk(m,pelvis,hip,yaw,lean,.014+.17*hitNow-.14*over,gaze,check*[.041,.22,.39,.058,.282,.106][step]+.033+.09*weight+.123*pitch-.16*aim+.14*over,clock);
+  trunk(m,pelvis,hip,yaw-(high?.84:.63)*flinch-.29*fold,lean-.19*flinch+.36*fold,.014+.17*hitNow-.14*over+.254*flinch+.094*fold,gaze-.68*flinch-.49*fold,.23*flinch+(low?.78:.46)*fold+check*[.041,.22,.39,.058,.282,.106][step]+.033+.09*weight+.123*pitch-.16*aim+.14*over,clock);
+  if(struck)m.eyes.scale.y*=1-.93*pulse(ageHit,.008,.064,.18,.33);
   leg(m,0,V(adjust(0)-.22-.034*style,.113+toe(0)+rearLift,aft-.066*frontTilt),1.15+1.39*frontTilt,.63*frontTilt,1.09+1.32*frontTilt);
-  leg(m,1,V(adjust(1)+.189+.021*style,.113+toe(1)+rise,front),1.84+.39*stride,.15*weight,1.95-.57*weight+.32*turn);
+  leg(m,1,V(adjust(1)+.189+.021*style-.19*retreat,.113+toe(1)+rise+(low?.29:.105)*pulse(ageHit,.044,.198,.227,.47),front+.32*retreat),1.84+.39*stride-.51*brace,.15*weight+.34*brace,1.95-.57*weight+.32*turn);
   const wiggle=.5+.5*sin(beat*1.44+.31);
   const home=V(.216+.048*cos(beat)-.058*weight,1.195-.043*style+.054*weight+.057*wiggle+.048*aim,.35+.087*weight-.042*style);
   const grip=home.clone();
@@ -405,6 +415,10 @@ function DiamondMotion(T){
    // in front of the chest before lifting the barrel back to ready.
    grip.copy(path(settle,[[0,...hand.toArray()],[.32,.266,1.092,-.574],[.64,.47,1.02,-.047],[1,...home.toArray()]]));
    v.copy(path(settle,[[0,...bat.toArray()],[.32,-.16,.93,-.36],[.64,.34,.888,.38],[1,...v.toArray()]])).normalize()
+  }
+  if(struck){
+   grip.lerp(V(.19,1.08-.075*fold,.48),tuck);
+   v.lerp(V(.07,.61,.79).normalize(),tuck).normalize()
   }
   // Solve one rigid handle for both hands. The knob and barrel never
   // detach, even when the top hand slides up for a bunt.
@@ -479,7 +493,7 @@ function DiamondMotion(T){
   const back=g.returnPitch,after=back?g.t:0;
   const wear=rec?g.state==='receive'?g.t:g.t+g.motion:0;
   const pointOfCatch=g.mittPoint;
-  const impact=g.state==='impact',flight=g.state==='pitch'?g.t/g.p.t:0;
+  const impact=g.state==='impact'||g.state==='recoil',flight=g.state==='pitch'?g.t/g.p.t:0;
   const hold=impact?1-ramp(g.t,0,.144):1;
   // A small preshift during flight keeps the mask clear of the strike zone.
   // Blend from the plate to the incoming trajectory without snapping on a hit.

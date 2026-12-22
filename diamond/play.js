@@ -370,6 +370,9 @@ function overlay(c,g,pr,hasModels=false){
   }else if(g.retired.some(r=>r.start===0)){
    primary=second=third='';hint='타자 아웃  ·  다음 루에서 태그 승부'
   }else{primary='진루';second='정지';third='귀루';hint=key('fire')+' 진루　'+key('swap')+' 정지　'+key('bomb')+' 귀루  •  목표 '+(g.runners.at(-1).to===4?'홈':g.runners.at(-1).to+'루')}
+ }else if(g.state==='recoil'){
+  primary=second=third='';
+  box(587,27,426,68);text('몸에 맞는 공',800,62,36,yellow)
  }else if(g.state==='impact'){
   let [x,y]=pr(g.p.x,0,g.p.h);
   ring(x,y,29+g.t*540,'rgba(255,229,116,'+prefs.flash*.009+')',8);
@@ -664,13 +667,17 @@ if(new URLSearchParams(location.search).has('review')){
   ['홈스틸 작전 · 투구 전 출발',0,1,0,'',1],
   ['더블스틸 · 후속 주자 슬라이딩',0,1,0,'',2,0,false,.31],
   ['만루 볼넷 · 밀어내기',0,1,0,'',4],
-  ['몸에 맞는 공 · 1·3루',0,1,0,'',4],
+  ['몸에 맞는 공 · 1·3루',.44,1,0,'',4],
   ['고의사구 · 2루 주자 귀루',0,1,0,'',4],
-  ['볼넷과 3루 도루 · 태그 승부',0,1,0,'',4,0,false,.44]
+  ['볼넷과 3루 도루 · 태그 승부',0,1,0,'',4,0,false,.44],
+  ['같은 몸쪽 공 · 간격을 둔 우타자',0,1,0,'',4],
+  ['좌타자 · 팔에 맞는 공',-.19,1,0,'',1],
+  ['우타자 · 앞다리에 맞는 공',.42,1,0,'',0],
+  ['같은 몸쪽 공 · 물러선 좌타자',.28,1,0,'',1]
  ];
  const bar=document.querySelector('header');
  document.querySelector('main').style.width='min(100vw, calc((100dvh - 44px)*16/9))';
- bar.innerHTML='<a href="./?v=2.7.8">경기 시작</a><select aria-label="장면" id="scene"></select><button id="prev" aria-label="이전 프레임">◀</button><button id="slow">재생</button><button id="next" aria-label="다음 프레임">▶</button><input id="seek" aria-label="프레임" type="range" min="0" step="1"><output id="frameNo"></output>';
+ bar.innerHTML='<a href="./?v=2.7.9">경기 시작</a><select aria-label="장면" id="scene"></select><button id="prev" aria-label="이전 프레임">◀</button><button id="slow">재생</button><button id="next" aria-label="다음 프레임">▶</button><input id="seek" aria-label="프레임" type="range" min="0" step="1"><output id="frameNo"></output>';
  bar.style.cssText='height:42px;gap:clamp(2px,1vw,12px);padding:3px;font:bold clamp(10px,1.6vw,14px) Arial';
  for(const e of bar.children)e.style.cssText='font-size:inherit;min-width:0;white-space:nowrap;padding:4px;border-radius:3px';
  $('scene').style.cssText+=';max-width:25vw;background:#183559;color:white;border:1px solid #4d759c';
@@ -707,6 +714,12 @@ if(new URLSearchParams(location.search).has('review')){
     slots.forEach((slot,k)=>{if(slot>=0)sample.put(k+1,sample.teams[0][slot])});
     if(id===74){sample.b=0;sample.phase('ready');sample.p=null}
    }
+   if(id===76){
+    sample.b=3;sample.p=Physics.pitch(0,-.51,1);
+    sample.put(1,sample.teams[0][3]);sample.put(3,sample.teams[0][1])
+   }
+   if(id===77||id===79)sample.p=Physics.pitch(0,.58,1.46);
+   if(id===78)sample.p=Physics.pitch(0,-.51,.58);
    if(id===22)sample.tagChoice='도전';
    if(id>=24&&id<=26)sample.strategy.lead='과감';
    if(id===24||id===71)sample.strategy.run='더블스틸';
