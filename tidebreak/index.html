@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>창공 돌파 · 바다 오락실</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b283e;font:600 16px/1.4 "Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:white;user-select:none;touch-action:none;overflow:hidden}
+canvas,main,#dialog,#error{position:fixed;inset:0;width:100%;height:100%}canvas{display:block}#hud{pointer-events:none}button,a{font:inherit;color:inherit;border:0;cursor:pointer;text-decoration:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+button{background:none}button:focus-visible,a:focus-visible{outline:3px solid #ffce60;outline-offset:4px}
+[hidden]{display:none!important}svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+main{background:linear-gradient(90deg,#021930d9,#04173170 36%,transparent 67%),linear-gradient(0deg,#021226d4,transparent 29%,transparent 80%,#03172a66)}
+nav,header,footer,.row,.tools,.rank{display:flex;align-items:center}nav,footer{justify-content:space-between;position:absolute;left:5.2%;right:5.2%}nav{top:5.5%}nav a{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:800}
+nav a svg{width:32px;height:26px;fill:#ffbb35;stroke:none}
+.tools{position:fixed;top:4%;right:4%;gap:9px;z-index:2}.tools button,.close{background:#00172e91;border:1px solid #e8f4ff4d;border-radius:9px;display:grid;place-content:center;width:44px;height:44px}
+.tools button:hover,.close:hover,.secondary:hover{background:#1e486c}
+header{position:absolute;left:7.2%;top:47%;transform:translateY(-50%);align-items:flex-start;flex-direction:column}
+.kicker,small{font-size:clamp(12px,1.15vw,18px);letter-spacing:.18em;color:#ffd264;display:flex;align-items:center;gap:12px;font-weight:900}
+.kicker:before{content:"";height:2px;background:currentColor;width:44px}
+h1{font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:min(9.4vw,16.5vh);font-weight:1000;letter-spacing:-.105em;word-spacing:-.03em;margin:.10em 0 .15em -.07em;line-height:1.16;transform:skew(-10deg);-webkit-text-stroke:.042em white;text-shadow:0 .05em 0 #8aabbe,0 .15em .45em #002345cc}
+h1 b{color:#ffbc39;-webkit-text-stroke-color:#ffbc39;text-shadow:0 .05em 0 #b5661e,0 .15em .45em #051e3199}
+p{margin:.3em 0 1.8em;line-height:1.7;font-size:clamp(14px,1.37vw,21px);letter-spacing:-.035em;text-shadow:0 1px 5px #00162f;font-weight:600}
+.row{gap:12px}.primary,.secondary{font-weight:900;border-radius:9px;height:clamp(46px,7.3vh,65px);padding:0 clamp(22px,2.25vw,42px);display:inline-flex;align-items:center;justify-content:center;gap:22px;font-size:clamp(15px,1.3vw,21px)}
+.primary{background:linear-gradient(#ffd467,#ffb630);color:#131e2a;box-shadow:0 4px 0 #bb6d18,0 10px 22px #00203455}.primary:hover{filter:brightness(1.12);transform:translateY(-2px)}.primary:active{transform:translateY(2px)}.secondary{background:#041c3299;border:1px solid #ffffff70}
+footer{bottom:6%;gap:24px}.routes{display:flex;gap:22px}.routes button{display:flex;gap:10px;border-top:2px solid #d4eaff66;padding:15px 24px 0 0;color:#cedded;align-items:center;font-size:clamp(13px,1.2vw,18px);font-weight:800;white-space:nowrap}.routes span{font:700 14px Consolas,monospace;opacity:.88}.routes button[aria-pressed=true],.routes button:hover{border-color:#ffbf3d;color:#ffcb54}
+.rank{gap:14px;color:#d5e7f6;font-size:14px}.rank b{font:700 23px Consolas,monospace;color:white}
+#dialog,#error{background:#001324ad;display:grid;place-items:center;z-index:5;backdrop-filter:blur(7px);overflow:auto;padding:12px}
+section{width:min(490px,95vw);background:#071d32f7;border:1px solid #82cff54a;border-radius:18px;padding:30px;box-shadow:0 22px 90px #00101ebd;position:relative}.close{position:absolute;right:22px;top:22px}h2{font-size:32px;letter-spacing:-.06em;margin:6px 0 15px}dl{margin:12px 0 24px;display:grid;grid-template-columns:1fr 1.5fr;line-height:1.85;font-size:15px}dt{color:#a9cbe2}dd{margin:0}section p{font-size:15px;color:#d4ebfa}
+#touch{position:fixed;bottom:6%;right:4%;gap:8px;align-items:flex-end;display:flex}
+#touch button{border-radius:50%;border:2px solid #ffffffa6;background:#09243cb3;width:60px;height:60px;font-size:13px;font-weight:900}
+#touch button:first-child{color:#ffcc5e;border-color:#ffca59;width:77px;height:77px}
+#touch button:active{background:#239fa5}
+#build{position:absolute;bottom:1%;right:1%;font:11px Consolas,monospace;opacity:.68}
+@media(max-width:760px){.tools{top:14px;right:14px}.tools button{width:37px;height:37px}.rank{display:none}.routes{gap:12px}.routes button{gap:6px;padding:10px 6px 0 0}.routes span{font-size:11px}section{padding:20px}section p{margin-bottom:14px}h2{font-size:26px}.primary,.secondary{padding:0 18px;gap:10px}.kicker{font-size:11px}nav a{font-size:13px}}
+@media(max-aspect-ratio: 4/5){main{background:linear-gradient(0deg,#041631f5,#071d3688 38%,transparent 68%,#04152999)}header{top:auto;bottom:18%;transform:none;left:7%}h1{font-size:17vw}nav{top:21px}footer{bottom:7%}.routes{width:100%;justify-content:space-between}.routes button{flex-direction:column;align-items:flex-start;gap:2px;padding-right:10px}#touch{bottom:15%;right:3%}#touch button{width:52px;height:52px}#touch button:first-child{width:69px;height:69px}}
+@media(max-height:525px){.tools button{width:35px;height:35px}.kicker{display:none}h1{font-size:15vh}header p{font-size:13px;margin:4px 0 12px}.primary,.secondary{height:38px;font-size:14px}nav{top:4%}footer{bottom:5%}section{padding:16px 24px}dl{font-size:13px;margin:8px 0}h2{font-size:23px;margin:3px 0 8px}section p{font-size:13px;margin:4px 0 12px}.close{height:32px;width:32px;top:12px;right:12px}#touch{bottom:17%}}
+h1{letter-spacing:-.075em;-webkit-text-stroke-width:.023em}
+h1 b{-webkit-text-stroke-width:.023em}
+@media(max-width:420px){header p{font-size:13px}.routes{gap:4px}.routes button{font-size:12px}.row{gap:8px}.primary,.secondary{padding:0 14px}section{padding:18px}dl{grid-template-columns:1fr 1.8fr;font-size:13px}}
+@media(max-aspect-ratio:4/5){.tools{right:5%;top:14px}}
+@media(min-aspect-ratio:4/5) and (max-aspect-ratio:6/5){header{left:5%}header p{max-width:36vw}.routes{gap:14px}.rank{display:none}}
+</style>
+</head>
+<body>
+<canvas id="screen" aria-label="창공 돌파 전투 화면"></canvas><canvas id="hud"></canvas>
+<main id="home">
+<nav><a href="../arcade/" title="게임 목록"><svg viewBox="0 0 36 26"><path d="M0 3L15 7L18 0L21 7L36 3L32 10L21 14L19 20L26 22L26 25L18 24L10 25L10 22L17 20L15 14L4 10Z"/></svg>바다 오락실</a></nav>
+<header><div class="kicker">제7 해양 비행단</div><h1>창공 <b>돌파</b></h1>
+<p id="mission">섬 사이로 침투한 적 편대를 요격하세요.</p>
+<div class="row"><button class="primary" id="go">출격하기<svg viewBox="0 0 24 24" style="stroke-width:3"><path d="M4 5l6 7-6 7M13 5l6 7-6 7"/></svg></button><button class="secondary" id="help">조작법</button></div></header>
+<footer><div class="routes"><button aria-pressed="true"><span>01</span>백파 군도</button><button aria-pressed="false"><span>02</span>적운 협곡</button><button aria-pressed="false"><span>03</span>천둥 전선</button></div><div class="rank">최고 점수 <b id="best">0</b></div></footer>
+<div id="build">1.0.0</div></main>
+<div class="tools"><button id="sound" aria-label="소리 끄기"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path id="wav" d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button>
+<button id="full" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
+<button hidden id="pause" aria-label="일시 정지"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></svg></button></div>
+<div id="touch" hidden><button id="rocket">미사일</button><button id="roll">회피</button><button id="fast">가속</button></div>
+<div id="dialog" hidden role="dialog" aria-modal="true"><section><button class="close" id="dismiss" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button><small id="eyebrow"></small><h2 id="heading"></h2><div id="body"></div><div class="row"><button class="primary" id="next"></button><button class="secondary" id="back">첫 화면</button></div></section></div>
+<div id="error" hidden><section><h2>3D 화면을 열 수 없습니다</h2><p>브라우저에서 그래픽 가속을 켜고 다시 열어주세요.</p><a href="../arcade/" class="primary">게임 목록</a></section></div>
+<script src="three.min.js"></script><script src="world.js?v=100"></script><script src="jets.js?v=100"></script><script src="combat.js?v=100"></script><script src="sound.js?v=100"></script><script src="game.js?v=100"></script>
+</body></html>
