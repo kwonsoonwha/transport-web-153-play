@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),key=keyName;
 let game,draw,paused=false,last=0,lag=0,sx=0,sy=0,stickId,burst=0,force=0,theme=-1;
 const keys=new Set(),faces=new Image();
-faces.src='roster.webp';
+faces.src='roster.webp?v=111';
 const coarse=matchMedia('(pointer:coarse)');
 function axis(){
  const dir=a=>prefs.keys[a].some(k=>keys.has(k))?1:0;
