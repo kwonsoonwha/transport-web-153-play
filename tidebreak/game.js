@@ -279,7 +279,7 @@ function hud(){
  const ready=targets.length>0&&p.ammo>0&&p.rocket===0&&!p.roll&&!g.ending&&!g.over;
  const firing=clock-launchTime<.54;
  const requested=held('KeyX')||held('MouseX')||hintEnd>clock;
- const action=touch?'미사일':'X';
+ const action=touch?'미사일':label('KeyX');
  let msg=ready?action+'  발사  ·  '+Math.min(p.ammo,targets.length)+'대':'';
  if(firing)msg=launchN+'발 발사';
  else if(!ready&&requested&&!g.ending){
@@ -311,29 +311,59 @@ function hud(){
   c.fillStyle='#092034aa';c.fillRect(mid-b/2,cy+16*s,b,7*s);c.fillStyle='#ff744e';c.fillRect(mid-b/2,cy+16*s,b*g.hp/g.top,7*s)
  }else txt('0'+(zone+1)+'   '+g.title+'    /    '+Math.max(1,g.wave+1)+' 편대',mid,cy,16,white,'center');
  if(expire>clock)txt(call,mid,cy+49*s,slim?16:20,gold,'center');
- else if(g.clock<7&&g.zone===0&&!touch&&h>410)txt('방향키 조종   ·   Z 기총   ·   X 길게 미사일',mid,cy+38*s,14,white,'center');
+ else if(g.clock<7&&g.zone===0&&!touch&&h>410)txt(label('KeyZ')+'  기관포   ·   '+label('KeyX')+'  미사일   ·   '+label('KeyC')+'  회피',mid,cy+38*s,14,white,'center');
  let danger=g.shots.some(q=>q.side<0&&q.z>-90&&Math.hypot(p.x-q.tx,p.y-q.ty)<7.8);
- if(danger&&!p.safe&&!p.roll)txt((p.cool?'방향 전환':touch?'회피 버튼':'C  회피'),mid,h*.687,19,Math.sin(clock*21)>0?gold:'#ff9e7a','center');
+ if(danger&&!p.safe&&!p.roll)txt((p.cool?'방향 전환':touch?'회피 버튼':label('KeyC')+'  회피'),mid,h*.687,19,Math.sin(clock*21)>0?gold:'#ff9e7a','center');
  const ww=Math.min(180*s,w*.31),base=h-Math.max(20*s,18);
  txt('장갑   '+p.hp,left,base-42*s,16,p.hp<31?red:white);
  for(let i=0;i<10;i++){c.fillStyle=i*10<p.hp?(p.hp<31?red:aqua):'#123348aa';c.fillRect(left+i*ww/10,base-24*s,ww/10-2,8*s)}
  c.fillStyle='#032034';c.fillRect(left,base-9*s,ww,4*s);c.fillStyle='#78c9ff';c.fillRect(left,base-9*s,ww*p.boost,4*s);
- txt((touch?'':'[X]  ')+'미사일   '+p.ammo+' / 8',w-left,base-42*s,16,ready?aqua:p.ammo?white:gold,'right');
+ txt((touch?'':'['+label('KeyX')+']  ')+'미사일   '+p.ammo+' / 8',w-left,base-42*s,16,ready?aqua:p.ammo?white:gold,'right');
  for(let i=0;i<8;i++){c.fillStyle=i<p.ammo?gold:'#152c3d';c.fillRect(w-left-ww+i*ww/8,base-24*s,ww/8-3,8*s)}
  c.fillStyle='#032034';c.fillRect(w-left-ww,base-9*s,ww,4*s);c.fillStyle=gold;c.fillRect(w-left-ww,base-9*s,ww*(p.ammo===8?1:p.stock/1.85),4*s);
  if(!slim&&(w<=680||h<=400))txt('시속 '+Math.round((g.speed||97)*3.6)+'㎞',mid,base-35*s,16,white,'center');
  txt(p.cool?'회피 '+p.cool.toFixed(1):'회피 준비',mid,base-12*s,15,p.cool?gold:aqua,'center');
  c.restore()
 }
-let queued={};
-function wipe(){press={};finger=null;queued={}}
+const controls=new FlightControls();
+let queued={},mouse=null,drag=null,axisX=0,axisY=0;
+const label=k=>controls.label(k);
+function clearMouse(){
+ mouse=drag=null;
+ for(const k of ['MouseZ','MouseX','MouseC','MouseBoost'])press[k]=false;
+}
+function axis(n,dead,gain,invert=false,curve=100){
+ let a=clamp((Math.abs(n)-dead*.01)/(1-dead*.01),0,1);
+ return Math.sign(n)*(invert?-1:1)*clamp(Math.pow(a,curve*.01)*gain*.01,0,1)
+}
+function pilot(){
+ const o=controls.cfg,p=g.p;
+ let x=(+!!press.ArrowRight)-(+!!press.ArrowLeft),y=(+!!press.ArrowUp)-(+!!press.ArrowDown);
+ const move=(val,target)=>o.ramp?val+clamp(target-val,-1000/(60*o.ramp),1000/(60*o.ramp)):target;
+ axisX=move(axisX,x);axisY=move(axisY,y);
+ x=axisX*o.turn*.01;y=axisY*o.turn*.01;
+ if(finger){x=finger.x;y=finger.y}
+ else if(mouse&&!steering()){
+  x=mouse.x;y=mouse.y;
+  if(o.mode==='follow'){
+   // Approach a world-space target with velocity damping. A stationary pointer holds position.
+   const k=o.ease*.001;
+   x=clamp((x*42-p.x)*k-p.vx*.009,-1,1);
+   y=clamp((y*(y>0?18:13)+24-p.y)*k*1.5-p.vy*.012,-1,1)
+  }
+ }
+ return {x,y,fire:!!(held('KeyZ')||held('Space')||held('MouseZ')||(finger&&o.auto)||held('TouchGun')),missile:held('KeyX')||held('MouseX'),dodge:held('KeyC')||held('MouseC'),boost:press.ShiftLeft||press.ShiftRight||press.MouseBoost}
+}
+function steering(){return press.ArrowLeft||press.ArrowRight||press.ArrowUp||press.ArrowDown}
+
+function wipe(){press={};finger=null;queued={};clearMouse();axisX=axisY=0}
 function held(k){return !!press[k]||(queued[k]||0)>clock}
-function push(k){press[k]=true;if(k==='KeyX')hintEnd=clock+1.15;if(k==='KeyZ'||k==='Space'||k==='KeyC'||k==='KeyX')queued[k]=clock+(k==='KeyX'?.46:.09)}
-function tools(){let play=mode==='play';$('home').hidden=mode!=='home'&&mode!=='help';$('pause').hidden=!play;$('touch').hidden=!touch||!play;$('dialog').hidden=play||mode==='home';if(document.activeElement?.tagName==='BUTTON')document.activeElement.blur()}
+function push(k){press[k]=true;if(k==='KeyX')hintEnd=clock+1.15;if(k==='TouchGun'||k==='KeyZ'||k==='Space'||k==='KeyC'||k==='KeyX')queued[k]=clock+(k==='KeyX'?.46:.09)}
+function tools(){let play=mode==='play';$('touchGun').hidden=controls.cfg.auto;$('pauseSettings').hidden=mode!=='pause'&&mode!=='help';$('home').hidden=mode!=='home'&&mode!=='help';$('pause').hidden=!play;$('touch').hidden=!touch||!play;$('dialog').hidden=play||mode==='home';if(document.activeElement?.tagName==='BUTTON')document.activeElement.blur()}
 function select(i){zone=i;routes.forEach((b,n)=>b.setAttribute('aria-pressed',String(i===n)));$('mission').textContent=messages[i]}
 function menu(){mode='home';g=null;release();wipe();trails.clear();tags=[];clouds=[];tools();select(zone)}
 function start(i,prev=null){
- wipe();ordnance.reset();launchTime=passTime=-9;slow=0;hintEnd=-1;zone=i;g=new Battle(i,level,prev);mode='play';release();trails.clear();clouds=[];tags=[];acc=expire=freeze=0;audio.unlock();audio.event('start');tools();banner(touch?'화면을 끌어 조종하고 사격하세요':messages[i],2.1);
+ wipe();ordnance.reset();launchTime=passTime=-9;slow=0;hintEnd=-1;zone=i;g=new Battle(i,level,prev);mode='play';release();trails.clear();clouds=[];tags=[];acc=expire=freeze=0;audio.unlock();audio.event('start');tools();banner(touch?(controls.cfg.auto?'화면을 끌어 조종하고 사격하세요':'화면을 끌어 조종하고 기관포 버튼으로 사격하세요'):messages[i],2.1);
 }
 function resume(){mode='play';tools();wipe();audio.unlock()}
 function dialog(m){
@@ -342,7 +372,7 @@ function dialog(m){
  let help=m==='help',pause=m==='pause',pass=m==='clear',win=m==='win',dead=m==='dead';
  $('heading').textContent=help?'비행 조작법':pause?'일시 정지':win?'전 해역 확보':pass?'해역 확보':'기체 격추';
  $('eyebrow').textContent=help?'출격 안내':g.title;
- $('body').innerHTML=help?'<dl><dt>조종</dt><dd>방향키 또는 드래그</dd><dt>기관포</dt><dd>Z 누르기 · 터치는 자동</dd><dt>추적 미사일</dt><dd>X 길게 또는 마우스 오른쪽</dd><dt>회피 기동</dt><dd>C · 방향키로 회전 방향 선택</dd><dt>가속</dt><dd>Shift · 미사일 재장전 가속</dd><dt>일시 정지</dt><dd>Esc 또는 P</dd></dl><p>조준선 근처의 적기를 최대 4대까지 동시에 공격합니다. 적탄이 닿기 직전에 회피하면 미사일을 최대 2발 보충하고 1.3초간 조준 범위가 넓어집니다.</p>':pause?'<p>방향키로 조종하고 Z로 사격하세요.<br>X 또는 마우스 오른쪽을 누르고 있으면 초록 표적에 발사합니다.<br>C 회피 · Shift 가속 · Esc 계속</p>':'<dl><dt>작전 점수</dt><dd>'+fmt(g.score)+'</dd><dt>격추</dt><dd>'+g.kills+'대</dd><dt>최다 연속 격추</dt><dd>'+g.best+'대</dd></dl>'+(pass?'<p>다음 해역에서 장갑을 42만큼 수리하고 미사일을 채웁니다.</p>':'');
+ $('body').innerHTML=help?controls.help():pause?controls.pause():'<dl><dt>작전 점수</dt><dd>'+fmt(g.score)+'</dd><dt>격추</dt><dd>'+g.kills+'대</dd><dt>최다 연속 격추</dt><dd>'+g.best+'대</dd></dl>'+(pass?'<p>다음 해역에서 장갑을 42만큼 수리하고 미사일을 채웁니다.</p>':'');
  $('next').textContent=help?'출격하기':pause?'계속하기':pass?'다음 해역':win?'처음부터':'다시 도전';
  $('back').textContent=help?'돌아가기':'첫 화면';$('dismiss').hidden=!help&&!pause;
  if(dead||win||pass){record=Math.max(record,g.score);$('best').textContent=fmt(record);try{localStorage.setItem('tidebreak.1',record)}catch{}audio.event(dead?'dead':'win')}
@@ -355,37 +385,76 @@ $('go').onclick=()=>start(zone);$('help').onclick=()=>dialog('help');$('back').o
 $('sound').onclick=()=>{mute=!mute;audio.unlock();syncSound();try{localStorage.setItem('tidebreak.mute',mute?'y':'n')}catch{}};
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{if(mode==='play')banner('이 브라우저는 전체 화면을 지원하지 않습니다.')}};
 if(!document.fullscreenEnabled)$('full').hidden=true;
+function configure(){
+ wipe();controls.open(()=>{if(mode==='pause'||mode==='help')dialog(mode);else tools()})
+}
+$('settings').onclick=$('pauseSettings').onclick=configure;
+addEventListener('resize',()=>{clearMouse();finger=null});
 addEventListener('keydown',e=>{
+ if(controls.active)return;
+ const code=controls.key(e.code);
  if(e.ctrlKey||e.metaKey||e.altKey)return;
  if((e.code==='Enter'||e.code==='Space')&&e.target.tagName==='BUTTON'&&mode!=='play')return;
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Enter','Escape'].includes(e.code))e.preventDefault();
  if(e.repeat)return;
- if(e.code==='Escape'||e.code==='KeyP'){escape();return}
+ if(e.code==='Escape'||code==='KeyP'){escape();return}
  if(mode!=='play'){
   if(e.code==='Enter'||e.code==='Space')confirm();
   else if(mode==='home'&&e.code.startsWith('Arrow'))select((zone+(e.code==='ArrowRight'?1:2))%3);
   return
  }
- push(e.code)
+ if(!code)return;
+ e.preventDefault();if(code.startsWith('Arrow'))mouse=null;push(code)
 });
-addEventListener('keyup',e=>press[e.code]=false);
+addEventListener('keyup',e=>{const k=controls.key(e.code);if(k)press[k]=false});
 addEventListener('blur',()=>{wipe();if(mode==='play')dialog('pause')});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')dialog('pause')});
 can.oncontextmenu=e=>e.preventDefault();
+const mouseCodes={KeyZ:'MouseZ',KeyX:'MouseX',KeyC:'MouseC',ShiftLeft:'MouseBoost'};
 function point(e){
- if(mode!=='play')return;
+ if(mode!=='play'||controls.active)return;
+ const o=controls.cfg;
  if(e.pointerType==='mouse'){
-  if((e.buttons&2)&&!press.MouseX){hintEnd=clock+1.15;queued.MouseX=clock+.46}
-  press.MouseX=!!(e.buttons&2);
-  if(!(e.buttons&1)){if(finger?.id===e.pointerId)finger=null;return}
+  if(e.clientX<0||e.clientX>=w||e.clientY<0||e.clientY>=h){clearMouse();return}
+  const heldButtons=e.buttons||0;
+  o.buttons.forEach((binding,i)=>{
+   const k=mouseCodes[binding];if(!k)return;
+   const down=!!(heldButtons&(1<<i));
+   if(down&&!press[k]){
+    if(k==='MouseX')hintEnd=clock+1.15;
+    if(k!=='MouseBoost')queued[k]=clock+(k==='MouseX'?.46:.09)
+   }
+   press[k]=down
+  });
+  if(o.mode==='off'||steering()||finger)return;
+  let dx=e.clientX*2/w-1,dy=1-e.clientY*2/h;
+  if(o.mode==='drag'){
+   if(!(heldButtons&1)){mouse=drag=null;return}
+   if(!drag)drag={x:e.clientX,y:e.clientY};
+   const r=Math.min(125,Math.min(w,h)*.2);
+   dx=(e.clientX-drag.x)/r;dy=(drag.y-e.clientY)/r
+  }else if(e.type!=='pointermove')return;
+  mouse={x:axis(dx,o.dead,o.sx,false,o.curve),y:axis(dy,o.dead,o.sy,o.reverse,o.curve)};
+  return
  }
- if(!finger&&e.buttons)finger={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:0,y:0};
- if(finger?.id===e.pointerId){let r=Math.min(95,Math.min(w,h)*.17);finger.x=clamp((e.clientX-finger.ox)/r,-1,1);finger.y=clamp((finger.oy-e.clientY)/r,-1,1)}
+ if(!finger&&e.buttons&&e.type==='pointerdown'){clearMouse();finger={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:0,y:0}}
+ if(finger?.id===e.pointerId){
+  let r=Math.min(95,Math.min(w,h)*.17);
+  finger.x=axis((e.clientX-finger.ox)/r,o.td,o.tx);
+  finger.y=axis((finger.oy-e.clientY)/r,o.td,o.ty,o.treverse)
+ }
 }
 can.onpointerdown=e=>{if(mode!=='play')return;e.preventDefault();if(e.pointerType==='touch'){touch=true;tools()}can.setPointerCapture(e.pointerId);point(e)};
 can.onpointermove=point;
-can.onpointerup=can.onlostpointercapture=can.onpointercancel=e=>{if(e.pointerType==='mouse')press.MouseX=false;if(finger?.id===e.pointerId)finger=null};
-for(let [id,key] of [['rocket','KeyX'],['roll','KeyC'],['fast','ShiftLeft']]){
+can.onpointerleave=e=>{if(e.pointerType==='mouse')clearMouse()};
+can.onpointerup=can.onlostpointercapture=can.onpointercancel=e=>{
+ if(e.pointerType==='mouse'){
+  const keep=controls.cfg.mode!=='drag'&&e.type!=='pointercancel'?mouse:null;
+  clearMouse();mouse=keep
+ }
+ if(finger?.id===e.pointerId)finger=null
+};
+for(let [id,key] of [['touchGun','TouchGun'],['rocket','KeyX'],['roll','KeyC'],['fast','ShiftLeft']]){
  const b=$(id);b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);push(key);e.preventDefault()};b.onpointercancel=b.onpointerup=b.onlostpointercapture=()=>press[key]=false
 }
 function frame(now){
@@ -396,7 +465,7 @@ function frame(now){
   if(freeze<=0)acc+=d*(slow>0?.54:1);
   slow=Math.max(0,slow-d);
   while(acc>=1/60&&mode==='play'){
-   const u={x:finger?finger.x:(+!!press.ArrowRight)-(+!!press.ArrowLeft),y:finger?finger.y:(+!!press.ArrowUp)-(+!!press.ArrowDown),fire:!!(held('KeyZ')||held('Space')||finger),missile:held('KeyX')||held('MouseX'),dodge:held('KeyC'),boost:press.ShiftLeft||press.ShiftRight};
+   const u=pilot();
    const pre=g.travel;g.tick(1/60,u);scroll+=g.travel-pre;clock+=1/60;acc-=1/60;
    for(let e of g.events)event(e);g.events.length=0;
    if(g.over)dialog(g.over)

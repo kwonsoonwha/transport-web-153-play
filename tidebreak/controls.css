@@ -1,0 +1,113 @@
+body:has(dialog#prefs[open]){touch-action:pan-y}
+dialog#prefs{
+ --pad:clamp(12px,3vw,26px);
+ --amber:#f4b65f;
+ --line:#324b60;
+ --gap:12px;
+ width:min(680px,100vw - 20px);
+ max-width:none;
+ max-height:calc(100vh - 20px);
+ max-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ margin:auto;padding:0;overflow:hidden;
+ color-scheme:dark;color:#f5f8fb;background:#091d30;
+ border:1px solid #4a6379;border-radius:4px;
+ box-shadow:0 20px 80px #0009;
+ font:600 15px/1.45 "Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+ word-break:keep-all;overflow-wrap:anywhere;touch-action:pan-y;
+}
+#prefs[open]{
+ display:grid;grid-template-columns:minmax(0,1fr);
+ grid-template-rows:auto auto minmax(0,1fr) auto auto;
+}
+#prefs::backdrop{background:#01101fc4;backdrop-filter:blur(6px)}
+#prefs button,#prefs select{
+ font:inherit;min-width:0;border-radius:3px;touch-action:pan-y;
+ color:inherit;background:#10283d;border:1px solid #496075;
+ padding:6px 12px;min-height:40px;cursor:pointer;
+}
+#prefs :is(button,input,select):focus-visible{outline:2px solid var(--amber);outline-offset:-2px}
+#prefs .prefHead,#prefs .prefFoot{
+ display:flex;align-items:center;gap:10px;
+ padding:var(--gap) var(--pad);
+}
+#prefs .prefHead{justify-content:space-between}
+#prefs h2{display:flex;align-items:center;gap:12px;font-size:23px;letter-spacing:-.045em;margin:0}
+#prefs h2::before{content:"";background:var(--amber);width:24px;height:3px}
+#prefs #prefClose{display:grid;place-items:center;padding:0 9px;font-size:19px;min-width:40px}
+#prefs .prefTabs{
+ display:grid;grid-template-columns:repeat(3,1fr);
+ border-bottom:1px solid var(--line);padding:0 var(--pad);
+}
+#prefs .prefTabs button{
+ border:0;border-bottom:3px solid transparent;border-radius:0;
+ color:#afc7d9;background:none;font-weight:800;
+}
+#prefs .prefTabs [aria-pressed=true]{color:var(--amber);border-color:currentColor;background:#ffffff08}
+#prefs #prefPane{
+ overflow-y:auto;overscroll-behavior:contain;min-height:0;
+ padding:var(--gap) var(--pad);touch-action:pan-y;
+ scrollbar-width:thin;scrollbar-color:#587086 #091d30;
+}
+#prefs #prefPane p,#prefs #prefNote{
+ margin:0;font-size:13px;line-height:1.5;color:#bed1e1;text-shadow:none;letter-spacing:-.015em;
+}
+#prefs #prefPane p{padding:6px 0}
+#prefs .prefRow{
+ display:grid;align-items:center;gap:12px;
+ grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) 5em;
+ min-height:52px;padding:6px 0;
+}
+#prefs .prefRow+.prefRow{border-top:1px solid #273f53}
+#prefs .prefRow.choice{grid-template-columns:minmax(0,1fr) minmax(0,1.45fr)}
+#prefs .prefRow.choice :is(input,select){justify-self:end;max-width:100%}
+#prefs select{font-size:14px;min-height:36px}
+#prefs input{margin:0;accent-color:var(--amber);cursor:pointer}
+#prefs input[type=range]{width:100%;min-width:0;height:36px;touch-action:pan-y}
+#prefs input[type=checkbox]{width:22px;height:22px}
+#prefs output{color:var(--amber);font-variant-numeric:tabular-nums;text-align:right}
+#prefs .prefKeys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#prefs button[data-action]{
+ display:flex;align-items:center;justify-content:space-between;
+ gap:8px;background:#10283d;border-color:#2e485e;min-height:48px;text-align:left;
+}
+#prefs kbd{
+ font:700 13px/1.35 "Malgun Gothic",sans-serif;
+ min-width:36px;text-align:center;color:#f7faff;
+ padding:4px 8px;background:#081b2b;border:1px solid #546f84;border-bottom-width:2px;border-radius:4px;
+}
+#prefs button[data-action][aria-pressed=true]{border-color:var(--amber);background:#362d23;color:#ffd18c}
+#prefs button[data-action][aria-pressed=true] kbd{color:#0b1924;background:var(--amber);border-color:var(--amber)}
+#prefs #prefNote{padding:6px var(--pad) 10px;color:#ffcc84;min-height:calc(1.5em + 16px)}
+#prefs .prefFoot{border-top:1px solid var(--line);background:#071827}
+#prefs #prefReset{margin-right:auto;border-color:transparent;background:none;color:#c0d6e6;padding-inline:4px}
+#prefs #prefSave{background:var(--amber);border-color:var(--amber);color:#091724;font-weight:900;min-width:92px}
+#prefs #prefCancel{min-width:72px}
+@media(hover:hover){
+ #prefs button:enabled:hover{filter:brightness(1.2);border-color:var(--amber)}
+}
+#prefs :disabled{opacity:.53;cursor:default}
+@media(max-width:510px){
+ dialog#prefs{font-size:13px;--gap:9px}
+ #prefs .prefKeys{grid-template-columns:minmax(0,1fr);gap:5px}
+ #prefs .prefRow{gap:6px;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) 4em}
+ #prefs .prefRow.choice{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}
+ #prefs select{font-size:13px;padding-inline:5px}
+ #prefs .prefFoot{gap:6px}
+ #prefs .prefFoot button{padding-inline:8px}
+ #prefs #prefSave{min-width:64px}
+ #prefs #prefCancel{min-width:54px}
+}
+@media(max-height:490px){
+ dialog#prefs{--gap:4px;font-size:13px;max-height:calc(100dvh - 10px)}
+ #prefs h2{font-size:18px}
+ #prefs button,#prefs select,#prefs #prefClose{min-height:32px;padding-block:3px}
+ #prefs .prefRow,#prefs button[data-action]{min-height:38px;padding-block:3px}
+ #prefs input[type=range]{height:30px}
+ #prefs #prefNote,#prefs #prefPane p{font-size:12px;padding-block:3px;min-height:0}
+ #prefs .prefKeys{gap:4px}
+}
+#prefs .prefShortcuts{display:flex;gap:7px;align-items:center;margin-bottom:12px}
+#prefs .prefShortcuts span{color:#bed1e1;margin-right:auto}
+#prefs .prefShortcuts button{min-height:34px;font-size:13px;padding:5px 10px}
+@media(max-width:700px){header #settings{background:#071a29e0}}
+@media(max-height:420px){#touch:has(#touchGun:not([hidden])){grid-template-columns:repeat(4,auto)}}
