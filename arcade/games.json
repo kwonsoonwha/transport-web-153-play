@@ -186,10 +186,10 @@
     "number": 8,
     "id": "diamond",
     "title": "다이아몬드 러시",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "genre": "2D 픽셀 야구",
     "players": "1인",
-    "url": "../diamond/?v=1.4.0",
+    "url": "../diamond/?v=1.5.0",
     "description": "고정된 타석에서 공을 끝까지 보고 스윙하세요. 투수의 손끝과 1루 포구까지 픽셀아트와 한국어 해설로 담았습니다.",
     "controls": [
       [

@@ -70,13 +70,14 @@ function View(canvas,hud){
    tube([-22,9],[-19,8],8,blue);
    oval(-5,1,12,11,ink);oval(-5,1,11,10,skin[2]);
    for(let i=0;i<2;i++)tube([-6,5+i*3],[6+open*6,3+i*4+open*(i+1)*2],2.1,skin);
-   if(held)ball(2,-2,9,-.42);
+   if(held)ball(3,-3,10,-.42);
    for(let i=0;i<2;i++){
     const mid=[-1+i*5,-11+i*2-open*(5-i*2)];
     tube([-11,-3+i*3],mid,2.4,skin);
     tube(mid,[5+i*4+open*6,-7+i*3-open*(10-i*3)],2,skin)
    }
-   tube([-7,9],[5,6+open*6],2.6,skin)
+   tube([-7,9],[5,6+open*6],2.6,skin);
+   if(held){oval(4,0,6,4,white);rect(7,-2,1,4,red[2]);rect(2,-2,1,2,red[2])}
   })
  }
  function stadium(){
@@ -121,25 +122,42 @@ function View(canvas,hud){
   }
  }
  function grass(){
-  for(let i=0;i<19;i++)rect(0,88+i*10,480,10,i%2?'#26845c':'#289661');
-  for(let i=0;i<920;i++)rect(random()*480,89+random()*181,random()*3,1,i%3?'#49aa65':'#1b7055')
+  for(let i=-14;i<=14;i++){
+   const x=240+i*22,w=22;
+   poly(i%2?'#137557':'#1b885b',x,0,x+w,0,240+(i+1)*91,270,240+i*91,270);
+  }
+  for(let i=0;i<8000;i++){
+   let x=random()*480,y=random()*270;
+   rect(x,y,random()*y*.011,1,i%2?'#83d96637':'#08393938')
+  }
  }
  function battleground(){
-  const layer=sheet();c=layer.getContext('2d');seed=56;c.drawImage(skyline,0,0);grass();
-  dirt(240,110,211,16,500);oval(240,132,121,29,'#238155');oval(240,132,103,25,'#2d9a61');
-  dirt(240,114,41,7,126);rect(230,113,20,2,white);
+  const layer=sheet();c=layer.getContext('2d');seed=56;grass();
+  c.drawImage(skyline,0,0,480,89,0,-22,480,61);
+  dirt(240,58,209,16,660);
+  oval(240,85,167,27,'#156949');oval(240,86,157,26,'#1b8458');
+  for(let i=-5;i<5;i++)poly(i%2?'#137557':'#1b885b',240+i*19,61,240+(i+1)*19,61,240+(i+1)*55,154,240+i*55,154);
+  for(let i=0;i<2800;i++)rect(random()*480,62+random()*86,random()*2,1,i%2?'#89c96230':'#04375245');
+  dirt(240,108,46,10,184);rect(230,105,20,3,'#984337');rect(230,104,20,2,white);
   for(let side of [-1,1]){
-   poly('#d88445',240,221,240+side*273,100,240+side*273,110,240,246);
-   line([240,230],[240+side*252,106],1,white)
+   poly('#bf6441',240,213,240+side*259,78,240+side*259,100,240,235);
+   poly('#d18953',240,213,240+side*259,82,240+side*259,94,240,233);
+   line([240,224],[240+side*252,86],1,white);
+   poly(ice[1],240+side*202,111,240+side*214,106,240+side*223,110,240+side*211,116);
+   poly(white,240+side*202,109,240+side*214,104,240+side*223,108,240+side*211,114)
   }
-  dirt(240,244,236,92,2850);
+  dirt(240,244,213,88,3700);
   for(let side of [-1,1]){
-   let x=240+side*38;
-   for(let i=0;i<2;i++)line([x+side*70*i,180],[x+side*(11+97*i),260],1,white);
-   line([x,180],[x+side*70,180],1,white);line([x+side*11,260],[x+side*108,260],1,white)
+   const x=240+side*36;
+   for(let i=0;i<260;i++){
+    let q=random()*6.28,r=random();rect(240+side*87+Math.cos(q)*55*r,220+Math.sin(q)*25*r,random()*8,1,i%2?'#923b345e':'#862e2944')
+   }
+   for(let i=0;i<2;i++)line([x+side*65*i,182],[x+side*(11+99*i),259],1,white);
+   line([x,182],[x+side*65,182],1,white);line([x+side*11,259],[x+side*110,259],1,white);
+   for(let i=0;i<56;i++)rect(x+side*random()*65,181+random()*3,1,1,'#cc875c')
   }
-  poly('#873e37',222,218,258,218,258,228,240,237,222,228);
-  poly(white,222,216,258,216,258,226,240,234,222,226);
+  poly('#873e37',220,213,260,213,260,223,240,232,220,223);
+  poly(white,220,210,260,210,260,220,240,229,220,220);
   c=ctx;return layer
  }
  const plate=battleground();
@@ -174,91 +192,219 @@ function View(canvas,hud){
    if(helmet){oval(-11,0,8,10,ink);oval(-11,0,6,8,p[1]);oval(-11,-1,5,6,p[2]);oval(-11,1,2,3,ink);rect(-15,-5,5,1,p[4])}
   })
  }
- function shoe(x,y,p,t){
-  poly(ink,x-10,y-10,x+4,y-12,x+9,y-7,x+19,y-4,x+20,y+2,x+16,y+4,x-9,y+4);
-  poly(p[1],x-8,y-9,x+3,y-10,x+10,y-4,x+17,y-3,x+17,y+1,x-8,y+1);
-  line([x-7,y],[x+16,y],0,t);line([x+5,y-6],[x+11,y-4],0,white);rect(x-6,y-7,7,2,p[3])
+ // A tapered, separately lit piece of fabric. The seam follows each joint.
+ function section(a,b,w,z,p,seam=false){
+  const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1;
+  const pt=(k,l)=>[mix(a[0],b[0],k)+dy*l/len,mix(a[1],b[1],k)-dx*l/len];
+  const strip=(u,v,col)=>poly(col,...pt(0,w*u),...pt(.38,(w+1)*u),...pt(1,z*u),...pt(1,z*v),...pt(.38,(w+1)*v),...pt(0,w*v));
+  oval(...a,w+1,w+1,ink);oval(...b,z+1,z+1,ink);
+  strip(-1.15,1.15,ink);oval(...a,w,w,p[1]);oval(...b,z,z,p[1]);
+  strip(-1,1,p[0]);strip(-.86,.96,p[1]);strip(-.51,.89,p[2]);strip(-.24,.78,p[3]);
+  poly(p[4],...pt(.08,.56*w),...pt(.28,.76*w),...pt(.84,.61*z),...pt(.54,.34*z));
+  if(seam)line(pt(0,-w*.61),pt(.96,-z*.65),0,seam);
+  if(len>17){line(pt(.78,-z*.77),pt(.92,.14*z),0,p[1]);line(pt(.7,-z*.74),pt(.76,-z*.17),0,p[2])}
  }
- function player(x,y,s,team,face,pose={}){
-  const {run=0,bend=0,pitch=0,kick=0,load=0,swing=0,n=7,helmet=false,spread=0}=pose;
-  const p=team?red:blue,j=team?red:ice,t=team?sun:mint;
-  oval(x,y+2,38*s,6*s,'#30193272');
-  local(x,y,s,face,()=>{
-   const h=-57+20*bend+4*load+7*spread+Math.abs(run)*3;
-   const lean=7*bend+pitch*8+swing*7+11*spread+4*Math.abs(run);
-   const shoulder=[lean,h-32+10*bend],hip=[-5*load,h];
-   for(const side of [1,-1]){
-    const front=side===1,k=front?kick:0;
-    let foot=[side*(17+load*6+pitch*11+run*15)+(front?spread*34:0),-3-33*k-13*Math.max(0,side*run)-(front?0:pitch*14)];
-    if(pose.baseStep!==undefined&&front){
-     const lock=smooth(1-Math.abs(pose.baseStep)/.61);
-     foot=lerp(foot,[22+pose.baseStep*72,-15],lock);
-    }else if(pose.plant&&!front)foot=[0,-8];
-    const knee=[side*(16+run*14)+10+14*bend+7*k,-29-27*k-10*Math.max(0,side*run)+11*bend];
-    tube([foot[0],foot[1]-5],knee,6,p);tube(knee,lerp(knee,foot,.34),7,ice);tube(lerp(knee,foot,.38),lerp(knee,foot,.46),6,p);
-    tube([hip[0]+side*7,h],knee,10,ice);line([hip[0]+side*8,h+3],[knee[0]-5,knee[1]-3],1,p[1]);
-    shoe(...foot,p,t)
-   }
-   const arm=(side,target,bare)=>{
-    const A=[shoulder[0]+side*11,shoulder[1]+1],B=target||[side*17+12-run*side*21,h-12-run*side*12];
-    const E=lerp(A,B,.51);E[0]-=side>0?1:7;E[1]+=Math.max(1,13-Math.hypot(A[0]-B[0],A[1]-B[1])*.23);
-    tube(A,E,8,j);tube(lerp(A,E,.64),lerp(A,E,.78),7,p);tube(E,B,5,helmet?p:skin);
-    tube(lerp(E,B,.68),lerp(E,B,.82),5,p);
-    if(bare){oval(...B,6,6,ink);oval(...B,5,5,helmet?ice[3]:skin[3]);rect(B[0]-4,B[1],8,2,helmet?ice[1]:skin[1])}
-   };
-   arm(1,pose.far,!pose.glove);
-   tube([hip[0],hip[1]-9],shoulder,16,j);
-   poly(j[2],hip[0]-15,h-14,hip[0]+14,h-10,hip[0]+14,h-1,hip[0]-15,h-1);
-   for(let i=0;i<4;i++)line([hip[0]-11+i*6,h-4],[shoulder[0]-11+i*6,shoulder[1]-4],0,team?red[1]:ice[2]);
-   line([hip[0]-16,h+1],[hip[0]+14,h+1],3,ink);rect(hip[0]+6,h-1,6,4,ice[2]);
-   line([hip[0]-12,h-6],[hip[0]-6,h-11],0,j[1]);
-   local(lean,shoulder[1]+9,1,face,()=>number(n,n<10?-3:-7,0,team?white:blue[1]));
-   tube([lean,shoulder[1]-3],[lean+4,shoulder[1]-11],8,skin);
-   line([lean-9,shoulder[1]-7],[lean+4,shoulder[1]-2],2,p[1]);
-   head(lean+3+8*bend,shoulder[1]-23+6*bend,team,n,helmet);
-   if(pose.bat){
-    const a=pose.near,b=pose.bat;
-    tube(lerp(a,b,-.14),lerp(a,b,.55),2,hide);tube(lerp(a,b,.42),b,4,hide);
-    line(lerp(a,b,.51),lerp(a,b,.94),0,'#ffed9a');tube(lerp(a,b,-.09),lerp(a,b,.15),2,blue)
-   }
-   arm(-1,pose.near,!pose.hand);
-   if(pose.glove)glove(...pose.far,.55,1,pose.close||0,pose.held);
-   if(pose.hand)fingers(...pose.near,.48,1,pose.open||0,pose.grip)
+ function boot(foot,p,t,tilt){
+  local(...foot,1,1,()=>{
+   c.rotate(tilt);
+   poly(ink,-9,-9,3,-11,10,-6,18,-4,20,1,18,4,-10,4);
+   poly(p[1],-8,-7,2,-9,14,-3,18,1,-8,1);
+   poly(p[2],-7,-6,1,-8,12,-2,5,-2,-1,-4,-7,-2);
+   line([-8,1],[17,1],0,ice[3]);line([-4,-2],[5,-5],0,t);
+   for(let i=0;i<3;i++){rect(3+i*2,-8+i,1,3,ice[2]);rect(-7+i*10,4,3,2,ink)}
   })
  }
- function mini(x,y,team,run=0){
-  const p=team?red:blue;oval(x,y,6,1,'#17383b99');
-  for(let d of [-1,1])line([x,y-5],[x+d*(2+run*2),y-1],1,white);
-  rect(x-3,y-10,7,6,ink);rect(x-2,y-10,5,5,team?red[2]:ice[3]);rect(x-3,y-15,7,6,ink);
-  rect(x-2,y-13,5,3,skin[3]);rect(x,y-13,1,2,ink);rect(x-3,y-16,7,3,p[2]);rect(x-4,y-14,8,1,p[3]);rect(x-4,y-7,3,3,hide[1]);rect(x-3,y-17,4,1,p[4]);rect(x-1,y-16,1,2,sun);rect(x+2,y-12,1,1,white);rect(x-3,y-6,6,1,p[1]);rect(x+4,y-9,1,4,skin[3])
+ function backCap(x,y,p,t){
+  oval(x,y-7,21,19,ink);oval(x,y-7,19,17,p[1]);oval(x-2,y-10,16,14,p[2]);
+  poly(p[3],x-17,y-12,x-12,y-20,x+1,y-23,x+10,y-19,x-4,y-17,x-11,y-10);
+  line([x-12,y-18],[x-6,y-21],0,p[4]);rect(x-3,y-26,5,2,p[4]);
+  rect(x-17,y-3,34,5,p[0]);rect(x-17,y-2,34,1,t);rect(x-7,y-4,14,6,ink);
+  rect(x-5,y-3,10,3,p[2]);rect(x-3,y-2,6,1,white);
+  for(let i of [-1,1]){oval(x+i*17,y+2,4,7,ink);rect(x+i*17-2,y-3,5,8,p[1]);rect(x+i*17-2,y-2,3,2,p[3])}
  }
- // Fixed behind-plate projection for every pitch, from the set to the catch.
+ function player(x,y,s,team,face,pose={}){
+  const {run=0,bend=0,pitch=0,kick=0,load=0,swing=0,n=7,helmet=false,spread=0,finish=0,drive=0,dive=0}=pose;
+  const p=team?red:blue,j=team?red:ice,t=team?sun:mint,bat=!!pose.bat;
+  const stride=Math.abs(run),running=pose.running||stride>0;
+  const h=-61+23*bend+5*load+10*spread+stride*4+5*drive+12*dive;
+  const hx=-10*load+9*swing+11*pitch+14*spread;
+  const lean=hx+19*bend+pitch*8+12*drive+7*spread+(running?12:0)-5*finish;
+  const sy=h-38+21*bend+5*drive+14*dive+4*load+stride*3;
+  const rot=bat?1-1.8*swing+.57*finish:1-1.52*pitch;
+  const shoulder=side=>[lean+side*rot*15,sy+side*(load*-6+swing*5-finish*10+pitch*7)+3];
+  oval(x+5,y+4,43*s,6*s,'#30193267');oval(x,y+2,29*s,4*s,'#24142c59');
+  local(x,y,s,face,()=>{
+   for(const side of [1,-1]){
+    const front=side===1,k=front?kick:0;
+    let foot=[side*(20+pitch*12+run*22)+(front?spread*33+6*swing-12*load:5*swing),-3-39*k-16*Math.max(0,-side*run)-(front?load*9:pitch*9+drive*26+swing*5)];
+    if(pose.baseStep!==undefined&&front){
+     const lock=smooth(1-Math.abs(pose.baseStep)/.51);
+     foot=lerp(foot,[23+Math.min(0,pose.baseStep)*50,-4],lock);
+     if(pose.baseStep>0)foot[0]=Math.min(foot[0],20+20*pose.baseStep);
+    }else if(pose.plant&&!front)foot=[0,-7];
+    if(dive)foot=lerp(foot,[-48+(front?0:14),front?-6:-20],dive);
+    const knee=[(hx+foot[0])*.5+side*6+8+9*bend+15*k+5*load+(!front?10*swing:0)+side*run*10,-33-31*k-9*Math.max(0,side*run)+13*bend+7*spread+6*dive];
+    const hip=[hx+side*8,h-1];
+    section(knee,[foot[0],foot[1]-6],7,5,p);
+    section(knee,lerp(knee,foot,.37),8,7,ice);
+    for(let v of [.43,.51])line([mix(knee[0],foot[0],v)-5,mix(knee[1],foot[1],v)],[mix(knee[0],foot[0],v)+5,mix(knee[1],foot[1],v)],0,v===.43?t:white);
+    section(hip,knee,11,9,ice,p[1]);boot(foot,p,t,!front?.38*swing+drive*.6:0)
+   }
+   function arm(side,target,bare){
+    const A=shoulder(side),B=target||[side*12+16-run*side*30,h-18-run*side*18];
+    let E=lerp(A,B,.49),flex=Math.sqrt(Math.max(0,625-((A[0]-B[0])**2+(A[1]-B[1])**2)*.25));
+    E[0]+=side*(bat?flex*.85:6)-5;E[1]+=flex*(bat&&side<0?-.25:.7);
+    if(pose.elbow&&side<0)E=pose.elbow;
+    section(E,B,6,4.8,helmet?p:skin);
+    section(lerp(E,B,.68),lerp(E,B,.87),5.6,5,p);
+    section(A,E,9,7,j);
+    section(lerp(A,E,.66),lerp(A,E,.78),8,8,p);
+    line([E[0]-4,E[1]-3],[E[0]+2,E[1]-4],0,t);
+    if(bare&&!bat)fist(B,helmet?ice:skin)
+   }
+   function fist(B,q){
+    const [a,b]=B;
+    oval(a,b,6,6,ink);oval(a,b,5,5,q[1]);oval(a-1,b-2,4,3,q[3]);
+    for(let i=-1;i<=1;i++)rect(a+i*3-1,b-3,2,4,q[4]);
+    line([a-4,b+2],[a+2,b+1],0,q[0]);rect(a-4,b+2,6,2,q[2])
+   }
+   arm(1,pose.far,!pose.glove);
+   const w=15+5*Math.abs(rot),dx=lean-hx;
+   const xy=(a,b)=>[lean-dx*b+a,sy+(h-sy)*b+a*.14*(swing-pitch)];
+   const cloth=(col,...points)=>poly(col,...points.flatMap(q=>xy(...q)));
+   cloth(ink,[-w-2,.08],[-10,-.16],[10,-.16],[w+1,.07],[w,.41],[16,.83],[18,.97],[14,1.08],[-16,1.06],[-19,.87],[-w,.41]);
+   cloth(j[1],[-w,.08],[-10,-.1],[10,-.1],[w,.08],[w-2,.41],[14,.83],[16,.94],[-16,.95],[-w+2,.4]);
+   cloth(j[2],[-w+3,.17],[-9,-.06],[9,-.06],[w-1,.13],[13,.86],[-12,.93],[-8,.78],[-w+3,.56]);
+   cloth(j[3],[-11,.02],[9,-.06],[w-2,.15],[12,.67],[7,.71],[12,.77],[13,.87],[-6,.84],[-10,.65],[-8,.3]);
+   cloth(j[4],[8,.02],[w-3,.14],[14,.4],[12,.15]);
+   for(let i=-2;i<=2;i++)line(xy(i*5,.05),xy(i*5,.83),0,team?red[2]:ice[2]);
+   for(let i=0;i<3;i++)line(xy(-15,.62+i*.1),xy(-7+i*2,.74+i*.069),0,j[1]);
+   line([hx-15,h],[hx+15,h],3,ink);rect(hx-11,h-2,2,5,ice[2]);rect(hx+8,h-2,2,5,ice[2]);rect(hx+4*rot,h-2,5,3,sun);
+   const [nx,ny]=xy(-rot*3,.27);
+   local(nx,ny,1,face,()=>{const u=n<10?-3:-7;number(n,u+1,1,j[0]);number(n,u,0,team?white:blue[1])});
+   const cx=lean+5+8*bend+5*drive,cy=sy-20+4*bend+5*drive;
+   section([lean,sy],[cx,cy+7],8,7,skin);
+   line([lean-9,sy-3],[lean+3,sy+2],2,p[0]);line([lean-9,sy-5],[lean+3,sy],0,t);
+   if(pose.mound){
+    local(cx-4,cy,.94,1,()=>{
+     oval(0,2,17,17,ink);oval(0,2,15,15,skin[1]);oval(0,3,13,12,skin[3]);
+     for(let d of [-1,1]){rect(6*d-5,-1,10,5,white);rect(5*d-2,-1,4,6,ink);line([2*d,-1],[12*d,-4],1,ink)}
+     rect(-5,10,11,2,skin[0]);rect(-2,6,4,2,skin[2]);
+     oval(0,-14,20,12,ink);oval(0,-14,18,10,p[2]);oval(-7,-17,8,4,p[3]);rect(-2,-20,4,10,t);
+     oval(0,-7,20,4,ink);oval(0,-8,18,2,p[1]);rect(-12,-7,23,1,t)
+    })
+   }else if(finish>.66)backCap(cx,cy,p,t);
+   else local(cx,cy,.94,1,()=>{c.rotate(.1*load+.17*bend+.12*swing);head(0,0,team,n,helmet)});
+   arm(-1,pose.near,!pose.hand);
+   if(bat){
+    const a=pose.near,b=pose.bat;
+    section(lerp(a,b,-.13),lerp(a,b,.61),1.4,3,hide);
+    section(lerp(a,b,.48),b,3,4.4,hide);line(lerp(a,b,.54),lerp(a,b,.94),0,'#ffe9a0');
+    section(lerp(a,b,-.1),lerp(a,b,.18),2,2,p);
+    fist(pose.far,ice);fist(a,ice)
+   }
+   if(pose.glove)glove(...pose.far,.63,1,pose.close||0,pose.held);
+   if(pose.hand)fingers(...pose.near,.5,1,pose.open||0,pose.grip)
+  })
+ }
+ function mini(x,y,team,run=0,dir=1,stretch=0){
+  if(x<-23||x>503||y<-5||y>300)return;
+  const p=team?red:blue,q=team?red:ice;
+  oval(x,y,9,2,'#11203985');
+  local(x,y,1,dir,()=>{
+   const rise=round(2*Math.abs(run)),h=-11+rise;
+   for(let i of [-1,1]){
+    const a=[i*2,h+3],k=[i*(4+run*4)+1,-5],b=[i*(4+run*5)-1,-2-Math.max(0,-run*i*5)];
+    line(a,k,2,ink);line(k,b,1,ink);line(a,k,1,ice[2]);line(k,b,0,p[3]);rect(b[0]-1,b[1],5,2,ink);
+    let u=i*(7-run*5);line([0,h],[u,h+2-run*i*4],1,ink);rect(u-1,h+1-run*i*4,3,3,skin[3])
+   }
+   poly(ink,-7,h-2,-1,h-5,6,h-3,5,h+5,-4,h+6);
+   poly(q[1],-6,h-1,0,h-4,5,h-2,4,h+4,-3,h+4);
+   poly(q[3],-3,h-2,4,h-2,3,h+3,-1,h+3);
+   rect(0,h,1,3,p[0]);rect(2,h+1,1,2,p[0]);rect(-6,h-2,3,3,q[3]);
+   oval(1,h-7,6,5,ink);rect(-3,h-8,9,5,skin[2]);rect(0,h-7,6,3,skin[3]);rect(1,h-7,5,2,white);rect(3,h-7,2,2,ink);rect(4,h-4,2,1,skin[1]);
+   oval(0,h-11,6,4,ink);oval(0,h-11,5,3,p[2]);rect(-3,h-13,4,1,p[4]);rect(1,h-12,2,3,white);
+   rect(-5,h-9,14,2,p[0]);rect(2,h-9,7,1,p[3]);
+   if(stretch<0){rect(-5,h-7,3,4,p[2]);rect(-4,h-6,1,1,white);return}
+   const gx=7+stretch*5,gy=h+1-stretch*6;
+   oval(gx,gy,4,4,ink);oval(gx,gy,3,3,hide[2]);rect(gx-2,gy-2,4,1,hide[4]);rect(gx,gy,3,2,hide[0])
+  })
+ }
  function zone(x,y,h){
   const d=clamp(y/16.78,0,1),k=1/(1+2.15*d);
-  return [240+84*x*k,223-109*d**.78-h*75*k]
+  return [240+84*x*k,219-111*d**.82-h*68*k]
  }
  function batter(g){
-  const f=g.hand,x=240-84*f,y=225;
-  const phase=g.state==='impact'?1+Math.max(0,g.t-.036)*6:g.state==='pitch'&&g.swing>0?(g.t-g.swingT)/g.scale/(g.swing===2?.134:.108):
-    g.swing>0&&g.state==='receive'?1+g.t*6:0;
-  const hit=smooth(phase),end=smooth((phase-1)/.83),bunt=g.swing===3;
-  const load=g.state==='wind'?smooth(g.t/.78):['pitch','impact','receive'].includes(g.state)?1-hit:0;
-  const h=g.swing>0?g.ah:g.h;
-  let near=lerp([2-7*load,-76+Math.sin(g.time*3)*2],[37+(g.ax||0)*f*26,-h*75+3],hit);
-  near=lerp(near,[8,-101],end);
-  const angle=mix(-1.95-.26*load,bunt?-.07:.028,hit)-end*2.61;
-  const bat=[near[0]+68*Math.cos(angle),near[1]+68*Math.sin(angle)];
-  player(x,y,1,g.side,f,{helmet:true,n:jerseyNos[g.line[g.side]],load,swing:hit,near,far:[near[0]+6,near[1]-3],bat})
+  const f=g.hand,y=230,x=240-88*f,scale=.97;
+  const bunt=g.swing===3,duration=g.swing===2?.134:.108,hit=g.state==='impact';
+  const played=hit||g.state==='receive'||g.state==='result';
+  const age=played?(g.plateTime-g.swingT)/g.scale+g.t+(g.state==='result'?.245:0):(g.t-g.swingT)/g.scale;
+  const normalized=g.side||!g.swing?duration:clamp((g.p.t-g.swingT)/g.scale,duration*.66,duration*1.52);
+  const phase=g.swing>0?(hit?1+Math.max(0,g.t-.018)*8.2:age/normalized):0;
+  const strike=smooth(phase),end=bunt?0:smooth((phase-1)/.92);
+  const prep=g.state==='wind'?smooth(g.t/.78):g.state==='pitch'||played?1:0;
+  const load=prep*(1-strike);
+  const tick=Math.sin(g.time*4);
+  const [ux,uy]=zone(hit?g.p.x:g.swing>0?g.ax:g.x,0,hit?g.p.h:g.swing>0?g.ah:g.h);
+  const target=[(ux-x)*f/scale,(uy-y)/scale];
+  const arm=clamp(target[0]-54,22,63),grab=[arm,clamp(target[1]*.73-22,-107,-55)];
+  const dist=Math.hypot(grab[0]-target[0],grab[1]-target[1]);
+  const angle=Math.atan2(target[1]-grab[1],target[0]-grab[0]);
+  const rest=[-9-9*load,-88+tick*2-6*load];
+  let near=lerp(lerp(rest,grab,strike),[-7,-96],end);
+  const a=mix(-2.06-.17*load+.05*tick,angle,bunt?strike:Math.pow(strike,1.38))+end*3.42;
+  const len=mix(75,clamp(dist+14,64,86),strike)*(1-.63*Math.sin(pi*end));
+  const bat=[near[0]+len*Math.cos(a),near[1]+len*Math.sin(a)-51*Math.sin(pi*end)];
+  if(!bunt&&phase>.4&&phase<1.16&&prefs.particles){
+   local(x,y,scale,f,()=>{
+    c.save();c.globalAlpha=.41*prefs.particles/100;
+    for(let i=0;i<7;i++){
+     const d=(-1)*i*.11,u=a+d,v=a+d*.8+.02;
+     poly(i%2?sun:white,...[u,v].flatMap(q=>[near[0]+len*Math.cos(q),near[1]+len*Math.sin(q)]),near[0]+len*.66*Math.cos(v),near[1]+len*.66*Math.sin(v))
+    }
+    c.restore()
+   })
+  }
+  player(x,y,scale,g.side,f,{helmet:true,n:jerseyNos[g.line[g.side]],load,swing:strike,finish:end,near,far:lerp(near,bat,.126),bat});
  }
  function pitcher(g){
   const wind=g.state==='wind',live=g.state==='pitch',ready=g.state==='ready'||g.state==='charge';
-  const t=wind?g.t/.78:ready?0:1,step=smooth((t-.46)/.52),kick=Math.sin(pi*smooth(t/.86));
-  const after=live?smooth(g.t/.184):!wind&&!ready?1:0;
-  let hand=lerp([6,-82],[-38,-112],smooth((t-.27)/.43));
-  hand=lerp(hand,[22,-138],smooth((t-.7)/.17));hand=lerp(hand,[24,-93],smooth((t-.87)/.13));
-  hand=lerp(hand,[33,-53],after);
-  player(240,114,.48,1-g.side,1,{pitch:step,kick,n:18,far:[16+step*14,-82+step*19],near:hand,glove:true,hand:true,grip:wind||ready,open:after});
-  
+  const t=wind?g.t/.78:ready?0:1,step=smooth((t-.51)/.49),kick=Math.sin(pi*smooth(t/.85));
+  const after=live?smooth(g.t/.145):!wind&&!ready?1:0;
+  const recover=live?smooth((g.t-.15)/.28):after;
+  const up=Math.sin(pi*smooth(t/.57));
+  let hand=lerp([0,-84-up*65],[-52,-103],smooth((t-.43)/.26));
+  hand=lerp(hand,[-36,-140],smooth((t-.69)/.15));
+  hand=lerp(hand,[18.4,-80],smooth((t-.84)/.16));
+  hand=lerp(hand,[39,-45],after);
+  let mitt=lerp([7,-83-up*65],[55,-99],smooth((t-.48)/.23));
+  mitt=lerp(mitt,[-15,-71],smooth((t-.71)/.29));
+  hand=lerp(hand,[28,-64],recover);mitt=lerp(mitt,[-23,-78],recover);
+  player(240,108,.5,1-g.side,1,{mound:true,pitch:step*(1-recover*.71),drive:after*(1-recover),kick,n:18,far:mitt,near:hand,glove:true,hand:true,grip:wind||ready,open:smooth((t-.96)*16)+after*.45});
+ }
+ function catcher(g){
+  const team=1-g.side,p=team?red:blue,t=team?sun:mint;
+  const passed=g.state==='receive'||g.state==='result'&&g.received;
+  const aim=passed?.38+.62*smooth(g.t/.08):g.state==='pitch'?.38*smooth((g.t/g.p.t-.61)/.39):0;
+  const close=g.received?g.state==='result'?1:smooth((g.t-g.mittTime)/.108):0;
+  const dest=g.p?zone(g.p.x,0,g.p.h):[240,183];
+  const push=passed?smooth(g.t/.106):0;
+  const goal=lerp([240-21*g.hand,192+2*Math.sin(g.time*3)],dest,aim);
+  const gx=goal[0]+close*4,gy=goal[1]+close*13+push*4;
+  const cx=240+(gx-240)*.77+12*g.hand,cy=243-aim*clamp((207-dest[1])*.57,9,58)+close*6;
+  for(let d of [-1,1]){
+   section([cx+14*d,cy+32],[cx+36*d,cy+14],10,9,ice);
+   section([cx+36*d,cy+14],[cx+41*d,cy+29],8,7,p)
+  }
+  section([cx,cy+14],[cx,cy+36],21,19,p);
+  for(let d of [-1,1]){
+   line([cx+14*d,cy+11],[cx-9*d,cy+35],2,ink);
+   line([cx+14*d,cy+11],[cx-9*d,cy+35],0,ice[1])
+  }
+  const arm=[cx-18*g.hand,cy+11],e=[cx-31*g.hand,(cy+gy)*.5+10];
+  section(arm,e,8,6,p);section(e,[gx,gy+6],6,4,skin);
+  backCap(cx,cy-3,p,t);
+  glove(gx,gy,.78,-g.hand,close,g.received)
  }
  function windowShot(g){
   if(!prefs.detail)return;
@@ -299,11 +445,11 @@ function View(canvas,hud){
  }
  function plateScene(g){
   c.drawImage(plate,0,0);
-  for(let x of [36,102,176,304,378,444])mini(x,x===36||x===444?111:99,1-g.side);
-  for(let i=0;i<3;i++)if(g.loaded[i])mini([405,250,72][i],i===1?97:113,g.side);
-  pitcher(g);batter(g);
-  if(g.state==='receive'||g.state==='result'&&g.received&&g.t<.26){
-   const [x,y]=zone(g.p.x,0,g.p.h);glove(x,y+3,.69,1,g.received?g.state==='result'?1:smooth((g.t-g.mittTime)/.091):0,g.received)
+  for(let x of [39,138,172,308,342,441])mini(x,x===39||x===441?103:67,1-g.side,0,x<240?1:-1);
+  for(let i=0;i<3;i++)if(g.loaded[i])mini([464,250,16][i],i===1?58:114,g.side,0,i===2?1:-1,-1);
+  pitcher(g);catcher(g);batter(g);
+  if(g.state==='pitch'){
+   const a=zone(g.ball.x,g.ball.y,0);oval(...a,3+g.t*7,2,'#24122999')
   }
   if(g.state==='impact'){
    const [px,py]=zone(g.p.x,0,g.p.h);
@@ -311,7 +457,9 @@ function View(canvas,hud){
     let a=i*2.4,d=9+g.t*(79+i*5);
     line([px+Math.cos(a)*d,py+Math.sin(a)*d],[px+Math.cos(a)*(d+6),py+Math.sin(a)*(d+6)],0,i%2?white:sun)
    }
-   ball(px,py,5)
+   const dt=Math.max(0,g.t-.033)*.27;
+   const u=zone(g.p.x+g.ball.vx*dt,g.ball.vy*dt,g.p.h+g.ball.vh*dt);
+   ball(...u,5,g.t*15)
   }
   windowShot(g);
   return zone
@@ -323,10 +471,16 @@ function View(canvas,hud){
   const f=bag?-1:s?Math.sign(s.end[0]-a.x)||1:Math.sign((g.takeSpot||b).x-a.x)||1;
   const angle=s?s.angle:Math.atan2((g.takeSpot||b).x-a.x,(g.takeSpot||b).y-a.y);
   const sn=Math.sin(angle),cs=Math.cos(angle);
-  const ref=bag?289:225,refY=217,k=69;
+  const ref=bag?264:225,refY=217,k=69;
+  // Preserve the hand and glove scale within reach. Compress only the
+  // far part of a throw so its leading edge never disappears at a cut.
   const project=(X,Y,h)=>{
    let u=X-x,v=Y-y,along=u*sn+v*cs,across=u*cs-v*sn;
-   return [ref+k*((bag?1:f)*along+across*.31),refY-k*h-across*14]
+   const offset=k*((bag?1:f)*along+across*.31),dist=Math.abs(offset);
+   const margin=offset<0?ref-12:W-ref-12;
+   const span=margin-109;
+   const shift=dist<109?dist:109+span*(1-Math.exp(-(dist-109)/span));
+   return [ref+Math.sign(offset)*shift,refY-k*h-across*14]
   };
   c.drawImage(grassField,0,0);
   if(bag){
@@ -340,36 +494,45 @@ function View(canvas,hud){
   const incoming=!caught,transfer=!bag&&s&&release>-.25;
   const handPhase=transfer?smooth((release+.25)/.24):0;
   const close=caught?smooth((dt+after)/.085):0;
-  const stretch=bag?smooth(1+dt/.43):0,reach=bag?stretch:caught?1:smooth(1-Math.hypot(b.x-x,b.y-y)/5.5);
+  const stretch=bag?smooth(1+dt/.43):0,reach=bag?stretch:caught?1:smooth(1-Math.max(0,Math.hypot(b.x-x,b.y-y)-.94)/4.9);
   const scale=1;
   const [bx,by]=project(b.x,b.y,b.h);
   const pos=[(bx-ref)*f/scale,(by-refY)/scale];
   const pocket=bag?project(s.pocket.x,s.pocket.y,s.pocket.h):[bx,by];
   const glovePos=[(pocket[0]-ref)*f/scale,(pocket[1]-refY)/scale];
-  const gloveTarget=[clamp(glovePos[0],-37,bag?94:62),clamp(glovePos[1],-144,-6)];
+  const diveReach=a.dive||g.dove?136:66;
+  const gloveTarget=[clamp(glovePos[0],-46,bag?100:diveReach),clamp(glovePos[1],-144,-6)];
   let far=lerp([22,-63],gloveTarget,reach);
-  if(transfer)far=lerp([17,-83],[29,-62],handPhase);
-  if(bag)far[0]=Math.max(15,far[0]);
+  if(transfer)far=lerp(lerp(pos,[17,-83],smooth(handPhase*6)),[29,-62],handPhase);
+  if(bag)far[0]=Math.max(2,far[0]);
   if(after>0)far=lerp(far,[20,-83],smooth(after/.32));
-  let near=bag?[-42+smooth(after/.31)*30,-70]:[1,-67];
+  let near=bag?[-13+smooth(after/.31)*18,-42]:[1,-67];
   if(!bag&&caught&&!transfer)near=lerp(near,far,smooth(dt/.22));
   if(transfer){
    const start=project(s.start.x,s.start.y,s.start.h);
    near=release<=0?pos:lerp([(start[0]-ref)*f/scale,(start[1]-refY)/scale],[43,-51],smooth(release/.195))
   }
   let bend=bag?.35*stretch:reach*clamp((1.2-b.h)/1.22,0,1);
-  let dive=!bag&&a.dive?Math.sin(pi*a.dive/.72)*(1-smooth(dt/.4)):0;
-  player(ref,refY,scale,1-g.side,f,{glove:true,close:close*(1-handPhase),held:caught&&!transfer,far,near,hand:transfer,grip:transfer&&release<0,open:smooth((release+.038)/.09),pitch:handPhase,run:incoming&&!bag?Math.sin(time*15):0,spread:bag?stretch:dive,bend:bend+dive*.71,plant:bag,n:[18,28,39,15,6,5,24,31,44][bag?s.receiver.i:a.i]});
+  let dive=!bag&&a.dive?Math.sin(pi*a.dive/.72)*(1-smooth((dt+after)/.4)):0;
   if(bag){
    const r=g.runners.find(r=>r.to===s.base);
    if(r){
     const left=(r.to-r.pos)*27.43-r.spd*(after+(r.touch&&r.tag===s.base?time-r.touch:0));
-    const rx=ref+26+left*72;
-    if(rx>-100&&rx<570)player(rx,226,1,g.side,-1,{baseStep:left,helmet:true,n:jerseyNos[g.line[g.side]],run:Math.sin(left*2.2),plant:false})
+    const rx=ref+54+left*56;
+    if(rx>-100&&rx<570)player(rx,216,.835,g.side,-1,{running:true,baseStep:left,helmet:true,n:jerseyNos[g.line[g.side]],run:Math.sin(left*2.2),plant:false})
    }
   }
+  player(ref,refY,scale,1-g.side,f,{glove:true,close:close*(1-handPhase),held:caught&&!transfer,far,near,hand:transfer,grip:transfer&&release<0,open:smooth((release+.038)/.09),pitch:handPhase,run:incoming&&!bag?Math.sin(time*15):0,spread:bag?stretch:dive,dive,bend:bend+dive*.22,plant:bag,n:[18,28,39,15,6,5,24,31,44][bag?s.receiver.i:a.i]});
   if(incoming||!bag&&s?.released){
    oval(bx,by+b.h*k,8,2,'#34173570');ball(bx,by,6,time*21)
+  }
+  if(caught&&(dt+after)<.145){
+   const z=(dt+after)/.145;
+   for(let i=0;i<14*prefs.particles/100;i++){
+    let u=i*2.4,R=13+z*19;
+    const dot=r=>[ref+far[0]*f+Math.cos(u)*r,refY+far[1]+Math.sin(u)*r];
+    line(dot(R),dot(R+7*(1-z)),0,i%2?white:sun)
+   }
   }
   if(caught&&dt+after<.37)for(let i=0;i<26*prefs.particles/100;i++){
    let z=(dt+after)*3;rect(ref+(i%2?1:-1)*(17+z*(i%8)*9),refY-Math.sin(z*pi)*i,2,2,i%2?sun:hide[2])
@@ -377,29 +540,82 @@ function View(canvas,hud){
   windowShot(g);
   return project
  }
+ // Paint field markings once in world coordinates, so individual flecks
+ // of turf and clay stay in the same place while the camera tracks play.
+ function park(){
+  const layer=sheet();layer.width=1760;layer.height=850;c=layer.getContext('2d');seed=341;
+  const m=(x,y)=>[880+6.2*x,620-3.596*y];
+  rect(0,0,1760,850,'#147751');
+  for(let i=-30;i<29;i++){
+   const x=i*8;
+   poly(i%2?'#198654':'#147856',...m(x-27,-65),...m(x-19,-65),...m(x+86,175),...m(x+78,175))
+  }
+  for(let i=0;i<31000;i++)rect(random()*1760,120+random()*730,1+random()*2,1,i%3?'#acd86629':'#031e3d33');
+  const ground=bases.map(p=>m(...p));
+  const arc=[];
+  for(let i=-17;i<=17;i++){const a=i*.052;arc.push(...m(Math.sin(a)*32,17+Math.cos(a)*32))}
+  poly('#b3593e',...arc,...ground[1],...ground[0],...ground[3]);
+  poly('#d88a53',...arc,...ground[1],...ground[0],...ground[3]);
+  poly('#258957',...ground.flat());
+  for(let i=0;i<4;i++){
+   const a=ground[i],b=ground[i+1];
+   line(a,b,9,'#ba6541');line(a,b,7,'#e0995a');dirt(...a,19,11,66);
+   for(let j=0;j<260;j++){
+    let [x,y]=lerp(a,b,random());rect(x+random()*10-5,y+random()*13-6,2,1,j%2?'#ffc472':'#a7553c')
+   }
+  }
+  for(let i=0;i<1100;i++){
+   let a=(random()-.5)*1.54,r=30-random()*5;
+   rect(...m(Math.sin(a)*r,17+Math.cos(a)*r),2,1,i%2?'#ffb362':'#ad543c')
+  }
+  dirt(...m(0,18.44),17,10,70);rect(875,552,11,2,white);
+  for(let i of [-1,1]){
+   line(ground[0],m(i*73,73),0,white);
+   line(m(i*24,15),m(i*31,22),0,white);
+   line(m(i*24,15),m(i*22,17),0,white);
+   const [x,y]=m(i*14,-2);
+   for(let k=0;k<44;k++)rect(x+10*Math.cos(k*.15),y+6*Math.sin(k*.15),2,1,white);
+   rect(880+i*10-4,613,8,14,white);rect(880+i*10-3,614,6,12,'#b7623c')
+  }
+  for(let [x,y] of ground){
+   poly(ice[0],x-5,y+1,x,y-2,x+5,y+1,x,y+5);poly(white,x-5,y,x,y-3,x+5,y,x,y+3)
+  }
+  for(let x=0;x<1760;x++){
+   const v=(x-880)/6.2;
+   let lo=0,hi=1.02;
+   for(let i=0;i<12;i++){const a=(lo+hi)/2;if(Physics.fence(a)*Math.sin(a)<Math.abs(v))lo=a;else hi=a}
+   const y=round(m(0,Physics.fence(lo)*Math.cos(lo))[1]);
+   rect(x,0,1,y,night);rect(x,y-20,1,20,x%37?'#18406a':ink);rect(x,y-3,1,3,'#102742');rect(x,y-20,1,2,sun);
+   for(let i=0;i<3;i++){
+    const h=y-22-28*i;rect(x,h-1,1,2,'#49719e');rect(x,h-4,1,2,'#0a132e');
+    if(x%4||x%81<8)continue;
+    for(let j=0;j<5;j++){
+     const yy=h-8-4*j+round(random());
+     rect(x,yy,3,2,[red[2],sun,ice[2],blue[2],mint][Math.floor(random()*5)]);rect(x+1,yy-1,1,1,skin[3])
+    }
+   }
+  }
+  rect(822,100,116,63,ink);rect(825,103,110,57,'#285675');rect(828,106,104,51,'#092535');
+  for(let j=0;j<2;j++){rect(839,115+j*17,15,9,j?red[2]:blue[2]);rect(862,119+j*17,31,1,ice[1])}
+  number(121,869,170,white);
+  c=ctx;return layer
+ }
+ const fieldMap=park();
  function wide(g){
   const b=g.ball,t=g.fieldTime;
-  const centerX=b.x*.87,centerY=b.y*.83+4,scale=clamp(6.2-b.h*.065,3.4,6.2);
-  const pt=(x,y,h=0)=>[240+(x-centerX)*scale,151-(y-centerY)*scale*.58-h*scale*.72];
-  rect(0,0,480,270,'#23845b');
-  for(let i=-12;i<40;i+=2){let [,v]=pt(0,i*5);rect(0,v,480,scale*2.93,'#29915c')}
+  const centerX=b.x*.78,centerY=b.y*.84+4,scale=clamp(6.2-b.h*.065,3.4,6.2);
+  const pt=(x,y,h=0)=>[240+(x-centerX)*scale,167-(y-centerY)*scale*.58-h*scale*.72];
+  const z=scale/6.2,[ox,oy]=pt(0,0);
+  c.imageSmoothingEnabled=false;rect(0,0,480,270,night);
+  c.drawImage(fieldMap,round(ox-880*z),round(oy-620*z),1760*z,850*z);
   const ground=bases.map(p=>pt(...p));
-  for(let i=0;i<4;i++){
-   const a=ground[i],b=ground[i+1];line(a,b,9,'#cb7643');oval(...a,17,10,'#cd7840');
-   poly(white,a[0]-4,a[1],a[0],a[1]-3,a[0]+4,a[1],a[0],a[1]+3)
-  }
-  oval(...pt(0,18.44),15,8,'#d98646');
-  for(let i of [-1,1])line(ground[0],pt(i*73,73),0,white);
-  for(let i=-48;i<48;i++){
-   const edge=j=>{const a=j*.018,r=Physics.fence(a);return pt(r*Math.sin(a),r*Math.cos(a))};
-   let [x,y]=edge(i),[u,v]=edge(i+1);poly(night,x,y-9,u,v-9,u,-10,x,-10);line([x,y-5],[u,v-5],5,'#1a4053');line([x,y-10],[u,v-10],1,sun);
-   if(i%2===0)for(let j=0;j<35;j++)rect(x+random()*15,y-13-random()*54,2,2,[red[2],white,blue[2],sun][j%4])
-  }
-  for(let a of g.f){const [x,y]=pt(a.x,a.y);mini(x,y,1-g.side,a.run?Math.sin(t*15):0)}
+  const [xx,yy]=[ox+z*28,oy-z*505];
+  for(let j=0;j<2;j++)local(xx,yy+j*z*17,z,1,()=>number(g.score[j],0,0,j?white:sun));
+  for(let a of g.f){const [x,y]=pt(a.x,a.y);mini(x,y,1-g.side,a.run?Math.sin(t*15):0,Math.sign(b.x-a.x)||1,a===g.active&&Math.hypot(b.x-a.x,b.y-a.y)<5?1:0)}
   for(let r of g.runners){
-   let j=Math.min(3,Math.floor(r.pos)),p=lerp(ground[j],ground[j+1],r.pos-j);mini(...p,g.side,r.pos<r.to?Math.sin(t*17):0)
+   let j=Math.min(3,Math.floor(r.pos)),p=lerp(ground[j],ground[j+1],r.pos-j);mini(...p,g.side,r.pos<r.to?Math.sin(t*17):0,j===0||j===3?1:-1,-1)
   }
-  oval(...pt(b.x,b.y),6,2,'#152a3780');
+  oval(...pt(b.x,b.y),7,2,'#0c1727db');
   return pt
  }
  function present(){

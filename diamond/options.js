@@ -3,7 +3,7 @@
 const $=s=>document.querySelector(s),storage='diamond.settings.2',base={
  keys:{left:['ArrowLeft','KeyA'],right:['ArrowRight','KeyD'],up:['ArrowUp','KeyW'],down:['ArrowDown','KeyS'],fire:['KeyZ','Space'],swap:['KeyX',''],bomb:['KeyC',''],pause:['Escape','KeyP']},
  sx:100,sy:100,acc:100,brake:100,deadzone:19,size:100,opacity:86,auto:false,
- voice:86,detail:true,cinema:true,master:78,bgm:75,shot:55,boom:77,crowd:69,ui:76,stereo:88,mute:false,
+ voice:86,detail:false,cinema:true,master:78,bgm:75,shot:55,boom:77,crowd:69,ui:76,stereo:88,mute:false,
  quality:3,shake:55,particles:85,flash:70,guide:true
 };
 const titles=['키 설정','감도 · 터치','사운드','화면 효과'];
