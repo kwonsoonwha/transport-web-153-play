@@ -1,0 +1,20 @@
+Diamond Rush 1.1.0 • Sound credits
+
+The ballpark.mp3 sound bank contains excerpts from these Freesound recordings,
+trimmed, normalized, mixed to mono and arranged for use in the game.
+CC0 1.0 Universal • https://creativecommons.org/publicdomain/zero/1.0/
+
+martinimeniscus
+Bat Hit 5 FF099.aif       https://freesound.org/people/martinimeniscus/sounds/162866/
+Bat Hit 4 FF100.aif       https://freesound.org/people/martinimeniscus/sounds/162867/
+Bat Hit 3 FF101.aif       https://freesound.org/people/martinimeniscus/sounds/162868/
+Glove Catch 1 FF014.aif   https://freesound.org/people/martinimeniscus/sounds/164499/
+Glove Catch 10 FF005.aif  https://freesound.org/people/martinimeniscus/sounds/164525/
+Glove Catch 4 FF011.aif   https://freesound.org/people/martinimeniscus/sounds/164528/
+
+tylermyers1992
+MLB Crowd Cheer - 09032022.wav
+https://freesound.org/people/tylermyers1992/sounds/649156/
+
+Music, percussion, swing, seam rush, wall and ground impacts are synthesized
+in sound.js. No league or team affiliation is implied.

@@ -2,7 +2,7 @@
 function View(canvas,hud){
  const T=THREE,scene=new T.Scene(),cam=new T.PerspectiveCamera(44,16/9,.04,350);
  const gl=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
- ballpark(T,scene);
+ ballpark(T,scene);const players=Players(T,scene);
  const up=new T.Vector3(0,1,0),v=new T.Vector3(),o=new T.Object3D(),col=new T.Color();
  function batch(geometry,n,material=new T.MeshStandardMaterial({roughness:.6})){
   let m=new T.InstancedMesh(geometry,material,n);m.frustumCulled=false;scene.add(m);return m;
@@ -17,81 +17,57 @@ function View(canvas,hud){
   v.set(q[0]-p[0],q[1]-p[1],q[2]-p[2]);const l=v.length();o.quaternion.setFromUnitVectors(up,v.normalize());
   part(m,[(p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2],r,l,r,c)
  }
- const ice='#eafaff',navy='#112047',mint='#00d1b8',leather='#864021',skin='#f0a16a',red='#ea3440';
+ const ice='#eafaff',navy='#0b1839',mint='#0fe1bd',leather='#913b19',skin='#df8d54',red='#d11a39';
  function athlete(x,y,dir,team,s,role,t,g,a){
-  const isBat=role==='bat',pitcher=role==='arm',runner=role==='run',home=team===0,cap=home?navy:'#a21332',jersey=home?ice:red,trim=home?mint:'#ffb639';
+  const runner=role==='run',cap=team?'#a00e25':navy,jersey=team?red:ice,trim=team?'#ffbd42':mint;
   const run=a?.run?Math.sin(a.run*14):0,dive=a?.dive?Math.sin(Math.PI*a.dive/.72):0;
-  const wind=pitcher?(g.state==='wind'?g.t/.78:g.state==='pitch'?1+g.t*1.9:0):0;
-  const kick=Math.sin(Math.min(1,wind*1.16)*Math.PI),follow=Physics.clamp((wind-.92)*3,0,1);
-  const swing=g.state==='impact'?1+g.t*.82:isBat&&g.swing>0?Physics.clamp((g.t-g.swingT)/g.scale/(g.swing===2?.134:.108),0,2.45):0;
-  const turn=isBat?-.15+Math.min(1.5,swing)*.71:0;
-  const cs=Math.cos(dir),sn=Math.sin(dir),bob=Math.abs(run)*.077+Math.sin(t*3)*.012;
+  const throwTime=g.pick===a&&g.pass?(g.t-g.pass.at):null;
+  const active=g.active===a;
+  const reach=active&&g.ball?Math.max(0,1-Math.hypot(g.ball.x-x,g.ball.y-y)/4):0;
+  const cs=Math.cos(dir),sn=Math.sin(dir),bob=Math.abs(run)*.075;
+  const crouch=runner?0:.13+reach*.29;
   function p(u,h,w){
-   const bend=dive*1.26,dy=h-.28;
-   h=.28+dy*Math.cos(bend)-w*Math.sin(bend);w=w*Math.cos(bend)+dy*Math.sin(bend);
+   const bend=dive*1.38,dy=h-.25;
+   h=.25+dy*Math.cos(bend)-w*Math.sin(bend);w=w*Math.cos(bend)+dy*Math.sin(bend);
    return [x+s*(cs*u+sn*w),s*(h+bob),-y+s*(sn*u-cs*w)]
   }
   orb([x,.022,-y],.39*s,.011,.24*s,'#151825',shadow);
-  let lean=.24*follow+(a?.run?.1:0);
+  const lean=.07+Math.abs(run)*.12+crouch*.4;
   for(let j of [-1,1]){
-   const stride=run*j*.39+(j===1&&pitcher?follow*.54:0);
-   const knee=p(j*.19,.47+Math.max(0,stride)*.38+(j===1?.45*kick:0),.1+stride*.48+kick*.14);
-   const foot=p(j*(isBat?.32:.21),.085+Math.max(0,-stride)*.62+(j===1?.54*kick:0),stride);
-   const hip=p(j*.118,.82,0);
-   line(hip,knee,.127,ice);orb(knee,.124,.13,.127,ice);line(knee,foot,.091,cap);
-   line(knee,knee.map((v,k)=>v*.55+foot[k]*.45),.101,ice);
-   orb(foot,.113,.092,.175,navy);orb([foot[0],foot[1]-.049*s,foot[2]],.115,.035,.18,trim);
+   const stride=run*j*.38;
+   const knee=p(j*.18,.47+Math.max(0,stride)*.35-crouch*.29,.095+stride*.48+crouch*.31);
+   const foot=p(j*(.17+crouch*.29),.085+Math.max(0,-stride)*.62,stride);
+   const hip=p(j*.103,.82-crouch,0);
+   line(hip,knee,.117,ice);orb(knee,.114,.12,.115,ice);line(knee,foot,.079,navy);
+   line(knee,knee.map((v,k)=>v*.58+foot[k]*.42),.093,trim);
+   orb(foot,.103,.086,.16,navy)
   }
-  const chest=p(0,1.31,lean);
-  line(p(0,.79,0),chest,.247,jersey);orb(chest,.273,.146,.235,jersey);line(p(0,.8,0),p(0,.88,0),.248,navy);
-  line(p(0,1.349,lean),p(0,1.399,lean),.19,trim);
-  for(let j of [-1,1])line(p(.18*j,.887,.155),p(.18*j,1.32,.155+lean),.01,home?navy:ice);
-  const head=p(0,1.613,lean);
-  orb(head,.24,.275,.238,skin);
-  const gaze=isBat?1.08:0;
-  function face(z,h,off){return p(Math.sin(gaze)*z+Math.cos(gaze)*off,h,lean+Math.cos(gaze)*z-Math.sin(gaze)*off)}
-  orb(face(-.106,1.62,0),.209,.239,.18,'#301927');
+  const chest=p(0,1.29-crouch,lean);
+  line(p(0,.76-crouch,0),chest,.215,jersey);orb(chest,.262,.135,.216,jersey);
+  line(p(0,.77-crouch,0),p(0,.84-crouch,0),.218,navy);
+  line(p(0,1.342-crouch,lean),p(0,1.386-crouch,lean),.163,trim);
+  function face(z,h,off){return p(off,h-crouch-.037,lean+z)}
+  orb(face(0,1.61,0),.2,.234,.205,skin);orb(face(-.084,1.62,0),.207,.227,.166,'#241727');
   for(let j of [-1,1]){
-   orb(face(.207,1.613,.091*j),.038,.05,.036,navy);
-   orb(face(.198,1.543,.104*j),.04,.015,.026,navy);
-   orb(face(0,1.59,.226*j),.046,.06,.046,isBat?cap:skin)
+   orb(face(.18,1.615,.079*j),.029,.042,.023,navy);
+   orb(face(.173,1.55,.091*j),.043,.014,.016,navy)
   }
-  orb(face(.235,1.56,0),.042,.035,.044,skin);
-  orb(face(0,1.773,0),.272,.202,.276,cap);orb(face(.25,1.736,0),.231,.034,.186,cap);
-  orb(face(.26,1.819,0),.045,.067,.039,trim);orb(face(0,1.97,0),.032,.023,.032,trim);
-  let handle,tip;
-  if(isBat){
-   let k=Math.min(1,swing),far=Math.max(0,swing-1);
-   let h=g.state==='impact'?g.p.h:g.swing>0?g.ah:g.h;
-   let u=.21+(.08+(g.state==='impact'?g.p.x:g.swing>0?g.ax:g.x)*.67)*k-.28*far;
-   handle=p(.34-.34*k-.38*far,1.34+(h-1.34)*k+.36*far,u);
-   const yaw=.18-k*.18+far*1.72,pitch=1.17*(1-k)+far*.49;
-   tip=[handle[0]+.884*Math.cos(yaw)*Math.cos(pitch),handle[1]+.884*Math.sin(pitch),handle[2]-.884*Math.sin(yaw)*Math.cos(pitch)];
-   const mid=tip.map((q,i)=>(q+handle[i])/2);
-   line(handle,tip,.024,'#e5ab69');line(mid,tip,.046,'#ffc582');orb(tip,.046,.046,.046,'#ffe8ae');
-   line(handle,handle.map((z,i)=>.68*z+.32*tip[i]),.029,navy)
-  }
+  orb(face(0,1.77,0),.242,.192,.241,cap);orb(face(.21,1.724,0),.214,.031,.168,cap);
+  orb(face(.232,1.81,0),.04,.055,.026,trim);
   for(let j of [-1,1]){
-   const sh=p(j*.239*Math.cos(turn),1.268,lean+j*.2*Math.sin(turn));
-   let hand=p(j*.32,.91,lean+.28-run*j*.43),el=p(j*.37,1.043,lean-run*j*.27);
-   if(isBat){
-    hand=[handle[0]+j*.046,handle[1]+j*.024,handle[2]];
-    el=sh.map((v,k)=>(v+hand[k])/2+[.13,-.16,j*.1][k]*s);
-   }else if(pitcher){
-    let rel=Physics.clamp((wind-.55)/.45,0,1);
-    hand=j<0?p(-.32,1.27+rel*.6-follow*.87,.22-.68*Math.sin(rel*Math.PI)+rel*.46):p(.26,1.31-.27*follow,.33+.19*kick);
-    el=p(j*.403,1.09+rel*.29,lean-.16*rel)
-   }else if(a&&g.pick===a&&g.pass&&j<0){
-    let k=Physics.clamp((g.t-g.pass.at)*4+.7,0,1);hand=p(-.22,1.93-.65*k,-.5+1.2*k)
+   const sh=p(j*.21,1.25-crouch,lean);
+   let hand=p(j*.31,.87-crouch,lean+.28-run*j*.4),el=p(j*.352,1.02-crouch,lean-run*j*.23);
+   if(active&&j<0)hand=p(-.17,1.04-crouch+reach*(Math.min(1.6,g.ball.h)-.78),lean+.48+dive*.36);
+   if(throwTime!==null&&j>0){
+    let k=Physics.clamp(throwTime*4+.7,0,1);hand=p(.24,1.92-.66*k,-.5+1.2*k)
    }
-   line(sh,el,.107,jersey);orb(sh,.114,.113,.112,jersey);
-   line(el,el.map((v,k)=>v*.75+sh[k]*.25),.111,trim);line(el,hand,.08,cap);
-   orb(hand,.091,.096,.089,isBat||runner?ice:skin);
-   if(j===1&&!isBat&&!runner){
-    orb(hand,.146,.166,.129,leather);orb([hand[0],hand[1]+.07*s,hand[2]+.064*s],.13,.087,.087,'#b46630')
+   line(sh,el,.097,jersey);orb(sh,.103,.109,.108,jersey);
+   line(el,el.map((v,k)=>v*.72+sh[k]*.28),.099,trim);line(el,hand,.072,navy);
+   orb(hand,.081,.085,.083,runner?ice:skin);
+   if(j<0&&!runner){
+    orb(hand,.158,.172,.139,leather);orb([hand[0],hand[1]+.07*s,hand[2]+.064*s],.125,.093,.099,'#ca7637')
    }
   }
-  // scale local radii and limb thickness for broadcast camera
  }
  const ctx=hud.getContext('2d'),W=1600,H=900;
  let prev,cacheQ=0,trackX=0,trackY=0,focus=0;
@@ -127,13 +103,13 @@ function View(canvas,hud){
    }
   }
   for(let a of g.f){
-   if(!field&&a.i===1)continue;
+   if(!field&&a.i<=1)continue;
    let x=a.x,y=a.y;
    if(field&&a!==g.active&&g.pass&&a.i===[0,2,3,5,1][g.pass.base])[x,y]=g.pass.end;
    person(x,y,a.dir,1-g.side,field?1.66:a.i===0?1.33:1.25,!field&&a.i===0?'arm':'field',a)
   }
   if(!field){
-   person(-.85,-.01,Math.PI/2,g.side,1,'bat');
+   orb([-.86,.024,0],.38,.01,.57,'#142034',shadow);orb([0,.065,-18.44],.56,.018,.38,'#142034',shadow);
    g.loaded.forEach((l,i)=>{if(l)person(...Physics.bases[i+1],Math.PI,g.side,1.25,'run')})
   }else for(let r of g.runners){
    let j=Math.min(3,Math.floor(r.pos)),a=Physics.bases[j],q=Physics.bases[j+1],k=r.pos-j;
@@ -145,7 +121,7 @@ function View(canvas,hud){
    orb([b.x,.027,-b.y],r*1.55,.01,r,'#0b0d16',shadow);
   }
   for(let m of meshes){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
-  gl.render(scene,cam);ctx.clearRect(0,0,W,H);overlay(ctx,g,project)
+  players(g);gl.render(scene,cam);ctx.clearRect(0,0,W,H);overlay(ctx,g,project)
  }
  return draw;
 }

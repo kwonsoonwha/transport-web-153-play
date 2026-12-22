@@ -1,0 +1,164 @@
+'use strict';
+const jerseyNos=[7,34,21,55,12,9,47,16,3];
+function Players(T,scene){
+ const V=(...args)=>new T.Vector3(...args),Y=V(0,1,0),kit=ClubKit(T),cache=new Map(),colors={},models=[];
+ const clamp=t=>Math.max(0,Math.min(1,t)),mix=(a,b,t)=>a.clone().lerp(b,t),ease=t=>clamp(t)**2*(3-2*clamp(t));
+ const sphere=new T.SphereGeometry(1,24,16),cube=new T.BoxGeometry();
+ function body(parent,geo,color,x=0,y=0,z=0){
+  let mat=typeof color==='string'?(colors[color]??=new T.MeshStandardMaterial({color,roughness:.58})):color;
+  const o=geo?new T.Mesh(geo,mat):new T.Group();o.position.set(x,y,z);parent.add(o);return o
+ }
+ const group=(p,...a)=>body(p,null,null,...a);
+ function ell(p,m,x,y,z,w,h,d){const o=body(p,sphere,m,x,y,z);o.scale.set(w,h,d);return o}
+ function rect(p,m,x,y,z,w,h,d){let o=body(p,cube,m,x,y,z);o.scale.set(w,h,d);return o}
+ // Ring profiles allow different jaw, shoulder, ankle and wrist cross sections.
+ function form(p,m,rings,n=28){
+  const key=JSON.stringify([rings,n]);
+  if(!cache.has(key)){
+   let pos=[],uv=[],ind=[];
+   rings.forEach(([y,w,d=w,z=0],i)=>{
+    for(let j=0;j<=n;j++){
+     let a=(j/n-.5)*2*Math.PI;
+     pos.push(Math.sin(a)*w,y,Math.cos(a)*d+z);uv.push(j/n,(y-rings[0][0])/(rings.at(-1)[0]-rings[0][0]));
+     let k=i*(n+1)+j;if(i&&j)ind.push(k-n-2,k-n-1,k,k-n-2,k,k-1)
+    }
+   });
+   let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(ind);geo.computeVertexNormals();cache.set(key,geo)
+  }
+  return body(p,cache.get(key),m)
+ }
+ function segment(p,a,b){let v=b.clone().sub(a);p.position.copy(a);p.scale.y=v.length();p.quaternion.setFromUnitVectors(Y,v.normalize())}
+ function make(team,style,pitcher){
+  const root=group(scene),hat=team?'#900920':'#0b1637',trim=team?'#ffc849':'#25dfc6',cloth=team?'#d01e31':'#e4edff',ink='#0b1227',shoe='#102047',white='#f3f7ff',skin=style===1?'#bc6b41':'#f6ae77',hair=style===2?team?'#911d25':'#d3d7e1':team?'#47252a':'#1c1928';
+  const head=group(root),torso=group(root),hip=group(root);
+  form(head,kit.face(team,style),[[-.207,.035,.046,.063],[-.194,.088,.09,.046],[-.149,.146,.141,.024],[-.079,.179,.169,.012],[0,.19,.183],[.082,.183,.176],[.165,.145,.144],[.2,0]],52);
+  ell(head,skin,0,-.041,.181,.028,.032,.031);
+  ell(head,hair,0,.016,-.065,.202,.182,.177);
+  for(let i=-6;i<=6;i++){
+   let a=i*.255,j=group(head);j.rotation.y=a;
+   let tuft=body(j,new T.ConeGeometry(.046,.146+(style===2?.064:0),5),hair,0,-.087+Math.abs(i)*.01,-.185);
+   tuft.rotation.set(.43,0,3.28+i*.05);
+  }
+  const lid=form(head,kit.helmet(team),[[0,.217,.232],[.022,.226,.241],[.103,.219,.228],[.163,.189,.207],[.199,.147,.169],[.229,.086,.105],[.244,0]],48);
+  lid.position.set(0,.055,-.022);lid.rotation.x=.023;
+  ell(head,hat,0,.069,.185,.222,.022,.157).rotation.x=.07;
+  ell(head,trim,0,.058,.189,.216,.009,.154).rotation.x=.07;
+  ell(head,hat,0,.301,-.023,.019,.013,.019);
+  for(let j of [-1,1]){
+   ell(head,skin,.18*j,-.049,0,.034,.054,.033);
+   ell(head,hair,.163*j,.012,.084,.028,.071,.037).rotation.x=-.4;
+   if(!pitcher){
+    ell(head,hat,.202*j,-.011,-.008,.037,.131,.089).rotation.x=-.22;
+    ell(head,trim,.233*j,-.036,0,.009,.041,.034);
+    ell(head,ink,.239*j,-.036,0,.009,.032,.026)
+   }
+  }
+  for(let j=-3;j<=3;j++){
+   let f=body(head,new T.ConeGeometry(.027,.084,5),hair,j*.04,.052-Math.abs(j)*.004,.176-.005*j*j);
+   f.rotation.z=2.64+.13*j
+  }
+  const jersey=form(torso,kit.shirt(team,pitcher?18:[7,34,21][style]),[[0,.187,.146],[.044,.204,.154],[.08,.191,.145],[.11,.202,.146],[.17,.196,.141],[.291,.241,.159],[.366,.255,.163],[.431,.228,.139],[.468,.122,.116],[.476,.066,.08]]);
+  form(torso,hat,[[.441,.156,.13],[.478,.119,.108],[.483,.095,.095]]);
+  form(torso,trim,[[.459,.142,.127],[.468,.134,.12]]);
+  ell(torso,skin,0,.479,.008,.074,.093,.073);
+  ell(hip,white,0,-.055,0,.213,.127,.151);
+  form(hip,ink,[[-.042,.212,.159],[.022,.202,.154]]);
+  rect(hip,'#acbecf',0,-.008,.158,.074,.049,.018);
+  for(let j of [-1,1])rect(hip,white,j*.149,-.01,.106,.031,.077,.023);
+  const limbs=[];
+  for(let j of [-1,1]){
+   const thigh=group(root),shin=group(root),foot=group(root),arm=group(root),fore=group(root),hand=group(root);
+   form(thigh,white,[[-.025,.071],[0,.103],[.19,.122],[.6,.109],[.76,.092],[.82,.098],[.87,.091],[.93,.097],[1,.094],[1.07,.072],[1.1,.023]],18);
+   rect(thigh,hat,.106*j,.36,0,.012,.47,.023);
+   form(shin,ink,[[0,.08],[.32,.084],[.58,.073],[.94,.052],[1.08,.052]],18);
+   form(shin,white,[[-.04,.09],[.07,.098],[.13,.084],[.165,.088],[.22,.079]],18);
+   for(let i of [.26,.37])form(shin,i<.3?trim:white,[[i,.086],[i+.056,.085]],16);
+   ell(foot,shoe,0,-.009,.052,.083,.08,.154);
+   ell(foot,trim,0,-.053,.054,.085,.043,.156);
+   ell(foot,ink,0,-.068,.058,.085,.034,.153);
+   for(let i of [-1,1])ell(foot,white,.078*i,-.008,.062,.009,.014,.054).rotation.x=.27;
+   for(let k=0;k<3;k++)rect(foot,white,0,.062-k*.008,.049+k*.027,.08,.008,.012);
+   ell(arm,cloth,0,.07,0,.103,.34,.102);
+   form(arm,cloth,[[0,.103],[.23,.111],[.64,.093],[.7,.099],[.77,.096]],18);
+   form(arm,trim,[[.54,.104],[.61,.101]],18);form(arm,hat,[[.69,.101],[.78,.096]],18);
+   form(arm,ink,[[.74,.081],[1.05,.073]],18);
+   ell(arm,ink,0,1,0,.076,.218,.076);
+   form(fore,pitcher?skin:ink,[[-.04,.064],[.18,.079],[.38,.077],[.74,.052],[1,.048]],18);
+   form(fore,trim,[[.63,.068],[.79,.064]],18);form(fore,hat,[[.8,.064],[.954,.06]],18);
+   if(pitcher&&j===-1){
+    ell(hand,'#5d291a',0,0,0,.144,.133,.097);
+    for(let i=-2;i<=2;i++)ell(hand,'#a35327',i*.049,.069,.033,.043,.113,.053).rotation.z=-i*.19;
+    ell(hand,'#46211c',0,0,.08,.099,.095,.052)
+   }else{
+    ell(hand,pitcher?skin:white,0,0,0,.071,.065,.073);
+    for(let k=-1;k<=2;k++)ell(hand,pitcher?skin:white,k*.025-.015,.003,.04,.018,.056,.044);
+    if(!pitcher){rect(hand,hat,0,.001,.077,.09,.055,.014);rect(hand,trim,0,.002,.087,.057,.012,.01).rotation.z=.43}
+   }
+   limbs.push({j,thigh,shin,foot,arm,fore,hand})
+  }
+  const bat=group(root);
+  if(!pitcher){
+   form(bat,'#e5a45c',[[-.136,.03],[-.119,.033],[-.11,.019],[.21,.019],[.47,.035],[.74,.042],[.769,.037],[.774,0]]);
+   form(bat,ink,[[-.112,.022],[.175,.022]]);
+   for(let i of [.18,.39,.435,.70])form(bat,i===.18?trim:hat,[[i,i<.2?.024:i<.47?.036:.043],[i+.018,i<.2?.024:i<.47?.036:.043]]);
+   for(let i=0;i<9;i++)form(bat,hat,[[i*.026-.102,.023],[i*.026-.095,.023]],16)
+  }
+  const ball=ell(root,white,0,0,0,.044,.044,.044);
+  return {root,head,torso,hip,limbs,bat,ball,jersey}
+ }
+ function pose(g,pitcher){
+  const team=pitcher?1-g.side:g.side,idx=pitcher?0:g.line[team]%3,id=team*4+(pitcher?3:idx);
+  const {root,head,torso,hip,limbs,bat,ball,jersey}=models[id]??=make(team,idx,pitcher);
+  if(!pitcher)jersey.material=kit.shirt(team,jerseyNos[g.line[team]]);
+  const {t,state}=g,live=state==='pitch',hit=state==='impact',aim=g.swing>0;
+  root.visible=true;root.position.set(pitcher?0:-.865,0,pitcher?-18.44:0);root.scale.setScalar(pitcher?1.35:1);
+  let phase=hit?1+t*2.6:live&&aim?(t-g.swingT)/g.scale/(g.swing===2?.134:.108):state==='result'&&aim?2+t:0;
+  let swing=ease(phase*.83),finish=ease((phase-.96)/.85),load=state==='wind'?ease(t/.78):live?1:0;
+  if(state==='result'){let relax=1-ease(t/.64);swing*=relax;finish*=relax}
+  const wind=state==='wind'?t/.78:live?1+t:hit?1.45:0;
+  let kick=Math.sin(Math.PI*clamp(wind/.86)),release=ease((wind-.47)/.55),through=ease((wind-.97)/.35);
+  let bob=.012*Math.sin(g.time*3.1),stride=pitcher?release:load*(1-swing);
+  let yaw=pitcher?-.96*kick+.68*through:1.15-.29*stride+.69*swing+.97*finish;
+  let base=pitcher?V(0,.89+.04*kick-.14*release,.55*release):V(-.025,.823+bob-.046*stride,.05+.08*stride-.19*swing);
+  let chest=pitcher?V(.03*through,.45-release*.06,through*.33):V(.091,.445,-.075*swing);
+  const height=hit?g.p.h:aim?g.ah:g.h,ax=hit?g.p.x:aim?g.ax:g.x;
+  if(!pitcher)chest.y+=Math.min(0,height-1)*swing*.32;
+  hip.position.copy(base);hip.rotation.y=pitcher?yaw*.6:1.57+.74*ease(phase+.06)*(state==='result'?1-ease(t/.64):1);
+  torso.position.copy(base);torso.rotation.set(pitcher?through*.62:swing*.14,yaw,pitcher?-.12*kick:-.105,'ZXY');
+  torso.scale.y=chest.y/.435;
+  head.position.copy(base).add(chest).add(V(pitcher?-.03:-.057,.225,pitcher?.028:-.045));
+  head.rotation.set(pitcher?through*.26:.047,pitcher?-.08*kick:1.05+.66*load+.25*swing,pitcher?0:-.074,'YXZ');
+  let h=V(.124,1.26+bob+.051*stride,.406+.023*stride);
+  let k=ease(phase);if(state==='result')k=swing;
+  const bunt=g.swing===3;
+  const aimAt=V(.383+ax*.73,height+.015,-.016);
+  h.lerp(aimAt,k);h.x+=.116*Math.sin(k*Math.PI);h.lerp(V(.282,1.42,-.50),finish);
+  let yawBat=(1-k)*(2.81+.08*stride)-finish*2.44;
+  let loft=(1-k)*(1.08-.24*stride+Math.sin(g.time*2)*.04)+finish*.74;
+  if(bunt&&k>.1){yawBat*=1-k;loft*=1-k}
+  let dir=V(Math.cos(loft)*Math.cos(yawBat),Math.sin(loft),Math.cos(loft)*Math.sin(yawBat));
+  bat.position.copy(h);bat.quaternion.setFromUnitVectors(Y,dir);
+  ball.visible=pitcher&&!live&&!hit&&state!=='result';
+  for(let {j,thigh,shin,foot,arm,fore,hand} of limbs){
+   let ankle=pitcher?V(j*.166,.103+(j===-1?.61*kick:.32*through),j===-1?kick*.22+release*1.03:-.14-through*.29):V(j===1?-.058:.027,.11+(j===-1?.092*stride:.04*swing),j*(.32+.079*swing));
+   let joint=V(j*.092,-.056,0).applyQuaternion(hip.quaternion).add(base);
+   const knee=mix(joint,ankle,.52).add(pitcher?V(j*.045,j===-1?.19*kick:0,.094+kick*.136):V(.137-.07*swing,0,j*.053-.12*swing));
+   segment(thigh,joint,knee);segment(shin,knee,ankle);foot.position.copy(ankle);foot.rotation.y=pitcher?j*.24:1.45-j*.29+.81*swing;
+   let sh=V(j*.217,.364,0).applyQuaternion(torso.quaternion).add(base);
+   let target,elbow;
+   if(pitcher){
+    target=j>0?V(.074+.204*release,1.24+.149*release-.69*through+.35*Math.sin(Math.PI*release),.33+release*.9-.82*Math.sin(Math.PI*release)+.51*through):V(-.113-.145*release,1.235+.16*kick-.43*release,.41+.55*release);
+    elbow=mix(sh,target,.48).add(V(j*.17,release*.21-.16,-.145));if(j>0)ball.position.copy(target).add(V(0,.043,.053))
+   }else{
+    target=h.clone().addScaledVector(dir,-j*.058);
+    let delta=target.clone().sub(sh),l=delta.length();delta.normalize();
+    let bend=V(.75,-.74,-j*1.15);
+    bend.addScaledVector(delta,-bend.dot(delta)).normalize();
+    elbow=mix(sh,target,.51).addScaledVector(bend,Math.sqrt(Math.max(.004,.324**2-l*l/4)));elbow.z+=-j*.082*swing;elbow.x=Math.max(elbow.x,.24*swing);
+   }
+   segment(arm,sh,elbow);segment(fore,elbow,target);hand.position.copy(target);hand.rotation.z=-j*.29
+  }
+ }
+ return g=>{models.forEach(m=>m.root.visible=false);if(!g.field){pose(g,false);pose(g,true)}};
+}
+

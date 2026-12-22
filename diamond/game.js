@@ -112,7 +112,7 @@ class Match{
    }
    return this.finish('볼')
   }
-  this.hit=hit;this.ball=hit.b;this.fx('crack',hit.sweet);
+  this.hit=hit;this.ball=hit.b;this.fx(hit.foul?'foul':this.swing===3?'bunt':'crack',hit.sweet,Math.sign(hit.b.vx)*.28);
   if(hit.foul){this.s=Math.min(2,this.s+1);return this.finish('파울')}
   this.stats[1]++;this.phase('impact');
   this.fore=forecast(this.ball);
@@ -148,8 +148,8 @@ class Match{
   const b=this.ball,a=this.active;
   if(!this.pick){
    const wall=b.wall,n=b.bounces;advance(b,d);
-   if(b.wall>wall)this.fx('wall');
-   if(b.bounces>n&&n<3)this.fx('bounce');
+   if(b.wall>wall)this.fx('wall',1,Math.sign(b.x)*.6);
+   if(b.bounces>n&&n<3)this.fx('bounce',1/(n+1),Math.sign(b.x)*.45);
    if(b.hr){
     this.stats[2]++;this.loaded.fill(false);this.score[this.side]+=this.runners.length;
     this.last=this.runners.length+'점 · 담장 통과 '+Math.round(Math.hypot(b.x,b.y))+' m';
@@ -164,7 +164,7 @@ class Match{
    a.x+=vx*stride;a.y+=vy*stride;a.run=stride>.001?this.t:0;
    if(a.run)a.dir=Math.atan2(vx,vy);a.dive=Math.max(0,a.dive-d);
    if(this.t>.1&&b.h<2.15&&dist(a,b)<(a.dive>.23?2.65:1.37)){
-    this.fx('mitt');this.pick=a;this.take=this.t;a.run=0;
+    this.fx('catch',1,Math.sign(a.x)*.4);this.pick=a;this.take=this.t;a.run=0;
     if(!b.bounces&&!b.wall){this.caught=true;return this.finish('플라이 아웃',true,1)}
     if(this.queue)this.send();
    }
@@ -186,7 +186,7 @@ class Match{
   const a=this.pick,base=this.queue>0?this.queue:this.suggestion,end=bases[base];
   const l=Math.hypot(end[0]-a.x,end[1]-a.y);
   this.pass={base,end,at:this.t+.19+(a.dive>.1?.23:0),duration:Math.max(.08,l/(this.side?34:32*this.rate**.45)),x:a.x,y:a.y};
-  a.dir=Math.atan2(end[0]-a.x,end[1]-a.y);this.fx('pitch');
+  a.dir=Math.atan2(end[0]-a.x,end[1]-a.y);this.fx('throw');
  }
  settle(base){
   // A throw that beats a runner to their target also beats a queued advance.
@@ -206,7 +206,7 @@ class Match{
  }
  finish(label,done=false,out=0){
   this.label=label;this.done=done;this.outs+=out;this.hold=label==='홈런'?2.45:done?1.54:1.04;
-  this.phase('result');if(done)this.fx(out?'out':'cheer');
+  this.phase('result');if(done)this.fx(out?'out':label.includes('홈런')?'homer':'cheer');else if(label==='스트라이크'||label==='헛스윙')this.fx('strike');
  }
  next(){
   if(this.practice){this.b=this.s=this.outs=0;this.loaded.fill(false);this.score.fill(0);return this.reset()}

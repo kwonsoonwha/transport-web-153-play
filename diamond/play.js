@@ -1,14 +1,16 @@
 'use strict';
 const $=id=>document.getElementById(id),key=keyName;
 let game,draw,paused=false,last=0,lag=0,sx=0,sy=0,stickId,burst=0,force=0,theme=-1;
-const keys=new Set();
+const keys=new Set(),faces=new Image();
+faces.src='roster.webp';
+const coarse=matchMedia('(pointer:coarse)');
 function axis(){
  const dir=a=>prefs.keys[a].some(k=>keys.has(k))?1:0;
  return {x:sx||dir('right')-dir('left'),y:sy||dir('up')-dir('down')}
 }
 function clearInput(){keys.clear();sx=sy=0;stickId=null;$('knob').style.transform=''}
-function effect(k,q){
- audioRack.fx(k,q);
+function effect(k,q,pan){
+ audioRack.fx(k,q,pan);
  if(k==='crack'){burst=.49;force=.35+q*.65}
  if(k==='wall'){burst=.22;force=.45}
 }
@@ -142,6 +144,19 @@ function overlay(c,g,pr){
  }
  if(g.hit){box(1207,176,365,95);text('타구  '+g.hit.v+' km/h   •   '+g.hit.angle+'°',1390,205,26,yellow);text('거리  '+Math.round(Math.hypot(g.ball.x,g.ball.y))+' m',1390,246,26)}
  else if(g.p&&['pitch','result'].includes(g.state)){box(1240,175,332,57);text(Physics.pitches[g.p.index][0]+'   '+g.p.speed+' km/h',1406,205,27)}
+ if(!g.field&&g.state!=='change'&&faces.naturalWidth&&(!coarse.matches||g.state==='ready')){
+  let n=g.line[side]%3,w=faces.naturalWidth/3,h=faces.naturalHeight/2;
+  const mobile=coarse.matches,scale=mobile?.66:1;
+  c.save();c.translate(mobile?1276:1176,mobile?269:596);c.scale(scale,scale);
+  const accent=side?'#ffb64d':mint;
+  c.beginPath();c.moveTo(29,0);c.lineTo(393,0);c.lineTo(393,184);c.lineTo(0,184);c.closePath();c.clip();
+  c.fillStyle=navy;c.fillRect(0,0,394,185);
+  c.drawImage(faces,n*w+4,side*h+4,w-8,h-8,-9,-2,230,193);
+  c.fillStyle=accent;c.fillRect(218,0,5,182);c.fillRect(0,180,393,4);
+  text(side?'FOXES':'BOLTS',309,34,27,accent);text('#'+jerseyNos[g.line[side]],309,91,55);
+  text((g.line[side]+1)+'번 타자',309,147,24);
+  c.restore()
+ }
  if(burst>0){
   c.save();c.globalCompositeOperation='lighter';
   for(let i=0;i<64*prefs.particles/100;i++){

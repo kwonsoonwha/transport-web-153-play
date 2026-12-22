@@ -1,53 +1,154 @@
 'use strict';
+// Web Audio. The park recording atlas has six short impacts, a crowd bed and a roar.
 const audioRack=(()=>{
- let ac,bus={},mixing,noise,timer,end,master,step;
+ const atlas=fetch('ballpark.mp3').then(r=>{if(!r.ok)throw Error('audio');return r.arrayBuffer()}).catch(()=>null);
+ let ac,bus={},master,mixState,duck,wet,sample,ready,clock,stopAt,next,tick,theme,kit={},bed=null,gen=0,previous={};
+ const playing=new Set(),groups=['bgm','shot','boom','crowd','ui'];
+ function now(){return ac.currentTime}
  function start(){
-  if(ac){if(ac.state==='suspended')ac.resume();return}
-  ac=new AudioContext();master=ac.createGain();
-  const limiter=ac.createDynamicsCompressor();master.connect(limiter);limiter.connect(ac.destination);
-  for(const k of ['bgm','shot','boom','ui']){bus[k]=ac.createGain();bus[k].connect(master)}
-  noise=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate);const d=noise.getChannelData(0);
-  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-  mix(mixing||prefs);
- }
- function mix(m){mixing=m;if(!ac)return;master.gain.setTargetAtTime(m.mute?0:m.master/100,ac.currentTime,.01);for(let k in bus)bus[k].gain.setTargetAtTime(m[k]/100,ac.currentTime,.02)}
- function note(k,h,to,len,amp,delay=0,shape='sine',pan=0,attack=.003){
-  const t=ac.currentTime+delay,g=ac.createGain(),sp=ac.createStereoPanner(),n=shape==='noise';
-  const s=n?ac.createBufferSource():ac.createOscillator();let f;
-  if(n){s.buffer=noise;f=ac.createBiquadFilter();f.type='bandpass';f.Q.value=.72;s.connect(f);f.connect(g)}
-  else{s.type=shape;f=s;s.connect(g)}
-  f.frequency.setValueAtTime(h,t);f.frequency.exponentialRampToValueAtTime(to,t+len);
-  g.gain.setValueAtTime(.00001,t);g.gain.linearRampToValueAtTime(amp,t+attack);g.gain.exponentialRampToValueAtTime(.0001,t+len);
-  sp.pan.value=pan*mixing.stereo/100;g.connect(sp);sp.connect(bus[k]);s.start(t,n?Math.random()*.2:0);s.stop(t+len+.01)
- }
- function fx(k,q=.7){
-  if(!ac)return;const jitter=.95+Math.random()*.1;
-  if(k==='crack'){
-   note('shot',4300,950,.14,.97);note('shot',290*jitter,103,.23,1);
-   note('shot',3800,610,.17,1.3,0,'noise');note('shot',934*jitter,688,.18,.39,0,'triangle');
-   for(let i of [-1,1])note('shot',1900,420,.38,.25*q,.115+i*.022,'noise',i);
-   if(q>.76)fx('cheer');
-  }else if(k==='pitch'||k==='swish')note('shot',k==='pitch'?480:980,4400,.23,.38,0,'noise',-.34,.078);
-  else if(['mitt','bounce','wall'].includes(k)){
-   let a=k==='bounce'?.32:1;note('boom',226*jitter,60,.21,.79*a);note('boom',1900,210,.19,a,0,'noise',.37);
-  }else if(k==='cheer'){
-   for(let j of [-1,1]){note('boom',480,950,2.46,.45,.05,'noise',j,.37);note('boom',1470,2100,1.72,.16,.12,'noise',j,.33)}
-   for(let i=0;i<4;i++)note('ui',[392,523,659,784][i],780,.48,.1,.12*i,'triangle')
-  }else if(k==='out'){note('ui',370,363,.2,.22,0,'triangle');note('ui',261,190,.44,.21,.15,'triangle')}
-  else note('ui',580,910,.19,.17)
- }
- function stop(){clearInterval(timer);clearTimeout(end)}
- function music(theme){
-  start();stop();step=0;
-  function beat(){
-   let i=step++%32,root=(theme?[110,130.8,146.8,98]:[130.8,98,110,87.3])[i>>3],r=[1,1.5,2,2.5,3,2,1.5,1.125][(i+2*(i>>3))%8];
-   if(!(i%2)){note('bgm',root,root,.33,.135,0,'triangle');note('bgm',2*r*root,2*r*root,.26,.066,0,'triangle',i%4?-.5:.5)}
-   if(i%4===0)note('bgm',130,40,.19,.15);if(i%4===2)note('bgm',2600,590,.18,.1,0,'noise');
-   note('bgm',7900,5600,.07,.051,0,'noise',.56)
+  if(ac){if(ac.state==='suspended'&&!ac.startRendering)ac.resume();return ready}
+  ac=new AudioContext({latencyHint:'interactive'});
+  const limiter=ac.createDynamicsCompressor();
+  Object.assign(limiter.threshold,{value:-9});limiter.ratio.value=5;limiter.knee.value=7;limiter.attack.value=.002;limiter.release.value=.19;
+  master=ac.createGain();master.connect(limiter).connect(ac.destination);
+  duck=ac.createGain();
+  for(const k of groups){bus[k]=ac.createGain();bus[k].connect(k==='bgm'?duck:master)}
+  duck.connect(master);mix(mixState||prefs);
+  const ir=ac.createBuffer(2,Math.ceil(ac.sampleRate*1.26),ac.sampleRate);
+  for(let ch=0;ch<2;ch++){
+   let a=ir.getChannelData(ch);
+   for(let i=0;i<a.length;i++){let t=i/ac.sampleRate;if(t>.049)a[i]=(Math.random()*2-1)*Math.exp(-t*4.9)*.13}
+   for(let [t,v] of [[.065,2.8],[.128,1.75],[.246,.96],[.323,.62]])a[Math.floor((t+ch*.013)*ac.sampleRate)]=v
   }
-  beat();timer=setInterval(beat,theme?132:149)
+  wet=ac.createConvolver();wet.buffer=ir;wet.connect(master);
+  for(const k of ['shot','boom','ui','bgm']){
+   const echo=ac.createGain();echo.gain.value={shot:.45,boom:.31,ui:.16,bgm:.13}[k];bus[k].connect(echo).connect(wet)
+  }
+  prepare();ready=atlas.then(d=>d?ac.decodeAudioData(d):null).then(b=>{sample=b}).catch(()=>{sample=null});
+  return ready
  }
- function preview(k,i){start();stop();if(k==='bgm'){music(i);end=setTimeout(stop,8000)}else fx(k==='shot'?'crack':k==='boom'?'mitt':'select')}
- return {mix,fx,stop,music,preview,start}
+ function mix(m){
+  mixState=m;if(!ac)return;
+  master.gain.setTargetAtTime(m.mute?0:m.master/100,now(),.012);
+  for(let k of groups)bus[k].gain.setTargetAtTime((m[k]??60)/100,now(),.012)
+ }
+ function synth(length,fn){
+  const rate=32000,b=ac.createBuffer(1,Math.round(rate*length),rate),a=b.getChannelData(0);
+  for(let i=0;i<a.length;i++)a[i]=fn(i/rate,i,a)*Math.min(1,i/52,(a.length-i)/280);
+  return b
+ }
+ const sin=t=>Math.sin(t*Math.PI*2),exp=Math.exp,rnd=()=>2*Math.random()-1;
+ function prepare(){
+  kit.kick=synth(.49,t=>Math.tanh((sin(53*t+2.3*(1-exp(-t*48)))+.26*rnd()*exp(-t*170))*1.9)*exp(-t*8.8));
+  let lo=0,mid=0;
+  kit.snare=synth(.34,t=>{let r=rnd();lo+=.45*(r-lo);mid+=.15*(lo-mid);return ((lo-mid)*1.65+(sin(184*t+.31*(1-exp(-110*t)))+.42*sin(327*t))*exp(-t*21))*.76*exp(-t*11)});
+  kit.hat=synth(.195,t=>{let r=rnd();lo+=.65*(r-lo);return (r-lo)*exp(-t*29)});
+  kit.crash=synth(1.9,t=>{let r=rnd();lo+=.54*(r-lo);return (r-lo+sin(6135*t)*.08+sin(3992*t)*.07)*exp(-t*2.55)});
+  kit.swoop=synth(.31,t=>{let v=exp(-((t-.14)**2)*232);lo+=(rnd()-lo)*(.018+.18*v);mid+=(lo-mid)*.067;return (lo-mid)*v*2.26});
+  kit.thump=synth(.32,t=>(sin(89*t+.63*(1-exp(-t*54)))+.25*rnd()*exp(-t*98))*exp(-20*t));
+  kit.wall=synth(.54,t=>{lo+=(rnd()-lo)*.034;return (lo*2.4+sin(108*t)*.33+sin(76*t)*.32)*exp(-10*t)});
+  kit.bounce=synth(.18,t=>{lo+=(rnd()-lo)*.29;return (sin(157*t+.87*(1-exp(-t*142)))*.71+lo)*exp(-t*47)});
+  kit.wood=synth(.24,t=>(.52*sin(483*t)+.49*sin(1124*t)+.29*sin(2384*t)+rnd()*exp(-t*187))*exp(-t*56));
+  kit.bass=synth(.94,t=>Math.tanh((sin(82.407*t)+.36*sin(164.81*t)+.28*sin(247.2*t)*exp(-t*4)+.14*sin(411.9*t))*1.45)*exp(-t*3.8));
+  // Plucked steel string and two slightly detuned brass voices, based on A3.
+  let pluck=Array.from({length:145},()=>rnd());
+  kit.guitar=synth(1.56,(t,i)=>{let j=i%145;pluck[j]=.497*(pluck[j]+pluck[(j+1)%145]);return Math.tanh(pluck[j]*3.2+sin(220*t)*.22)*exp(-t*1.87)});
+  kit.brass=synth(1.21,t=>{
+   let env=Math.min(1,t*32)*exp(-t*1.92),a=220*t-.078*(1-exp(-t*82))+.035*sin(t*5);
+   let y=0;for(let i=1;i<11;i++)y+=(sin(i*a)+sin(i*(a*1.005+.04)))*[0,.35,.32,.21,.17,.116,.097,.05,.028,.026,.015][i]*exp(-t*i*.41);
+   return Math.tanh(y)*env
+  });
+  kit.organ=synth(1.5,t=>(sin(220*t)*.46+sin(440*t)*.27+sin(660*t)*.16+sin(110*t)*.13+sin(882*t)*.08)*exp(-t*.99))
+ }
+ function play(k,b,at,vol,rate=1,pan=0,length,offset=0,repeat=false,fade=.002){
+  if(!b||!ac)return;
+  const s=ac.createBufferSource(),g=ac.createGain(),p=ac.createStereoPanner();
+  s.buffer=b;s.playbackRate.value=rate;p.pan.value=pan*mixState.stereo/100;
+  let duration=length||((b.duration-offset)/rate);
+  s.connect(g).connect(p).connect(bus[k]);g.gain.value=0;
+  g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol,at+fade);
+  if(repeat){s.loop=true;s.loopStart=offset;s.loopEnd=offset+length}
+  else{
+   const end=at+duration;
+   g.gain.setValueAtTime(vol,Math.max(at+fade,end-Math.min(.052,duration*.32)));g.gain.linearRampToValueAtTime(0,end);s.stopAt=end
+  }
+  s.onended=()=>playing.delete(s);playing.add(s);s.start(at,offset);if(!repeat)s.stop(s.stopAt);return s
+ }
+ function variant(key){
+  const v=((previous[key]??-1)+1+(Math.random()<.46?1:0))%3;previous[key]=v;return v
+ }
+ function pop(k,i,t,v,rate,pan){
+  if(sample)play(k,sample,t,v,rate,pan,.46/rate,.5*i+.023);
+  else play(k,i<3?kit.wood:kit.bounce,t,v,rate,pan)
+ }
+ function crowd(t,vol,len){
+  if(!sample)return;
+  play('crowd',sample,t,vol,1.01,-.65,len,11.17,false,.17);
+  play('crowd',sample,t+.053,vol*.9,.94,.65,len,12.15,false,.23)
+ }
+ function pitch(midi,ref=57){return 2**((midi-ref)/12)}
+ function riff(notes,t,beat=.119,v=.24){
+  notes.forEach((n,i)=>{if(n)play('ui',kit.brass,t+i*beat,v,pitch(n),.13,i===notes.length-1?.49:beat*.98)})
+ }
+ function fx(name,q=.7,pan=0){
+  if(!ac)return;
+  const t=now(),r=1+.046*rnd();
+  if(name==='crack'||name==='foul'||name==='bunt'){
+   const bunt=name==='bunt',foul=name==='foul',power=bunt?.24:foul?.49:.59+.58*q;
+   pop('shot',variant('bat'),t,2.12*power,r*(bunt?.78:foul?1.16:1.08-.13*q),pan);
+   play('shot',kit.thump,t+.002,.62*power,bunt?1.6:.93,pan);
+   play('shot',kit.wood,t+.003,.81*power,r,pan);
+   if(!bunt&&!foul&&q>.71){pop('shot',1,t+.124,.17,.92,-.78);crowd(t+.21,.33,1.51)}
+   duck.gain.cancelScheduledValues(t);duck.gain.setValueAtTime(.36,t);duck.gain.linearRampToValueAtTime(1,t+.87)
+  }else if(name==='mitt'||name==='catch'){
+   let i=variant('mitt');pop('boom',3+i,t,i===2?.52:1.17,r*(name==='catch'?.9:1.03),pan);
+   play('boom',kit.thump,t+.003,.47,1.41*r,pan)
+  }else if(name==='throw'||name==='pitch'||name==='swish'){
+   let swing=name==='swish';play('shot',kit.swoop,t,swing?.65:.36,r*(swing?1.39:name==='throw'?1.19:.86),swing?-.32:pan)
+  }else if(name==='wall'){play('boom',kit.wall,t,1,r,pan);play('boom',kit.thump,t+.04,.51,.77,pan)}
+  else if(name==='bounce'){play('boom',kit.bounce,t,.38*q,.8+r*.22,pan);play('boom',kit.hat,t+.007,.2*q,.53,pan)}
+  else if(name==='homer'){crowd(t,.66,4.2);riff([60,64,67,72,0,67,72,76],t+.06,.132,.42);play('ui',kit.crash,t,.32)}
+  else if(name==='cheer'){crowd(t,.52,2.12);riff([60,67,72],t+.097,.086,.31)}
+  else if(name==='out'){riff([55,50,43],t+.073,.102,.33);play('ui',kit.snare,t+.081,.18);crowd(t,.23,.87)}
+  else if(name==='strike'){play('ui',kit.organ,t+.06,.26,pitch(65),0,.14);play('ui',kit.organ,t+.171,.24,pitch(58),0,.18)}
+  else{play('ui',kit.guitar,t,.27,1.5,0,.16);play('ui',kit.organ,t+.044,.21,2,0,.149)}
+ }
+ function beat(i,t,unit){
+  const j=i%16,bar=Math.floor(i/16)%16;
+  const root=(theme?[38,38,34,36,38,41,36,33]:[36,31,33,29,36,40,29,31])[bar%8];
+  const minor=theme?[0,1,4,7].includes(bar%8):[2,5].includes(bar%8);
+  const chord=[root+12,root+12+(minor?3:4),root+19,root+24];
+  const hit=(name,v,r=1,pan=0,len)=>play('bgm',kit[name],t,v,r,pan,len);
+  if([0,6,8,11].includes(j))hit('kick',.29);
+  if(j===4||j===12||bar%4===3&&j>=14)hit('snare',.235,.96+.03*rnd(),-.12);
+  if(!(j%2))hit('hat',j%4?.15:.088,1+.08*rnd(),.52);
+  if(!j&&bar%4===0)hit('crash',.15,.89,-.46);
+  if([0,3,6,8,10,14].includes(j))hit('bass',.162,pitch(root+(j===10?7:j===14?12:0),40),0,unit*2.25);
+  if([0,2,6,9,12,14].includes(j))hit('guitar',.12,pitch(chord[(j/2|0)%4]),-.54,unit*2.83);
+  if([2,6,10,14].includes(j))for(let n of chord.slice(0,3))hit('organ',.059,pitch(n+12),.38,unit*1.66);
+  if(bar%4===0||bar%4===2||bar===15){
+   let index=(theme?[3,-1,2,-1,1,2,0,-1]:[0,-1,1,2,-1,3,2,-1])[j/2];
+   if(index>=0)hit('brass',.117,pitch(chord[index]+(bar>=8?7:0)),.14,unit*2.54)
+  }
+ }
+ function stop(){
+  clearInterval(clock);clearTimeout(stopAt);gen++;bed=null;
+  for(let s of playing)try{s.stop()}catch{}playing.clear()
+ }
+ function music(i,preview=false){
+  start();stop();theme=i;next=now()+.043;tick=0;
+  const id=gen,unit=60/(i?122:112)/4;
+  if(!preview)ready.then(()=>{if(sample&&id===gen)bed=play('crowd',sample,now(),.175,1,0,7.63,3.146,true,.64)});
+  function pump(){
+   if(next<now()-.1)next=now()+.01;
+   while(next<now()+.148){beat(tick++,next,unit);next+=unit}
+  }
+  pump();clock=setInterval(pump,48)
+ }
+ function preview(k,i){
+  start();stop();let id=gen;
+  if(k==='bgm'){music(i,true);stopAt=setTimeout(stop,8000)}
+  else ready.then(()=>{if(gen!==id)return;if(k==='crowd')crowd(now(),.84,2);else if(k==='ui')riff([55,50,43],now(),.102,.33);else fx(k==='shot'?'crack':'mitt',.66)})
+ }
+ return {start,stop,mix,music,preview,fx}
 })();
-
