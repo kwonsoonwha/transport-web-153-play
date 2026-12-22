@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>호넷 드라이브 · 바다 오락실</title>
+<link rel="preload" href="cover.webp" as="image">
+<style>
+*{box-sizing:border-box;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;background:#040610;color:#fff;font:700 14px "Malgun Gothic",sans-serif;display:flex;flex-direction:column;justify-content:center;align-items:center;height:100dvh;overflow:hidden}
+header{height:42px;display:flex;align-items:center;width:min(100%,calc((100dvh - 42px)*16/9));padding:0 10px;gap:10px;font-size:clamp(11px,1.15vw,16px)}
+header a{color:#8be4ef;text-decoration:none}header b{color:#ffe3a1}header small{margin-right:auto;color:#78879c;font:12px monospace}
+button{background:#0d1522;border:1px solid #374662;font:inherit;color:#e8f3ff;cursor:pointer;border-radius:3px;padding:.39em .7em}
+button:hover,button:focus-visible{color:#ffe2a1;border-color:#ffc542}
+main{width:min(100vw,calc((100dvh - 42px)*16/9));aspect-ratio:16/9;position:relative;isolation:isolate;container-type:inline-size;background:#050911}
+canvas{display:block;width:100%;height:100%}
+#pixels{image-rendering:pixelated}
+.layer,#overlay{position:absolute;inset:0}
+#overlay{display:flex;flex-direction:column;justify-content:center;align-items:center;background:linear-gradient(#010411a1,#050719ef 40%,#05091be8 72%,#030614a9);text-align:center;gap:1.45cqw}
+#overlay.home{background:linear-gradient(90deg,#030615e8,#03061591 29%,transparent 57%),url("cover.webp") center/cover;align-items:flex-start;padding-left:5cqw;text-align:left}
+#logo{width:40cqw;height:auto;filter:drop-shadow(0 5px 2px #01030b)}
+#kicker{color:#80f3ff;letter-spacing:.22em;font-size:1.47cqw;text-shadow:0 2px 3px black}
+h1{margin:0;color:#ffcb50;font-size:5cqw;letter-spacing:-.05em}
+p{margin:0;color:#f2eeed;line-height:1.7;font-size:1.65cqw;white-space:pre-line;text-shadow:1px 2px 2px black}
+.home p{font-size:1.56cqw;color:#fff3cf}
+#best{color:#ffc559;font:bold 1.43cqw monospace;letter-spacing:.11em}
+nav{display:flex;gap:1cqw;margin:.5cqw 0}
+nav button{font-size:1.95cqw;border-radius:0;min-width:12cqw;padding:.7em 1.1em;border-color:#5d7a95;background:#0a1021ec;clip-path:polygon(7% 0,100% 0,100% 78%,93% 100%,0 100%,0 22%)}
+#start{background:linear-gradient(#fff28e,#ffbc24 53%,#fe9522);color:#231424;font-weight:900;padding-inline:1.65em}
+#start:hover{filter:brightness(1.18)}
+#pad{position:absolute;inset:0;display:none;pointer-events:none}
+.touch #pad{display:block}
+#stick,#pad button{position:absolute;pointer-events:auto;bottom:3%;border-radius:100%;border:2px solid #b1edffc9;background:#061422ac;box-shadow:0 0 0 3px #0612229a,inset 0 0 13px #4177c995}
+#stick{width:17cqw;aspect-ratio:1;left:2.5%;background:radial-gradient(#07111ea8,#13233aa8);display:grid;place-items:center}
+#stick svg{width:92%;height:92%;position:absolute}
+#knob{width:45%;height:45%;border-radius:100%;background:radial-gradient(at 37% 28%,#b9ffff,#306482 46%,#0e253c 67%);border:1px solid #8baecc}
+#pad button{width:10cqw;aspect-ratio:1;right:3%;color:#55f6fc;padding:1.7cqw}
+#pad .fire{width:13cqw;border-color:#ffe296;color:#ffbd40;right:2.5%}
+#pad .swap{right:18%}
+#pad .bomb{right:10%;bottom:30%;color:#ff7777;border-color:#ff8a86}
+#pad button.held{background:#397092df;box-shadow:0 0 14px #51dfff}
+#pad svg{display:block;width:100%;height:100%;filter:drop-shadow(0 1px 2px #000)}
+@media(max-height:540px){header{height:30px;width:min(100%,calc((100dvh - 30px)*16/9))}main{width:min(100vw,calc((100dvh - 30px)*16/9))}header button{padding:.23em .55em}}
+@media(max-width:740px){header{gap:5px;padding:0 4px}header small{font-size:9px}#kicker,#best{font-size:1.9cqw}nav button{font-size:2.5cqw}p,.home p{font-size:2.04cqw}}
+@media(orientation:landscape) and (pointer:coarse){
+ #stick{left:calc(1% - min(14cqw,50vw - 50cqw));width:15cqw}
+ #pad .fire{right:calc(1% - min(12cqw,50vw - 50cqw))}
+ #pad .swap{right:calc(16% - min(12cqw,50vw - 50cqw))}
+ #pad .bomb{right:calc(5% - min(12cqw,50vw - 50cqw))}
+}
+@media(orientation:portrait) and (pointer:coarse){
+ body{justify-content:flex-start;padding-top:6vh}#pad{top:110%;height:77%}#stick{width:34cqw}#pad button{width:18cqw;padding:3cqw}#pad .fire{width:24cqw}#pad .swap{right:29%}#pad .bomb{bottom:65%;right:16%}
+ .touch #overlay:not(.home){inset:0 0 auto;height:110cqw}.touch #overlay p{font-size:3.2cqw}.touch nav button{font-size:3.5cqw}.touch #overlay.home p{font-size:2.2cqw}
+}
+</style></head>
+<body>
+<header><a href="../arcade/">‹ 로비</a><b>호넷 드라이브</b><small>1.0.0</small><button id="audio">소리 켜짐</button><button id="pause">일시 정지</button><button id="full">전체 화면</button></header>
+<main>
+<canvas id="pixels" width="512" height="288" aria-label="비행 슈팅"></canvas><canvas class="layer" id="hud" width="1536" height="864"></canvas>
+<div id="pad" hidden>
+<div id="stick" aria-label="비행 방향"><svg viewBox="0 0 100 100" fill="#bdeafa"><path d="M40 18 50 6 60 18ZM18 40 6 50 18 60ZM82 40 94 50 82 60ZM40 82 50 94 60 82Z"/></svg><div id="knob"></div></div>
+<button class="fire" aria-label="사격"><svg viewBox="0 0 40 40" fill="currentColor"><path d="M2 19 26 10Q35 10 39 15Q37 21 29 23L3 24 19 20ZM4 12 24 6 14 12ZM6 32 30 26 22 31Z"/></svg></button>
+<button class="swap" aria-label="무기 전환"><svg viewBox="0 0 40 40" fill="currentColor"><path d="M1 18 9 10H26V4L39 14 26 24V18ZM39 23 31 31H14V37L1 27 14 17V23Z"/></svg></button>
+<button class="bomb" aria-label="폭탄"><svg viewBox="0 0 40 40" fill="currentColor"><path d="M21 1 24 13 36 6 29 17 40 22 28 24 33 36 22 28 17 40 15 28 3 34 10 23 0 18 12 16 7 4 17 12Z"/><circle fill="white" cx="20" cy="20" r="5"/></svg></button>
+</div>
+<section id="overlay" class="layer home"><span id="kicker"></span><canvas id="logo" width="920" height="410"></canvas><h1></h1><p></p><nav><button id="start"></button><button id="alt"></button></nav><span id="best"></span></section>
+</main>
+<script src="engine.js"></script><script src="art.js"></script><script src="play.js"></script>
+</body></html>
