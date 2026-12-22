@@ -237,7 +237,7 @@ function DiamondMotion(T){
   shape(orb,white,0,0,0,.059,.059,.059,0,.16);
   if(!low)for(let j of [-1,1])for(let n=-4;n<=4;n++)shape(orb,'#cf1e32',j*(.024+.0009*n*n),n*.01,.053-n*n*.0012,.007,.003,.004,.55*j);
   bake(root);
-  return {root,pelvis,body,head,eyes,legs,arms,bat,orb,p,role}
+  return {root,pelvis,body,head,eyes,legs,arms,bat,orb,p,role,low}
  }
  const models=new Map();
  function seg(m,a,b){
@@ -285,6 +285,10 @@ function DiamondMotion(T){
  function arm(m,i,target,pole,rx=0,ry=0,rz=0){
   const {u,l,h,j}=m.arms[i],p=m.p;
   const sh=link(V(.225*j*p.build,.371,.002),m.body);
+  if(!m.low&&(m.role==='pitch'||m.role==='catch')){
+   const delta=target.clone().sub(sh);
+   if(delta.lengthSq()>.668**2)target.copy(sh).add(delta.setLength(.668))
+  }
   const elbow=joint(sh,target,pole,.336);
   seg(u,sh,elbow);seg(l,elbow,target);h.position.copy(target);h.rotation.set(rx,ry,rz,'YXZ');
   u.scale.x=u.scale.z=l.scale.x=l.scale.z=.97+(p.build-1)*.64
@@ -397,7 +401,7 @@ function DiamondMotion(T){
   const load=pulse(t,[.13,.07,.22][form],.44,.49,.83);
   const plant=ramp(t,.465,.894)*(1-ramp(t,1.38,1.72));
   const throwQ=ramp(t,.72,1.12),finish=ramp(t,1,1.31),recover=ramp(t,1.32,1.72);
-  const toss=g.returnPitch?ramp(g.t,.37,.81):0;
+  const toss=g.returnPitch?pulse(g.t,.37,.81,.85,1.025):0;
   const settle=t=>t*(1-recover);
   const knee=[.415,.641,.225][form]*load;
   const drive=settle(ramp(t,.56,1.085)),sway=.016*sin(beat);
@@ -411,42 +415,86 @@ function DiamondMotion(T){
   const high=form===0?.467:form===1?.28:.101;
   const start=V(.03,set,.391);
   const palm=path(t,[[0,...start.toArray()],[.26,-.02,1.23+high,.28],[.445,-.09,1.28,.21],[.63,.207,1.19,.584],[.81,.195,1.257,.911],[1,.246,1.071,.668],[1.25,.203,.916,.447],[1.72,.014,1.18,.425]]);
-  const hand=path(t,[[0,-.062,set,.29],[.26,-.127,1.22+high,.221],[.445,-.174,1.28,.17],[.602,-.329,.863,-.376],[.747,-.581,1.126,-.421],[.849,-.597,1.549,-.235],[.945,-.425,1.871,.342],[1,-.226,1.725,.917],[1.109,.157,1.068,1.307],[1.285,.368,.652,1.035],[1.72,-.211,1.006,.233]]);
+  const hand=path(t,[[0,-.062,set,.29],[.26,-.127,1.22+high,.221],[.445,-.174,1.28,.17],[.602,-.329,.863,-.376],[.747,-.581,1.126,-.421],[.849,-.597,1.549,-.235],[.945,-.425,1.871,.342],[1,-.226,1.608,.74],[1.109,.157,1.068,1.307],[1.285,.368,.652,1.035],[1.72,-.211,1.006,.233]]);
   if(toss)palm.lerp(V(.14,1.365,.47),toss);
+  const close=g.returnPitch?pulse(g.t,.85,.925,.96,1.03):0;
+  m.arms[1].h.scale.set(1-.19*close,1-.065*close,1+.11*close);
+  if(g.returnPitch){
+   palm.y-=.068*close;
+   const setAgain=ramp(g.t,.855,1.025);
+   hand.lerp(V(-.062,set,.29),setAgain);palm.lerp(start,setAgain)
+  }
   arm(m,0,hand,V(-1,-.69+1.75*pulse(t,.54,.82,1,1.16),-.56),-.24,.05,.18);
   arm(m,1,palm,V(.92,-.98,-.3),.10,.11,.19-.7*plant);
   m.orb.position.copy(hand).add(V(-.025,.028,.061));m.orb.visible=wind&&w>.458;
-  return {m,palm:at(m,palm),release:at(m,V(-.251,1.753,.978))}
+  return {m,palm:at(m,palm),release:at(m,V(-.251,1.636,.801))}
  }
  function catcherPose(g,zone){
-  const p=g.f[1].player,m=place(p,'catch',240,304,86,1,313);
+  const p=g.f[1].player,m=place(p,'catch',240,309,92,1,313);
   const t=g.time,rec=g.state==='receive'||g.state==='result'&&g.received;
   const back=g.returnPitch,after=back?g.t:0;
-  const wear=rec?g.state==='receive'?g.t:g.t+.245:0;
-  const reach=rec?ramp(wear,0,.092):0;
-  const take=g.received?ramp(wear-g.mittTime,0,.15):0;
-  const dest=g.p?zone(g.p.x,0,g.p.h):[240,157],shift=clamp((dest[0]-240)/90,-.46,.46);
-  const aim=rec?1:g.state==='pitch'?ramp(g.t/g.p.t,.6,1):0;
-  const transfer=ramp(after,.022,.228),returning=ramp(after,.17,.413),finish=ramp(after,.411,.64),reset=ramp(after,.692,1.14);
-  // Keep both cleats planted. Only a far outside pitch calls for a shuffle.
-  const slide=clamp(dest[0]+27-240,-28,68)*aim*(1-reset);
-  const step=ramp(abs(slide),18,51),shuffle=slide*step*.69;
+  const wear=rec?g.state==='receive'?g.t:g.t+g.motion:0;
+  const pointOfCatch=g.mittPoint;
+  const impact=g.state==='impact',flight=g.state==='pitch'?g.t/g.p.t:0;
+  const hold=impact?1-ramp(g.t,0,.144):1;
+  // A small preshift during flight keeps the mask clear of the strike zone.
+  // Blend from the plate to the incoming trajectory without snapping on a hit.
+  const estimate=g.p?zone(g.p.x,0,g.p.h):[240,157];
+  estimate[1]+=21;
+  const dest=pointOfCatch?zone(pointOfCatch.x,pointOfCatch.y,pointOfCatch.h):estimate;
+  const aim=rec?1:impact?hold:ramp(flight,.55,.98);
+  const approach=rec?sat((g.mittPoint.startY-g.ball.y)/(g.mittPoint.startY-g.mittPoint.y)):0;
+  if(rec){
+   const read=ramp(approach,0,.68);
+   for(let i=0;i<2;i++)dest[i]=estimate[i]+(dest[i]-estimate[i])*read
+  }
+  const lead=impact?hold:ramp(flight,.74,1);
+  const reach=rec?.29+.71*ramp(approach,0,.94):.29*lead;
+  const give=g.received?ramp(wear-g.mittTime,0,.128):0;
+  const transfer=ramp(after,.008,.19),turn=ramp(after,.216,.338);
+  const fire=ramp(after,.307,.46),follow=ramp(after,.411,.6),reset=ramp(after,.64,1.015);
+  const miss=g.spill?ramp(wear-g.mittTime,0,.114):0;
+  const shift=clamp((dest[0]-240)/92,-.68,.68);
+  // Read the location before the ball crosses the plate. Set the outer
+  // foot first, then push through the knees for a letter-high pitch.
+  const lateral=clamp(dest[0]+35-240,-39,92);
+  const slide=lateral*aim*(1-transfer);
+  const step=ramp(abs(lateral),14,58);
+  const shuffle=slide*step*.78;
   m.root.position.x+=shuffle;
-  const high=clamp((190-dest[1])/66,0,1.16);
-  const rise=(.431*reach*high+.211*returning)*(1-reset);
-  const pelvis=V((slide-shuffle)/86+.03*sin(t*2.5),.292+rise+.024*cos(t*3.5),.057);
-  trunk(m,pelvis,PI,PI-.52*returning+.9*finish-.38*reset,.303+.16*finish-.14*reach,.145*shift*aim*(1-reset),PI+.12*shift*aim*(1-reset),.041+.056*sin(t*2),t);
-  for(let j of [-1,1])leg(m,Number(j>0),V(-j*.373,.114+.058*step*sin(aim*PI),-.107),PI-j*.68,0,PI-j*.74);
-  const target=point(m,V(0,0,-.355),dest[0],dest[1]+take*13);
-  if(g.spill)target.x+=.27;
-  const mitt=V(-.389+shift*aim*.6,.976+.13*aim+.043*sin(t*4),-.432).lerp(target,reach);
-  mitt.lerp(V(-.16,1.23,-.451),transfer).lerp(V(-.376,.954,-.361),returning);
-  const hand=V(.178,.622,.093).lerp(mitt,transfer);
-  if(back&&after>.21)hand.copy(path(after,[[.21,-.16,1.23,-.451],[.311,.54,1.47,.156],[.41,.43,1.66,-.533],[.56,-.026,.941,-.659],[.85,.327,.707,.067]]));
-  arm(m,1,mitt,V(-1,-.7,.119),-.19,PI,.12);
+  const height=clamp((309-dest[1])/92-.875,.31,1.16);
+  const elevate=rec?.48+.52*ramp(approach,0,.91):.48*(impact?hold:ramp(flight,.62,1));
+  const ready=.263+.016*cos(t*(3.33+.047*(p.face%6)));
+  const receiveY=ready+(height-ready)*elevate-.07*give;
+  const hipY=receiveY+(.746-receiveY)*transfer+.093*turn-.095*follow;
+  const pelvis=V((slide-shuffle)/92+.022*sin(t*2.5),hipY+(ready-hipY)*reset,.057);
+  const yaw=PI-.56*turn+.86*fire-.30*reset;
+  const lean=.365-.266*elevate+.28*follow+.107*miss;
+  trunk(m,pelvis,PI-.28*turn+.43*fire-.15*reset,yaw,lean+(.365-lean)*reset,.106*shift*aim*(1-transfer),PI+.258*shift*aim*(1-transfer),.04+.04*sin(t*2)+.47*miss+.115*follow-.115*reset,t);
+  for(let j of [-1,1]){
+   const foot=-j* Math.sign(lateral),plant=foot>0?ramp(aim,0,.66):ramp(aim,.35,1);
+   const recover=foot<0?ramp(transfer,0,.69):ramp(transfer,.31,1);
+   const wide=.373-.17*ramp(pelvis.y,.32,.9);
+   const dx=(lateral*step*.78*plant*(1-recover)-shuffle)/92;
+   const lift=step*(sin(plant*PI)+sin(recover*PI))*.084+max(0,pelvis.y-.904);
+   leg(m,Number(j>0),V(-j*wide+dx,.114+lift,-.107),PI-j*.68,0,PI-j*.74)
+  }
+  const target=point(m,V(0,0,-.259),dest[0],dest[1]+give*9);
+  target.x-=Math.sign(g.ball?.x||1)*.19*miss;
+  const idle=V(-.364,.98+.04*sin(t*4),-.403);
+  const pocket=V(-.074,1.169,-.365);
+  const mitt=idle.clone().lerp(target,reach).lerp(pocket,transfer).lerp(V(-.336,1.056,-.413),turn).lerp(idle,reset);
+  const rest=V(.178,.622,.093);
+  const hand=rest.clone().lerp(pocket,transfer);
+  // The throwing hand and mitt meet before the ball changes hands.
+  const release=V(.392,1.543,-.414),seam=V(.026,.05,.047);
+  if(after>.216)hand.copy(path(after,[[.216,...pocket.toArray()],[.309,.529,1.424,.08],[.41,...release.toArray()],[.555,.061,.974,-.49],[.79,...rest.toArray()]]));
+  const squeeze=g.received&&!g.spill?ramp(wear-g.mittTime,0,.065)*(1-turn):0;
+  m.arms[1].h.scale.set(1-.24*squeeze,1-.08*squeeze,1+.12*squeeze);
+  arm(m,1,mitt,V(-1,-.7,.119),-.19-.48*give+.47*transfer,PI+.27*transfer,.12-.18*reach);
   arm(m,0,hand,V(1,-.6+1.2*pulse(after,.226,.333,.407,.47),.28),0,PI,0);
-  if(back&&after>.231&&after<.41){m.orb.position.copy(hand);m.orb.visible=true}
-  return {m,palm:at(m,mitt),from:at(m,V(.43,1.66,-.533)),after}
+  if(back&&after>=.216&&after<.41){m.orb.position.copy(hand).add(seam);m.orb.visible=true}
+  return {m,palm:at(m,mitt),from:at(m,release.add(seam)),after}
  }
  // A stride cycle is measured in metres. The plant phase travels back
  // under the hip, the recovery foot folds up, then swings past the knee.
@@ -669,9 +717,14 @@ function DiamondMotion(T){
   if(b.swing&&g.swing!==3&&b.over>0&&!g.hit&&b.power)stars(b.m.root.position.x,57,b.over);
   if(g.state==='pitch')dust(254,107,g.t/.24,1);
   if(g.state==='receive'&&(!g.received||g.spill)){
-   const u=ramp(g.t,0,.094),p=zone(g.ball.x,g.ball.y,g.ball.h);
-   if(!g.spill)ball(p[0]+(r.palm[0]-p[0])*u,p[1]+(r.palm[1]-p[1])*u,6,g.time*19);
-   else ball(p[0]-63*ramp(g.t,.085,.26),p[1]+115*ramp(g.t,.079,.26),6,g.time*19)
+   ball(...zone(g.ball.x,g.ball.y,g.ball.h),6,g.time*19)
+  }
+  // Occlude the ball progressively as the two sides of the mitt close.
+  // A deflection must stay visible until the field camera takes over.
+  if(g.state==='receive'&&g.received&&!g.spill&&g.t-g.mittTime<.064){
+   const [x,y]=r.palm,gap=7*(1-ramp(g.t-g.mittTime,0,.064));
+   c.save();c.beginPath();c.rect(x-gap,y-7,2*gap,14);c.clip();
+   ball(x,y,6,g.time*19);c.restore()
   }
   if(g.returnPitch&&r.after>=.41&&r.after<.85){
    const u=(r.after-.41)/.44;

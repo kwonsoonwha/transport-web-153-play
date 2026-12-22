@@ -880,7 +880,13 @@ function View(canvas,hud){
   const start=liveGame?.p?.start;
   const q=start&&d>.53?smooth((d-.53)/.47):0;
   const px=240+84*x*k,py=219-111*d**.82-h*68*k;
-  if(!q)return [px,py];
+  if(!q){
+   // Continue down the same camera axis behind home plate. Both the
+   // catcher and the ball use this projection, including the 2D fallback.
+   const pocket=liveGame?.mittPoint;
+   const behind=pocket&&y<0?Math.max(0,(pocket.startY-y)/(pocket.startY-pocket.y)):0;
+   return [px,py+21*behind]
+  }
   const [hx,hy]=handAtRelease(liveGame.pitcher);
   return [px+q*(hx-240-84*start.x/3.15),py+(h?q*(hy-108+start.h*68/3.15):0)]
  }
@@ -992,7 +998,7 @@ function View(canvas,hud){
   const dt=g.state==='result'?g.t+.245:g.t;
   const reach=receiving?.12+.88*smooth(dt/.094):g.state==='pitch'?.12*smooth((g.t/g.p.t-.83)/.17):g.state==='impact'?.12*(1-smooth(g.t/.13)):0;
   const recoil=receiving&&g.received?smooth((dt-g.mittTime)/.14):0;
-  const dest=g.p?zone(g.p.x,0,g.p.h):[240,154];
+  const dest=g.mittPoint?zone(g.mittPoint.x,g.mittPoint.y,g.mittPoint.h):g.p?zone(g.p.x,0,g.p.h):[240,154];
   let face=dest[0]<240?-1:1;
   const x=240+reach*(dest[0]-240-53*face*.78);
   const y=293+reach*(dest[1]+85-293)+recoil*24;
@@ -1313,6 +1319,7 @@ function View(canvas,hud){
    const u=zone(g.p.x+g.ball.vx*dt,g.ball.vy*dt,g.p.h+g.ball.vh*dt);
    ball(...u,5,g.t*15)
   }
+  if(!rig?.ok()&&g.spill&&g.state==='receive')ball(...zone(g.ball.x,g.ball.y,g.ball.h),6,g.time*19);
   windowShot(g);
   return zone
  }

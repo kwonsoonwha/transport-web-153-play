@@ -252,9 +252,8 @@ class Match{
   if(third&&(!this.loaded[0]||this.outs===2)){
    this.runners.push({start:0,pos:0,to:1,player:this.batter,spd:runSpeed(this.batter)});this.event='낫아웃 · '+kind
   }else if(third)this.outs++;
-  const b=this.ball;
-  Object.assign(b,{vx:Math.sign(b.x||1)*6,vy:-12,vh:-2,top:0,side:0,h:Math.max(.2,b.h)});
-  this.missBase=4;this.trackLoose();this.fx('bounce',.7)
+  // Continue the deflection without resetting its height or velocity.
+  this.missBase=4;this.trackLoose()
  }
  catchRisk(a){
   if(this.practice||this.errors||this.loosePlay||this.stealPlay||this.picking)return false;
@@ -529,7 +528,7 @@ class Match{
    return {x,y,i,player,travel:0,name:fieldNames[i]+' '+player.name,run:0,dir:Math.PI,dive:0}
   });
   this.positionField();this.active=null;this.runners=[];this.landing=null;this.path=[];this.field=false;this.plan=0;this.pick=null;this.queue=0;this.caught=false;
-  this.plateTime=0;this.received=false;this.returned=false;this.gap=null;this.callTime=0;this.cover=null;this.motion=0;
+  this.plateTime=0;this.outOnPlay=false;this.mittPoint=null;this.received=false;this.returned=false;this.gap=null;this.callTime=0;this.cover=null;this.motion=0;
   this.takeSpot=null;this.caughtAt=null;this.take=0;this.scored=0;this.dove=false;this.receiving=false;this.tagRunner=null;this.missBase=0;this.errors=0;this.errorCall='';this.looseAt=0;this.holdRunners=false;this.steal=null;this.stealPlay=false;
  }
  get leadBase(){return this.side?0:this.stealFrom}
@@ -785,7 +784,12 @@ class Match{
        if(this.rng()<risk)this.spill=outside?'폭투':'포일'
       }
       if(!this.spill)this.fx('mitt',1,clamp(this.ball.x*1.5,-.75,.75));
+      else Object.assign(this.ball,{vx:Math.sign(this.ball.x||1)*6,vy:-12,vh:-2,top:0,side:0});
      }
+    }else if(this.spill){
+     const hops=this.ball.bounces;
+     this.rollLoose(this.ball,d*.14);
+     if(this.ball.bounces>hops)this.fx('bounce',.7)
     }
     if(this.t>.245)this.callPitch();
     break;
@@ -807,6 +811,11 @@ class Match{
   this.plateTime=this.t;
   if(this.practice)this.stats[0]++;
   if(!hit){
+   // Predict the pocket from the same post-plate integration as the ball.
+   // The actual catch and spill roll still occur only at the mitt plane.
+   const pocket={...this.ball};
+   for(let n=0;n<60&&pocket.y>-.59;n++)fly(pocket,dt*.14);
+   this.mittPoint={x:pocket.x,h:pocket.h,y:pocket.y,startY:this.ball.y};
    this.phase('receive');return
   }
   if(hit.foul)this.steal=null;
@@ -1404,7 +1413,8 @@ class Match{
   this.scored=runs;this.score[this.side]+=runs;
   if(this.loosePlay){
    this.last=(this.rushedK?'낫아웃  ·  ':'')+(out?baseName(base)+' 아웃':runs?runs+'점 득점':'진루');
-   return this.finish(this.rushedK?(out?'낫아웃 · 아웃':'낫아웃 · 출루'):this.loosePlay,!!this.rushedK,+!!out)
+   const caption=out?this.loosePlay+' · '+baseName(base)+' 아웃':this.loosePlay;
+   return this.finish(this.rushedK?(out?'낫아웃 · 아웃':'낫아웃 · 출루'):caption,!!this.rushedK,+!!out)
   }
   this.turns+=Number(!!out);
   this.last=(this.missBase?baseName(this.missBase)+' 송구 빠짐  ':'')+(runs?runs+'점 득점  ':'')+(this.carry?this.pick.player.name+' 직접 처리':base?baseName(base)+' 송구':'')+(this.gap!==null&&this.gap<1?'  ·  '+this.gap.toFixed(2)+'초 차':'');
@@ -1418,7 +1428,7 @@ class Match{
   this.finish(label,true,out?1:0)
  }
  finish(label,done=false,out=0){
-  this.scoreBook(label,done,out);
+  this.outOnPlay=!!out;this.scoreBook(label,done,out);
   this.label=label;this.done=done;this.outs+=out;this.hold=label==='홈런'?2.45:done?1.54:1.04;
   this.motion=this.t;this.phase('result');if(this.stealPlay){this.hold=1.38;this.fx(out?'out':'cheer')}else if(done)this.fx(out?'out':label.includes('홈런')?'homer':'cheer');else if(label==='스트라이크'||label==='헛스윙')this.fx('strike');else if(label==='볼')this.fx('ball');
  }
