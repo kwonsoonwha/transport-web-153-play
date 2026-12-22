@@ -164,6 +164,13 @@ window.drawFighter=function(c,a,t){
   joint(0,28,5,brass);
   const hot=swing?a.heavy:power>=.93;
   halo(15,-79,hot?62:19,fire);
+  if(hot){
+   for(let j=0;j<3;j++){
+    const v=-64-j*11,u=34+sin(t*8+j)*3;
+    curve('#ff461769',6,28,v,u+30,v-26,u-14,v-33,u+13*sin(t*9+j),v-57);
+    curve('#ffcc658c',1.4,28,v,u+27,v-24,u-14,v-33,u+12*sin(t*9+j),v-57)
+   }
+  }
   if(hot)for(let i=0;i<13;i++){
    const u=(i*.177+t*2)%1,dx=sin(i*13+u*8)*5,q=-105+i*4.6;
    path(i%3?'#ff8a2a99':'#ffe791be',[25,q,38+dx,q+10,49-u*17+dx,q-12-24*u,35,q+1],null)
@@ -212,11 +219,11 @@ window.drawFighter=function(c,a,t){
   for(let i=0;i<5;i++)thorn(-15+6*i,-4,-25+5*i,-14,-.3,3,ash);
   wing(-7,1);thorn(-7,8,10+reach*22,27,2,5,brass);end()
  }else if(k==='hydra'){
-  const S=sin(t*2.2);
+  const S=sin(t*2.2),heads=[];
   function neck(j){
-   let x=-11,y=-64,dx=29+j*43+reach*(j===1?98:72),dy=-193+abs(j)*43+reach*(j===1?97:49)+sin(t*3+j)*12;
+   let x=-11,y=-64,dx=25+j*(j<0?109:68)+reach*(j===1?98:j===0?72:35),dy=-212+abs(j)*65+reach*(j===1?97:49)+sin(t*3+j)*12;
    for(let i=1;i<=14;i++){
-    let q=i/14,l=sin(q*PI),X=mix(-11,dx,q)+l*(-53+23*j+S*13),Y=mix(-64,dy,q)-l*32,r=24-10*q;
+    let q=i/14,l=sin(q*PI),X=mix(-11,dx,q)+l*(-44+34*j+S*13),Y=mix(-64,dy,q)-l*32,r=24-10*q;
     if(i%2===0)thorn(X-8,Y,X-32+q*3,Y-17,-.1,7,tide);
     set(X,Y,atan2(Y-y,X-x)+PI/2);
     const h=r*.77;
@@ -230,6 +237,9 @@ window.drawFighter=function(c,a,t){
     end();
     x=X;y=Y
    }
+   heads.push({x,y,j})
+  }
+  function head({x,y,j}){
    for(let i=0;i<4;i++){
     const u=x-7-i*2.5,v=y+9-i*6;
     thorn(u,v,u-29+sin(t*4+i)*4,v+16-i*9,-.76,5,tide);
@@ -242,7 +252,7 @@ window.drawFighter=function(c,a,t){
   for(let j=0;j<6;j++){
    set(-83+j*17,-21-j*6);dot(0,0,40,20,grad(pal,40));line('#78a391',2,-27,1,-4,10,21,9);end()
   }
-  neck(0);orb(-2,-56,10,light)
+  neck(0);heads.forEach(head);orb(-2,-56,10,light)
  }else{
   const stag=k==='stag',giant=k==='titan',r=giant?1.62:stag?1.43:hero?1:mage?.92:.9;
   set(0,0,0,r);
@@ -279,7 +289,7 @@ window.drawFighter=function(c,a,t){
    if(swing){
     const i=max(1,keys.findIndex(z=>z[0]>=phase)),f=keys[i-1],g=keys[i],q=cl((phase-f[0])/(g[0]-f[0]));
     rot=mix(f[1],g[1],q);handX=x+mix(f[2],g[2],q);handY=y+mix(f[3],g[3],q)
-   }else{rot+=breath*.05+gait*.2-power*.76;handX-=5*power;handY-=10*power}
+   }else{rot+=breath*.048+gait*.13-power*.33;handX+=6*power;handY-=9*power}
   }
   if(spear){handX=x+28+reach*19;handY=y+13;rot=1.05+reach*.54}
   if(mage){handX=x+28+reach*15;handY=y+7-23*cast}
@@ -345,7 +355,15 @@ window.drawFighter=function(c,a,t){
    path(ink,[-9,11,-3,-8,7,-13,17,7,10,18]);line(gold,1.8,-11,16,-4,-8,6,-15,14,-6);orb(7,1,3,light)
   }else{
    if(spear||giant)for(let i of [-1,1])thorn(i*10,-7,i*28,-26,.75,6,brass);
-   if(hero){thorn(-5,-7,-18,-24,-.56,7,brass);thorn(2,-9,6,-21,.4,4,brass)}
+   if(hero){
+    // Strands trail the helmet, independently of the shoulder and axe.
+    for(let j=0;j<5;j++){
+     const u=-53-j*4-(run?14:0),v=-6+j*3+sin(t*5-j*.55)*4-(run?14:0);
+     curve('#230f1b',5,-6,-15,-27,-46,u+19,v+1,u,v);
+     curve(['#e95432','#c32725','#ff9c47','#842232','#d62d26'][j],3.6,-6,-15,-27,-46,u+19,v+1,u,v);
+     curve('#ffb975ac',.78,-6,-16,-28,-46,u+20,v+1,u,v-1)
+    }
+    thorn(-5,-7,-18,-24,-.56,7,brass);thorn(2,-9,6,-21,.4,4,brass)}
    path(grad(pal,17),[-15,13,-16,-7,-9,-16,5,-17,14,-9,16,0,11,12,1,18,-4,10]);
    line(pal[5],1.7,-13,-9,-7,-15,5,-16,13,-8);
    if(spear){
@@ -421,6 +439,14 @@ window.drawFighter=function(c,a,t){
    grip(handX,handY,mage?0:rot,brass);if(!mage)grip(u,v,rot,pal)
   }
   plate(x-15,y+1,big?27:mage?13:17,pal);
+  if(hero){
+   curve('#9af5ff',1.35,x-34,y-4,x-28,y-14,x-20,y-15,x-13,y-13);
+   line('#ffcb72',1.3,x-32,y+8,x-19,y+14,x-11,y+13);
+   if(power>.9||a.heavy&&swing){
+    halo(x+20,y-20,16,'#ef6419');
+    line('#fff59f',1.2,x+1,y-22,x+18,y-24);
+   }
+  }
   if(big)for(let j=0;j<3;j++)thorn(x-34+j*8,y-6-j*4,x-51+j*13,y-19-j*6,0,5,brass);
   end()
  }
