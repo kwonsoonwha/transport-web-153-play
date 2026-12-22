@@ -2,49 +2,18 @@
 (()=>{
 const {sin,cos,abs,atan2,max,min,sign,hypot,PI}=Math;
 const cap=(v,a,b)=>max(a,min(b,v)), glide=(a,b,s)=>a+cap(b-a,-s,s);
-const areas=[
- ['외곽 부화장','철갑 게이트',3350,42,105],
- ['냉각 수로','추격자 제타',3950,45,130],
- ['용해 공장','천공 드릴',4530,49,170],
- ['여왕의 둥지','군체 여왕',5160,54,210]
-];
 const guns=['발칸','산탄','광선','유도탄'],colors=['#ffb732','#88ff80','#49eeff','#ff82cc'];
 class Flight{
  constructor(z=0,carry=null){
-  this.z=z;this.area=areas[z];this.width=this.area[2];this.maxCam=this.width-512;this.cam=0;
+  this.z=z;this.region=Math.floor(z/6);this.act=z%6;this.duel=this.region===7?this.act===4:this.act===5;
+  this.islands=[];this.traps=[];this.area=areas[z];this.width=this.area[2];this.maxCam=this.width-512;this.cam=0;
   this.clock=this.area[3];this.frame=0;this.lives=carry?min(3,carry.lives+1):3;this.score=carry?.score||0;
   this.bombs=carry?min(carry.bombs+1,4):2;this.end='';this.intro=100;this.shake=0;this.hold=0;
   this.p={x:112,y:0,dir:1,vx:0,vy:0,ground:true,inv:90,cd:0,flash:0,gun:carry?.p.gun||0,shield:1,dead:0};
   this.p.y=this.floor(this.p.x)-12;
   this.levels=carry?[...carry.levels]:[1,0,0,0];this.foes=[];this.shots=[];this.drops=[];this.events=[];this.walls=[];this.last={};
   this.tip='';this.ttl=0;this.wave=0;this.boss=null;this.won=0;this.top=0;this.strike=0;
-  const stops=[
-   [760,1380,2060,2460],[690,1250,1690,2220,2730,3090],
-   [710,1120,1590,1990,2480,2910,3320,3680],
-   [610,1030,1400,1800,2130,2540,2960,3320,3700,4160]
-  ][z];
-  stops.forEach((x,i)=>{
-   const top=(i+z)%2===1,h=108+(i*39+z*11)%42;
-   this.walls.push({x,w:70+(i*31)%69,top,y:top?0:288-h,h});
-  });
-  this.drop(238,this.floor(238)-15,1);
-  this.drop(494,126,2);
-  this.drop(968,162,3);
-  for(let i=0,x=382;x<this.maxCam+100;i++,x+=255-18*z+(i*37)%81){
-   const w=this.walls.find(r=>x>r.x-50&&x<r.x+r.w+50);
-   let y=w?(w.top?184:95):85+(i*79+z*32)%108;
-   if(i===0)y=194;
-   const type=['pod','bug','turret','pod','fin','bug','tank','fin'][(i+2*z)%8];
-   if(type==='pod'){
-    for(let n=0;n<3+(z>1?1:0);n++)this.add('pod',x+n*27,y,n,n===2?1+(i+z)%3:-1)
-   }else if(type==='bug'||type==='fin'){
-    for(let n=0;n<(type==='bug'?3:2);n++)this.add(type,x+n*43,y,n,n===1&&i%2?((i+z)%3)+1:-1);
-   }else if(type==='turret'){
-    const top=w?!w.top:i%3===0;
-    this.add(type,x,top?this.ceil(x)+10:this.floor(x)-10,top?1:0,4)
-   }else this.add(type,x,y,0,5);
-   if(i%6===3)this.drop(x+45,y,0);
-  }
+  populate(this)
  }
  floor(x){return 249+Math.round(8*sin(x/117)+4*cos(x/52+this.z)+7*sin(x/203+this.z))}
  ceil(x){return 48+Math.round(7*sin(x/81+this.z)+6*cos(x/153))}
@@ -55,10 +24,12 @@ class Flight{
  }
  add(kind,x,y,n=0,item=-1){
   const hp=({pod:2,bug:2,turret:6,fin:3,tank:10,ace:3,boss:this.area[4]})[kind];
-  const e={kind,x,y,base:y,origin:x,n,hp,max:hp,t:0,cd:72+n*13,hit:0,r:({tank:19,boss:[40,21,34,41][this.z],pod:10})[kind]||12,item,dir:-1};
+  const e={kind,x,y,base:y,origin:x,n,hp,max:hp,t:0,cd:72+n*13,hit:0,r:({tank:19,boss:38,pod:10})[kind]||12,item,dir:-1};
   this.foes.push(e);return e
  }
- drop(x,y,k){this.drops.push({x,y,k,t:0})}
+ drop(x,y,k){
+  for(const w of this.islands)if(x>w.x-10&&x<w.x+w.w+10&&y>w.y-12&&y<w.y+w.h+12)y=w.y-15;
+  this.drops.push({x,y,k,t:0})}
  emit(kind,x,y,v=0){this.events.push({kind,x,y,v})}
  msg(s,n=78){this.tip=s;this.ttl=n}
  hurt(timeout=false){
@@ -103,35 +74,11 @@ class Flight{
   }
   this.emit('zap',e.x,e.y)
  }
- bossStep(e){
-  const z=this.z,t=e.t,p=this.p,phase=e.hp<e.max*.45,v=phase?1.24:1;
-  const right=this.width-92;
-  if(z===0||z===3){
-   e.x=right+sin(t*.025)*22;e.y=146+sin(t*.034)*51;
-   if(t%(phase?64:85)===44)this.enemyFire(e,z?7:5,.26,1.65+z*.16);
-   if(t%151===89)this.enemyFire(e,z?14:10,PI*2/(z?14:10),1.25,t*.1,true);
-   if(z&&t%208===150)this.add('ace',this.cam+4,p.y<148?192:91)
-  }else if(z===1){
-   const q=t%210;
-   if(q===135){e.aim=p.y;e.side=e.x>this.cam+256?-1:1}
-   if(q>=151&&q<=194)e.x+=e.side*7.25;
-   e.x=cap(e.x,this.cam+52,this.width-52);
-   e.y=glide(e.y,q<135?148+73*sin(t*.041):e.aim,2.3);
-   if(q<134&&q%35===16)this.enemyFire(e,3,.25,2.4*v);
-   e.dir=p.x>e.x?1:-1;e.warn=q>=135&&q<151
-  }else{
-   const q=t%242;
-   e.x=right-((q>118&&q<220)?sin((q-118)/102*PI)*304:0);
-   if(q<85)e.y=glide(e.y,cap(p.y,91,207),1.6);
-   e.warn=q>=83&&q<118;
-   if(q===32||q===72)this.enemyFire(e,6,.3,2.1*v);
-   if(q===170)this.enemyFire(e,12,PI/6,1.76,t,true)
-  }
- }
+ bossStep(e){guardian(this,e)}
  foe(e){
   const p=this.p;if(e.x>this.cam+538||e.hp<=0)return;
   e.t++;e.hit=max(0,e.hit-1);e.cd--;
-  const a=e.t*.04+e.n*.54,fast=1+.11*this.z;
+  const a=e.t*.04+e.n*.54,fast=1+.048*this.region;
   if(e.kind==='boss')this.bossStep(e);
   else if(e.kind==='pod'){e.x-=.85*fast;e.y=e.base+sin(a)*36}
   else if(e.kind==='bug'){e.x-=1.22*fast;e.y=glide(e.y,p.y+sin(a)*19,.79)}
@@ -143,7 +90,7 @@ class Flight{
   }
   if(e.cd<=0&&e.x<this.cam+504&&e.x>this.cam+8&&['fin','tank','turret','ace'].includes(e.kind)){
    if(hypot(e.x-p.x,e.y-p.y)>82)this.enemyFire(e,e.kind==='tank'?3:1,.28,1.49*fast);
-   e.cd=116-this.z*9
+   e.cd=116-this.region*6
   }
   if(hypot(p.x-e.x,p.y-e.y)<e.r+7)this.hurt()
  }
@@ -157,8 +104,8 @@ class Flight{
   this.events=[];if(this.end)return;
   const p=this.p;this.frame++;this.shake*=.87;this.wave=max(0,this.wave-1);
   if(this.won){
-   if(this.won%9===0)this.emit('boom',this.boss.x+sin(this.won*3)*41,this.boss.y+cos(this.won*7)*35,1.6);
-   if(--this.won===0)this.end=this.z===3?'win':'clear';return
+   if(this.boss&&this.won%9===0)this.emit('boom',this.boss.x+sin(this.won*3)*41,this.boss.y+cos(this.won*7)*35,1.6);
+   if(--this.won===0)this.end=this.z===areas.length-1?'win':'clear';return
   }
   if(this.ttl)this.ttl--;if(this.intro)this.intro--;
   if(p.dead){
@@ -173,13 +120,26 @@ class Flight{
   if(p.inv)p.inv--;if(p.cd)p.cd--;if(p.flash)p.flash--;
   let dx=u.x||0,dy=u.y||0;
   if(dx)p.dir=sign(dx);
-  p.vx=glide(p.vx,dx*2.38,.49);p.vy=glide(p.vy,dy*2.07,.45);
+  const cfg=window.prefs||{sx:100,sy:100,acc:100,brake:100};
+  p.vx=glide(p.vx,dx*2.38*cfg.sx/100,.49*(dx?cfg.acc:cfg.brake)/100);
+  p.vy=glide(p.vy,dy*2.07*cfg.sy/100,.45*(dy?cfg.acc:cfg.brake)/100);
   const nx=cap(p.x+p.vx,this.boss?this.cam+16:16,this.width-20);
   let [a,b]=this.limits(nx);
-  if(p.y>=a+9&&p.y<=b-9)p.x=nx;else {p.vx=0;[a,b]=this.limits(p.x)}
+  if(!this.islands.some(w=>nx+10>w.x&&nx-10<w.x+w.w&&p.y>w.y-12&&p.y<w.y+w.h+12)&&p.y>=a+9&&p.y<=b-9)p.x=nx;else {p.vx=0;[a,b]=this.limits(p.x)}
+  for(const w of this.islands)if(p.x+10>w.x&&p.x-10<w.x+w.w){
+   if(p.y<=w.y)b=min(b,w.y);else a=max(a,w.y+w.h)
+  }
   if(p.ground&&dy>=0&&b-p.y<17)p.y=b-12;
   p.y=cap(p.y+p.vy,a+12,b-12);p.ground=p.y>=b-12;
   this.cam=this.boss?this.maxCam:cap(p.x-192,0,this.maxCam);
+  for(const o of this.traps){
+   const q=(this.frame+o.offset)%o.period;
+   o.y=o.base+sin(this.frame*.036+o.offset)*59;
+   o.live=q<42;o.warn=q>o.period-43;
+   if(o.kind===0&&o.live&&abs(p.x-o.x)<10)this.hurt();
+   if(o.kind===1&&hypot(o.x-p.x,o.y-p.y)<18)this.hurt();
+   if(o.kind===2&&o.live&&p.y>145&&abs(p.x-o.x)<16)this.hurt()
+  }
   if(u.swap&&!this.last.swap){
    for(let i=1;i<=4;i++){const k=(p.gun+i)%4;if(this.levels[k]){p.gun=k;break}}
    this.msg(guns[p.gun]+'  Lv.'+this.levels[p.gun]);this.emit('swap',p.x,p.y)
@@ -192,9 +152,8 @@ class Flight{
   this.last={...u};
   if(this.won)return;
   if(u.fire&&!p.cd)this.fire();
-  if(!this.boss&&p.x>=this.maxCam+192){
-   this.foes=[];this.shots=[];this.boss=this.add('boss',this.width-79,144);
-   this.clock=43+this.z*4;p.shield=max(1,p.shield);this.emit('boss',0,0);this.msg(this.area[1],110);this.intro=0;
+  if(!this.boss&&p.x>=this.width-42){
+   this.shots=[];this.won=42;this.score+=Math.ceil(this.clock)*100;this.ttl=0;this.emit('up',p.x,p.y);return
   }
   if(!this.boss&&p.x>1180+this.strike*900&&p.x<this.maxCam-100){
    this.strike++;this.add('ace',this.cam-18,p.y<150?192:90);this.msg('◀  후방 접근',60)
@@ -209,7 +168,7 @@ class Flight{
    }
    s.t++;s.x+=s.vx;s.y+=s.vy;
    const [l,h]=this.limits(s.x,0);
-   if(s.y<l||s.y>h||s.t>320||s.x<this.cam-25||s.x>this.cam+544){s.gone=true;continue}
+   if(this.islands.some(w=>s.x>w.x&&s.x<w.x+w.w&&s.y>w.y&&s.y<w.y+w.h)||s.y<l||s.y>h||s.t>320||s.x<this.cam-25||s.x>this.cam+544){s.gone=true;continue}
    if(s.k<0){
     if(hypot(p.x-s.x,p.y-s.y)<s.r+6){s.gone=true;this.hurt()}
     continue

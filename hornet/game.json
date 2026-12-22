@@ -1,0 +1,23 @@
+{
+  "title": "호넷 드라이브",
+  "version": "2.0.0",
+  "settings":{"keys":true,"sensitivity":true,"sound":true,"display":true,"restore":true},
+  "genre": "횡스크롤 슈팅",
+  "players": "1인",
+  "description": "말벌 로봇으로 8개 구역의 48개 작전에 도전하세요. 비행 통로를 뚫고 대형 보스와 라이벌을 격파해 군체 여왕을 쓰러뜨리세요.",
+  "controls": [
+    [
+      "이동",
+      "방향키 · ↑ 이륙 · ↓ 착륙"
+    ],
+    [
+      "전투",
+      "Z 연사 · X 무기 전환 · C 폭탄"
+    ],
+    [
+      "공통",
+      "Esc 일시 정지 · 상단 설정에서 키, 감도, 음량, 화면 조절"
+    ]
+  ],
+  "cover": "../hornet/cover.webp"
+}
