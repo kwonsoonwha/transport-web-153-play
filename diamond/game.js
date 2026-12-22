@@ -40,7 +40,10 @@ class Match{
    this.swing=z?1:alt?2:3;this.swingT=this.t;this.ax=this.x;this.ah=this.h;this.fx('swish');
   }else if(this.state==='field'){
    if(!this.side){
-    if(z&&this.plan<3&&!this.pass){this.plan++;this.fx('select');this.destinations()}
+    const batter=this.runners.at(-1);
+    if(z&&batter.to<4&&!this.pass&&batter.pos>=batter.to-1){
+     this.plan=batter.to;this.fx('select');this.destinations()
+    }
     if(alt){this.plan=0;this.destinations();this.fx('select')}
    }else if(!this.pass){
     if(z){
@@ -86,6 +89,7 @@ class Match{
      }else this.swing=-1;
     }
     if(this.ball.y<=0)this.contact();break;
+   case 'impact':if(this.t>=.165){this.phase('field');this.field=true}break;
    case 'field':this.play(d,x,y);break;
    case 'result':if(this.t>this.hold)this.next();break;
    case 'change':if(this.t>1.65)this.reset();break;
@@ -110,7 +114,7 @@ class Match{
   }
   this.hit=hit;this.ball=hit.b;this.fx('crack',hit.sweet);
   if(hit.foul){this.s=Math.min(2,this.s+1);return this.finish('파울')}
-  this.stats[1]++;this.phase('field');this.field=true;
+  this.stats[1]++;this.phase('impact');
   this.fore=forecast(this.ball);
   this.landing=this.fore.find(pt=>pt.h<.23&&pt.t>.1)||this.fore.at(-1);
   this.target=this.landing;
@@ -185,16 +189,20 @@ class Match{
   a.dir=Math.atan2(end[0]-a.x,end[1]-a.y);this.fx('pitch');
  }
  settle(base){
-  const out=this.runners.find(r=>r.pos<base&&r.pos>=base-1&&r.to>=base);
+  // A throw that beats a runner to their target also beats a queued advance.
+  const out=this.runners.find(r=>r.pos<base&&r.to===base)||
+   this.runners.find(r=>r.pos<base&&r.pos>=base-1&&r.to>base);
   this.loaded.fill(false);let runs=0;
   for(const r of this.runners)if(r!==out){
-   let end=r.to;
+   let end=Math.min(r.to,Math.max(r.start+1,Math.ceil(r.pos)));
    if(end===4)runs++;else this.loaded[end-1]=true;
   }
   if(out&&this.outs===2)runs=0;
   this.score[this.side]+=runs;
   this.last=(runs?runs+'점 득점  ':'')+(base?baseName(base)+' 송구':'');
-  this.finish(out?baseName(base)+' 아웃':this.runners.at(-1).to+'루타',true,out?1:0);
+  const batter=this.runners.at(-1);
+  const basesTaken=Math.min(batter.to,Math.max(1,Math.ceil(batter.pos)));
+  this.finish(out?baseName(base)+' 아웃':basesTaken===4?'장내 홈런':basesTaken+'루타',true,out?1:0);
  }
  finish(label,done=false,out=0){
   this.label=label;this.done=done;this.outs+=out;this.hold=label==='홈런'?2.45:done?1.54:1.04;

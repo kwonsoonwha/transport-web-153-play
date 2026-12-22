@@ -97,6 +97,10 @@ function overlay(c,g,pr){
    const target=g.pass?.base||(g.queue>0?g.queue:g.suggestion);
    box(655,28,290,61);text((g.pass?'송구':g.queue?'예약':'추천')+'  '+(target===4?'홈':target+'루'),800,59,32,mint)
   }else{primary='진루';second='정지';third='';hint=key('fire')+' 추가 진루　'+key('swap')+' 다음 베이스 정지　 •　목표 '+(g.runners.at(-1).to===4?'홈':g.runners.at(-1).to+'루')}
+ }else if(g.state==='impact'){
+  let [x,y]=pr(g.p.x,0,g.p.h);
+  ring(x,y,29+g.t*540,'rgba(255,229,116,'+prefs.flash*.009+')',8);
+  text(g.hit.sweet>.85?'정타!':g.swing===3?'번트':'타격',x,y-108,46,yellow)
  }else if(g.state!=='change'){
   const [x1,y1]=pr(-.25,0,1.374),[x2,y2]=pr(.25,0,.626),[x,y]=pr(g.x,0,g.h);
   c.strokeStyle='#ffffffb0';c.lineWidth=3;c.strokeRect(x1,y1,x2-x1,y2-y1);
@@ -114,10 +118,11 @@ function overlay(c,g,pr){
    ring(u,v,11+b.h*2,'#6b241b',3);ring(u,v,10+b.h*2,white,0,true);
    segment(u-5,v-8,u-5,v+8,2,pink);segment(u+5,v-8,u+5,v+8,2,pink)
   }
-  hint='방향키 조준　 '+key('fire')+' 스윙　 '+key('swap')+' 강타　 '+key('bomb')+' 번트';
+  const moveKeys=['left','right','up','down'].map(key).join('');
+  hint=moveKeys+' 조준　 '+key('fire')+' 스윙　 '+key('swap')+' 강타　 '+key('bomb')+' 번트';
   if(side){
    primary=g.state==='charge'?'릴리스':'투구';second='구종';third='중앙';
-   hint='방향키 코스　 '+key('swap')+' 구종　 '+key('fire')+' 시작 → 노란 칸에서 '+key('fire')+' 한 번 더';
+   hint=moveKeys+' 코스　 '+key('swap')+' 구종　 '+key('fire')+' 시작 → 노란 칸에서 '+key('fire')+' 한 번 더';
    if(g.state==='charge'){
     box(587,661,426,64);box(605,681,390,22,'#677a90');box(897,681,61,22,yellow);box(600+g.meter*390,671,10,42,white)
    }

@@ -23,7 +23,7 @@ function View(canvas,hud){
   const run=a?.run?Math.sin(a.run*14):0,dive=a?.dive?Math.sin(Math.PI*a.dive/.72):0;
   const wind=pitcher?(g.state==='wind'?g.t/.78:g.state==='pitch'?1+g.t*1.9:0):0;
   const kick=Math.sin(Math.min(1,wind*1.16)*Math.PI),follow=Physics.clamp((wind-.92)*3,0,1);
-  const swing=isBat&&g.swing>0?Physics.clamp((g.t-g.swingT)/g.scale/(g.swing===2?.134:.108),0,2.45):0;
+  const swing=g.state==='impact'?1+g.t*.82:isBat&&g.swing>0?Physics.clamp((g.t-g.swingT)/g.scale/(g.swing===2?.134:.108),0,2.45):0;
   const turn=isBat?-.15+Math.min(1.5,swing)*.71:0;
   const cs=Math.cos(dir),sn=Math.sin(dir),bob=Math.abs(run)*.077+Math.sin(t*3)*.012;
   function p(u,h,w){
@@ -62,8 +62,8 @@ function View(canvas,hud){
   let handle,tip;
   if(isBat){
    let k=Math.min(1,swing),far=Math.max(0,swing-1);
-   let h=g.swing>0?g.ah:g.h;
-   let u=.21+(.17+(g.swing>0?g.ax:g.x)*.54)*k-.28*far;
+   let h=g.state==='impact'?g.p.h:g.swing>0?g.ah:g.h;
+   let u=.21+(.08+(g.state==='impact'?g.p.x:g.swing>0?g.ax:g.x)*.67)*k-.28*far;
    handle=p(.34-.34*k-.38*far,1.34+(h-1.34)*k+.36*far,u);
    const yaw=.18-k*.18+far*1.72,pitch=1.17*(1-k)+far*.49;
    tip=[handle[0]+.884*Math.cos(yaw)*Math.cos(pitch),handle[1]+.884*Math.sin(pitch),handle[2]-.884*Math.sin(yaw)*Math.cos(pitch)];
@@ -139,7 +139,7 @@ function View(canvas,hud){
    let j=Math.min(3,Math.floor(r.pos)),a=Physics.bases[j],q=Physics.bases[j+1],k=r.pos-j;
    person(a[0]+k*(q[0]-a[0]),a[1]+k*(q[1]-a[1]),Math.atan2(q[0]-a[0],q[1]-a[1]),g.side,1.66,'run',{run:r.pos<r.to?g.time:0});
   }
-  if(b&&(field||g.state==='pitch')){
+  if(b&&(field||g.state==='pitch'||g.state==='impact')){
    const r=field?.245:.054+Math.max(0,b.y)*.002;
    orb([b.x,b.h,-b.y],r,r,r,'#ffffef');
    orb([b.x,.027,-b.y],r*1.55,.01,r,'#0b0d16',shadow);
