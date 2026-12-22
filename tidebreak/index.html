@@ -53,6 +53,10 @@ nav a svg{fill:#f3f4ef}nav a{font-size:14px;letter-spacing:.04em}
 .routes button[aria-pressed=true] span{color:#f2b05c}
 #touch button,#touch button:first-child{background:#08171d90;border:1px solid #c6d8d8aa;color:#fff}
 @media(max-aspect-ratio:4/5){main{background:linear-gradient(0deg,#07131ff0,#081d2ca6 38%,transparent 66%,#04152978)}h1{font-size:16vw}}
+#touch #rocket{white-space:nowrap;padding:0;border-color:#ffcd74}
+#touch #rocket.locked{color:#04271f;background:#88f6d4;border-color:#d4fff1;box-shadow:0 0 16px #4ad4aa77}
+#touch #rocket.firing{color:#362002;background:#ffd589;border-color:#fff}
+@media(max-height:525px){#touch{bottom:max(58px,17%)}#touch button{width:48px;height:48px}#touch #rocket{width:60px;height:60px}}
 </style>
 </head>
 <body>
@@ -63,12 +67,12 @@ nav a svg{fill:#f3f4ef}nav a{font-size:14px;letter-spacing:.04em}
 <p id="mission">군도에 침투한 적기를 요격하세요.</p>
 <div class="row"><button class="primary" id="go">출격하기<svg viewBox="0 0 24 24" style="stroke-width:3"><path d="M4 5l6 7-6 7M13 5l6 7-6 7"/></svg></button><button class="secondary" id="help">조작법</button></div></header>
 <footer><div class="routes"><button aria-pressed="true"><span>01</span>백파 군도</button><button aria-pressed="false"><span>02</span>적운 협곡</button><button aria-pressed="false"><span>03</span>천둥 전선</button></div><div class="rank">최고 점수 <b id="best">0</b></div></footer>
-<div id="build">1.1.0</div></main>
+<div id="build">1.2.0</div></main>
 <div class="tools"><button id="sound" aria-label="소리 끄기"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path id="wav" d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button>
 <button id="full" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
 <button hidden id="pause" aria-label="일시 정지"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></svg></button></div>
 <div id="touch" hidden><button id="rocket">미사일</button><button id="roll">회피</button><button id="fast">가속</button></div>
 <div id="dialog" hidden role="dialog" aria-modal="true"><section><button class="close" id="dismiss" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button><small id="eyebrow"></small><h2 id="heading"></h2><div id="body"></div><div class="row"><button class="primary" id="next"></button><button class="secondary" id="back">첫 화면</button></div></section></div>
 <div id="error" hidden><section><h2>3D 화면을 열 수 없습니다</h2><p>브라우저에서 그래픽 가속을 켜고 다시 열어주세요.</p><a href="../arcade/" class="primary">게임 목록</a></section></div>
-<script src="three.min.js"></script><script src="world.js?v=110"></script><script src="jets.js?v=110"></script><script src="combat.js?v=110"></script><script src="sound.js?v=100"></script><script src="optics.js?v=110"></script><script src="game.js?v=110"></script>
+<script src="three.min.js"></script><script src="world.js?v=110"></script><script src="jets.js?v=120"></script><script src="combat.js?v=120"></script><script src="sound.js?v=120"></script><script src="optics.js?v=110"></script><script src="ordnance.js?v=120"></script><script src="game.js?v=120"></script>
 </body></html>

@@ -432,7 +432,11 @@ function fighter(key){
     rocket(details,s*span,-.077,1.82,2.58,0x776453);
     if(hero||heavy)for(let [j,l] of [[2.315,2.94],[3.49,2.35]]){
       details.box(s*j,-.196,.971,.112,.309,1.048,mid);
-      rocket(details,s*j,-.427,j===2.315?.69:1.014,l,0x7d654c);
+      if(hero){
+        const round=new Batch(),rack=(j===2.315?0:2)+(s>0?1:0);
+        rocket(round,0,0,0,l,0x7d654c);
+        part(g,round,'rail'+rack,s*j,-.427,j===2.315?.69:1.014);
+      }else rocket(details,s*j,-.427,j===2.315?.69:1.014,l,0x7d654c);
     }
     if(hero){
       details.box(s*1.374,.214,-1.064,.083,.069,.66,0x465462);
