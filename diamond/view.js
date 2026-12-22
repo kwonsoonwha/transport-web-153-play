@@ -109,10 +109,8 @@ function View(canvas,hud){
    cam.position.set(0,2.04,3.91);cam.lookAt(0,.96,0);cam.fov=39
   }
 
-  const shot=g.cameraCut=prefs.cinema?(g.state==='wind'||g.state==='pitch'&&g.t<.047?'arm':g.focusPlay):'';
-  if(shot==='arm'){
-   cam.position.set(4.35,2.12,-14.77);cam.lookAt(.04,1.42,-17.79);cam.fov=35
-  }else if(shot==='approach'||shot==='grab'){
+  const shot=g.cameraCut=prefs.cinema&&field?g.focusPlay:'';
+  if(shot==='approach'||shot==='grab'){
    const a=g.active,k=g.pick?0:Math.min(.31,1.1/Math.max(.01,Math.hypot(b.x-a.x,b.y-a.y)));
    const x=a.x+(b.x-a.x)*k,y=a.y+(b.y-a.y)*k;
    const sign=a.x>0?-1:1;
@@ -163,7 +161,7 @@ function View(canvas,hud){
   baseball.visible=!!g.cradled||!!grip||!!(b&&(field&&!g.receiving&&!g.caught||g.state==='pitch'||g.state==='impact'||g.state==='receive'&&!g.received));
   if(baseball.visible){
    const close=shot&&shot!=='flight'||g.pick&&!g.pass?.released;
-   const r=field?(close?.088:.208):((shot==='arm'||grip)?.079:.054+Math.max(0,b.y)*.002);
+   const r=field?(close?.088:.208):(grip?.079:.054+Math.max(0,b.y)*.002);
    const current=g.cradled||b;
    if(grip)baseball.position.copy(grip);else baseball.position.set(current.x,current.h,-current.y);
    baseball.scale.setScalar(g.cradled?r*Math.min(1,(.2-g.t)/.13):r);

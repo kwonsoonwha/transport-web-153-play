@@ -151,8 +151,6 @@ function overlay(c,g,pr){
    const target=g.pass?.base||(g.queue>0?g.queue:g.suggestion);
    box(655,28,290,61);text((g.pass?'송구':g.queue?'예약':'추천')+'  '+(target===4?'홈':target+'루'),800,59,32,mint)
   }else{primary='진루';second='정지';third='';hint=key('fire')+' 추가 진루　'+key('swap')+' 다음 베이스 정지　 •　목표 '+(g.runners.at(-1).to===4?'홈':g.runners.at(-1).to+'루')}
- }else if(g.cameraCut==='arm'){
-  if(side){primary='투구';second='구종';third='중앙'}
  }else if(g.state==='impact'){
   let [x,y]=pr(g.p.x,0,g.p.h);
   ring(x,y,29+g.t*540,'rgba(255,229,116,'+prefs.flash*.009+')',8);
@@ -169,11 +167,15 @@ function overlay(c,g,pr){
    const [ax,ay]=pr(g.p.x,0,g.p.h);
    const time=g.remaining;ring(ax,ay,18+Math.abs(time-.115)*161,time<.18?yellow:'#fff9',5);
    ring(ax,ay,17,yellow,3);
-   if(time<.192&&time>.047&&!g.swing)text('지금!',ax,ay-62,31,yellow);
+   if(time<.201&&time>.047&&!g.swing)text('지금!',ax,ay-62,31,yellow);
   }
   if(g.state==='pitch'){
    let b=g.ball,[u,v]=pr(b.x,b.y,b.h);
-   const r=8+11*Math.pow(g.t/g.p.t,2);
+   const r=10+10*Math.pow(g.t/g.p.t,2);
+   const prev=g.pitchTrail;
+   if(prev&&prev.p===g.p)for(let i=1;i<prev.points.length;i++)segment(...prev.points[i-1],...prev.points[i],i*1.3,'rgba(255,231,146,'+i*.065+')');
+   if(!prev||prev.p!==g.p)g.pitchTrail={p:g.p,points:[]};
+   g.pitchTrail.points.push([u,v]);if(g.pitchTrail.points.length>6)g.pitchTrail.points.shift();
    ring(u,v,r+1,'#6b241b',3);ring(u,v,r,white,0,true);
    c.save();c.translate(u,v);c.rotate(g.t*16);
    for(let j of [-1,1]){c.beginPath();c.moveTo(j*r*.67,-r*.73);c.quadraticCurveTo(0,0,j*r*.67,r*.73);c.strokeStyle=pink;c.lineWidth=2.4;c.stroke()}

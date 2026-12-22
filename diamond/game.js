@@ -88,7 +88,7 @@ class Match{
  }
  get meter(){return .5-.5*Math.cos(this.t*5.5)}
  get remaining(){return this.p?(this.p.t-this.t)/this.scale:0}
- get scale(){return this.practice?.49:[.57,.68,.79][this.level]}
+ get scale(){return this.practice?.44:[.51,.60,.73][this.level]}
  get isStrike(){return Math.abs(this.p.x)<=.25&&Math.abs(this.p.h-1)<=.374}
  step(input,opt){
   if(this.state==='end')return;
@@ -100,7 +100,6 @@ class Match{
    if(f==='grab')pace=.79;
    if(f==='approach')pace=.66
   }
-  if(opt.cinema!==false&&this.state==='pitch'&&this.t<.047)pace*=.46;
   const d=dt*pace;
   this.time+=dt;this.t+=d;
   if(['ready','charge','wind','pitch'].includes(this.state)&&!this.swing&&(!this.side||!this.p)){
