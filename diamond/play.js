@@ -26,7 +26,7 @@ function cards22(){
    const div=document.createElement('div');div.innerHTML=label+'<b>'+n+'</b><i></i>';div.style.setProperty('--rate',n+'%');return div
   }));
   const arm=$('arm22'+i);
-  arm.replaceChildren(...players.slice(8,11).map((p,k)=>new Option(p.name+'　'+p.fast+' km/h　변화 '+p.spin,k+8)));arm.value=starters[i];
+  arm.replaceChildren(...players.slice(8,11).map((p,k)=>new Option(p.name+' '+(p.throwHand>0?'우':'좌')+' · '+p.windup+' · '+p.fast+' km/h',k+8)));arm.value=starters[i];
   card.querySelector('.five22').replaceChildren(...players.slice(0,8).map(p=>face22(p)))
  }
 }
@@ -154,7 +154,7 @@ function showClub(team){
   return row
  }));
  const p=list[8].fast?list[8]:game.nextSub;
- $('pitchInfo').innerHTML='<b>'+p.name+'</b> 평균자책 '+p.era+'　포심 '+p.fast+' km/h　 제구 '+p.control+'　 변화 '+p.spin+'　 체력 '+p.stamina+(game&&!game.practice?'　 '+game.entry(p).pitches+'구':'');Dugout.render(team)
+ $('pitchInfo').innerHTML='<b>'+p.name+'</b> '+(p.throwHand>0?'우투':'좌투')+' · '+p.windup+'　평균자책 '+p.era+'　포심 '+p.fast+' km/h　 제구 '+p.control+'　 변화 '+p.spin+'　 체력 '+p.stamina+(game&&!game.practice?'　 '+game.entry(p).pitches+'구':'');Dugout.render(team)
 }
 for(const b of document.querySelectorAll('.roster'))b.onclick=()=>{
  Dugout.open(0)
@@ -359,7 +359,7 @@ function overlay(c,g,pr){
  }
  if(!g.defenseReview&&g.leadBase&&!g.field&&['ready','wind','pitch','receive'].includes(g.state)){
   const xx=g.hand>0?1360:240,r=g.steal;
-  const jump=g.state==='wind'&&g.t>=.28&&g.t<.54;
+  const jump=g.jumpCue;
   const label=r?r.early?'발이 꼬였다!':r.clean?'스타트 성공!':'늦은 출발':g.state==='pitch'||g.state==='receive'?'주자 대기':key('bomb')+'  '+(g.leadBase===3?'홈스틸':(g.leadBase+1)+'루 도루')+(jump?'  지금!':'');
   const lead=g.occupant(g.leadBase);
   box(xx-171,560,342,42);
@@ -464,7 +464,7 @@ function overlay(c,g,pr){
    const py=compact?211:828;
    if(!compact||!g.leadBase&&g.state!=='wind'){
     box(info-210,py-42,420,84);
-    head22(c,arm,info-200,py-36,72);text('P   '+arm.name+'    평균자책 '+arm.era,info+39,py-19,24,Game.brands[arm.club][3]);
+    head22(c,arm,info-200,py-36,72);text((arm.throwHand>0?'우투  ':'좌투  ')+arm.name+'   '+arm.windup,info+39,py-19,24,Game.brands[arm.club][3]);
     text('포심 '+arm.fast+' km/h   ·   '+(g.practice?'연습':g.entry(arm).pitches+'구   '+(g.fatigue>.4?'구위 저하':'투구 중')),info+39,py+17,20,g.fatigue>.4?pink:white)
    }
   }
@@ -552,7 +552,7 @@ if(new URLSearchParams(location.search).has('review')){
  ];
  const bar=document.querySelector('header');
  document.querySelector('main').style.width='min(100vw, calc((100dvh - 44px)*16/9))';
- bar.innerHTML='<a href="./?v=2.2.0">경기 시작</a><select aria-label="장면" id="scene"></select><button id="prev" aria-label="이전 프레임">◀</button><button id="slow">재생</button><button id="next" aria-label="다음 프레임">▶</button><input id="seek" aria-label="프레임" type="range" min="0" step="1"><output id="frameNo"></output>';
+ bar.innerHTML='<a href="./?v=2.3.0">경기 시작</a><select aria-label="장면" id="scene"></select><button id="prev" aria-label="이전 프레임">◀</button><button id="slow">재생</button><button id="next" aria-label="다음 프레임">▶</button><input id="seek" aria-label="프레임" type="range" min="0" step="1"><output id="frameNo"></output>';
  bar.style.cssText='height:42px;gap:clamp(2px,1vw,12px);padding:3px;font:bold clamp(10px,1.6vw,14px) Arial';
  for(const e of bar.children)e.style.cssText='font-size:inherit;min-width:0;white-space:nowrap;padding:4px;border-radius:3px';
  $('scene').style.cssText+=';max-width:25vw;background:#183559;color:white;border:1px solid #4d759c';

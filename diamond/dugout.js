@@ -137,7 +137,7 @@ const Dugout=(()=>{
   if(page===3||page===4)stats(root,page===4);
   if(page===5){
    const all=game?game.cards[team]:Game.clubs[order[team]];
-   table(root,['선수','키 · 체중','컨디션','도루','송구 정확','기본 실책률','수비','어깨'],all.map(p=>[p.name,p.height+'cm · '+p.mass+'kg',p.form===undefined?'—':p.form>0?'+'+p.form:p.form,p.stealing,p.accuracy,((p.error??(.55+(100-p.glove)*.083))).toFixed(1)+'%',p.glove,p.arm]));
+   table(root,['선수','키 · 체중','타격 / 투구 폼','컨디션','도루','송구 정확','기본 실책률','수비','어깨'],all.map(p=>[p.name,p.height+'cm · '+p.mass+'kg',p.fast?(p.throwHand>0?'우투 ':'좌투 ')+p.windup:p.style,p.form===undefined?'—':p.form>0?'+'+p.form:p.form,p.stealing,p.accuracy,((p.error??(.55+(100-p.glove)*.083))).toFixed(1)+'%',p.glove,p.arm]));
    root.querySelectorAll('tbody tr').forEach((row,i)=>row.cells[0].prepend(face22(all[i])));
    node('p',root,'경기 시작 시 컨디션이 −3에서 +3까지 정해집니다. 빠른 타구와 다이빙 포구는 실책 위험이 커집니다.','foot19')
   }

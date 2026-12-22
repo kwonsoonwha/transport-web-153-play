@@ -43,14 +43,23 @@ const expansion=[
  [[84,53,95,94,86],[88,46,84,97,89],[84,77,76,90,94],[75,93,58,80,71],[74,82,68,91,88],[80,69,82,89,87],[77,49,83,95,85],[70,59,55,99,100],[73,94,57,75,82],[77,42,99,93,79],[85,52,75,97,90]],
  [[149,97,100,94,'2.32'],[155,91,90,96,'2.68'],[145,100,98,87,'2.45']])
 ];
-function appearance(id,slot,no,power,speed,fast){
+function appearance(id,slot,no,power,speed,fast,hand){
  const face=id*14+slot,art=face<42?face:(face*13+19)%42;
  const heavy=[1,17,20,24,29].includes(art);
  const height=(fast?180:170)+(no*5+slot*11+id*7)%(fast?16:22);
  const mass=face===34?83:clamp(Math.round((height-100)*.95+(power-speed)*.22+((slot*7+id*11)%13)+(+heavy)*14),66,115);
  // Match-day form must not change physical attributes or the default stance.
  const stance=power>=90?3:speed>=90?0:(no+id)%3;
- return {club:id,face,art,height,mass,stance,tall:height/181,build:clamp(.98+(mass-height+100)/92+(heavy?.06:0),.85,1.26)}
+ // Physical traits are stable across substitutions, form rolls and replays.
+ const step=power>=90?3:speed>=94?0:(face+no)%6;
+ const style=['짧은 스텝','발끝 찍기','레그 킥','넓은 스탠스','노 스텝','두 번 찍기'][step];
+ const lift=[5,8,17,7,1,9][step]+(no%3)*.65;
+ const start=[.40,.14,.09,.23,.34,.06][step]+(face%4)*.025;
+ const throwHand=fast?hand:0;
+ const form=fast?(slot-8+id)%3:0;
+ const windup=fast?['와인드업','하이킥','세트 포지션'][form]:'';
+ const windSeconds=[.78,.89,.68][form]+(no%5-2)*.012;
+ return {club:id,face,art,height,mass,stance,style,step,lift,start,throwHand,motionType:form,windup,windSeconds,tall:height/181,build:clamp(.98+(mass-height+100)/92+(heavy?.06:0),.85,1.26)}
 }
 const clubs=[
  [
@@ -85,7 +94,7 @@ const clubs=[
   [13,'이솔',3,-1,312,9,91,64,76,93,89]
  ]
 ].concat(expansion).map((team,id)=>team.map(([no,name,pos,hand,avg,hr,contact,power,speed,glove,arm,fast,control,spin,stamina,era],slot)=>
- Object.freeze({no,name,pos,...appearance(id,slot,no,power,speed,fast),stealing:clamp(Math.round(speed*.71+contact*.29+no%11-5),35,99),
+ Object.freeze({no,name,pos,...appearance(id,slot,no,power,speed,fast,hand),stealing:clamp(Math.round(speed*.71+contact*.29+no%11-5),35,99),
   accuracy:clamp(Math.round(glove*.67+arm*.33+no%9-4),40,99),position:fieldNames[pos],hand,avg:'.'+avg,hr,contact,power,speed,glove,arm,fast,control,spin,stamina,era})));
 const runSpeed=p=>7.25+(p.speed-75)*.041;
 const coverSpeed=f=>7.78+(f.player.speed-75)*.022+(f.player.glove-80)*.014;
@@ -158,7 +167,7 @@ class Match{
  breakAway(from){
   if(!from||this.steal||!this.loaded[from-1])return;
   const player=this.occupant(from),skill=player.stealing;
-  const early=this.t<.28-(skill-75)*.001,clean=!early&&this.t<.54+(skill-75)*.001;
+  const early=this.t<this.jumpOpens-(skill-75)*.001,clean=!early&&this.t<this.jumpCloses+(skill-75)*.001;
   const home=from===3;
   const lead=(early?1.7:clean?4.25:3)+this.lead-3.35+(skill-75)*.022+(home?7.6:0);
   this.steal={from,player,base:from+1,start:this.time+(early?.49:0),lead,early,clean,
@@ -579,12 +588,13 @@ class Match{
   const boost=Math.round((p.fast-151)*(i ? .72 : 1)+effort-7*tired+(style==='전력투구'?5:style==='퀵모션'?-4:0));
   const manual=this.side||this.practice;
   const speedMod=this.side?manualBoost:boost+(this.practice?[0,4,-7,-14][this.paceMode]:0);
-  this.p=pitch(i,x,h,speedMod,manual?this.movement:1+(p.spin-80)*.012-tired*.18);
+  const release={arm:p.throwHand,x:-p.throwHand*.26*p.build,h:1.85*p.tall};
+  this.p=pitch(i,x,h,speedMod,manual?this.movement:1+(p.spin-80)*.012-tired*.18,release);
   if(!this.practice){this.entry(p).pitches++;this.counts[1-this.side]+=(style==='전력투구'?2:1)+(this.side&&this.paceMode===1?.45:0)}
   this.jumpAt=0;
-  if(this.side&&this.stealFrom&&this.rng()<.06+this.occupant(this.stealFrom).stealing*.0015)this.jumpAt=.3+this.rng()*.32;
+  if(this.side&&this.stealFrom&&this.rng()<.06+this.occupant(this.stealFrom).stealing*.0015)this.jumpAt=this.jumpOpens+.02+this.rng()*.36;
   if(!this.side&&this.stealFrom&&['히트앤런','더블스틸','홈스틸','스퀴즈'].includes(this.strategy.run)){
-   if(this.strategy.run==='히트앤런'||this.strategy.run==='더블스틸'&&this.stealFrom===2&&this.loaded[0]||['홈스틸','스퀴즈'].includes(this.strategy.run)&&this.stealFrom===3)this.jumpAt=.32
+   if(this.strategy.run==='히트앤런'||this.strategy.run==='더블스틸'&&this.stealFrom===2&&this.loaded[0]||['홈스틸','스퀴즈'].includes(this.strategy.run)&&this.stealFrom===3)this.jumpAt=this.jumpOpens+.04
   }
   this.phase('wind');
  }
@@ -636,7 +646,10 @@ class Match{
    }
   }
  }
- get windTime(){return this.side&&this.pitchStyle==='퀵모션'?.56:.78}
+ get windTime(){return this.replay?.78:this.side&&this.pitchStyle==='퀵모션'?.56:this.pitcher.windSeconds}
+ get jumpOpens(){return this.replay?.28:this.windTime*[.32,.26,.38][this.pitcher.motionType]}
+ get jumpCloses(){return this.replay?.54:this.windTime*[.67,.69,.63][this.pitcher.motionType]}
+ get jumpCue(){return this.state==='wind'&&this.t>=this.jumpOpens&&this.t<this.jumpCloses}
  get meter(){return .5-.5*Math.cos(this.t*5.5)}
  get remaining(){return this.p?(this.p.t-this.t)/this.scale:0}
  get scale(){return this.practice?.44:[.51,.60,.73][this.level]}

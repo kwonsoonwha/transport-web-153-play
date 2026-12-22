@@ -45,9 +45,9 @@ function advance(b,d=dt){
   if(b.vh<.88)b.vh=0;
  }
 }
-function pitch(index,x,h,boost=0,breakScale=1){
+function pitch(index,x,h,boost=0,breakScale=1,release=null){
  const [,speed,side,spin]=pitches[index],v=(speed+boost)/3.6;
- let start=ball(.37,16.78,1.88,0,-v,0,spin*breakScale,side*breakScale),t=16.78/v;
+ let start=ball(release?.x??.37,16.78,release?.h??1.88,0,-v,0,spin*breakScale,side*breakScale*(release?.arm??1)),t=16.78/v;
  for(let i=0;i<5;i++){
   let b={...start},p,n=0;
   do{p={...b};fly(b);n++}while(b.y>0&&n<240);
