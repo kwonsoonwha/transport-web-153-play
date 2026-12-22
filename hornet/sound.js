@@ -24,13 +24,33 @@ function instruments(){
  sample('glass',2,t=>(sin(a*t+2.4*sin(a*3.01*t)*exp(-6*t))+.27*sin(a*2.01*t))*exp(-2.85*t));
  sample('pad',3,t=>(sin(a*t)+.53*sin(a*.995*t)+.36*sin(a*2.005*t)+.19*sin(a*3*t))*min(1,t*6)*exp(-.98*t));
  sample('guitar',1.1,t=>Math.tanh(3*(sin(a*t+.38*sin(a*t*2))+sin(a*1.498*t)*.55))*exp(-3*t));
- sample('v0',.16,(t,n,l)=>((l*2.6+n*.52)*exp(-45*t)+sin(780*t+14*(1-exp(-185*t)))*1.21*exp(-29*t)+sin(8630*t)*exp(-163*t)*.65));
- sample('v1',.31,(t,n,l)=>(l*3.8+n*.5)*exp(-18*t)+sin(460*t+15*(1-exp(-180*t)))*1.4*exp(-17*t));
- sample('v2',.34,t=>sin(1700*t+32*(1-exp(-93*t))+1.6*sin(5000*t)*exp(-22*t))*exp(-14*t));
- sample('v3',.42,(t,n,l)=>l*3*exp(-10*t)+sin(620*t+1790*t*t)*exp(-15*t));
- sample('blast',1.28,(t,n,l)=>((l*3+n*.46)*exp(-5.7*t)+sin(239*t+24*(1-exp(-54*t)))*exp(-6.6*t)+l*2*sin(59*t)*exp(-4.9*t)));
- sample('crack',.5,(t,n,l)=>n*exp(-18*t)+sin(4200*t+4*sin(9200*t))*exp(-10*t));
- sample('ping',.15,t=>sin(600*t+23*(1-exp(-110*t)))*exp(-24*t));
+
+ // Each take has its own transient, resonant body and noise recording.
+ for(let j=0;j<5;j++){
+  const u=1+j*.045;
+  sample('slug'+j,.19,(t,n,l)=>{
+   const crack=(n-l)*1.35*exp(-108*t),body=sin(TAU*(106*u*t+1.44*(1-exp(-122*t))))*1.7;
+   return crack+(body+.33*sin(2870*t)+l*2.8)*exp(-31*t)+.38*sin(1760*u*t)*exp(-64*t)
+  });
+  sample('snap'+j,.12,(t,n,l)=>((n-l)*.9+sin(6900*t*u)*.22+sin(9730*t)*.12)*exp(-71*t)+sin(1960*u*t)*exp(-34*t)*.24);
+  sample('hit'+j,.27,(t,n,l)=>(n-l)*exp(-107*t)+(.4*sin(6300*u*t)+.23*sin(9457*t*u)+.14*sin(12643*t))*exp(-24*t)+l*exp(-41*t));
+  sample('blast'+j,1.04,(t,n,l)=>{
+   const thud=sin(TAU*(41*u*t+2.9*(1-exp(-88*t))))*1.4;
+   return (thud+3.8*l)*exp(-7*t)+n*.78*exp(-26*t)+l*1.6*(.8+.42*sin(52*u*t))*exp(-4.3*t)
+  });
+  sample('debris'+j,.73,(t,n,l)=>((n-l)*.48+sin(10200*t*u)*.22+sin(6900*t)*.21)*exp(-5*t)*pow(max(0,sin(t*97*u)+sin(t*167)),3)*.36);
+ }
+ sample('scatter',.46,(t,n,l)=>(l*4.8+n*.91)*exp(-14*t)+sin(553*t+19*(1-exp(-96*t)))*1.81*exp(-18*t));
+ sample('slide',.31,(t,n,l)=>(n*.5+l+sin(2600*t+1300*t*t)*.27)*exp(-21*t)+.34*sin(1410*t)*exp(-58*t));
+ sample('ion',.4,t=>{const a=TAU*(311*t+27*(1-exp(-23*t)));return sin(a+2.42*sin(2*a)*exp(-24*t))*exp(-12*t)+.43*cos(a*1.503)*exp(-7*t)});
+ sample('jet',.58,(t,n,l)=>(3.4*l+.23*n+sin(432*t+1510*t*t)*.5)*exp(-7.2*t)*min(t*52,1));
+ sample('launch',.28,t=>sin(528*t+11*(1-exp(-180*t)))*1.32*exp(-19*t));
+ sample('shatter',.76,(t,n,l)=>n*exp(-22*t)+(.39*sin(5750*t+3*sin(10060*t))+.24*cos(9050*t)+.19*sin(6100*t))*exp(-9*t));
+ sample('charge',.91,(t,n,l)=>((.36*sin(TAU*(90*t+290*t*t))+.31*sin(TAU*(240*t+590*t*t))+.49*l)*t)*(1+.2*sin(56*t)));
+ sample('arc',.5,(t,n,l)=>(.85*sin(970*t+14*sin(270*t))+.5*n+2*l)*exp(-9*t));
+ sample('pulse',.28,t=>sin(1620*t+18*(1-exp(-63*t)))*exp(-18*t));
+ sample('shock',1.4,(t,n,l)=>(sin(211*t+10*(1-exp(-38*t)))+sin(358*t)*.41+2.2*l)*exp(-3.95*t));
+ sample('chime',.62,t=>(sin(3000*t)+.48*sin(4510*t)+.3*sin(7200*t))*exp(-9*t));
 }
 function start(){
  try{
@@ -95,20 +115,65 @@ function schedule(){
  }
 }
 function stop(){
- playing=false;clearInterval(timer);clearTimeout(previewTimer);
+ playing=false;last={};clearInterval(timer);clearTimeout(previewTimer);
  for(const s of voices){try{s.stop()}catch{}}voices.clear()
 }
 function music(i,reset=true){
  start();if(!ac)return;stop();if(reset||track!==i)step=0;
  track=i;playing=true;next=ac.currentTime+.025;schedule();timer=setInterval(schedule,40)
 }
+let take=0,last={};
+function limit(k,dt){
+ const now=ac.currentTime;if(now-(last[k]??-9)<dt)return false;
+ last[k]=now;return true
+}
+function weapon(v,p,delay=0){
+ const j=(take++*3)%5,rate=1+noise()*.055;
+ const add=(k,a,f=1,d=0,x=p)=>play(k,'shot',a,f*rate,x,delay+d);
+ if(v===0){
+  add('slug'+j,.43);add('snap'+j,.24,1.15,.024,p+.14);
+  if(j%2===0)add('hit'+j,.095,1.31,.061,p-.29)
+ }else if(v===1){
+  add('scatter',.55);add('snap'+j,.39,.9,.008,p-.48);add('snap'+(j+1)%5,.37,1.08,.014,p+.48);
+  add('slide',.28,.76,.098)
+ }else if(v===2){
+  add('ion',.39);add('ion',.17,1.505,.029,p+.34);add('snap'+j,.14,1.45,0,p-.28)
+ }else{
+  add('launch',.51);add('jet',.52,1.03,.008,p-.29);add('jet',.31,1.17,.08,p+.38);add('slide',.16)
+ }
+}
 function event(k,v=0,x=0){
- const pan=x*.82,n=(s,delay=0)=>play('glass','ui',.33,hz(s)/220,pan,delay,.55);
- if(k==='shot')play('v'+v,'shot',.35,.96+noise()*.05,pan);
- if(k==='zap')play('ping','shot',.18,.9,pan);
- if(k==='boom'){play('blast','boom',v>1?.83:.56,1.18/max(.7,v)+noise()*.07,pan);if(v>1)play('blast','boom',.46,1.2,-pan,.12)}
- if(k==='break')play('crack','boom',.62,1,pan);
- if(k==='swap'||k==='up'){n(69);n(76,.064);if(k==='up')n(83,.15)}
+ if(!ac)return;
+ const pan=x*.82,j=(take+2)%5,n=(s,delay=0)=>play('glass','ui',.33,hz(s)/220,pan,delay,.55);
+ const fx=(key,gain,rate=1,delay=0,pos=pan)=>play(key,'boom',gain,rate,pos,delay);
+ const cue=(key,gain,rate=1,delay=0,pos=pan)=>play(key,'ui',gain,rate,pos,delay);
+ if(k==='shot'){weapon(v,pan);return}
+ if(k==='spark'&&limit(k,.073))play('hit'+j,'shot',.145,1+noise()*.19,pan);
+ if(k==='zap'&&limit(k,.065))play('pulse','shot',.155,.69+noise()*.09,pan);
+ if(k==='boom'&&limit(k,.036)){
+  const rate=(v<1?1.75:v>1.2?.88:1.29)+noise()*.13;
+  fx('blast'+j,.49,rate);fx('debris'+j,.3,rate,.04,pan+.27);
+  if(v>1.2)fx('shock',.35,1.28,.052)
+ }
+ if(['bomb','wreck','collapse','nova'].includes(k)){
+  const big=k==='nova'||k==='bomb';
+  fx('shock',.77,big?.92:1.18);fx('blast'+j,.73,1.45,0,-.28);fx('blast'+(j+3)%5,.54,.94,.102,.42);
+  fx('debris'+j,.51,1.03,.062,-.64);fx('debris'+(j+1)%5,.39,.81,.176,.71);
+  if(big){fx('arc',.36,.58);fx('jet',.6,.61,.16,-.4)}
+  if(k==='collapse')fx('charge',.57,.83,.19)
+ }
+ if(k==='break'){fx('shatter',.68);fx('shatter',.29,1.27,.048,pan-.4);fx('arc',.33,.78)}
+ if(k==='lock'){
+  cue('charge',.59,54/v);
+  for(let m=0;m<3;m++)cue('pulse',.35,1.38+m*.18,m*v/216)
+ }
+ if(k==='dash'||k==='rear'){cue('pulse',.41,.9);cue('pulse',.32,1.17,.1)}
+ if(k==='beam'){fx('arc',.73,.78);fx('ion',.25,.66,.044);fx('shock',.24,1.55)}
+ if(k==='rage'){fx('charge',.44,1.31);fx('shock',.52);cue('pulse',.42,.8)}
+ if(k==='open'){cue('chime',.41,1.45);cue('chime',.24,1.81,.09)}
+ if(k==='swap'||k==='up'){
+  cue('slide',.34,1.29);n(64+v);n(71+v,.056);if(k==='up'){n(76+v,.13);cue('chime',.16,1.32,.17)}
+ }
  if(k==='start'||k==='clear'||k==='dead'||k==='win'){
   const notes={start:[52,59,64,71],clear:[57,61,64,69,76],dead:[60,56,53,48,41],win:[52,56,59,64,68,71,76,83]};
   notes[k].forEach((pitch,j)=>n(pitch,j*.105))
@@ -117,8 +182,8 @@ function event(k,v=0,x=0){
 function preview(k,i=0){
  start();stop();mix(window.edits||window.prefs);
  if(k==='bgm'){music(i);previewTimer=setTimeout(stop,8000)}
- else if(k==='shot')for(let j=0;j<4;j++)play('v'+j,'shot',.4,1,(j-1.5)*.44,j*.32);
- else event(k==='ui'?'up':'boom',1.5)
+ else if(k==='shot')for(let j=0;j<4;j++)weapon(j,(j-1.5)*.31,j*.48);
+ else event(k==='ui'?'up':'bomb',1.5)
 }
 window.audioRack={start,stop,music,mix,event,preview}
 })();

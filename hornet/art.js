@@ -273,22 +273,17 @@ window.paintGame=(ctx,g,fx)=>{
   c.fillStyle=f;c.textAlign='center';c.font='bold 13px monospace';c.fillText('VSLH+B'[d.k],0,5);end()
  }
  for(const e of g.foes)if(e.x<g.cam+590&&e.x>g.cam-85)enemy(e);
+ combatFX.trails(ctx,g);
  const p=g.p;if(!p.dead)hero(p);
  for(const s of g.shots){
+  if(s.k<0)continue;
   const f=s.k<0?s.k===-1?'#fa43cb':'#ff3115':colors[s.k];
   at(s.x,s.y,Math.atan2(s.vy,s.vx));
   if(s.k<0){halo(0,0,10,f);ell(0,0,s.r+1,s.r+1,dark);ell(0,0,s.r,s.r,f);ell(0,0,s.r-1,s.r-1,s.k===-1?'#ffdcfa':'#740517');box(-2,-2,2,2,white)}
   else if(s.k===3){poly('#ff427d',-12,0,-3,-2,-3,2);plate(-5,-2,10,5,metal);box(2,-2,4,4,f);halo(-5,0,6,f)}
   else{const l=[9,6,27][s.k];halo(0,0,8,f);box(-l,-2,l+2,5,f);box(1-l,-1,l,3,white)}end()
  }
- for(let q of fx){
-  c.globalAlpha=min(1,q.life/9)*(q.r?prefs.flash/100:1);
-  if(q.r){let r=q.r*(1-q.life/24);ring(q.x,q.y,r,white,1);halo(q.x,q.y,r+3,hot)}
-  else box(q.x,q.y,q.w,q.w,q.col)
- }
- c.globalAlpha=1;
- if(g.wave){c.globalAlpha=prefs.flash/100;let r=(52-g.wave)*12;ring(p.x,p.y,r,blue,3);ring(p.x,p.y,r*.8,'#f9fcff',1)}
+ combatFX.finish(ctx,g,fx);
  end()
 }
 })();
-

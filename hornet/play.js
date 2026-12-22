@@ -23,15 +23,8 @@ function logo(){
 }
 logo();
 function flash(e){
- const {kind,x,y,v}=e;
- audioRack.event(kind,v,(x-g.cam-256)/256);
- if(['shot','up','swap','zap','boss'].includes(kind))return;
- let boom=kind==='boom',scale=boom?v:1;
- if(boom||kind==='break'){fx.push({x,y,r:18*scale,life:24,vx:0,vy:0})}
- for(let j=0;j<(boom?19*scale:kind==='spark'?4:23)*prefs.particles/100;j++){
-  const a=Math.random()*PI*2,s=.6+Math.random()*2.6;
-  fx.push({x,y,vx:cos(a)*s,vy:sin(a)*s,w:boom?1+Math.random()*4:2,life:boom?10+Math.random()*19:12,col:kind==='break'?'#71ffff':['#ff3e24','#ffb11e','#fffabc'][j%3]})
- }
+ audioRack.event(e.kind,e.v,(e.x-g.cam-256)/256);
+ combatFX.add(fx,e,g)
 }
 function score(){
  if(g&&g.score>best){best=g.score;try{localStorage.setItem('hornet.best',best)}catch{}}
@@ -48,13 +41,13 @@ function screen(mode){
  audioRack.stop();
  const z=g?.z||0;
  let guide=touch?'왼쪽 스틱으로 걷거나 날아오르세요.\n오른쪽 탄환은 연사, 두 화살표는 무기 전환, 별은 폭탄입니다.':[keyName('left'),keyName('right'),keyName('up'),keyName('down')].join(' ')+'  이동 · 비행　 '+keyName('fire')+' 연사　 '+keyName('swap')+' 교체　 '+keyName('bomb')+' 폭탄　 '+keyName('pause')+' 정지';
- let help=guide+'\nS 산탄　 L 광선　 H 유도탄　 + 보호막　 B 폭탄\n분홍 탄은 쏴서 없애고 붉은 탄은 피하세요.\n오른쪽 출구로 돌파하세요. 구역마다 보스와 라이벌이 기다립니다.';
+ let help=guide+'\nS 산탄　 L 광선　 H 유도탄　 + 보호막　 B 폭탄\n분홍 탄은 쏴서 없애고 붉은 탄은 피하세요.\n조준선을 벗어나면 코어가 열립니다. 폭탄은 3초 후 다시 쓸 수 있습니다.';
  const id=String(z+1).padStart(2,'0');
  let panels={
   home:['호넷 드라이브','','8개 구역　·　48개 작전\n여왕의 신호를 끊고 하늘을 되찾아라.','출격  ▶','조작법'],
   help:['PILOT MANUAL','비행 훈련',help,'출격  ▶','뒤로'],
   pause:['ACT '+id+'　/　'+areas[z][0],'일시 정지',help,'계속하기','첫 화면'],
-  clear:['ACT '+id+'　/　CLEAR',areas[z][1]+(g?.boss?' 격파':' 돌파'),'남은 시간 보너스  +'+Math.ceil(g?.clock||0)*100+'점\n다음 작전　'+(areas[z+1]?.[0]||'귀환')+'　·　예비 기체와 폭탄 보충','다음 작전','첫 화면'],
+  clear:['ACT '+id+'　/　CLEAR',areas[z][1]+(g?.boss?' 격파':' 돌파'),'남은 시간 보너스  +'+Math.ceil(g?.clock||0)*100+'점\n다음 작전　'+(areas[z+1]?.[0]||'귀환')+([0,4].includes((z+1)%6)?'　·　기체와 폭탄 보충':'　·　장비 이월'),'다음 작전','첫 화면'],
   dead:['GAME OVER','기체 파손','점수　'+fmt(g?.score||0)+'\n'+(credits?'이어하기 '+credits+'회 남음　·　현재 작전 처음부터 재출격':'모든 기체를 잃었습니다.'),credits?'이어하기':'다시 출격','첫 화면'],
   win:['ALL SECTORS CLEAR','다시 열린 하늘','여왕의 신호가 끊겼다. 멈춰 있던 도시의 날개가 다시 돈다.\n최종 점수　'+fmt(g?.score||0),'다시 출격','첫 화면']
  };
@@ -127,8 +120,7 @@ const on=k=>prefs.keys[k].some(code=>key.has(code))||taps.has(k)||[...held.value
 function step(){
  g.tick({x:jx||(+on('right')-on('left')),y:jy||(+on('down')-on('up')),fire:prefs.auto||on('fire'),swap:on('swap'),bomb:on('bomb')});
  taps.clear();
- for(const q of fx){q.x+=q.vx;q.y+=q.vy;q.life--}
- fx=fx.filter(q=>q.life>0);g.events.forEach(flash);
+ combatFX.move(fx);g.events.forEach(flash);
  if(g.end){
   if(g.end==='clear'){unlocked=max(g.z+1,unlocked);try{localStorage.setItem('hornet.unlocked',unlocked)}catch{}}
   screen(g.end);audioRack.event(g.end)
@@ -146,6 +138,7 @@ function hud(){
  txt('◆ ×'+g.lives,185,34,23,'#ffbf35');
  for(let i=0;i<2;i++){rect(265+i*23,19,19,16,'#214864');if(i<p.shield)rect(266+i*23,20,17,14,'#50f6fa')}
  txt('B ×'+g.bombs,325,35,22,'#ff8485');
+ if(g.cool){rect(325,42,60,4,'#432736');rect(325,42,60*(1-g.cool/180),4,'#ffbd52')}
  txt('ACT '+String(z+1).padStart(2,'0'),500,35,24,'#ffe098','center');
  for(let j=0;j<4;j++){
   const x=598+j*42,own=g.levels[j],hot=p.gun===j;
@@ -155,9 +148,10 @@ function hud(){
  }
  txt(guns[p.gun],771,34,21,colors[p.gun]);txt('TIME',899,34,21,'#ffcf5d');txt(String(max(0,Math.ceil(g.clock))).padStart(2,'0'),1004,38,31,g.clock<9?'#ff5851':'#fff','right');
  if(g.boss){
-  rect(220,62,584,14,'#0a0e1a');rect(223,65,578*max(0,g.boss.hp/g.boss.max),8,'#ff4354')
+  rect(220,62,584,14,'#0a0e1a');rect(223,65,578*max(0,g.boss.hp/g.boss.max),8,g.boss.open?'#54ffbd':g.boss.rage?'#ff752e':'#ff4354')
  }else{rect(0,54,1024*min(1,g.p.x/(g.width-42)),3,'#ffd452')}
  let msg=p.dead?(g.clock<=0?'시간 초과':'기체 파손'):g.won?(g.boss?'격파 성공':'돌파 성공'):g.ttl?g.tip:g.intro?g.area[0]:'';
+ if(g.sweep&&g.sweep.left>0&&!p.dead)msg=g.sweep.vertical?'좌우로 회피':'위아래로 회피';
  if(msg){const w=max(194,msg.length*24+50);rect(512-w/2,89,w,42,'#060918dd');txt(msg,512,118,23,'#fff4b7','center')}
  if(prefs.guide&&!touch&&g.frame<340&&z===0&&!p.dead){rect(205,521,614,38,'#050614df');txt(keyName('up')+' 이륙　 '+keyName('down')+' 착륙　 '+keyName('fire')+' 연사　 '+keyName('swap')+' 교체　 '+keyName('bomb')+' 폭탄',512,548,20,'#ffeac4','center')}
 }

@@ -49,9 +49,9 @@ nav button{font-size:1.95cqw;border-radius:0;min-width:12cqw;padding:.7em 1.1em;
  body{justify-content:flex-start;padding-top:6vh}#pad{top:110%;height:77%}#stick{width:34cqw}#pad button{width:18cqw;padding:3cqw}#pad .fire{width:24cqw}#pad .swap{right:29%}#pad .bomb{bottom:65%;right:16%}
  .touch #overlay:not(.home){inset:0 0 auto;height:110cqw}.touch #overlay p{font-size:3.2cqw}.touch nav button{font-size:3.5cqw}.touch #overlay.home p{font-size:2.2cqw}
 }
-</style><link rel="stylesheet" href="options.css?v=2"></head>
+</style><link rel="stylesheet" href="options.css?v=210"></head>
 <body>
-<header><a href="../arcade/">‹ 로비</a><b>호넷 드라이브</b><small>2.0.0</small><button id="settings">설정</button><button id="audio">소리 켜짐</button><button id="pause">일시 정지</button><button id="full">전체 화면</button></header>
+<header><a href="../arcade/">‹ 로비</a><b>호넷 드라이브</b><small>2.1.0</small><button id="settings">설정</button><button id="audio">소리 켜짐</button><button id="pause">일시 정지</button><button id="full">전체 화면</button></header>
 <main>
 <canvas id="pixels" width="512" height="288" aria-label="비행 슈팅"></canvas><canvas class="layer" id="hud" width="1536" height="864"></canvas>
 <div id="pad" hidden>
@@ -65,10 +65,11 @@ nav button{font-size:1.95cqw;border-radius:0;min-width:12cqw;padding:.7em 1.1em;
 
 <dialog id="options" aria-label="게임 설정"><h2>게임 설정</h2><div id="tabs"></div><div id="hint"></div><div id="rows"></div><div id="status" role="status"></div><footer><button id="reset">기본값 복원</button><button id="cancel">취소</button><button id="apply">적용 · 저장</button></footer></dialog>
 <dialog id="selectStage" aria-label="작전 선택"><h2>작전 선택</h2><div>도달한 작전부터 새로 출격합니다. 점수와 장비는 초기화됩니다.</div><div id="chapters"></div><button id="back">뒤로</button></dialog>
-<script src="campaign.js?v=2"></script>
-<script src="engine.js?v=2"></script>
-<script src="art.js?v=2"></script>
-<script src="sound.js?v=2"></script>
-<script src="options.js?v=2"></script>
-<script src="play.js?v=2"></script>
+<script src="campaign.js?v=210"></script>
+<script src="engine.js?v=210"></script>
+<script src="effects.js?v=210"></script>
+<script src="art.js?v=210"></script>
+<script src="sound.js?v=210"></script>
+<script src="options.js?v=210"></script>
+<script src="play.js?v=210"></script>
 </body></html>
