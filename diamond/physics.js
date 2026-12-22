@@ -59,7 +59,7 @@ function pitch(index,x,h,boost=0){
 }
 // Arcade contact envelope around the barrel. Swing phase changes the face
 // normal; a glancing blow loses normal velocity and gains spin.
-function strike(p,x,h,late,kind){
+function strike(p,x,h,late,kind,hand=1){
  const power=kind===2,bunt=kind===3;
  const dx=p.x-x,dz=p.h-h;
  let q=Math.hypot(dx/(power?.245:.34),dz/(power?.205:.29),late/(bunt?.18:power?.092:.122));
@@ -67,10 +67,22 @@ function strike(p,x,h,late,kind){
  const sweet=Math.pow(1-q*q,.82);
  const bat=power?33.4:27.4;
  const v=bunt?6+7*sweet:(1.27*bat+.207*p.speed/3.6)*(.36+.64*sweet);
- const yaw=clamp((bunt?x*1.8:late*9.6+dx*1.65+p.x*.48),-1.38,1.38);
+ const yaw=clamp((bunt?x*1.8:hand*late*9.6+dx*1.65+p.x*.48),-1.38,1.38);
  const el=clamp((bunt?-.17:power?.44:.235)+dz*3.8+late*.7,-.76,1.32);
  const b=ball(p.x,.03,p.h,v*Math.cos(el)*Math.sin(yaw),v*Math.cos(el)*Math.cos(yaw),v*Math.sin(el),clamp(110+dz*1040+(power?63:0),-170,340),-dx*420);
- return {b,sweet,v:Math.round(v*3.6),angle:Math.round(el*180/Math.PI),foul:Math.abs(yaw)>Math.PI/4};
+ // For a grounder near the chalk, check the baseline crossing. A fly is
+ // judged at first landing, including the lateral drift from sidespin.
+ let probe={...b},judge=.42;
+ if(Math.abs(yaw)>.6){
+  for(let i=1;i<=2160;i++){
+   advance(probe);judge=i*dt;
+   const travel=Math.hypot(probe.x,probe.y);
+   if(probe.hr||probe.wall||probe.bounces&&travel>=27.43||
+     Math.hypot(probe.vx,probe.vy,probe.vh)<.12||travel>126)break;
+  }
+ }
+ return {b,sweet,v:Math.round(v*3.6),angle:Math.round(el*180/Math.PI),
+  closeLine:Math.abs(yaw)>.665,judge,foul:Math.abs(yaw)>.6&&Math.abs(probe.x)>probe.y+.05};
 }
 function forecast(ball){
  const b={...ball},pts=[];

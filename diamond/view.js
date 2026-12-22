@@ -88,7 +88,7 @@ function View(canvas,hud){
    cam.position.set(trackX*.86,22+ht*.85,z-trackY);
    cam.lookAt(trackX*.98,ht*.52,-trackY-3);cam.fov=56;
   }else{
-   cam.position.set(0,1.56,3.07);cam.lookAt(0,1.06,0);cam.fov=45
+   cam.position.set(0,2.04,3.91);cam.lookAt(0,.96,0);cam.fov=39
   }
   prev=field;cam.position.x+=shake*(Math.random()-.5);cam.updateProjectionMatrix();cam.updateMatrixWorld();
   function person(x,y,dir,team,s,role,a){
@@ -105,17 +105,17 @@ function View(canvas,hud){
   for(let a of g.f){
    if(!field&&a.i<=1)continue;
    let x=a.x,y=a.y;
-   if(field&&a!==g.active&&g.pass&&a.i===[0,2,3,5,1][g.pass.base])[x,y]=g.pass.end;
    person(x,y,a.dir,1-g.side,field?1.66:a.i===0?1.33:1.25,!field&&a.i===0?'arm':'field',a)
   }
   if(!field){
-   orb([-.86,.024,0],.38,.01,.57,'#142034',shadow);orb([0,.065,-18.44],.56,.018,.38,'#142034',shadow);
+   orb([-.86*g.hand,.024,0],.38,.01,.57,'#142034',shadow);orb([0,.065,-18.44],.56,.018,.38,'#142034',shadow);
+   orb([0,.023,1.1],.54,.01,.34,'#141626',shadow);
    g.loaded.forEach((l,i)=>{if(l)person(...Physics.bases[i+1],Math.PI,g.side,1.25,'run')})
   }else for(let r of g.runners){
    let j=Math.min(3,Math.floor(r.pos)),a=Physics.bases[j],q=Physics.bases[j+1],k=r.pos-j;
    person(a[0]+k*(q[0]-a[0]),a[1]+k*(q[1]-a[1]),Math.atan2(q[0]-a[0],q[1]-a[1]),g.side,1.66,'run',{run:r.pos<r.to?g.time:0});
   }
-  if(b&&(field||g.state==='pitch'||g.state==='impact')){
+  if(b&&(field||g.state==='pitch'||g.state==='impact'||g.state==='receive'&&!g.received)){
    const r=field?.245:.054+Math.max(0,b.y)*.002;
    orb([b.x,b.h,-b.y],r,r,r,'#ffffef');
    orb([b.x,.027,-b.y],r*1.55,.01,r,'#0b0d16',shadow);

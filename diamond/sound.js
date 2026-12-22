@@ -39,6 +39,13 @@ const audioRack=(()=>{
  }
  const sin=t=>Math.sin(t*Math.PI*2),exp=Math.exp,rnd=()=>2*Math.random()-1;
  function prepare(){
+  // A short, moving tonal layer reinforces the air rush and the bat transient.
+  kit.flight=[0,1,2,3].map(i=>synth(.34,t=>{
+   let p=t/.34,phase=[642,521,364,472][i]*t+[573,-228,713,-148][i]*t*t;
+   return Math.sin(Math.PI*p)**2*(.51*sin(phase+.13*sin(8*t))+.13*sin(phase*2.016))
+  }));
+  kit.ring=synth(.41,t=>(sin(924*t)+.64*sin(2117*t)+.31*sin(3118*t)+.16*sin(4250*t))*exp(-t*18)*.55);
+  kit.snap=synth(.105,t=>(.55*rnd()+sin(225*t+.2*sin(182*t)))*exp(-40*t));
   kit.kick=synth(.49,t=>Math.tanh((sin(53*t+2.3*(1-exp(-t*48)))+.26*rnd()*exp(-t*170))*1.9)*exp(-t*8.8));
   let lo=0,mid=0;
   kit.snare=synth(.34,t=>{let r=rnd();lo+=.45*(r-lo);mid+=.15*(lo-mid);return ((lo-mid)*1.65+(sin(184*t+.31*(1-exp(-110*t)))+.42*sin(327*t))*exp(-t*21))*.76*exp(-t*11)});
@@ -98,6 +105,10 @@ const audioRack=(()=>{
    pop('shot',variant('bat'),t,2.12*power,r*(bunt?.78:foul?1.16:1.08-.13*q),pan);
    play('shot',kit.thump,t+.002,.62*power,bunt?1.6:.93,pan);
    play('shot',kit.wood,t+.003,.81*power,r,pan);
+   if(!bunt){
+    play('shot',kit.ring,t+.008,foul?.31:.17+.41*q,r*(foul?1.4:.96),pan);
+    if(q>.76)play('shot',kit.ring,t+.096,.115,r*.95,-pan);
+   }
    if(!bunt&&!foul&&q>.71){pop('shot',1,t+.124,.17,.92,-.78);crowd(t+.21,.33,1.51)}
    duck.gain.cancelScheduledValues(t);duck.gain.setValueAtTime(.36,t);duck.gain.linearRampToValueAtTime(1,t+.87)
   }else if(name==='mitt'||name==='catch'){
@@ -105,6 +116,17 @@ const audioRack=(()=>{
    play('boom',kit.thump,t+.003,.47,1.41*r,pan)
   }else if(name==='throw'||name==='pitch'||name==='swish'){
    let swing=name==='swish';play('shot',kit.swoop,t,swing?.65:.36,r*(swing?1.39:name==='throw'?1.19:.86),swing?-.32:pan)
+   if(name==='pitch'){
+    const i=Number.isInteger(q)?q:0;
+    play('shot',kit.snap,t,.26,1.24,.15);
+    play('shot',kit.flight[i],t+.119,.26,r,pan);
+    duck.gain.cancelScheduledValues(t);duck.gain.setValueAtTime(.64,t);duck.gain.linearRampToValueAtTime(1,t+.91)
+   }
+   if(name==='throw')play('shot',kit.flight[0],t+.126,.19,1.28,pan)
+  }else if(name==='ball'){
+   play('ui',kit.organ,t,.26,pitch(57),.24,.174);play('ui',kit.organ,t+.107,.18,pitch(52),-.24,.24)
+  }else if(name==='foulCall'){
+   riff([64,61,57],t,.074,.23);crowd(t,.17,.73)
   }else if(name==='wall'){play('boom',kit.wall,t,1,r,pan);play('boom',kit.thump,t+.04,.51,.77,pan)}
   else if(name==='bounce'){play('boom',kit.bounce,t,.38*q,.8+r*.22,pan);play('boom',kit.hat,t+.007,.2*q,.53,pan)}
   else if(name==='homer'){crowd(t,.66,4.2);riff([60,64,67,72,0,67,72,76],t+.06,.132,.42);play('ui',kit.crash,t,.32)}

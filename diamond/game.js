@@ -16,7 +16,9 @@ class Match{
   this.phase('ready');this.last='';this.x=this.dx=this.dh=0;this.h=1;this.swing=0;this.swingT=-1;this.ball=this.p=this.hit=this.pass=null;
   this.f=defense.map(([x,y],i)=>({x,y,i,name:fieldNames[i],run:0,dir:Math.PI,dive:0}));
   this.active=null;this.runners=[];this.landing=null;this.path=[];this.field=false;this.plan=0;this.pick=null;this.queue=0;this.caught=false;
+  this.plateTime=0;this.received=false;this.gap=null;this.callTime=0;this.cover=null;this.motion=0;
  }
+ get hand(){return [1,3,6,8].includes(this.line[this.side])?-1:1}
  setPitch(){
   let i=this.practice?this.type:Math.floor(Math.random()*4),x=rand(.23),h=1+rand(.34);
   if(this.practice){x=rand(.13);h=1+rand(.15)}
@@ -38,7 +40,7 @@ class Match{
   }else if(this.state==='charge'&&z)this.setPitch();
   else if(!this.side&&this.state==='pitch'&&!this.swing){
    this.swing=z?1:alt?2:3;this.swingT=this.t;this.ax=this.x;this.ah=this.h;this.fx('swish');
-  }else if(this.state==='field'){
+  }else if(this.state==='field'&&!this.hit.foul){
    if(!this.side){
     const batter=this.runners.at(-1);
     if(z&&batter.to<4&&!this.pass&&batter.pos>=batter.to-1){
@@ -52,7 +54,9 @@ class Match{
     }
     if(alt&&!this.pick&&!this.active.dive){this.active.dive=.72;this.fx('swish')}
     if(c&&!this.pick){
-     this.active=this.f.filter(a=>a!==this.active).sort((a,b)=>dist(a,this.target)-dist(b,this.target))[0];
+     const old=this.active;old.run=old.dive=0;
+     this.active=this.f.filter(a=>a!==old).sort((a,b)=>dist(a,this.target)-dist(b,this.target))[0];
+     const bag=this.cover.indexOf(this.active);if(bag>0)this.cover[bag]=old;
      this.fx('select');
     }
    }
@@ -76,7 +80,7 @@ class Match{
   switch(this.state){
    case 'ready':if(!this.side&&this.t>(this.practice?.63:1))this.setPitch();break;
    case 'charge':if(this.t>1.13)this.setPitch();break;
-   case 'wind':if(this.t>=.78){this.ball={...this.p.start};this.phase('pitch');this.fx('pitch')}break;
+   case 'wind':if(this.t>=.78){this.ball={...this.p.start};this.phase('pitch');this.fx('pitch',this.p.index,this.p.x)}break;
    case 'pitch':
     fly(this.ball,d);
     if(this.side&&!this.swing&&this.remaining<=.127){
@@ -89,7 +93,16 @@ class Match{
      }else this.swing=-1;
     }
     if(this.ball.y<=0)this.contact();break;
-   case 'impact':if(this.t>=.165){this.phase('field');this.field=true}break;
+   case 'receive':
+    if(!this.received){
+     fly(this.ball,d*.14);
+     if(this.ball.y<=-.59){
+      this.received=true;this.fx('mitt',1,clamp(this.ball.x*1.5,-.75,.75));
+     }
+    }
+    if(this.t>.245)this.callPitch();
+    break;
+   case 'impact':if(this.t>=.144){this.phase('field');this.field=true}break;
    case 'field':this.play(d,x,y);break;
    case 'result':if(this.t>this.hold)this.next();break;
    case 'change':if(this.t>1.65)this.reset();break;
@@ -97,10 +110,23 @@ class Match{
  }
  contact(){
   let late=this.side?this.cpuLate:(this.swingT-this.p.t)/this.scale+(this.swing===2?.134:.108);
-  let hit=this.swing>0&&strike(this.p,this.ax,this.ah,late,this.swing);
+  let hit=this.swing>0&&strike(this.p,this.ax,this.ah,late,this.swing,this.hand);
+  this.plateTime=this.t;
   if(this.practice)this.stats[0]++;
   if(!hit){
-   this.fx('mitt');
+   this.phase('receive');return
+  }
+  this.hit=hit;this.ball=hit.b;this.fx(hit.foul?'foul':this.swing===3?'bunt':'crack',hit.sweet,Math.sign(hit.b.vx)*.28);
+  this.phase('impact');
+  if(hit.foul){
+   this.runners.push({start:0,pos:0,to:1,spd:6.6});
+   for(let i=0;i<3;i++)if(this.loaded[i])this.runners.push({start:i+1,pos:i+1,to:i+1,spd:0});
+   return
+  }
+  this.stats[1]++;this.planField();
+ }
+ callPitch(){
+   const late=this.side?this.cpuLate:(this.swingT-this.p.t)/this.scale+(this.swing===2?.134:.108);
    if(this.swing>0||this.isStrike){
     this.s++;this.last=this.swing>0?Math.abs(late)>.08?late>0?'늦음':'빠름':'코스 빗나감':'지켜본 공';
     if(this.s===3)return this.finish('삼진',true,1);
@@ -111,10 +137,8 @@ class Match{
     return this.finish('볼넷',true)
    }
    return this.finish('볼')
-  }
-  this.hit=hit;this.ball=hit.b;this.fx(hit.foul?'foul':this.swing===3?'bunt':'crack',hit.sweet,Math.sign(hit.b.vx)*.28);
-  if(hit.foul){this.s=Math.min(2,this.s+1);return this.finish('파울')}
-  this.stats[1]++;this.phase('impact');
+ }
+ planField(){
   this.fore=forecast(this.ball);
   this.landing=this.fore.find(pt=>pt.h<.23&&pt.t>.1)||this.fore.at(-1);
   this.target=this.landing;
@@ -131,6 +155,7 @@ class Match{
    }
   }
   this.active??=this.f[this.ball.vx>4?8:this.ball.vx< -4?6:7];
+  this.cover=[null,...[[2,3,0],[3,4,6],[5,4,0],[1,0,2]].map(group=>group.map(i=>this.f[i]).find(f=>f!==this.active))];
   for(let i=3;i>=0;i--)if(!i||this.loaded[i-1])this.runners.push({start:i,pos:i,to:i+1,spd:(7.25+rand(.43))*(this.side?1:.99)});
   this.destinations();
  }
@@ -146,6 +171,23 @@ class Match{
  }
  play(d,x,y){
   const b=this.ball,a=this.active;
+  if(this.hit.foul){
+   this.runners[0].pos+=d*.195;
+   advance(b,d);this.path.push([b.x,b.h,b.y]);if(this.path.length>49)this.path.shift();
+   if(this.t>=clamp(this.hit.judge,.58,1.52)||Math.abs(b.x)-b.y>17){
+    this.s=Math.min(2,this.s+1);this.last=b.x<0?'3루 쪽':'1루 쪽';this.fx('foulCall');this.finish('파울');
+   }
+   return;
+  }
+  if(!this.callTime&&this.hit.closeLine&&this.t>=Math.min(this.hit.judge,1.45))this.callTime=this.t;
+  // Off-ball defenders run into position instead of appearing on the bag at release.
+  for(let i=1;i<=4;i++){
+   const f=this.cover[i];if(!f||f===a)continue;
+   const [x0,y0]=bases[i],u=x0-f.x,v=y0-f.y,l=Math.hypot(u,v);
+   if(this.t>.15&&l>.18){
+    const k=Math.min(1,7.78*d/l);f.x+=u*k;f.y+=v*k;f.dir=Math.atan2(u,v);f.run=this.t
+   }else{f.run=0;f.dir=Math.atan2(b.x-f.x,b.y-f.y)}
+  }
   if(!this.pick){
    const wall=b.wall,n=b.bounces;advance(b,d);
    if(b.wall>wall)this.fx('wall',1,Math.sign(b.x)*.6);
@@ -177,10 +219,13 @@ class Match{
    const k=clamp((this.t-this.pass.at)/this.pass.duration,0,1),s=this.pass;
    b.x=s.x+(s.end[0]-s.x)*k;b.y=s.y+(s.end[1]-s.y)*k;
    b.h=1.36-.4*k+4.905*s.duration*s.duration*k*(1-k);
-   if(k>=1){this.fx('mitt');return this.settle(s.base)}
+   if(k>=1){this.fx('mitt',1,Math.sign(s.end[0])*.42);return this.settle(s.base)}
   }
   this.path.push([b.x,b.h,b.y]);if(this.path.length>49)this.path.shift();
-  for(const r of this.runners)r.pos=Math.min(r.to,r.pos+d*r.spd/27.43*clamp(this.t*2.9,0,1));
+  for(const r of this.runners){
+   const old=r.pos;r.pos=Math.min(r.to,r.pos+d*r.spd/27.43*clamp(this.t*2.9,0,1));
+   if(Math.floor(old)<Math.floor(r.pos)){r.touch=this.t;r.tag=Math.floor(r.pos)}
+  }
  }
  send(){
   const a=this.pick,base=this.queue>0?this.queue:this.suggestion,end=bases[base];
@@ -192,6 +237,9 @@ class Match{
   // A throw that beats a runner to their target also beats a queued advance.
   const out=this.runners.find(r=>r.pos<base&&r.to===base)||
    this.runners.find(r=>r.pos<base&&r.pos>=base-1&&r.to>base);
+  const safe=this.runners.find(r=>r.tag===base);
+  if(out)this.gap=(base-out.pos)*27.43/out.spd;
+  else if(safe)this.gap=this.t-safe.touch;
   this.loaded.fill(false);let runs=0;
   for(const r of this.runners)if(r!==out){
    let end=Math.min(r.to,Math.max(r.start+1,Math.ceil(r.pos)));
@@ -199,14 +247,14 @@ class Match{
   }
   if(out&&this.outs===2)runs=0;
   this.score[this.side]+=runs;
-  this.last=(runs?runs+'점 득점  ':'')+(base?baseName(base)+' 송구':'');
+  this.last=(runs?runs+'점 득점  ':'')+(base?baseName(base)+' 송구':'')+(this.gap!==null&&this.gap<1?'  ·  '+this.gap.toFixed(2)+'초 차':'');
   const batter=this.runners.at(-1);
   const basesTaken=Math.min(batter.to,Math.max(1,Math.ceil(batter.pos)));
   this.finish(out?baseName(base)+' 아웃':basesTaken===4?'장내 홈런':basesTaken+'루타',true,out?1:0);
  }
  finish(label,done=false,out=0){
   this.label=label;this.done=done;this.outs+=out;this.hold=label==='홈런'?2.45:done?1.54:1.04;
-  this.phase('result');if(done)this.fx(out?'out':label.includes('홈런')?'homer':'cheer');else if(label==='스트라이크'||label==='헛스윙')this.fx('strike');
+  this.motion=this.t;this.phase('result');if(done)this.fx(out?'out':label.includes('홈런')?'homer':'cheer');else if(label==='스트라이크'||label==='헛스윙')this.fx('strike');else if(label==='볼')this.fx('ball');
  }
  next(){
   if(this.practice){this.b=this.s=this.outs=0;this.loaded.fill(false);this.score.fill(0);return this.reset()}
