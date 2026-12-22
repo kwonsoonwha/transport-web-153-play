@@ -86,10 +86,42 @@ function buildBank(c){
  return bank;
 }
 const gaps={gun:.044,hit:.065,boom:.041,warning:.83,lock:.21,near:.22,flyby:.15,rage:1};
+const groups=['engine','wind','cannon','missile','blast','alerts','flyby'];
+const routes={gun:'cannon',launch:'missile',boom:'blast',hit:'blast',hurt:'blast',dead:'blast',
+ flyby:'flyby',near:'flyby',evade:'wind'};
 class AirSound {
  constructor(){
   this.c=null;this.muted=false;this.active=false;this.voices=0;this.hand=1;
-  this.last=Object.create(null);this.lastMix=-1;this.flights=new Set()
+  this.last=Object.create(null);this.lastMix=-1;this.flights=new Set();
+  this.previews=new Set();this.mix={};this.configure({})
+ }
+ configure(cfg={}){
+  const m=this.mix;
+  for(const k of [...groups,'stereo','volume']){
+   const level=Number.isFinite(cfg[k])?cfg[k]:(m[k]??1)*100;
+   m[k]=limit(level,0,k==='volume'?100:150)/100
+  }
+  if(typeof cfg.compress==='boolean')m.compress=cfg.compress;
+  if(!this.c||!this.output)return;
+  this.applyMix(false)
+ }
+ applyMix(initial){
+  const m=this.mix,t=this.c.currentTime;
+  const set=(param,value)=>{
+   if(initial)param.value=value;
+   else param.setTargetAtTime(value,t,.012)
+  };
+  for(const k of groups)set(this.channels[k].gain,m[k]);
+  for(const k of ['engine','wind'])set(this.loops[k].gain,m[k]);
+  // Mid/side width. At zero both channels are the same, at 100% no crossfeed.
+  const trim=1/Math.max(1,m.stereo);
+  for(const k of this.direct)set(k.gain,(1+m.stereo)*.5*trim);
+  for(const k of this.cross)set(k.gain,(1-m.stereo)*.5*trim);
+  set(this.limiter.threshold,m.compress?-29:-14);
+  set(this.limiter.ratio,m.compress?14:8);
+  set(this.limiter.release,m.compress?.25:.159);
+  // Output volume sits after the compressor so quiet settings always stay quiet.
+  set(this.output.gain,this.muted?0:m.volume*(m.compress?.46:1))
  }
  unlock(){
   if(!this.c){
@@ -110,22 +142,36 @@ class AirSound {
  setup(){
   const c=this.c;
   this.bank=buildBank(c);
-  const limiter=c.createDynamicsCompressor();
+  const limiter=this.limiter=c.createDynamicsCompressor();
   limiter.threshold.value=-14;limiter.knee.value=10;limiter.ratio.value=8;
   limiter.attack.value=.002;limiter.release.value=.159;
   const safe=c.createWaveShaper(),curve=new Float32Array(1025);
   for(let i=0;i<curve.length;i++){
    const x=i/512-1;curve[i]=.945*x/Math.sqrt(1+.34*x*x)
   }
-  safe.curve=curve;limiter.connect(safe);safe.connect(c.destination);
-  this.master=this.gain(this.muted?0:.89,limiter);
-  this.effects=this.gain(1,this.master);this.bed=this.gain(0,this.master);
+  safe.curve=curve;limiter.connect(safe);
+  this.output=this.gain(0,c.destination);safe.connect(this.output);
+  const split=c.createChannelSplitter(2),merge=c.createChannelMerger(2);
+  merge.connect(limiter);this.direct=[];this.cross=[];
+  for(let i=0;i<2;i++){
+   const direct=c.createGain(),cross=c.createGain();
+   split.connect(direct,i);direct.connect(merge,0,i);this.direct.push(direct);
+   split.connect(cross,i);cross.connect(merge,0,1-i);this.cross.push(cross)
+  }
+  this.master=this.gain(.89,split);
+  this.master.channelCount=2;this.master.channelCountMode='explicit';
+  this.channels={};
+  for(const k of groups)this.channels[k]=this.gain(1,this.master);
+  this.bed=this.gain(0,this.master);
   this.jet=this.pan(0,this.bed);this.layers=[];
+  this.loops={engine:this.gain(1,this.jet),wind:this.gain(1,this.jet)};
+  this.applyMix(true);
   // Separate offsets, slightly different RPM, no duplicated mono motor.
   for(const [name,side,base,vol] of [['combustion',-.43,.978,.173],['combustion',.43,1.008,.173],
     ['fan',-.58,.955,.058],['fan',.58,.99,.058],['air',-.91,.89,.039],['air',.91,.954,.039],
     ['reheat',0,.904,0]]){
-   const src=c.createBufferSource(),gain=this.gain(vol,this.pan(side,this.jet));
+   const bus=this.loops[name==='air'?'wind':'engine'];
+   const src=c.createBufferSource(),gain=this.gain(vol,this.pan(side,bus));
    src.buffer=this.bank[name];src.loop=true;src.playbackRate.value=base;
    src.connect(gain);src.start(0,Math.random()*src.buffer.duration);
    this.layers.push({name,base,vol,side,rate:src.playbackRate,gain:gain.gain})
@@ -133,12 +179,45 @@ class AirSound {
  }
  mute(flag){
   this.muted=!!flag;
-  if(this.c)this.master.gain.setTargetAtTime(this.muted?0:.89,this.c.currentTime,.008)
+  if(this.muted)this.stopPreview();
+  if(this.c)this.applyMix(false)
+ }
+ stopPreview(){
+  if(!this.c)return;
+  const t=this.c.currentTime;
+  for(const a of this.previews){
+   if(a.env.gain.cancelAndHoldAtTime)a.env.gain.cancelAndHoldAtTime(t);
+   else a.env.gain.cancelScheduledValues(t);
+   a.env.gain.setTargetAtTime(0,t,.008);
+   try{a.source.stop(t+.05)}catch(_){}
+  }
+  this.previews.clear()
+ }
+ preview(group){
+  this.stopPreview();
+  if(!groups.includes(group)||!this.mix[group]||this.muted||!this.mix.volume)return false;
+  this.unlock();
+  if(!this.c||this.c.state==='closed'||this.voices>=42)return false;
+  // Use the regular combat signal path without touching gameplay cooldowns.
+  if(group==='engine'||group==='wind'){
+   for(const layer of this.layers){
+    const {name,vol,side,base}=layer;
+    if(name==='reheat'||(name==='air')!==(group==='wind'))continue;
+    this.play(group,true,name,vol*(group==='wind'?2:1.2),side,0,base,side,0,base*1.18)
+   }
+  }else if(group==='cannon'){
+   for(let i=0;i<5;i++)this.play(group,true,'gun'+(i%2),.61,i%2?.19:-.19,.085*i)
+  }else if(group==='blast')this.event('boom',1.2,15,0,-75,true);
+  else if(group==='missile')this.event('launch',2,0,0,0,true);
+  else if(group==='flyby')this.event('flyby',142,-11,0,-3,true);
+  else this.event('warning',0,0,0,0,true);
+  return this.previews.size>0
  }
  update(active,boost=0,bank=0,zone=0,boss=false){
   const c=this.c;if(!c)return;
   const t=c.currentTime;
   if(this.active!==!!active){
+   if(active)this.stopPreview();
    this.active=!!active;this.lastMix=-1;
    this.bed.gain.setTargetAtTime(active?1:0,t,active?.115:.017);
    if(!active){
@@ -161,11 +240,11 @@ class AirSound {
    a.gain.setTargetAtTime(vol,t,after?.08:.095)
   }
  }
- play(name,gain,pan=0,delay=0,speed=1,endPan=pan,lowpass=0,endSpeed=speed,finish=false){
+ play(group,preview,name,gain,pan=0,delay=0,speed=1,endPan=pan,lowpass=0,endSpeed=speed,finish=false){
   if(this.voices>=42||!gain)return;
   const c=this.c,t=c.currentTime+delay,src=c.createBufferSource();
   src.buffer=this.bank[name];
-  const stereo=this.pan(pan,this.effects),env=this.gain(gain,stereo);
+  const bus=this.channels[group],stereo=this.pan(pan,bus),env=this.gain(gain,stereo);
   src.playbackRate.setValueAtTime(speed,t);
   if(speed!==endSpeed)src.playbackRate.exponentialRampToValueAtTime(endSpeed,t+.72);
   if(stereo.pan&&endPan!==pan){
@@ -177,66 +256,78 @@ class AirSound {
    filter.frequency.value=lowpass;filter.Q.value=-3;src.connect(filter);filter.connect(env)
   }else src.connect(env);
   const entry={source:src,env};
-  if(!finish)this.flights.add(entry);
+  if(preview){
+   this.previews.add(entry);
+   if(group==='engine'||group==='wind'){
+    env.gain.setValueAtTime(0,t);
+    env.gain.linearRampToValueAtTime(gain,t+.09);
+    env.gain.setValueAtTime(gain,t+.98);
+    env.gain.linearRampToValueAtTime(0,t+1.33)
+   }
+  }else if(!finish)this.flights.add(entry);
   this.voices++;
   src.onended=()=>{
-   this.voices--;this.flights.delete(entry);src.disconnect();env.disconnect();
-   if(stereo!==this.effects)stereo.disconnect()
+   this.voices--;this.flights.delete(entry);this.previews.delete(entry);src.disconnect();env.disconnect();
+   if(stereo!==bus)stereo.disconnect()
   };
-  src.start(t)
+  src.start(t);
+  if(preview&&(group==='engine'||group==='wind'))src.stop(t+1.34)
  }
- event(type,value=0,x=0,y=0,z=0){
+ event(type,value=0,x=0,y=0,z=0,preview=false){
   const c=this.c;if(!c||this.muted||c.state==='closed')return;
   const t=c.currentTime,prev=this.last[type];
-  if(prev!==undefined&&t-prev<(gaps[type]||.035)&&!(type==='boom'&&value>1.8))return;
-  this.last[type]=t;
+  if(!preview){
+   if(prev!==undefined&&t-prev<(gaps[type]||.035)&&!(type==='boom'&&value>1.8))return;
+   this.last[type]=t
+  }
+  const play=this.play.bind(this,routes[type]||'alerts',preview);
   const d=Math.hypot(x,y,z),pan=limit(x/(Math.abs(z)*.38+12),-.96,.96);
   const rand=()=>.94+Math.random()*.12;
   const radio=(n=1,low=false,finish=false)=>{
-   this.play('squelch',.087,0,0,1.12,0,3080,1.12,finish);
-   for(let i=0;i<n;i++)this.play(low?'alarm':'acquire',low?.15:.116,0,.017+i*.127,1,0,3030,1,finish);
-   this.play('squelch',.043,0,.135*n,.73,0,2550,.73,finish)
+   play('squelch',.087,0,0,1.12,0,3080,1.12,finish);
+   for(let i=0;i<n;i++)play(low?'alarm':'acquire',low?.15:.116,0,.017+i*.127,1,0,3030,1,finish);
+   play('squelch',.043,0,.135*n,.73,0,2550,.73,finish)
   };
   switch(type){
-   case 'start':this.play('squelch',.139,0,0,.86);this.play('clasp',.185,.08,.077,.85);break;
+   case 'start':play('squelch',.139,0,0,.86);play('clasp',.185,.08,.077,.85);break;
    case 'gun':{
     const side=(this.hand*=-1)*.19;
-    this.play('gun'+(this.hand===1?1:0),.61,side,0,rand());
+    play('gun'+(this.hand===1?1:0),.61,side,0,rand());
     break
    }
    case 'launch':{
     const count=limit(value|0,1,4),trim=1/Math.sqrt(count);
     for(let i=0;i<count;i++){
      const side=(i%2?1:-1)*(i<2?.52:.76),delay=.055*i;
-     this.play('clasp',.46*trim,side,delay,rand());
-     this.play('rocket',.85*trim,side,delay+.1,rand()*1.09,side*.16,0,.69)
+     play('clasp',.46*trim,side,delay,rand());
+     play('rocket',.85*trim,side,delay+.1,rand()*1.09,side*.16,0,.69)
     }
     break
    }
    case 'boom':{
     const k=limit(value||1,.7,2.6),power=Math.sqrt(k),dist=limit(d/300,0,1),
      delay=.012+.21*dist,pitch=rand()/Math.sqrt(power),cut=9100-7600*dist;
-    this.play('blast',(.91-.43*dist)*power,pan,delay,pitch,pan,cut);
-    this.play('blast',(.24-.10*dist)*power,-pan*.65,delay+.123,pitch*.83,-pan*.65,875);
-    if(k>1.6)this.play('impact',.32,-pan,delay+.335,.59);
+    play('blast',(.91-.43*dist)*power,pan,delay,pitch,pan,cut);
+    play('blast',(.24-.10*dist)*power,-pan*.65,delay+.123,pitch*.83,-pan*.65,875);
+    if(k>1.6)play('impact',.32,-pan,delay+.335,.59);
     break
    }
-   case 'hit':this.play('impact',.21/(1+d/158),pan,Math.min(.12,d*.00053),rand(),pan,Math.max(1000,6700-d*21));break;
+   case 'hit':play('impact',.21/(1+d/158),pan,Math.min(.12,d*.00053),rand(),pan,Math.max(1000,6700-d*21));break;
    case 'flyby':{
     const side=x<0?-1:1,near=1/(1+Math.abs(x)/45),pitch=limit((value||130)/142,.78,1.31);
-    this.play('pass',.92*near,side*.94,0,pitch,-.53*side);
-    this.play('wind',.38*near,-side*.4,.27,pitch,side*.66);
+    play('pass',.92*near,side*.94,0,pitch,-.53*side);
+    play('wind',.38*near,-side*.4,.27,pitch,side*.66);
     break
    }
-   case 'near':this.play('pass',.36,pan||-.78,0,1.57,pan?-pan:.75);break;
-   case 'evade':this.play('wind',.69,-.88,0,1.17,.93);this.play('clasp',.22,.45,.085,.75);break;
-   case 'hurt':this.play('impact',.87,pan,0,.69);this.play('blast',.47,pan,.032,1.17,pan,1860);break;
+   case 'near':play('pass',.36,pan||-.78,0,1.57,pan?-pan:.75);break;
+   case 'evade':play('wind',.69,-.88,0,1.17,.93);play('clasp',.22,.45,.085,.75);break;
+   case 'hurt':play('impact',.87,pan,0,.69);play('blast',.47,pan,.032,1.17,pan,1860);break;
    case 'lock':radio();break;
    case 'warning':radio(2,true);break;
-   case 'counter':radio(2);this.play('clasp',.19,-.4,.15,1.28);break;
+   case 'counter':radio(2);play('clasp',.19,-.4,.15,1.28);break;
    case 'boss':case 'rage':radio(3,true);break;
-   case 'repair':this.play('clasp',.21,-.43,0,1);this.play('clasp',.18,.43,.077,.82);break;
-   case 'dead':this.play('blast',.95,0,0,.74,.16,5750,.62,true);break;
+   case 'repair':play('clasp',.21,-.43,0,1);play('clasp',.18,.43,.077,.82);break;
+   case 'dead':play('blast',.95,0,0,.74,.16,5750,.62,true);break;
    case 'clear':case 'win':radio(2,false,true);break;
   }
  }

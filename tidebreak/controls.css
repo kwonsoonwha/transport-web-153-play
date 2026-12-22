@@ -122,3 +122,49 @@ dialog#prefs{
 @media(max-width:380px){
  #touch:has(#touchGun:not([hidden])){grid-template-columns:repeat(4,auto)}
 }
+#prefs[open]{height:min(760px,100dvh - 24px)}
+#prefs .prefTabs{grid-template-columns:repeat(6,minmax(0,1fr));padding-inline:var(--pad)}
+#prefs .prefTabs button{padding:5px 1px;font-size:14px}
+#prefs .prefHead h2{margin-right:auto}
+#prefs #peek{font-size:13px}
+#prefs .prefRow{min-height:46px;padding-block:3px}
+#prefs .smallHead{color:#a9c6da;font-size:13px;letter-spacing:.04em;margin:16px 0 5px;padding-bottom:7px;border-bottom:1px solid #476478}
+#prefs .soundRow{display:grid;align-items:center;grid-template-columns:1fr auto;gap:16px}
+#prefs .soundRow+.soundRow{border-top:1px solid #263d51}
+#prefs .soundRow button{font-size:13px;min-height:32px;border-color:#4c6679;background:#132f46}
+#prefs .adjustPresets{display:flex;gap:8px;margin:3px 0 12px}
+#prefs .adjustPresets button{flex:1;font-size:14px;min-height:36px}
+#prefs .bindingTable{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:6px}
+#prefs .bindingTable small{letter-spacing:0;color:#a6c6da;font-size:13px;justify-content:center}
+#prefs .bindingTable small:first-child{justify-content:flex-start}
+#prefs .bindingTable button[data-action]{justify-content:center;padding:2px;min-height:38px}
+#prefs .bindingTable button[data-column=alt]:not([aria-pressed=true]){background:none;border-color:#334a5d}
+#prefs .bindingTable kbd{background:none;border:0;font-size:14px;padding:1px;min-width:0;color:#ebf5fc}
+#prefs .bindingTable [aria-pressed=true] kbd{color:var(--amber)}
+#prefs.peek{opacity:0}
+#prefs.peek::backdrop{background:none;backdrop-filter:none}
+body.viewScene :is(main,#dialog,.tools){visibility:hidden}
+#touch{transform-origin:bottom right}
+#touch.leftHand{left:4%;right:auto;transform-origin:bottom left}
+#meter{position:fixed;z-index:3;bottom:2px;left:4px;color:#cef8ed;padding:0 5px;background:#02111bbb;font:11px/14px Consolas,monospace;pointer-events:none}
+@media(max-width:540px){
+ #prefs .prefTabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #prefs .prefTabs button{min-height:33px;padding:3px;font-size:13px}
+ #prefs .prefHead{gap:5px}
+ #prefs h2{font-size:18px}
+ #prefs h2:before{display:none}
+ #prefs #peek{font-size:12px;padding:4px}
+ #prefs .adjustPresets button,#prefs .soundRow button{padding:3px 6px;font-size:12px}
+ #prefs .soundRow{gap:6px}
+ #prefs .soundRow .prefRow{grid-template-columns:5.4em minmax(0,1fr) 3.7em}
+ #prefs .prefFoot button{font-size:12px}
+}
+@media(max-height:490px){
+ #prefs[open]{height:calc(100dvh - 10px)}
+ #prefs .prefTabs{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #prefs .prefTabs button{font-size:12px;min-height:30px}
+ #prefs .prefRow{min-height:36px}
+}
+@media(max-width:370px){#prefs .prefTabs button{font-size:11px}}
+@media(max-width:400px){#touch{max-width:90vw}}
+@media(max-height:500px){#touch{bottom:70px}}
