@@ -1,98 +1,146 @@
 <!doctype html>
 <html lang="ko">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0a1924">
-<title>레트로 아케이드 · 게임 목록</title>
+<meta name="theme-color" content="#091220">
+<title>게임 로비 · 레트로 아케이드</title>
 <style>
 *{box-sizing:border-box}
-:root{color-scheme:dark;--text:#fff6de;--muted:#b6cbd0;--sun:#ffca62;--mint:#6adfcd;--rule:#335061}
-body{margin:0;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;min-height:100vh;color:var(--text);background:#081620 radial-gradient(ellipse at top left,#123544,transparent 69%) no-repeat;word-break:keep-all}
-button,input,summary{font:inherit}button,a,summary{cursor:pointer;touch-action:manipulation}
-a{text-decoration:none;color:inherit}svg{display:block}
-:focus-visible{outline:3px solid var(--mint);outline-offset:5px}
-.page{width:min(1120px,90%);margin:auto}
-header,.tools,.brand,.toggle,.meta,.launch,.select{display:flex;align-items:center}
-header{padding:26px 0;border-bottom:1px solid var(--rule);justify-content:space-between}
-.brand{gap:12px;font-weight:900;font-size:clamp(20px,2.4vw,26px);letter-spacing:-.06em}
-.brand svg{width:39px;color:var(--sun)}
-.stripe{width:74px;height:14px;background:repeating-linear-gradient(115deg,var(--mint) 0 6px,transparent 6px 11px)}
-.tools{margin:clamp(32px,6vh,66px) 0 24px;gap:14px;flex-wrap:wrap}
-h1,h2,p{margin:0}
-h1{font-size:clamp(24px,3.3vw,34px);letter-spacing:-.07em}
-#count{color:var(--mint);font-weight:800;font-variant-numeric:tabular-nums}
-.select{margin-left:auto;gap:12px}
-input{min-width:0;width:200px;padding:11px 14px;color:var(--text);border:1px solid var(--rule);background:#0a1924;border-radius:9px}
-.toggle{padding:3px;border-radius:10px;background:#081a24;border:1px solid var(--rule)}
-button{color:var(--muted);background:none;border:none;font-weight:700}
-.toggle button{display:flex;align-items:center;gap:7px;font-size:14px;min-height:38px;padding:0 14px;border-radius:7px}
-button[aria-pressed=true]{background:#244653;color:white}
-.toggle svg{width:17px}
-#shelf{display:grid;gap:28px;padding-bottom:64px}
-article{display:grid;grid-template-columns:56% 1fr;background:#102631;border:1px solid var(--rule);border-radius:20px;overflow:hidden;box-shadow:0 20px 38px #020b122e}
-.cover{position:relative;display:grid;overflow:hidden;min-height:340px;isolation:isolate;background:linear-gradient(140deg,#0c5875,#0e2231)}
-.cover>svg,.cover>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.cover:focus-visible{outline-offset:-6px}
-.num{position:absolute;top:20px;left:20px;z-index:1;display:flex;align-items:center;gap:7px;padding:7px 13px;background:#071d2eeb;color:white;border-radius:6px;font-size:15px;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:.05em}
-.num:before{content:"";width:6px;height:13px;background:var(--sun);transform:skewX(-15deg)}
-.info{padding:clamp(24px,4vw,48px);align-self:center;min-width:0}
-.meta{gap:10px;color:var(--mint);font-size:15px;font-weight:750;flex-wrap:wrap}
-.meta span+span:before{content:"·";margin-right:10px;color:#86a4ad}
-.version{font-size:14px;color:var(--muted);font-weight:600}
-h2{font-weight:900;font-size:clamp(38px,4.5vw,58px);letter-spacing:-.08em;line-height:1.18;margin:18px 0}
-.desc{color:#c1d5d9;line-height:1.8;font-size:16px;letter-spacing:-.025em;overflow-wrap:anywhere}
-.launch{background:var(--sun);color:#142220;border-radius:10px;box-shadow:0 4px 0 #ae6929;justify-content:center;font-size:19px;font-weight:900;letter-spacing:-.045em;min-height:56px;padding:10px 24px;gap:12px;margin-top:31px}
-.launch:hover{background:#ffda85}.launch:active{transform:translateY(3px);box-shadow:0 1px 0 #ae6929}
-.launch:before{content:"";border-left:13px solid;border-top:8px solid transparent;border-bottom:8px solid transparent}
-details{margin-top:19px;font-size:15px}summary{text-align:center;list-style:none;color:var(--muted);font-weight:700;padding:8px 4px}
-summary::-webkit-details-marker{display:none}summary:after{content:"";display:inline-block;border-right:2px solid;border-bottom:2px solid;width:6px;height:6px;margin:0 0 4px 10px;transform:rotate(45deg)}
-details[open] summary:after{transform:rotate(225deg);margin-bottom:0}
-summary:hover{color:white}
-dl{margin:12px 0 0;display:grid;grid-template-columns:auto 1fr;gap:10px 16px;border-top:1px solid var(--rule);padding-top:16px;line-height:1.6;font-size:14px}
-dt{color:var(--mint);font-weight:700}dd{margin:0;color:#d6e6e7}
-#shelf.compact{gap:12px}.compact article{grid-template-columns:150px 1fr;border-radius:12px}
-.compact .num{left:6px;top:6px;font-size:12px;padding:4px 7px}
-.compact .cover{min-height:106px}
-.compact .info{padding:20px 26px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px}
-.compact h2{grid-column:1;grid-row:1;font-size:26px;margin:0}
-.compact .launch{grid-column:2;grid-row:1/3;margin:0;font-size:16px;min-height:44px}
-.compact .meta{font-size:14px}.compact .desc,.compact details{display:none}
-.plain{font:900 9em/1 monospace;color:#76e7da;align-self:center;justify-self:center}
-#message{color:#e7dbb8}.retry{color:var(--sun);padding:10px}
-@media(max-width:830px){
- article{grid-template-columns:1fr}.cover{aspect-ratio:10/6;min-height:0}
- .info{padding:26px}.desc{line-height:1.7}h2{margin:12px 0}.launch{margin-top:21px}
- .compact article{grid-template-columns:103px 1fr}.compact .info{padding:15px}
- .compact .launch{padding:7px 11px}.compact .meta{gap:6px}
+:root{color-scheme:dark;--mint:#65f5cd;--soft:#a9bdd3;--line:#28384c;--panel:#121f31;--gap:clamp(12px,1.35vw,22px)}
+body{margin:0;min-height:100vh;color:#f7fbff;background:radial-gradient(ellipse at 13% 0,#102f3a80,transparent 46%),#091220;font:500 15px/1.48 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;letter-spacing:-.035em;word-break:keep-all}
+h1,h2,p,dl,dd{margin:0}a{color:inherit;text-decoration:none}button,input{font:inherit;letter-spacing:inherit;color:inherit;border:0;background:none}
+button,a{cursor:pointer;touch-action:manipulation}button{padding:0}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #a7e1ff;outline-offset:3px}
+svg{display:block}svg.icon{width:19px;height:19px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8;flex-shrink:0}
+[hidden]{display:none!important}
+.shell{margin:auto;width:min(93%,max(975px,148vh),1370px)}
+header{background:#091322b3;border-bottom:1px solid #253849}
+header .shell,.brand,.filter,.head,.tools,.search,.switch,.launch,.info,.title,.facts,.message,.dialogHead,.actions,.stat,.legend{display:flex;align-items:center}
+header .shell,.head,.dialogHead,.info,.title,.actions,.legend{justify-content:space-between}
+header .shell{min-height:65px;gap:16px}
+.brand{font-size:20px;font-weight:900;letter-spacing:-.06em;gap:11px}
+.mark{width:37px;height:36px;color:var(--mint);filter:drop-shadow(0 0 12px #46ffb933)}
+.tools{gap:12px}
+.search{position:relative;color:#91a9c2}
+.search .icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);pointer-events:none;width:17px}
+.search input{color:white;width:clamp(215px,22vw,300px);font-size:14px;background:#142135;border:1px solid #2b3d53;border-radius:10px;padding:9px 14px 9px 40px}
+.search input::placeholder{color:#99afc6}
+.switch{gap:3px;background:#101d2d;border:1px solid var(--line);border-radius:10px;padding:3px}
+.switch button{color:#91a9bd;display:grid;place-items:center;width:35px;height:33px;border-radius:7px}
+.switch button[aria-pressed=true]{background:#26394c;color:var(--mint)}
+.head{margin:clamp(19px,3vh,35px) 0 clamp(15px,2.3vh,24px);gap:16px}
+h1{font-size:clamp(26px,3.6vh,38px);font-weight:900;letter-spacing:-.065em;line-height:1.3}
+.heading{display:flex;align-items:baseline;gap:14px}
+#count{color:var(--mint);font-size:15px;font-weight:800}
+.filter{gap:22px}
+.filter button{display:flex;gap:7px;align-items:center;position:relative;color:var(--soft);font-weight:750;padding:10px 0}
+.filter button[aria-pressed=true],.filter button:hover{color:var(--mint)}
+.filter button[aria-pressed=true]:after{content:"";height:3px;position:absolute;bottom:0;left:0;right:0;background:var(--mint);border-radius:9px}
+.filter svg.icon{width:17px;height:17px}
+#shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
+article{position:relative;min-width:0;border:1px solid #28394d;border-radius:15px;background:var(--panel);overflow:hidden;box-shadow:0 9px 24px #0002;transition:border-color .2s}
+article:hover,article:focus-within{border-color:#68a9ac}
+.poster{width:100%;display:block;position:relative;overflow:hidden;aspect-ratio:16/9;background:linear-gradient(140deg,#17636b,#152541);isolation:isolate}
+.poster>svg,.poster>img,.poster>canvas{width:100%;height:100%;display:block;object-fit:cover;transition:transform .35s}
+.poster:focus-visible{outline-offset:-4px}
+.poster:after{content:"";position:absolute;inset:0;box-shadow:inset 0 -25px 42px #06122259;pointer-events:none}
+.num,.favorite{position:absolute;top:12px;border:1px solid #d6e6ff38;background:#071524cd;backdrop-filter:blur(6px);z-index:1}
+.num{left:12px;font:800 13px/1.4 Consolas,monospace;letter-spacing:.07em;padding:5px 8px;border-radius:7px;color:#f8ffff;pointer-events:none}
+.favorite{right:12px;display:grid;place-items:center;width:36px;height:36px;border-radius:50%}
+.favorite[aria-pressed=true] svg.icon{fill:#ffcb5a;stroke:#ffcb5a}
+.favorite:hover{color:#ffdb75}
+.info{padding:15px 17px 16px;gap:12px}
+.about{min-width:0;flex:1;text-align:left}
+.title{justify-content:flex-start;gap:9px;flex-wrap:wrap}
+h2{font-size:clamp(19px,1.65vw,25px);font-weight:850;letter-spacing:-.055em;line-height:1.25}
+.version{font-size:11px;color:#99aec6;letter-spacing:.025em;font-weight:600}
+.facts{gap:9px;font-size:13px;color:#b1c4d9;margin-top:6px;flex-wrap:wrap}
+.facts span+span{display:flex;align-items:center;gap:8px}
+.facts span+span:before{content:"";background:#648099;width:3px;height:3px;border-radius:50%}
+.detail{font-size:12px;color:#bfd9de;display:inline-flex;align-items:center;gap:3px}
+.detail:hover,.about:hover h2{color:var(--mint)}
+.detail svg.icon{width:14px;height:14px}
+.launch{border-radius:9px;gap:6px;justify-content:center;min-height:42px;padding:0 clamp(12px,1.4vw,21px);color:#042925;background:var(--mint);font-weight:900;white-space:nowrap;letter-spacing:-.04em}
+.launch svg.icon{fill:currentColor;stroke:none;width:15px}
+.launch:hover{background:#a0ffe4}
+.launch:active{transform:translateY(1px)}
+.message{flex-direction:column;justify-content:center;padding:70px 20px;min-height:285px;background:#132233;border:1px solid var(--line);border-radius:15px;gap:12px;color:#c5d5e5;text-align:center}
+.message button{color:var(--mint);padding:8px;font-weight:700}
+.legend{margin:20px 0 0;padding:0 0 22px;color:#7f9ab3;font-size:12px;gap:10px}
+#shelf.compact{grid-template-columns:1fr;gap:10px}
+.compact article{display:grid;grid-template-columns:143px minmax(0,1fr);align-items:center}
+.compact .favorite{right:18px;top:calc(50% - 18px)}
+.compact .info{padding:10px 70px 10px 22px;gap:20px}
+.compact .about{display:flex;align-items:center;gap:25px}
+.compact .title{width:36%}.compact .facts{margin:0;flex:1}
+.compact .num{font-size:10px;top:6px;left:6px;padding:2px 4px}
+.compact h2{font-size:20px}
+dialog{background:#122235;color:white;border:1px solid #38516a;border-radius:18px;width:min(520px,95vw);max-height:92dvh;padding:0;box-shadow:0 24px 70px #0008;overflow:auto}
+dialog::backdrop{background:#010712c9;backdrop-filter:blur(6px)}
+.dialogHead,.actions{background:#122235;position:sticky;z-index:2;padding:16px 23px}
+.dialogHead{top:0;border-bottom:1px solid var(--line)}
+.actions{bottom:0;border-top:1px solid var(--line);gap:14px}
+.actions .launch{flex:1}
+.actions .favorite{position:static;width:42px;height:42px;border-radius:9px}
+#dismiss{padding:7px;color:#bfd2e5}
+#body{padding:18px 23px}
+#body p{line-height:1.75;font-size:15px;color:#d6e5f5;margin:14px 0}
+#body h3{font-size:17px;margin:19px 0 12px}
+#body .facts{margin:0}
+.stat{gap:15px;font-size:13px;padding:12px 14px;border-radius:9px;background:#091728;color:#adc2d6;flex-wrap:wrap}
+.stat strong{color:#f0fbff;margin-left:6px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:10px 17px;line-height:1.6;font-size:14px}
+dt{color:var(--mint);font-weight:800}dd{color:#dce9f4}
+@media(hover:hover){.poster:hover>*{transform:scale(1.035)}}
+@media(max-height:800px) and (min-width:940px){
+ .shell{width:min(93%,max(900px,146vh),1280px)}
+ header .shell{min-height:58px}.head{margin:15px 0}.info{padding:11px 13px}.facts{margin-top:4px}.launch{min-height:37px}
 }
-@media(max-width:600px){
- header{padding:16px 0}.stripe{width:48px}.page{width:92%}.tools{margin:25px 0 16px;gap:8px}
- .toggle button{padding:0 9px;font-size:13px;gap:5px}.toggle svg{width:14px}
- .select{display:contents}.toggle{margin-left:auto}input{order:2;width:100%}
- .info{padding:23px 20px 17px}.desc{font-size:15px}.num{top:13px;left:13px}
- .compact article{grid-template-columns:77px 1fr}.compact .cover{min-height:115px}
- .compact h2{font-size:21px}.compact .info{padding:13px 10px;gap:6px}
- .compact .launch{min-height:42px;font-size:14px;white-space:nowrap;padding:6px 12px}
- .compact .launch:before{display:none}.compact .meta{grid-column:1/-1;font-size:12px}
- .compact .launch{grid-row:1}.compact .version{font-size:12px}
+@media(max-width:1000px){.info{gap:7px;padding-inline:12px}.facts{font-size:12px;gap:6px}.launch{font-size:14px;padding:0 12px}.detail{font-size:12px}}
+@media(max-width:919px){
+ #shelf{grid-template-columns:repeat(2,minmax(0,1fr))}.compact .about{display:block}.compact .title{width:auto}.compact .facts{margin-top:4px}.filter{gap:16px}
 }
+@media(max-width:680px){
+ header .shell{gap:10px;flex-wrap:wrap;padding:13px 0}.tools{width:100%}.search,.search input{width:100%}.brand{font-size:18px}.mark{width:32px;height:28px}.head{margin:17px 0 12px;align-items:flex-start;flex-direction:column;gap:5px}
+ .filter{justify-content:flex-start;gap:22px;font-size:14px}
+ .filter button{gap:5px}.filter svg.icon{width:16px}.heading{gap:11px}h1{font-size:24px}
+ .info{flex-wrap:wrap;padding:11px}.about{flex-basis:100%}.launch{flex:1}.title{gap:5px}h2{font-size:18px}.facts{font-size:12px}
+ .compact article{grid-template-columns:106px minmax(0,1fr)}.compact .info{padding:10px 10px 10px 12px;gap:8px;flex-wrap:nowrap}.compact .poster{height:100%;aspect-ratio:auto}
+ .compact h2{font-size:17px}.compact .favorite{right:auto;left:5px;top:calc(100% - 36px);width:30px;height:30px}
+ .compact .launch{flex:0}.compact .num{display:none}.compact .version{font-size:10px}
+ .favorite{top:8px;right:8px;width:32px;height:32px}.num{top:8px;left:8px;font-size:11px}
+ .legend{font-size:11px}.dialogHead,.actions,#body{padding:14px 16px}
+}
+@media(max-width:500px){
+ .shell{width:94%}.filter{gap:16px}.filter button{font-size:13px}.filter svg.icon{display:none}
+ .info{gap:9px}.title{justify-content:space-between}.facts{min-height:20px}.version{font-size:10px}h2{font-size:16px}
+ .compact .poster{height:100%}.compact article{grid-template-columns:79px minmax(0,1fr)}.compact .info{gap:6px}.compact .launch{padding:0 9px}.compact .title{justify-content:flex-start}
+ .compact .launch svg.icon,.detail svg.icon{display:none}.detail{font-size:11px}
+ .legend{align-items:flex-start;font-size:10px}.facts{font-size:11px}
+}
+@media(max-width:375px){#shelf:not(.compact){grid-template-columns:1fr}.about{flex-basis:55%}.filter{gap:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<div class="page">
-<header><div class="brand">
-<svg viewBox="0 0 44 40" aria-hidden="true"><path fill="currentColor" d="M5 21h34l5 8v9H0v-9z"/><path fill="#ff7d49" d="M0 30h44v8H0z"/><path stroke="#d8e9ec" stroke-width="4" d="M15 23 11 9"/><circle cx="10" cy="8" r="8" fill="#ff744b"/><circle cx="8" cy="5" r="2" fill="#fff2c2"/><path stroke="#103042" stroke-width="3" d="M9 25h12m4 0h5m2 0h5M5 34h34"/><rect x="26" y="18" width="9" height="4" rx="1" fill="#6adfcd"/></svg>
-레트로 아케이드</div><div class="stripe" aria-hidden="true"></div></header>
-<main>
- <div class="tools"><h1>게임 목록</h1><span id="count" aria-live="polite"></span>
- <div class="select"><input id="search" type="search" aria-label="게임 이름 또는 장르 검색" placeholder="이름 또는 장르 검색" hidden>
- <div class="toggle" role="group" aria-label="보기 방식">
- <button id="cards" aria-pressed="true"><svg viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M1 1h7v7H1zM10 1h7v7h-7zM1 10h7v7H1zM10 10h7v7h-7z"/></svg>카드</button>
- <button id="list" aria-pressed="false"><svg viewBox="0 0 18 18" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 3h3m2 0h11M1 9h3m2 0h11M1 15h3m2 0h11"/></svg>목록</button>
- </div></div></div>
- <div id="message" role="status">게임 목록을 불러오는 중입니다.</div>
- <noscript>게임 목록을 보려면 자바스크립트를 켜 주세요.</noscript>
- <section id="shelf" aria-label="등록된 게임"></section>
-</main></div>
-
+</head>
+<body>
+<header><div class="shell">
+ <div class="brand"><svg class="mark" viewBox="0 0 42 38" fill="none" aria-hidden="true">
+ <path d="M14 12V7h14v5" stroke="currentColor" stroke-width="3"/><path d="M10 10h22l6 5 3 16-4 4-6-1-5-6H16l-5 6-6 1-4-4 3-16z" fill="currentColor"/>
+ <path d="M13 15v10M8 20h10" stroke="#092034" stroke-width="3"/><circle cx="28" cy="22" r="2.2" fill="#092034"/><circle cx="33" cy="17" r="2.2" fill="#092034"/>
+ </svg>레트로 아케이드</div>
+ <div class="tools">
+ <label class="search"><span data-icon="search"></span><input id="search" type="search" aria-label="게임 이름 또는 장르 검색" placeholder="게임 이름 또는 장르 검색" autocomplete="off"></label>
+ <div class="switch" role="group" aria-label="보기 방식"><button id="cards" title="카드 보기" aria-label="카드 보기" data-icon="cards"></button><button id="list" title="목록 보기" aria-label="목록 보기" data-icon="list"></button></div>
+ </div>
+</div></header>
+<main class="shell">
+ <div class="head"><div class="heading"><h1>게임 로비</h1><span id="count" aria-live="polite"></span></div>
+ <nav class="filter" aria-label="게임 분류"><button data-filter="all" aria-pressed="true"><span data-icon="grid"></span>전체 게임</button><button data-filter="favorite" aria-pressed="false"><span data-icon="star"></span>즐겨찾기</button><button data-filter="recent" aria-pressed="false"><span data-icon="clock"></span>최근 실행</button></nav></div>
+ <div id="message" role="status" class="message">게임 목록을 불러오는 중입니다.</div><noscript>목록을 보려면 자바스크립트를 켜 주세요.</noscript>
+ <div id="shelf" aria-label="게임 목록"></div>
+ <div class="legend"><span>게임은 새 탭에서 열립니다. 즐겨찾기와 실행 기록은 이 브라우저에 저장됩니다.</span><span>2.0.0</span></div>
+</main>
+<dialog id="detail" aria-labelledby="detailTitle"><div class="dialogHead"><h2 id="detailTitle"></h2><button id="dismiss" aria-label="닫기" data-icon="close"></button></div><div id="body"></div><div class="actions" id="actions"></div></dialog>
 <template id="skyguard">
 <svg viewBox="0 0 800 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
  <defs>
@@ -159,84 +207,4 @@ dt{color:var(--mint);font-weight:700}dd{margin:0;color:#d6e6e7}
   <path d="M71-1 91-3 100 11 78 10Z" fill="#ff8238" stroke="none"/>
  </g>
 </svg>
-</template>
-<script>
-'use strict';
-const $=id=>document.getElementById(id);
-const shelf=$('shelf'),message=$('message'),search=$('search');
-const element=(tag,cls,text)=>{
- const node=document.createElement(tag);
- if(cls)node.className=cls;
- if(text!==undefined)node.textContent=text;
- return node;
-};
-let games=[];
-function card(game){
- const art=element('a','cover'),go=element('a','launch','게임 시작');
- const number=String(game.number).padStart(3,'0');
- for(const link of [art,go]){
-  link.href=game.url;
-  link.setAttribute('aria-label',game.title+' 시작');
- }
- if(game.id==='skyguard')art.append($('skyguard').content.cloneNode(true));
- else{
-  const fallback=element('span','plain',number);
-  if(game.cover){
-   const img=element('img');
-   img.alt='';img.loading='lazy';img.onerror=()=>img.replaceWith(fallback);
-   img.src=game.cover;art.append(img);
-  }else art.append(fallback);
- }
- art.append(element('span','num',number));
- const article=element('article'),info=element('div','info'),meta=element('div','meta');
- meta.append(element('span','',game.genre),element('span','',game.players),element('span','version',game.version+'판'));
- info.append(meta,element('h2','',game.title));
- if(game.description)info.append(element('p','desc',game.description));
- info.append(go);
- if(game.controls?.length){
-  const details=element('details'),dl=element('dl');
-  for(const [who,action] of game.controls)dl.append(element('dt','',who),element('dd','',action));
-  details.append(element('summary','','조작 방법'),dl);info.append(details);
- }
- article.append(art,info);return article;
-}
-function render(){
- const query=search.value.trim().toLowerCase();
- const shown=games.filter(g=>[g.title,g.id,g.genre].some(v=>v.toLowerCase().includes(query)));
- $('count').textContent=query?shown.length+' / '+games.length+'개':games.length+'개';
- shelf.replaceChildren(...shown.map(card));
- message.hidden=shown.length>0;
- message.textContent=games.length?'검색 결과가 없습니다.':'등록된 게임이 없습니다.';
-}
-function view(compact){
- shelf.classList.toggle('compact',compact);
- $('list').setAttribute('aria-pressed',String(compact));
- $('cards').setAttribute('aria-pressed',String(!compact));
- try{localStorage.setItem('arcade.view',compact?'list':'cards')}catch{}
-}
-async function load(){
- try{
-  const res=await fetch('./games.json',{cache:'no-cache'});
-  if(!res.ok)throw Error();
-  games=await res.json();
-  const ids=new Set(),numbers=new Set();
-  for(const game of games){
-   const url=new URL(game.url,location.href);
-   if(url.origin!==location.origin||!game.title||!game.id||!game.genre||!game.players||!game.version||
-      !Number.isInteger(game.number)||game.number<1||ids.has(game.id)||numbers.has(game.number))throw Error();
-   ids.add(game.id);numbers.add(game.number);
-  }
-  games.sort((a,b)=>a.number-b.number);search.hidden=games.length<3;
-  render();
- }catch{
-  message.hidden=false;message.textContent='게임 목록을 불러오지 못했습니다. ';
-  const retry=element('button','retry','다시 시도');
-  retry.onclick=load;message.append(retry);
- }
-}
-search.oninput=render;
-$('cards').onclick=()=>view(false);$('list').onclick=()=>view(true);
-try{view(localStorage.getItem('arcade.view')==='list')}catch{view(false)}
-load();
-</script>
-</html>
+</template><script src="history.js?v=200"></script><script src="covers.js?v=200"></script><script src="../emberfall/realm.js?v=100"></script><script src="../emberfall/figures.js?v=100"></script><script src="lobby.js?v=200"></script></body></html>

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>잿불의 맹세 · 레트로 아케이드</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#05090e;color:#f5e9d1;font:600 15px "Malgun Gothic",sans-serif;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;user-select:none;overscroll-behavior:none}
+header{display:flex;align-items:center;height:48px;width:min(100vw,calc((100dvh - 48px)*16/9));gap:10px;padding:0 12px}
+header b{margin-right:auto;font:700 14px Batang,serif}button,a{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;text-decoration:none;background:#111921;border:1px solid #364250;border-radius:7px;padding:8px 14px}header>*{font-size:13px;padding:6px 10px}button:hover,a:hover,button:focus-visible{background:#253342;border-color:#ffca77}button:disabled{opacity:.5;cursor:default}header small{color:#8d9baa;padding:0}
+main{width:min(100vw,calc((100dvh - 48px)*16/9));position:relative;aspect-ratio:16/9;container-type:inline-size;touch-action:none}
+canvas{width:100%;height:100%;display:block}#veil{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#040813b8;text-align:center;gap:1.6cqw;padding:2cqw}
+#veil.home{background:linear-gradient(90deg,#040a13f5,#05111cdf 31%,transparent 73%);align-items:flex-start;padding-left:7%;text-align:left}
+[hidden]{display:none!important}h1,p{margin:0}h1{font:bold 6.6cqw Batang,"Nanum Myeongjo",serif;letter-spacing:-.055em;color:#ffebbd;text-shadow:0 .25cqw #6a351b,0 0 2.5cqw #ec4c2145}
+#kicker{font-size:1.45cqw;color:#ffb967;letter-spacing:.3em}p{font:500 1.72cqw/1.75 "Malgun Gothic",sans-serif;white-space:pre-line;color:#dbe5ea}#veil div{display:flex;gap:1cqw;margin-top:1.3cqw}#veil button{border-radius:.5cqw;padding:1.2cqw 2.8cqw;font-size:1.9cqw}
+#go{background:linear-gradient(#ffdf92,#e9a851);color:#291706;border-color:#ffdc98;font-weight:900}#go:hover{filter:brightness(1.15)}#best{color:#f1d099;font-size:1.4cqw;font-variant-numeric:tabular-nums}
+#pad{display:none;position:absolute;bottom:1%;width:100%;padding:0 2%;justify-content:space-between;pointer-events:none}
+#pad section{display:flex;gap:1cqw}#pad button{pointer-events:auto;touch-action:none;background:#101726bc;border:1px solid #b8c8de99;border-radius:50%;width:8.6cqw;height:8.6cqw;font-size:2.15cqw;padding:0;display:grid;place-items:center}#pad button.held{background:#c57225}#pad button[data-k=KeyZ]{border-color:#ffb248;color:#ffda89}
+@media(pointer:coarse),(max-width:960px){#pad{display:flex}}
+@media(max-aspect-ratio:1/1){header{gap:4px;padding:0 4px}header>*{padding:6px;font-size:12px}header small{display:none}#pad{bottom:-24%;display:flex}#pad button{width:13cqw;height:13cqw;font-size:3.3cqw}#veil p{font-size:2.55cqw}#veil button{font-size:3.3cqw;padding:2cqw 3.4cqw}#best,#kicker{font-size:2.25cqw}}
+@media(max-height:500px) and (orientation:landscape){header{height:33px;width:100%}header>*{padding:4px 8px;font-size:12px}main{width:min(100vw,calc((100dvh - 33px)*16/9))}}
+</style></head>
+<body>
+<header><a href="../arcade/">‹ 로비</a><b>잿불의 맹세</b><small>1.0.0</small><button id="sound">소리 켜짐</button><button id="pause" disabled>일시 정지</button><button id="full">전체 화면</button></header>
+<main><canvas width="1280" height="720" aria-label="잿불의 맹세 전투 화면"></canvas>
+<section id="veil" class="home"><span id="kicker"></span><h1></h1><p></p><div><button id="go">모험 시작</button><button id="alt">조작법</button></div><span id="best"></span></section>
+<div id="pad" hidden><section><button data-k="ArrowLeft" aria-label="왼쪽">◀</button><button data-k="ArrowDown" aria-label="숙이기">▼</button><button data-k="ArrowRight" aria-label="오른쪽">▶</button></section><section><button data-k="KeyC">마법</button><button data-k="KeyX">점프</button><button data-k="KeyZ">공격</button></section></div></main>
+<script src="realm.js?v=1.0.0"></script><script src="figures.js?v=1.0.0"></script><script src="battle.js?v=1.0.0"></script><script src="sound.js?v=1.0.0"></script><script src="game.js?v=1.0.0"></script>
+</body></html>

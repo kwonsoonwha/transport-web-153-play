@@ -1,0 +1,234 @@
+// Emberfall · articulated figures, in local foot coordinates.
+(()=>{
+'use strict';
+const {sin,cos,PI,min,max,abs,hypot,atan2,sqrt}=Math,cl=x=>min(1,max(0,x)),mix=(a,b,n)=>a+(b-a)*n;
+const iron=['#141921','#4f5557','#9d8060','#443329','#221e20','#edbd74'],
+      ash=['#111520','#3c4552','#78909b','#363e4c','#252332','#c5dfdf'],
+      brass=['#341d19','#94512a','#d3924b','#694128','#322522','#ffe3a1'],
+      bark=['#151e1f','#424439','#8f794d','#53442e','#212220','#d7ba7c'],
+      tide=['#0b1826','#265062','#428685','#23414d','#152436','#9ddfc6'],
+      bone=['#41372d','#a58560','#d2bd94','#a69472','#504638','#fff2be'];
+const ink='#100f17',gold='#e7ac63',fire='#ff691d',white='#fff2b7';
+window.drawFighter=function(c,a,t){
+ const k=a.kind,boss=['stag','hydra','titan'].includes(k),hero=k==='hero',mage=k==='mage',spear=k==='spear';
+ const w=a.walk||0,air=!!a.air,run=a.run&&!air,duck=a.crouch&&!air,
+ phase=a.swing??-1,swing=phase>=0&&phase<1,dead=cl(a.dead||0),hurt=a.hurt>0,
+ power=cl(a.charge||0),cast=cl(a.cast||0),beat=t*3.35+(a.x||0)*.001;
+ const reach=swing?sin(PI*cl((phase-.13)/.79)):0,breath=sin(beat),gait=run?sin(w):0;
+ const pal=hero||k==='titan'?iron:spear?ash:mage?['#191829','#575076','#8177a5','#393455','#261e3f','#b4c8ee']:k==='stag'?bark:tide;
+ const light=k==='hydra'?'#4bffe8':k==='stag'?'#cffa6d':mage?'#d284ff':fire;
+ function path(fill,d,s=ink,z=1.7){c.beginPath();c.moveTo(d[0],d[1]);for(let i=2;i<d.length;i+=2)c.lineTo(d[i],d[i+1]);c.closePath();c.fillStyle=fill;c.fill();if(s){c.strokeStyle=s;c.lineWidth=z;c.stroke()}}
+ function line(col,z,...d){c.beginPath();c.moveTo(d[0],d[1]);for(let i=2;i<d.length;i+=2)c.lineTo(d[i],d[i+1]);c.strokeStyle=col;c.lineWidth=z;c.stroke()}
+ function dot(x,y,r,h,col,s=ink,rot=0){c.beginPath();c.ellipse(x,y,r,h,rot,0,PI*2);c.fillStyle=col;c.fill();if(s){c.strokeStyle=s;c.lineWidth=1.6;c.stroke()}}
+ function halo(x,y,r,col){const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col+'cc');g.addColorStop(.43,col+'45');g.addColorStop(1,col+'00');c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)}
+ function set(x,y,r=0,s=1){c.save();c.translate(x,y);c.rotate(r);c.scale(s,s)}
+ function end(){c.restore()}
+ function grad(p,r){const g=c.createLinearGradient(-r,0,r,0);g.addColorStop(0,p[0]);g.addColorStop(.34,p[1]);g.addColorStop(.48,p[2]);g.addColorStop(.6,p[3]);g.addColorStop(.93,p[4]);g.addColorStop(1,p[5]);return g}
+ function seg(x,y,X,Y,r,p=pal,n=.76){
+  let l=hypot(X-x,Y-y),h=r*n;set(x,y,atan2(x-X,Y-y));
+  path(grad(p,r),[-r,-2,-r*.52,-r*.6,r*.7,-r*.42,r,2,h,l-1,h*.46,l+3,-h,l]);
+  line(p[5],1.2,-r*.94,0,-r*.4,-r*.45,r*.68,-r*.34,r,1);
+  line(p[0],2,-h,l*.8,0,l*.87,h,l*.8);line(p[2],1,-h,l*.8+2,0,l*.87+2,h,l*.8+2);
+  if(r>8){dot(0,3,1.6,1.6,p[5],null);line(p[4],1,-r*.52,l*.28,-r*.15,l*.51)}
+  end()
+ }
+ function joint(x,y,r=9,p=pal){
+  dot(x,y,r,r,gradAt(p,x,r));dot(x,y,r*.6,r*.6,p[4],p[2]);dot(x-1.3,y-1.4,r*.21,r*.21,p[5],null)
+ }
+ function gradAt(p,x,r){const g=c.createLinearGradient(x-r,0,x+r,0);g.addColorStop(0,p[1]);g.addColorStop(.36,p[2]);g.addColorStop(1,p[4]);return g}
+ function thorn(x,y,X,Y,b,r,p){
+  const nx=Y-y,ny=x-X,l=hypot(nx,ny)||1,u=nx*r/l,v=ny*r/l,m=(x+X)/2+b*u,h=(y+Y)/2+b*v;
+  path(p[3],[x-u,y-v,m-u*.62,h-v*.62,X,Y,m+u*.64,h+v*.64,x+u,y+v]);
+  path(p[2],[x-u,y-v,m-u*.6,h-v*.6,X,Y,m,h,x,y],null);line(p[5],1,x-u,y-v,m-u*.6,h-v*.6,X,Y)
+ }
+ function leg(x,y,X,Y,b,r,p){
+  const m=mix(x,X,.48)+b,n=mix(y,Y,.48)-abs(b)*.26;
+  seg(x,y,m,n,r,p);seg(m,n,X,Y-5,r*.88,p,.63);joint(m,n,r*.83,p);
+  set(X,Y);path(grad(p,r),[-r*.75,-11,-r*.78,-1,r*1.45,0,r*1.28,-6,r*.46,-9,r*.29,-13]);line(p[2],1,-r*.7,-2,r*1.35,-2);end()
+ }
+ function orb(x,y,r,col){halo(x,y,r*4,col);dot(x,y,r,r,col,ink);dot(x,y,r*.56,r*.59,white,null)}
+ function mouth(x,y,r,s,p,glow){
+  set(x,y,r,s);
+  thorn(-6,-10,-35,-30,-.8,5,brass);
+  path(grad(p,21),[-20,6,-18,-9,-6,-19,9,-12,14,-6,31,-3,36,6,29,9,3,5,-12,14]);
+  path(p[1],[-10,10,3,7,26,9+reach*9,35,8+reach*9,27,17+reach*9,5,18,-8,17]);
+  for(let i=0;i<4;i++)path(bone[2],[7+i*6,6+i,11+i*6,6+i,9+i*6,13+i],ink,.7);
+  line(p[5],1.4,-16,-10,-6,-17,10,-10,14,-5,29,-2);
+  path(p[4],[-11,-9,13,-5,2,1,-8,-1]);line(glow,3,-4,-5,6,-4);halo(2,-5,11,glow);
+  path(p[2],[-16,-4,-7,3,-20,15,-13,1],null);dot(27,1,3,1,ink,null);end()
+ }
+ function cape(x,y,length,shade){
+  const wind=run?36:0;
+  for(let j=1;j>=0;j--){
+   const left=[],right=[];
+   for(let i=0;i<=11;i++){
+    const q=i/11,u=x-15*q-q*q*(wind+30+j*17)+sin(t*6-q*7+j)*8*q-16*reach*q,
+     v=y+length*(1-j*.17)*q-(air?33*q:0)-wind*.56*q*q+sin(t*5-q*7+j)*6*q,
+     b=(8+9*sin(q*2.3))*(1-q**4);
+    left.push(u-b,v-b*.36);right.unshift(u+b,v+b*.36)
+   }
+   path(j?'#421726':shade,left.concat(right));line(j?'#7d3230':'#ed7040',1.45,...left);
+   line(j?'#381320':'#5e1620',2.5,...right.slice(2,18))
+  }
+ }
+ function arm(x,y,X,Y,p=pal,r=10,flip=1){
+  const dx=X-x,dy=Y-y,l=max(1,hypot(dx,dy)),bend=sqrt(max(0,(r*3.65)**2-(l*.49)**2))*flip;
+  const u=(x+X)*.5-dy*bend/l,v=(y+Y)*.5+dx*bend/l;
+  seg(x,y,u,v,r*.84,p);joint(u,v,r*.78,p);seg(u,v,X,Y,r,p,.64);joint(X,Y,r*.7,p)
+ }
+ function plate(x,y,r,p){
+  set(x,y,0,r/20);
+  path(grad(p,20),[-22,10,-17,-7,-9,-14,6,-14,16,-8,22,6,8,14,-6,16]);
+  path(p[1],[-19,5,-10,-10,0,-12,-9,0,-8,11],null);line(p[5],1.6,-19,-3,-9,-12,6,-12,15,-7);
+  line(brass[2],3,-20,9,-6,14,9,12,20,6);joint(1,1,6,brass);end()
+ }
+ function axe(x,y,angle){
+  set(x,y,angle);
+  line(ink,9,0,26,0,-87);line('#6c3b29',5,0,25,0,-87);line(gold,1.4,-2,24,-2,-86);
+  for(let n=0;n<7;n++)line(n%2?ink:brass[2],2,-3,17-n*5,3,14-n*5);
+  joint(0,28,5,brass);
+  halo(15,-79,24+power*32+reach*20,fire);
+  path(grad(ash,34),[-28,-89,-12,-84,1,-87,13,-93,18,-113,29,-101,36,-83,35,-65,27,-50,15,-41,17,-59,10,-70,0,-73,-12,-74,-29,-69,-23,-78]);
+  path('#b44921',[18,-111,30,-97,36,-79,33,-61,16,-42,25,-64,26,-88],null);
+  line('#ffba44',4,18,-111,29,-98,35,-81,34,-65,27,-51,16,-42);line(white,1.6,18,-111,29,-98,35,-81,34,-65,27,-51,16,-42);
+  for(let j=0;j<8;j++){
+   const h=(t*2.9+j*.273)%1,u=31+sin(j)*6-h*(15+power*20),v=-55-j*6-h*8;
+   path(j%2?'#ffe692':'#ff691d',[u,v,u-1,v+4*(1-h),u-4-h*8,v+4*sin(j)],null)
+  }
+  joint(0,-79,11,brass);orb(1,-80,4,fire);end()
+ }
+ c.save();c.translate(a.x,a.y);c.scale(a.dir===-1?-1:1,1);c.lineJoin='round';c.lineCap='round';
+ if(dead){c.globalAlpha*=1-dead**2;c.translate(-18*dead,-sin(dead*PI)*19);c.rotate(-dead*1.5)}
+ if(hurt)c.rotate(-.074);
+ if(k==='bat'){
+  const wave=sin(t*14),fold=cos(t*14),raise=sin(t*7)*3;
+  set(0,-33+raise,0,1);
+  function wing(offset,f){
+   set(offset,-3,0,f);
+   const u=-30+wave*7,v=-18+wave*26,b=-63+fold*5;
+   for(let j=0;j<3;j++){
+    const X=b+j*16,Y=v+12+j*13-fold*12;
+    path(j===1?'#733943':'#4d2638',[0,7,u,v,X,Y,X+9,Y-5,X+17,Y+12,0,14]);
+    line('#191829',3,u,v,X,Y);line('#bd724c',1,u,v-1,X,Y)
+   }
+   seg(0,6,u,v,4,ash);thorn(u,v,u-7,v-14,.5,3,bone);end()
+  }
+  wing(21,.72);dot(-4,1,21,13,gradAt(ash,-4,21));mouth(14,1,reach*.2,.65,ash,fire);
+  wing(-7,1);thorn(-7,8,10+reach*22,27,2,5,brass);end()
+ }else if(k==='hydra'){
+  const S=sin(t*2.2);
+  function neck(j){
+   let x=-11,y=-64,dx=29+j*43+reach*(j===1?98:72),dy=-193+abs(j)*43+reach*(j===1?97:49)+sin(t*3+j)*12;
+   for(let i=1;i<=14;i++){
+    let q=i/14,l=sin(q*PI),X=mix(-11,dx,q)+l*(-53+23*j+S*13),Y=mix(-64,dy,q)-l*32,r=24-10*q;
+    if(i%2===0)thorn(X-8,Y,X-32,Y-17,-.1,7,brass);
+    seg(x,y,X,Y,r,pal,1);line('#92c7a0',2,X+8,Y+7,X+16,Y-1);
+    x=X;y=Y
+   }
+   mouth(x,y,sin(t*2+j)*.18+reach*.18,1.17,pal,light);
+   if(cast)halo(x+36,y+11,45*cast,light)
+  }
+  neck(-1);neck(1);
+  for(let j=0;j<6;j++){
+   set(-83+j*17,-21-j*6);dot(0,0,40,20,grad(pal,40));line('#78a391',2,-27,1,-4,10,21,9);end()
+  }
+  neck(0);orb(-2,-56,10,light)
+ }else{
+  const stag=k==='stag',giant=k==='titan',r=giant?1.62:stag?1.43:hero?1:mage?.92:.9;
+  set(0,0,0,r);
+  let hip=-59+(duck?32:air?6:run?abs(cos(w))*6:0),x=(run?9:0)+reach*16+(duck?11:0),y=hip-41+breath*1.5+reach*6;
+  if(mage) y+=4*sin(t*4);
+  if(hero||mage||stag)cape(x-15,y-7,duck?57:91,mage?'#493158':stag?'#375337':'#af2f29');
+  const stride=run?gait*35:17;
+  for(let j of [-1,1]){
+   let X=j*(stride+reach*9),Y=run?min(0,-cos(w)*j*22):0;
+   if(air){X=j*18;Y=j===1?-24:-7}
+   if(duck){X=j*26;Y=0}
+   leg(j*7,hip,X,Y,duck?24:air?18:10+max(0,-Y)*.53,giant?17:11,j<0?ash:pal)
+  }
+  if(mage){
+   path(grad(pal,34),[-15,hip,16,hip,25,-24,37,-10,19,-14,7,-4,-3,-9,-18,-4,-42,-6,-26,-25]);
+   line(gold,2,-33,-12,-12,-9,0,-15,11,-11,26,-16)
+  }
+  let handX=x+28+reach*14,handY=y+5,rot=.5;
+  if(hero){
+   const keys=[[0,.5,29,5],[.2,-.97,6,-14],[.31,.05,23,-18],[.49,1.37,41,4],[.66,1.91,37,17],[.82,2.22,26,23],[1,.5,29,5]];
+   if(swing){
+    const i=max(1,keys.findIndex(z=>z[0]>=phase)),f=keys[i-1],g=keys[i],q=cl((phase-f[0])/(g[0]-f[0]));
+    rot=mix(f[1],g[1],q);handX=x+mix(f[2],g[2],q);handY=y+mix(f[3],g[3],q)
+   }else{rot+=breath*.075+gait*.17-power*1.27;handX-=17*power;handY-=22*power}
+  }
+  if(spear){handX=x+28+reach*19;handY=y+13;rot=1.05+reach*.54}
+  if(mage){handX=x+28+reach*15;handY=y+7-23*cast}
+  const big=stag||giant;
+  if(big){
+   handX=x+31+reach*52;handY=y+36-45*reach;
+   arm(x+19,y,x+45+reach*22,y+23,ash,15);
+   thorn(x+45+reach*22,y+23,x+69+reach*28,y+43,-.7,9,brass)
+  }else arm(x+9,y+5,handX,handY,ash,9);
+  set(x,y,.055+reach*.15+(run?.1:0),giant?1.13:1);
+  path(grad(pal,23),[-22,-7,13,-9,24,3,14,36,21,53,2,50,-20,57,-14,38,-24,12]);
+  for(let j=3;j>=0;j--){
+   let q=6+j*8,b=22-j*2;
+   path(grad(pal,b),[-b,q-7,2,q-3,b,q-7,b-2,q,3,q+7,-b+3,q+2]);
+   line(pal[5],1,-b+2,q+1,3,q+6,b-2,q)
+  }
+  line(ink,8,-15,37,15,36);line(brass[1],4,-14,36,15,35);joint(5,36,6,brass);
+  if(big||mage){joint(5,8,12,brass);orb(6,7,6,light)}
+  if(hero){line('#4f191d',9,-18,-8,14,-5);line('#d33929',4,-18,-9,8,-5,14,-7)}
+  set(3,-22,reach*.22+gait*.06);
+  if(stag){
+   for(let z of [-1,1]){
+    set(0,-1,z*.2);
+    line(ink,8,z*7,-5,z*26,-15,z*31,-34);
+    line('#a9905b',5,z*7,-5,z*26,-15,z*31,-34);
+    for(let j=0;j<3;j++)thorn(z*(14+6*j),-8-6*j,z*(17+7*j),-24-j*5,-.55,3,bone);
+    end()
+   }
+   mouth(3,4,.14,.84,pal,light)
+  }else if(mage){
+   path(grad(pal,21),[-24,21,-18,-12,-7,-25,12,-17,21,13,8,23]);
+   path(ink,[-9,11,-3,-8,7,-13,17,7,10,18]);line(gold,1.8,-11,16,-4,-8,6,-15,14,-6);orb(7,1,3,light)
+  }else{
+   if(spear||giant)for(let i of [-1,1])thorn(i*10,-7,i*28,-26,.75,6,brass);
+   if(hero){thorn(-5,-7,-18,-24,-.56,7,brass);thorn(2,-9,6,-21,.4,4,brass)}
+   path(grad(pal,17),[-15,13,-16,-7,-9,-16,5,-17,14,-9,16,0,11,12,1,18,-4,10]);
+   line(pal[5],1.7,-13,-9,-7,-15,5,-16,13,-8);
+   if(spear){
+    path(grad(bone,13),[-2,-4,14,-4,17,5,12,7,13,17,2,16,-5,7]);dot(6,0,5,4,ink);line(ink,1,5,12,14,12);
+    for(let i=0;i<3;i++)line(ink,1,5+3*i,10,5+3*i,15)
+   }else{
+    path(ink,[-7,-4,17,-3,14,4,-1,4]);path(grad(brass,15),[-4,2,15,1,13,11,7,17,0,12]);
+    for(let i=0;i<3;i++)line(ink,1.4,3+4*i,4,4+3*i,11);
+   }
+   line(brass[2],3,-12,-6,6,-5,19,-8);line(light,2.5,2,0,14,-2);halo(9,-1,10,light);joint(-10,2,5,brass)
+  }
+  end();end()
+  if(hero)axe(handX,handY,rot);
+  if(spear){
+   set(handX,handY,rot);
+   line(ink,7,0,79,0,-91);line('#ac7243',3,0,79,0,-91);thorn(0,-84,0,-123,0,9,ash);
+   line(gold,4,-5,-82,5,-82);end()
+  }
+  if(mage){
+   line(ink,8,handX,handY+66,handX,handY-36);line(gold,3,handX,handY+66,handX,handY-36);
+   for(let j of [-1,1])thorn(handX,handY-26,handX+j*11,handY-56,-1.3,4,brass);
+   orb(handX,handY-46,7+cast*6,light)
+  }
+  if(big){
+   arm(x-15,y+4,handX,handY,pal,17);joint(handX,handY,17,brass);
+   if(stag)for(let i=0;i<3;i++)thorn(handX+5,handY-8+i*8,handX+37-i*4,handY+7+i*9,-.8,5,bone);
+   if(giant){orb(handX+6,handY,9,light);for(let i=-1;i<2;i++)thorn(handX+10,handY+i*9,handX+25,handY+i*13,0,5,ash)}
+  }else{
+   const u=mage?x+7+cast*31:handX-sin(rot)*15,v=mage?y+27-cast*31:handY+cos(rot)*15;
+   arm(x-14,y+6,u,v,pal,10);if(mage&&cast)orb(u,v,cast*8,light);
+   joint(handX,handY,6,brass)
+  }
+  plate(x-15,y+1,big?27:mage?13:17,pal);
+  if(big)for(let j=0;j<3;j++)thorn(x-34+j*8,y-6-j*4,x-51+j*13,y-19-j*6,0,5,brass);
+  end()
+ }
+ if(hurt)halo(0,boss?-115:k==='bat'?-30:-79,boss?90:45,'#ffb780');
+ c.restore()
+}
+})();
