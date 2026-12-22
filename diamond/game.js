@@ -128,7 +128,7 @@ class Match{
     if(!this.received){
      fly(this.ball,d*.14);
      if(this.ball.y<=-.59){
-      this.received=true;this.fx('mitt',1,clamp(this.ball.x*1.5,-.75,.75));
+      this.received=true;this.mittTime=this.t;this.fx('mitt',1,clamp(this.ball.x*1.5,-.75,.75));
      }
     }
     if(this.t>.245)this.callPitch();

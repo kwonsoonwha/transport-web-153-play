@@ -8,7 +8,7 @@ button,a,select{font:inherit;font-weight:bold;font-size:14px;color:#f1f8ff;backg
 button:hover,a:hover,button:focus-visible{border-color:#68fce6;color:#68fce6}button:active{transform:scale(.96)}
 main{margin:auto;width:min(100vw,calc((100dvh - 44px)*16/9));aspect-ratio:16/9;position:relative;container-type:inline-size;touch-action:none;overflow:hidden}
 canvas,#menu,#pausePanel,#pad{position:absolute;inset:0;width:100%;height:100%}
-#menu{background:linear-gradient(90deg,#030b20a8,transparent 86%),url(cover.webp) center/cover;padding:6cqw 0 0 6cqw}
+#menu{background:linear-gradient(90deg,#081228eb 0%,#09142fd9 34%,transparent 60%);padding:6cqw 0 0 6cqw}
 #stamp{color:#6cf7e2;letter-spacing:.34em;font:bold 1.15cqw Arial}
 h1{font:italic 1000 7.6cqw/.87 Arial;letter-spacing:-.065em;margin:2.2cqw 0 1.7cqw;filter:drop-shadow(0 .42cqw #101e40);transform:skew(-4deg)}
 h1 em{color:#ffd456;font-size:1.38em}#menu h2{margin:0 0 2.6cqw;letter-spacing:.25em;font-size:1.72cqw}
@@ -28,13 +28,18 @@ main button,main select{font-size:1.55cqw;padding:1cqw 1.45cqw;border-radius:.36
 @media(pointer:coarse){#pad{display:block}}
 @media(max-height:540px){main{width:min(100vw,calc((100dvh - 30px)*16/9))}header a,header button{font-size:12px;padding:3px 8px}}
 @media(orientation:portrait){main{margin-top:13vh}#menu{padding-top:4cqw}main button,main select{font-size:2.3cqw}#menu p{font-size:1.75cqw}body:after{content:"가로 화면에서 더 크게 플레이할 수 있어요";display:block;text-align:center;color:#8599b8;margin-top:20px;font-size:12px}}
+#pixels{image-rendering:pixelated}
+header button,header a,main button,main select,#options,#options button{border-radius:0;box-shadow:inset 0 -3px #030b2144}
+#menu h1{color:#fff4d1;text-shadow:0 .45cqw #c0593c,.4cqw .95cqw #14112d;letter-spacing:-.05em}
+#menu em{color:#ffcf44;text-shadow:0 .55cqw #ed553c,.4cqw 1.05cqw #151332}
+#pausePanel{backdrop-filter:none}
 </style><link rel="stylesheet" href="options.css"></head>
-<body><header><a href="../arcade/">‹ 오락실</a><b>DIAMOND RUSH</b><small>1.3.1</small><button id="pause">일시 정지</button><button id="settings">설정</button><button id="audio">소리 켜짐</button><button id="full">전체 화면</button></header>
+<body><header><a href="../arcade/">‹ 오락실</a><b>DIAMOND RUSH</b><small>1.4.0</small><button id="pause">일시 정지</button><button id="settings">설정</button><button id="audio">소리 켜짐</button><button id="full">전체 화면</button></header>
 <main><canvas id="pixels"></canvas><canvas id="hud" width="1600" height="900"></canvas>
 <div id="pad" hidden><div id="stick"><i id="knob"></i></div><button data-a="bomb">번트</button><button data-a="swap">강타</button><button data-a="fire">스윙</button></div>
-<section id="menu"><div id="stamp">BADA ARCADE　 /　 08</div><h1>DIAMOND<br><em>RUSH</em></h1><h2>다이아몬드 러시</h2>
+<section id="menu"><div id="stamp">BADA ARCADE　 /　 PIXEL 08</div><h1>DIAMOND<br><em>RUSH</em></h1><h2>다이아몬드 러시</h2>
 <nav><select id="innings" aria-label="이닝"><option value="3">3이닝</option><option value="6">6이닝</option><option value="9">9이닝</option></select><select id="level" aria-label="난이도"><option value="0">루키</option><option value="1" selected>프로</option><option value="2">에이스</option></select></nav>
 <nav><button id="start">경기 시작　▶</button><button id="practice">타격 연습</button><button class="setup">설정</button></nav><p id="quick"></p></section>
 <section id="pausePanel" hidden><h2 id="heading">일시 정지</h2><div id="summary"></div><nav><button id="resume">계속하기</button><button class="setup">설정</button><button id="leave">시작 화면</button></nav></section></main>
 <dialog id="options" aria-label="게임 설정"><h2>게임 설정</h2><div id="tabs"></div><div id="hint"></div><div id="rows"></div><div id="status" role="status"></div><footer><button id="reset">기본값 복원</button><button id="cancel">취소</button><button id="apply">적용 · 저장</button></footer></dialog>
-<script src="three.min.js"></script><script src="booth.js?v=131"></script><script src="sound.js?v=131"></script><script src="options.js?v=131"></script><script src="physics.js?v=131"></script><script src="game.js?v=131"></script><script src="park.js?v=131"></script><script src="kits.js?v=131"></script><script src="players.js?v=131"></script><script src="view.js?v=131"></script><script src="play.js?v=131"></script></body></html>
+<script src="booth.js?v=140"></script><script src="sound.js?v=140"></script><script src="options.js?v=140"></script><script src="physics.js?v=140"></script><script src="game.js?v=140"></script><script src="pixel.js?v=140"></script><script src="play.js?v=140"></script></body></html>
