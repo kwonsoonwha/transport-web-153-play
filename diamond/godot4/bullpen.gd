@@ -1,7 +1,9 @@
 extends Node2D
 const Flight = preload("res://flight.gd")
+const Delivery = preload("res://delivery.gd")
+var motion: Delivery
 const W := .86
-const ARM := Vector2(594,149)
+const ARM := Delivery.MOUND+(Delivery.RELEASE-Delivery.PIVOT)*Delivery.SCALE
 const MITT := Vector2(640,372)
 const BAT := Vector2(430,570)
 const BLUE := Color("112337")
@@ -39,6 +41,7 @@ func _ready():
         if asset == "catch":
             img.fill_rect(Rect2i(7*256+201,47,23,22),Color.TRANSPARENT)
         strips[asset] = ImageTexture.create_from_image(img)
+    motion = Delivery.new(strips["pitch"].get_image(),strips["miss"].get_image(),strips["contact"].get_image())
     prepare(0)
 
 func prepare(index: int):
@@ -191,6 +194,38 @@ func draw_ball(pt:Vector2,r:float):
 func label(x:float,y:float,txt:String,size:int,color:Color):
     draw_string(ThemeDB.fallback_font,Vector2(x,y),txt,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
 
+# Use the same load, stride and follow-through for either outcome. Only a
+# timed swing synchronises with the pitch. A miss still sweeps the plate.
+func swing_pose(t:float) -> Dictionary:
+    var lead := (meeting-swinging)/.6
+    var age := (minf(t,meeting)-swinging)/.6+maxf(0,t-meeting)
+    var timed := absf(lead-.134)<.092
+    var span := lead if timed else .134
+    var since := age-span
+    if since < .055:
+        var frame := clampi(4+int(age/span*3.5),4,7)
+        return {"sheet":"contact","frame":frame}
+    # Stay clear of the catcher until the ball has passed. At an early swing
+    # the batter holds the finish instead of swinging back into the oncoming pitch.
+    var recovery := minf(since-(.32 if timed else .165),t-caught_at-.075)
+    if recovery < 0:
+        return {"sheet":"contact","frame":8}
+    if contact:
+        if recovery < .28:
+            return {"sheet":"reset","phase":recovery/.28}
+        recovery += .126
+    if recovery < .051:
+        return {"sheet":"miss","frame":6}
+    if recovery < .116:
+        return {"sheet":"miss","frame":7}
+    if recovery < .406:
+        return {"sheet":"balance","phase":(recovery-.116)/.29}
+    if recovery < .49:
+        return {"sheet":"miss","frame":3}
+    if recovery < .559:
+        return {"sheet":"miss","frame":4}
+    return {"sheet":"contact","frame":0}
+
 func _draw():
     if strips.is_empty():return
     for pt in [Vector2(640,284),BAT,Vector2(770+glove_offset,612)]:
@@ -201,21 +236,22 @@ func _draw():
     for at in [-.69,-.59,-.49,-.39,-.29,-.21,-.117,-.033,.033,.18]:
         if time>=at:i+=1
     if time>caught_at+.55:i=0
-    cel("pitch",i,Vector2(640,284),Vector2(118,196),.82)
+    if time>=0 and time<Delivery.HANDOFF:
+        motion.deliver(self,time)
+    else:
+        cel("pitch",i,Delivery.MOUND,Delivery.PIVOT,Delivery.SCALE)
     var flight:=clampf(time/meeting,0,1)
-    var elapsed:=(minf(time,meeting)-swinging)/.6+maxf(0,time-meeting)
     var load_frame:=int(smoothstep(-.58,.12,time)*4.99*(1-smoothstep(.06,.42,time-caught_at)))
     if swinging==INF:
-        cel("contact",load_frame,BAT,Vector2(116,196),2.4)
-    elif absf((meeting-swinging)/.6-.134)<.092:
-        var age:=elapsed/maxf(.001,(meeting-swinging)/.6)
-        var frame := clampi(4+int(age*3.5),4,8)
-        if time>meeting+.35: frame=clampi(8-int((time-meeting-.35)*12),0,8)
-        cel("contact",frame,BAT,Vector2(116,196),2.4)
+        cel("contact",load_frame,BAT,Delivery.PLANT,2.4)
     else:
-        var n:=clampi(int(elapsed/.062),0,8)
-        if elapsed>.56:n=clampi(8-int((elapsed-.56)/.065),0,8)
-        cel("miss",n,BAT,Vector2(116,196),2.4)
+        var pose := swing_pose(time)
+        if pose.sheet=="reset":
+            motion.reset_after_contact(self,BAT,pose.phase)
+        elif pose.sheet=="balance":
+            motion.recover(self,BAT,pose.phase)
+        else:
+            cel(pose.sheet,pose.frame,BAT,Delivery.PLANT,2.4)
     var reach:=smoothstep(meeting-.16,meeting-.07,time)
     var glove_frame:=clampi(int((time+W)*7),0,5)
     if reach>.24:glove_frame=6

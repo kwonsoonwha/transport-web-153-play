@@ -22,6 +22,7 @@ main 1bad2c7의 공개판 2.7.9와 분리한 개발용 장면이다. 원본 투�
 godot4 --headless --path diamond/godot4 --import
 node diamond/godot4/test_reference.cjs
 godot4 --headless --path diamond/godot4 -s test_flight.gd
+godot4 --headless --path diamond/godot4 -s test_motion.gd
 mkdir -p work/ballbuild/g4web
 godot4 --headless --path diamond/godot4 --export-release Web ../../work/ballbuild/g4web/index.html
 python -m http.server 8108 --bind 127.0.0.1 --directory work/ballbuild/g4web
@@ -30,3 +31,10 @@ python -m http.server 8108 --bind 127.0.0.1 --directory work/ballbuild/g4web
 ## 2026-12-23 검증
 
 Godot 4.8에서 270개 투구의 31,961개 표본을 비교했다. 좌표 차이는 최대 0.013mm 이내였다. 구종과 스윙 시점을 바꾼 100건 및 미트를 좌우로 벗어난 20건을 통과했다. Chromium에서 웹 빌드를 키보드와 모의 터치로 조작해 릴리스, 포구, 헛스윙, 타격, 포구 실패를 캡처했다. 실제 휴대폰과 전체 경기는 미검증이다.
+
+### 2026-12-23 · 투구 팔로스루와 스윙 복귀
+
+- 기존 6f21d40에서는 투수가 공을 놓은 뒤 33ms에 팔 자세가 한 번에 바뀌었다. delivery.gd에서 PixelLab 원화의 소매와 팔을 분리해 104ms 동안 어깨·팔꿈치·손목 위치에 맞춰 그린다. 좌표는 256픽셀 시트의 각 프레임 기준이다.
+- 헛스윙 시 기존에는 타격 프레임을 건너뛰고 비틀거리는 장면부터 재생했다. 타격과 헛스윙 모두 스트라이드와 배트가 홈을 통과하는 장면을 보여준다. 공이 미트를 지날 때까지 기다린 뒤 헛스윙이면 양손과 배트를 함께 들어 균형을 회복하고, 타격이면 타구를 보며 뒷발을 거둔다. 원본 PNG 4개는 변경하지 않았다.
+- 재현은 첫 포심에서 R, F, 아래 화살표 2회, 오른쪽 화살표 4회, 위 화살표 1회, 화면 중앙 터치, 아래 화살표 2회 순이다. 오른쪽 화살표로 포구와 헛스윙을 한 프레임씩 본다. 타격 비교는 R, F, 아래 화살표 3회, 오른쪽 화살표 6회, Space, 오른쪽 화살표 9회부터 시작한다.
+- test_motion.gd에서 구종 10개와 입력 시점 14개를 조합한 140건의 동작 순서, 타격 시점, 릴리스 위치와 손목 이동을 검사한다. 실제 웹 실행 화면에서는 투수 몸통·다리 전환과 배트가 어깨로 돌아가는 마지막 구간에 여전히 자세 차이가 보인다. 구종별 팔 동작, 선수별 폼과 전체 경기 이식은 남아 있다.
