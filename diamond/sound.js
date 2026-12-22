@@ -120,6 +120,9 @@ const audioRack=(()=>{
    }
    if(!bunt&&!foul&&q>.71){pop('shot',1,t+.124,.17,.92,-.78);crowd(t+.21,.33,1.51)}
    duck.gain.cancelScheduledValues(t);duck.gain.setValueAtTime(.36,t);duck.gain.linearRampToValueAtTime(1,t+.87)
+  }else if(name==='tossCatch'){
+   play('boom',kit.snap,t,.19*q,1.22*r,pan);
+   play('boom',kit.thump,t+.013,.24*q,1.55*r,pan)
   }else if(name==='slide'){
    play('boom',kit.gravel,t,.83*q,.92*r,pan);play('boom',kit.thump,t+.056,.33*q,.85,pan);
    for(let j=0;j<6;j++)play('boom',kit.hat,t+.05+j*.052,.105*(1-j*.13),1.26-.13*j,pan*.85);

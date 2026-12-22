@@ -1,6 +1,6 @@
 {
   "title": "다이아몬드 러시",
-  "version": "2.4.1",
+  "version": "2.5.0",
   "settings": {
     "keys": true,
     "sensitivity": true,
@@ -30,7 +30,7 @@
     ],
     [
       "공통",
-      "V 작전·선수 교체·기록 · Esc 일시 정지 · 설정에서 조작 변경"
+      "V 작전·선수 교체·기록 · Esc 일시 정지 및 직전 플레이 다시보기 · 설정에서 조작 변경"
     ]
   ],
   "cover": "../diamond/cover16.webp"

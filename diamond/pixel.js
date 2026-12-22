@@ -275,6 +275,41 @@ function View(canvas,hud){
     const target=document.createElement('canvas');target.width=image.width;target.height=image.height;
     const ac=target.getContext('2d',{willReadFrequently:true});ac.drawImage(image,0,0);
     const pixels=ac.getImageData(0,0,image.width,image.height),buf=pixels.data;
+    // Match lettering to the active lineup. The source sheets contain
+    // fixed sample numbers. Repair the cloth using the same jersey's dye.
+    const erase=(frame,x,y,w,h)=>{
+     const ox=256*frame;
+     for(let v=y;v<y+h;v++)for(let u=x;u<x+w;u++){
+      const a=(v*image.width+ox+u)*4;
+      if(buf[a+3]<80||buf[a+1]<95||buf[a+2]<119||buf[a+2]<buf[a]*.90)continue;
+      let sample=-1;
+      for(let delta=1;delta<=14&&sample<0;delta++)for(const dir of [1,-1]){
+       const b=a+delta*dir*image.width*4;
+       if(buf[b+3]>212&&buf[b+2]>61&&buf[b+1]<94&&buf[b+2]>buf[b]*1.76){sample=b;break}
+      }
+      if(sample<0)continue;
+      for(let q=0;q<3;q++)buf[a+q]=buf[sample+q]
+     }
+    };
+    if(name==='contact'){
+     erase(7,94,95,18,14);erase(8,103,95,24,14);
+     erase(4,118,109,9,6);erase(5,115,110,10,7);erase(6,117,108,8,8)
+    }
+    if(name==='miss'){
+     erase(5,111,96,10,13);erase(6,114,99,10,14);erase(7,112,98,11,15);erase(8,111,96,10,14)
+    }
+    if(name==='throw')for(const n of [9,10]){
+     for(let y=78;y<109;y++)for(let x=84;x<129;x++){
+      const a=(y*image.width+256*n+x)*4;
+      if(buf[a+3]<230||buf[a+1]<108||buf[a+2]<116||buf[a]<154)continue;
+      for(const d of [-9,9,-6,6]){
+       const b=a+d*image.width*4;
+       if(buf[b+3]>232&&buf[b]>88&&buf[b]>buf[b+1]*1.95){
+        for(let q=0;q<3;q++)buf[a+q]=buf[b+q];break
+       }
+      }
+     }
+    }
     for(let i=0;i<buf.length;i+=4){
      if(!buf[i+3])continue;
      const hit=hitter||name==='delivery'&&i>=buf.length/2,team=order[hit?j:1-j];
@@ -388,6 +423,11 @@ function View(canvas,hud){
   if(playerCels.size>=44)playerCels.delete(playerCels.keys().next().value);
   playerCels.set(key,cel);return cel
  }
+ function jerseyDigits(n,x,y,size,dir,rotation=0){
+  c.save();c.translate(x,y);c.rotate(rotation);c.scale(dir,1);
+  c.font='900 '+size+'px Arial';c.textBaseline='middle';c.textAlign='center';
+  c.fillStyle='#101830';c.fillText(n,1,1);c.fillStyle='#fff5e1';c.fillText(n,0,0);c.restore()
+ }
  function pose(name,i,x,y,scale,face,swap,ax=112,ay=190,width=224,sy=scale){
   if(!strips[name])return;
   c.save();c.imageSmoothingEnabled=true;
@@ -403,6 +443,9 @@ function View(canvas,hud){
   }
   const base=strips[name][swap?1:0],custom=liveGame&&eyes[name]?.[i];
   sprite(custom?playerCel(name,i,base,liveGame.batter):base,custom?0:256*i,0,width,224,-ax,-ay,width,224);
+  if(liveGame&&name==='contact'&&i>=7)jerseyDigits(liveGame.batter.no,(i===7?106:115)-ax,103-ay,13,face,.06);
+  if(liveGame&&name==='bat'&&i>=6)jerseyDigits(liveGame.batter.no,(i===6?121:126)-ax,102-ay,14,face,-.06);
+  if(liveGame&&name==='throw'&&i>=9&&liveGame.pick)jerseyDigits(liveGame.pick.player.no,109-ax,94-ay,10,face,.28);
   if(name==='contact'&&(i===5||i===6)){
    const [ex,ey]=eyes.contact[i];c.save();c.translate(ex-ax-1,ey-ay-14);crest(swap);c.restore()
   }
@@ -696,7 +739,7 @@ function View(canvas,hud){
    const high=(g.takeSpot?.h??0)>1;
    k=elapsed<.065?(high?10:4):elapsed<.146?(high?6:5):6
   }else if(reach){
-   k=front?(reach===1?6:reach<4?10:11):run?23:15
+   k=front?(g.pass?.receiver===a&&!run?reach<3?6:24:reach===1?6:reach<4?10:11):run?23:15
   }else if(a===g.active&&!g.pick&&g.ball.h<=1.15&&Math.hypot(g.ball.x-a.x,g.ball.y-a.y)<5){
    const gap=Math.hypot(g.ball.x-a.x,g.ball.y-a.y);
    k=gap>3?2:gap>1.4?3:4
@@ -783,6 +826,7 @@ function View(canvas,hud){
     const angle=Math.atan2(bag[0]-state.x,bag[1]-state.y);
     return guard(state,x,y,scale,Math.cos(angle)<=0,round(Math.sin(angle)*4),1,0,0,0,0,1)
    }
+   else if(slot===1&&state.clearLane&&!run)return guard(state,x,y,scale,true,1,3,0,0);
    else if(slot===1&&!run&&!toBag&&!stretch){name='catch';i=3}
    else if(toBag&&!run&&Math.abs(vx)>.52&&left<=.28){
     name='bag';dir=Math.sign(vx);i=left>.14?3:left>.075?4:g.receiving?6:5;if(i===5)w=193
@@ -798,7 +842,7 @@ function View(canvas,hud){
   }
   const plant=name==='bag'&&state===g.pass?.receiver&&!g.picking&&g.playBase===1;
   if(plant){
-   const relax=g.state==='result'?smooth((g.t-.16)/.36):0;
+   const relax=g.arrivals||g.state==='result'?smooth((g.fieldTime+(g.state==='result'?g.t:0)-g.pass.receivedAt-.16)/.36):0;
    if(relax===1)return guard(state,x,y,scale,true,0,4,0,0);
    if(relax>.62)i=2;else if(relax>.28)i=3;
    ax-=round(54*smooth((g.fieldTime-g.pass.at-g.pass.duration+.19)/.16)*(1-relax))
@@ -842,6 +886,7 @@ function View(canvas,hud){
   const cel=playerCel('delivery',i,strips.delivery[side?1:0],i<8?liveGame.pitcher:liveGame.batter);
   local(x,y,1,dir,()=>{
    c.scale(sx,sy);sprite(cel,0,0,224,224,-ax,-204,224,224);
+   if(i===15)jerseyDigits(liveGame.batter.no,111-ax,-116,15,dir,.1);
    if(i<15&&eyes.delivery[i]){
     const [ex,ey]=eyes.delivery[i];
     c.translate(ex-ax-(i>=8?2:0),ey-204-(i>=8?11:10));c.scale(.70,.70);crest(side)
@@ -858,7 +903,7 @@ function View(canvas,hud){
   const waiting=g.state==='ready',beat=g.t%(2.95+.14*form);
   const gather=waiting&&beat<.33+.07*form;
   const i=wind?1+breaks.filter(t=>u>=t).length:
-   live?(g.t<.033?6:g.t<.29?7:0):g.state==='charge'||waiting&&!gather?1:0;
+   live?(g.t<.033?6:7):g.returnPitch&&g.t>.135?1:g.state==='charge'||waiting&&!gather?1:0;
   const ax=[112,112,113,112,107,115,124,120][i];
   const stride=live?1:smooth((u-breaks[2])/(breaks[4]-breaks[2]));
   const x=240+dir*(stride*2-(form===1?2.8:1.4)*(i===2||i===3?1:0));
@@ -876,6 +921,68 @@ function View(canvas,hud){
   if(live)dust(x+14*dir,108,g.t/.24,dir)
  }
 
+ // Play out the catch, a two-hand exchange and the return to the mound.
+ // These poses are skipped when a steal or a loose ball keeps play live.
+ function tossBack(g,x,y,face){
+  const t=g.t,arm=-face;
+  const retrieve=smooth((t-.02)/.215),follow=pulse(t,.37,.095,.02,.18);
+  const rise=pulse(t,.165,.14,.16,.19);
+  const xx=mix(x,240,retrieve),yy=mix(y,273,retrieve)-rise*8;
+  const frame=t<.112?6:t<.185?7:t<.3?2:t<.57?1:3;
+  const dir=frame>4?face:arm;
+  if(frame>4){
+   pose('catch',frame,xx,yy,.78,dir,g.side,112,189,194);
+   if(frame===6)glove(xx+41*face,yy-85,.67,face,1,true);
+   return
+  }
+  // The right sleeve is replaced by one articulated throwing arm.
+  // Keep the other shoulder and the catcher's legs from the crouch.
+  const playerColor=Game.brands[g.order[1-g.side]][4];
+  const dye=[.29,.49,.72,.92,1.25].map(k=>'rgb('+playerColor.map(n=>round(Math.min(n*k+6,255))).join(',')+')');
+  const motion=u=>{
+   const keys=[[.17,30,-59,19,-64],[.224,36,-61,22,-74],[.29,41,-64,45,-84],
+    [.356,40,-73,45,-96],[.426,30,-88,21,-112],[.485,27,-83,9,-86],
+    [.56,29,-65,24,-58],[.668,31,-58,27,-51]];
+   let j=1;while(j<keys.length-1&&keys[j][0]<u)j++;
+   const a=keys[j-1],b=keys[j],s=smooth((u-a[0])/(b[0]-a[0]));
+   return a.slice(1).map((v,i)=>mix(v,b[i+1],s))
+  };
+  if(t<.66){
+   local(xx,yy,1,arm,()=>{
+    c.save();c.beginPath();c.moveTo(-96,-150);c.lineTo(20,-150);
+    c.lineTo(20,-69);c.lineTo(18,-61);c.lineTo(26,-47);
+    c.lineTo(88,-47);c.lineTo(88,10);c.lineTo(-96,10);c.closePath();c.clip();
+    pose('catch',3,0,0,.78,1,g.side,112,189);c.restore();
+    const [ex,ey,hx,hy]=motion(t),hand=[hx,hy],elbow=[ex,ey];
+    const shoulder=[17,-69],cuff=lerp(shoulder,elbow,.66);
+    tube(shoulder,elbow,7.1,[ink,'#1e2341','#292d4c','#3a415b','#566184']);
+    tube(shoulder,cuff,8.6,dye);
+    line(lerp(cuff,shoulder,.17).map((a,i)=>a+(i?5:-1)),[cuff[0]+1,cuff[1]-6],1,ice[3]);
+    tube(elbow,hand,4.25,skin);
+    const band=lerp(elbow,hand,.68);
+    tube(band,lerp(elbow,hand,.83),4.7,dye);
+    oval(hx,hy,6.7,5.8,ink);oval(hx,hy,5.5,4.9,skin[2]);
+    if(t>=.269&&t<.426)ball(hx,hy-4,4.95,t*9);
+    const flex=smooth((t-.42)/.06);
+    for(let j=0;j<3;j++){
+     const px=hx-2+j*2.4;
+     tube([px,hy-1],[px-2*flex,hy-4-3*flex],.63,skin)
+    }
+   })
+  }else pose('catch',3,xx,yy,.78,arm,g.side,112,189);
+  if(t>=.426){
+   const p=g.pitcher,px=240+p.throwHand*1.5*p.build,py=108-50*p.tall;
+   const age=(t-.426)/.424;
+   if(age<1){
+    const z=age/(.48+.52*age);
+    const bx=mix(240+arm*21,px,z),by=mix(149,py,z)-21*4*z*(1-z);
+    ball(bx,by,5.1-2.75*z,t*19)
+   }else{
+    const k=(t-.85)/.17;
+    if(k<1){glove(px,py,.39,p.throwHand,smooth(k*2),true);comic(px,py,k,10,1)}
+   }
+  }
+ }
  function catcher(g){
   const receiving=g.state==='receive'||g.state==='result'&&g.received;
   const dt=g.state==='result'?g.t+.245:g.t;
@@ -885,10 +992,12 @@ function View(canvas,hud){
   let face=dest[0]<240?-1:1;
   const x=240+reach*(dest[0]-240-53*face*.78);
   const y=293+reach*(dest[1]+85-293)+recoil*24;
+  if(g.returnPitch){tossBack(g,x,y,face);return}
   const i=receiving?reach>.52?6:5:g.state==='wind'?Math.min(4,2+Math.floor(g.t*4)):g.state==='pitch'?reach>.055?5:4:g.state==='ready'?[0,1,2,3,3,4,4,3,3,2,2,2,2,2][Math.floor(g.t/.16)%14]:3;
   const shift=g.state==='ready'?pulse(g.t%2.24,.15,.35,.14,.36):0;
   pose('catch',i,x+shift*4,y,.78,face,g.side,112,189);
-  if(receiving&&g.received){
+  if(i===6&&(!g.received||g.spill))glove(x+41*face,y-85,.67,face,0,false);
+  if(receiving&&g.received&&!g.spill){
    const gx=dest[0],gy=dest[1]+recoil*24;
    glove(gx,gy,.67,face,recoil,true);comic(gx,gy,(dt-g.mittTime)/.16,24,1)
   }
@@ -915,6 +1024,7 @@ function View(canvas,hud){
     [0,0,154,0,154,115,130,115,129,136,154,136,154,216,0,216,0,119,94,119,102,114,99,110,80,107,80,96,0,96]
    ];
    patch(masks[i-5],()=>sprite(body,frame,0,224,224,0,0,224,224));
+   jerseyDigits(player.no,[115,118,118,116][i-5],[104,106,106,104][i-5],8,f,.07);
    const [ex,ey]=eyes.miss[i];c.save();c.translate(ex,ey-15);crest(side);c.restore();
    if(i===5||i===6||i===7){
     // Restore the hip seam previously covered by the extra handle.
@@ -1140,7 +1250,7 @@ function View(canvas,hud){
   if(impact){comic(tx,ty,t/.14,power?64:48);dust(root-24*f,y,t/.145,-f)}
  }
  function windowShot(g){
-  if(!prefs.detail||g.picking||g.cut||g.waitTag||g.leadBase&&!g.field)return;
+  if(!prefs.detail||g.picking||g.spill||g.cut||g.waitTag||g.leadBase&&!g.field)return;
   const s=g.pass,field=g.field,clock=g.fieldTime;
   const pitch=!field&&(g.state==='wind'||g.state==='pitch'&&g.t<.155);
   const receiver=!field&&(g.state==='receive'||g.state==='result'&&g.received&&g.t<.23);
@@ -1464,13 +1574,83 @@ function View(canvas,hud){
    }
   })
  }
+ // A force removes the runner from the live base order immediately,
+ // but he still has momentum as the infielder turns the double play.
+ function exitingRunner(g,r,ground,zoom,after){
+  const elapsed=Math.max(0,g.fieldTime+after-r.outAt);
+  const n=r.deadBase??r.tag??r.start;
+  const dest=r.appeal?r.start:n;
+  const dir=dest>r.pos?1:-1;
+  const ahead=Math.abs(dest-r.pos)*27.43;
+
+  const brake=clamp(elapsed/.83,0,1);
+  const travel=Math.min(ahead,r.spd*.83*(brake-.5*brake*brake));
+  const pos=r.pos+dir*travel/27.43;
+  const j=Math.min(3,Math.max(0,Math.floor(pos))),[x,y]=lerp(ground[j],ground[j+1],pos-j);
+  if(r.slide){
+
+   const lead=r.slide.base;
+   const sign=r.slide.back?(lead===3?-1:1):lead===4||lead===1?1:-1;
+   const actor={...r,pos:r.pos+dir*Math.min(ahead,elapsed*r.spd)/27.43,
+    slide:{...r.slide,touch:r.slide.touch??r.outAt+ahead/r.spd}};
+   const i=clamp(Math.floor(actor.pos),0,3),pt=lerp(ground[i],ground[i+1],actor.pos-i);
+   slideRun(g,actor,...pt,.21*zoom,sign,after);return
+  }
+  const heading=(j===0||j===3?1:-1)*dir;
+  const off=smooth((elapsed-.51)/.69);
+  const slow=brake<.91&&travel<ahead;
+  const run=slow?pos*27.43:off>0&&off<1?off*2:0;
+  const px=x-heading*off*9*zoom,py=y+off*6*zoom;
+  const k=run?1+Math.floor(Math.abs(run)*2.25)%8:0;
+  shadow(px,py,9*zoom);
+  pose('run',k,px,py,.19*zoom*r.player.build,off>.11?-heading:heading,g.side,114,194,224,.19*zoom*r.player.tall);
+  if(elapsed<.35&&prefs.particles)local(px,py,.33*zoom,heading,()=>dust(-6,0,elapsed/.35,-1))
+ }
+ function turnTwo(g,a,x,y,s,t){
+  const pivot=g.pivot,age=t-pivot.at;
+  const dir=-Math.sign(Math.sin(pivot.angle))||1;
+  const out=g.pass?.angle??a.dir;
+  const aim=Math.sign(Math.sin(out))||1;
+  const size=s*a.player.build,height=s*a.player.tall;
+  const left=g.pass?g.pass.at-t:1;
+  if(age<.063&&!pivot.carry&&!pivot.tag){
+   if(Math.abs(Math.sin(pivot.angle))>.52){
+    shadow(x,y,45*s);pose('bag',6,x,y,size,dir,g.side,112,190,224,height)
+   }else guard(a,x,y,s,Math.cos(pivot.angle)>0,0,3,0,0,0,0,3);
+   return
+  }
+  if(age<.145||!g.pass){
+   const cel=fielderCel(strips.defense[a.player.team?0:1],age<.094?6:24,a.player);
+   shadow(x,y,46*s);
+   cast(cel,0,0,144,144,x,y,72,136,1.28*size,1.28*height,aim);
+   local(x,y,1,aim,()=>c.drawImage(cel,-72*1.28*size,-136*1.28*height,144*1.28*size,144*1.28*height));return
+  }
+  const plant=pulse(age,.13,.097,.016,.08);
+  const sign=left>0?aim:Math.sign(Math.sin(out))||1;
+
+  if(Math.abs(Math.sin(out))<.71){
+   const stage=left>.132?2:left>.068?3:left>.02?4:left>-.05?5:left>-.115?6:8;
+   return guard(a,x,y-plant*8*s,s,Math.cos(out)<=0,0,3,0,0,0,0,0,stage)
+  }
+  const frame=left>.164?5:left>.118?6:left>.074?7:left>0?8:left>-.081?9:10;
+  shadow(x,y,50*s);
+  pose('throw',frame,x,y-plant*9*s,size,sign,g.side,112,190,224,height);
+  if(t-pivot.at<.45)local(x,y,s*.85,aim,()=>dust(-6,0,(age-.16)/.29,-1))
+ }
  function runnerOnField(g,r,ground,zoom,after){
+  if(r.outAt!=null)return exitingRunner(g,r,ground,zoom,after);
   if(r.out&&!r.slide||r.safe&&r.tag===4&&!r.slide)return;
   const pos=g.caught?r.start:r.pos,j=Math.min(3,Math.max(0,Math.floor(pos)));
   const [x,y]=lerp(ground[j],ground[j+1],pos-j);
   if(r.slide&&(r.back||r.to===r.slide.base||r.out||g.picking)){
    const i=r.slide.base,dir=r.slide.back?(i===3?-1:1):(i===1||i===4?1:-1);
    slideRun(g,r,x,y,.21*zoom,dir,after);return
+  }
+  if(r.to===4&&pos===4&&!r.out&&!r.back&&r.touch!=null){
+   const u=clamp((g.fieldTime+after-r.touch)/1.07,0,1);
+   const step=r.spd*1.07*u*(1-.5*u);
+   const [px,py]=lerp(ground[3],ground[4],1+step/27.43);
+   mini(px,py,g.side,u<1?109.72+step:0,1,-1,9+r.start,null,.19*zoom);return
   }
   const cross=g.playBase===1&&r.start===0&&!r.back&&r.to===1;
   const remaining=Math.max(0,1-pos)*27.43/r.spd;
@@ -1510,7 +1690,7 @@ function View(canvas,hud){
    if(Math.abs(fx)>.7)shift(s.thrower,s.start,Math.sign(fx)*59,-86,1-q);
    if(gloveTarget){
     const lateral=Math.abs(fx)>.52;
-    shift(gloveTarget,s.pocket,lateral?-Math.sign(fx)*(s.base===1&&!g.picking?128:74):21,lateral?-116:-127,q)
+    shift(gloveTarget,s.pocket,lateral?-Math.sign(fx)*(s.base===1&&!g.picking?128:74):-2,lateral?-116:-97,q)
    }
    return at
   };
@@ -1533,7 +1713,9 @@ function View(canvas,hud){
    const [x,y]=pt(a.x,a.y);
    const facing=a===g.pick&&g.pass?g.pass.end[0]-a.x:b.x-a.x;
    const s=(.188+clamp((y-150)*.00021,-.021,.025))*zoom;
-   if(g.carry&&a===g.pick&&t>=g.carry.ready){
+   if(g.pivot?.fielder===a&&a===g.pick&&g.pass&&t-g.pivot.at>=0&&t-g.pass.at<.16&&!g.receiving){
+    turnTwo(g,a,x,y,s,t)
+   }else if(g.carry&&a===g.pick&&t>=g.carry.ready){
     const face=Math.sign(Math.sin(a.dir))||1;
     const frame=a.run?1+Math.floor(a.travel*2.25)%8:0;
     shadow(x,y,46*s);
@@ -1545,13 +1727,16 @@ function View(canvas,hud){
      const cel=fielderCel(strips.defense[a.player.team?0:1],reach,a.player);
      c.drawImage(cel,x-72*s*1.28,y-136*s*1.28,144*s*1.28,144*s*1.28)
     }
-   }else if(g.receiving&&a===g.receiver&&g.tagRunner&&g.pass?.receivedAt!=null&&t+after-g.pass.receivedAt<.062){
+   }else if(g.receiving&&a===g.receiver&&g.tagRunner&&g.pass?.receivedAt!=null&&(g.tagAge+after<g.tagDelay||Math.abs(g.tagRunner.pos-g.playBase)*27.43>1.65)){
     // Secure the catch before taking the glove down for a tag.
     const dir=-Math.sign(Math.sin(g.pass.angle))||1;
     const dt=t+after-g.pass.receivedAt;
     shadow(x,y,48*s);
-    if(dt<.038)pose('bag',6,x,y,s*a.player.build,dir,g.side,112,190,224,s*a.player.tall);
-    else pose('scoop',3,x,y,s,dir,g.side,112,190,195)
+    if(dt<g.tagDelay*.52)pose('bag',6,x,y,s*a.player.build,dir,g.side,112,190,224,s*a.player.tall);
+    else if(Math.abs(g.tagRunner.pos-g.playBase)*27.43>2.65){
+     const cel=fielderCel(strips.defense[a.player.team?0:1],6,a.player);
+     c.drawImage(cel,x-72*s*1.28,y-136*s*1.28,144*s*1.28,144*s*1.28)
+    }else pose('scoop',3,x,y,s,dir,g.side,112,190,195)
    }else if(g.receiving&&a===g.receiver&&g.tagRunner){
     const back=g.picking||g.tagRunner.back||g.tagRunner.slide?.back;
     const dir=back?(g.playBase===3?1:-1):g.playBase===1||g.playBase===4?-1:1;
@@ -1571,7 +1756,7 @@ function View(canvas,hud){
   }
   const actors=[];
   for(const a of g.f)if(a)actors.push({depth:a.y,paint:()=>fielder(a)});
-  for(const r of g.runners){
+  for(const r of [...g.runners,...g.retired]){
    const j=Math.max(0,Math.min(3,Math.floor(r.pos)));
    const depth=mix(bases[j][1],bases[j+1][1],r.pos-j)+(g.playBase===1&&!r.start&&after?Math.min(after*r.spd,Math.max(0,(1-r.pos)*27.43)+2)*.707:0);
    actors.push({depth:depth-.19,paint:()=>runnerOnField(g,r,ground,zoom,after)})
@@ -1583,10 +1768,18 @@ function View(canvas,hud){
    if(g.receiving&&g.tagRunner&&g.receiver){
     const r=g.tagRunner,base=g.playBase;
     const gap=Math.abs(base-r.pos)*27.43;
-    if(gap<.82&&g.state==='result'&&g.t<.27&&g.label!=='귀루 성공'&&!g.label.includes('성공')){
+    if(!r.deadBase&&gap<.82&&g.state==='result'&&g.t<.27&&g.label!=='귀루 성공'&&!g.label.includes('성공')){
      const bag=ground[base],side=ground[g.picking||r.slide?.back?Math.min(base+1,4):base-1];
      const [x,y]=lerp(bag,side,gap/27.43);
      comic(x,y-3*zoom,g.t/.27,10*zoom)
+    }
+   }
+   if(g.pivot&&t0-g.pivot.at<.34&&!g.pivot.relay){
+    const age=t0-g.pivot.at,bag=ground[g.pivot.base];
+    const [px,py]=bag;
+    if(age>=0){
+     local(px,py,.51*zoom,1,()=>{dust(0,0,age/.34,-1);dust(0,0,age/.34,1)});
+     comic(px,py,age/.23,13*zoom)
     }
    }
    if(g.pick&&g.takeSpot&&t0-g.take<.18){
