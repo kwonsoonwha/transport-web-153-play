@@ -68,7 +68,7 @@
     }
     try {
       if(g.id==='skyguard') return el.append($('skyguard').content.cloneNode(true));
-      if(g.id==='emberfall') return el.append(realm());
+      if(g.id==='emberfall'&&!g.cover) return el.append(realm());
       const cover=localURL(g.cover);
       if(cover) {
         const image=new Image();
@@ -122,7 +122,7 @@
     const card=make('article'), info=make('div','info'), about=make('button','about');
     card.dataset.id=g.id;
     const title=make('span','title'), details=make('span','detail','정보');
-    title.append(make('h2','',g.title),make('span','version',g.version?'v'+g.version:''));
+    title.append(make('h2','',g.title),make('span','version',g.version?(/^\d/.test(g.version)?'v':'')+g.version:''));
     details.insertAdjacentHTML('beforeend',icon('more'));
     const row=facts(g);
     row.append(details);

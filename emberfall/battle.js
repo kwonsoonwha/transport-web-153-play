@@ -2,45 +2,63 @@
 (()=>{
 'use strict';
 const {abs,min,max,sin,cos,atan2,sign,PI}=Math,cap=(x,a,b)=>min(b,max(a,x)),toward=(x,v,d)=>x+cap(v-x,-d,d);
-const layouts=[
- [[0,596],[980,562],[1550,588],[1990,550],[2600,596],[3200,556],[3640,528],[4010,596]],
- [[0,596],[760,564],[1070,530],[1520,586],[2070,548],[2490,586],[3100,550],[3480,576],[3920,540],[4270,596]],
- [[0,596],[650,560],[980,524],[1340,588],[1690,558],[2040,526],[2360,588],[2880,552],[3280,520],[3640,596],[3940,556],[4370,596]]
-];
-const balconies=[
- [[460,456,260],[1120,408,265],[1710,450,230],[2290,406,210],[2760,448,290],[3420,395,275],[4120,465,200]],
- [[365,444,270],[770,366,230],[1290,397,275],[1890,442,265],[2280,366,230],[2740,440,210],[3300,389,320],[4070,395,235]],
- [[440,445,235],[910,384,295],[1410,442,235],[1950,388,285],[2600,444,240],[3100,391,295],[3680,440,230],[4090,369,235]]
-];
-const waves=[
- 's665 b1110 s1460 m1940 s2150 b2610 s2900 m3370 b3640 s3910 s4210',
- 's570 b940 m1260 s1500 b1830 s2100 m2390 b2810 s3000 s3230 m3640 b3830 s4200',
- 'b530 s760 m1100 s1390 s1710 b1930 m2240 s2520 b2830 s3100 m3330 s3600 b3850 m4030 s4240'
+// Each route ends in a flat, single-screen arena. The first rise introduces the
+// long jump, later terraces offer safe balconies and optional supply caches.
+const routes=[
+ {
+  width:14400,boss:'stag',hp:1330,cycle:[2,0,3,4,0,2,3],
+  terrain:[[0,596],[1230,500],[1880,596],[2460,565],[2990,441],[3620,596],[4460,480],[5240,592],[5930,466],[6400,596],[7280,491],[7800,461],[8570,596],[9220,466],[9810,596],[10560,452],[11240,596],[11900,479],[12540,596]],
+  waves:'s680 b1570 s2180 m2630 s3380 b3930 s4180 m4880 s5550 s5730 b6360 m6890 b7530 s8150 m8470 s9010 b9540 m10280 s10950 b11400 s11600 m12260 b12520 s12860',
+  saves:[2110,4640,6740,8960,11430],
+ },
+ {
+  width:16320,boss:'hydra',hp:1440,cycle:[1,3,2,4,1,0,4],
+  terrain:[[0,596],[970,482],[1480,370],[2030,474],[2250,596],[3020,456],[3700,592],[4520,470],[5070,344],[5620,470],[5820,596],[6570,458],[7320,596],[8090,492],[8540,364],[8930,467],[9170,565],[9910,425],[10790,596],[11460,468],[12080,336],[12640,466],[12840,596],[13610,450],[14390,596]],
+  waves:'b560 s870 s1290 m1810 b2210 s2640 s2860 b3340 m3950 s4210 b4880 s5440 m6110 s6330 b6990 s7570 m7830 s8410 b8870 s9400 m9650 b10250 s10560 m11070 s11280 b11880 s12540 m13200 b13490 s14030 b14430 s14720',
+  saves:[2460,4820,6810,9340,10950,13030],
+ },
+ {
+  width:17920,boss:'titan',hp:1810,cycle:[3,0,4,2,1,3,4,0],
+  terrain:[[0,596],[930,460],[1440,596],[2120,450],[2760,596],[3490,460],[3940,345],[4380,470],[4570,596],[5180,464],[5640,596],[6280,450],[6990,596],[7770,476],[8270,350],[8660,470],[8860,596],[9510,454],[10140,596],[10880,456],[11450,596],[12160,460],[12740,334],[13090,471],[13270,596],[13930,449],[14600,596],[15380,444],[16090,596]],
+  waves:'s630 b810 m1290 s1670 s1920 b2490 m3010 s3310 b3780 s4360 m4790 b5100 s5500 m5910 s6080 b6550 s6810 m7220 b7490 s8110 b8620 m9170 s9370 s9790 b10330 m10630 s11230 b11670 s11970 m12420 b13020 s13540 m13760 b14360 s14820 m15100 s15700 b15920 s16400',
+  saves:[2300,4740,7190,9710,11700,13500,14900],
+ }
 ];
 const classes={s:'spear',b:'bat',m:'mage'};
 const heights={spear:125,bat:75,mage:130,stag:232,hydra:240,titan:250};
-const bosses=['stag','hydra','titan'];
+const warnings=[
+ ['뿔 휘두르기 · 점프','독가시 · 숙이기','뿌리 솟구침 · 점프','돌진 · 뛰어넘기','가시 비 · 옆으로 이동'],
+ ['꼬리치기 · 점프','빙결 숨결 · 숙이기','해일 · 점프','쇄도 · 뛰어넘기','얼음 비 · 옆으로 이동'],
+ ['망치질 · 점프','화염 분사 · 숙이기','지면 폭발 · 점프','어깨 돌진 · 뛰어넘기','불비 · 옆으로 이동']
+];
 function actor(x,y,kind,hp){
  return {kind,x,y,hp,max:hp,vx:0,vy:0,dir:1,walk:0,run:false,air:false,crouch:false,swing:-1,charge:1,hurt:0,dead:0,cast:0,inv:0,buff:0}
 }
 class Battle{
  constructor(zone=0,prev=null){
-  this.zone=zone;this.width=5660;this.cam=0;this.time=0;this.checkpoint=135;
+  this.zone=zone;this.route=routes[zone];this.width=this.route.width;this.arena=this.width-1280;this.cam=0;this.time=0;this.checkpoint=135;
   this.events=[];this.drops=[];this.shots=[];this.over='';this.boss=null;this.end=0;
   this.score=prev?.score||0;this.lives=prev?.lives??3;this.mana=prev?min(3,prev.mana+1):2;
   this.p=actor(135,596,'hero',100);if(prev)this.p.hp=min(100,prev.p.hp+42);
-  this.combo=0;this.chain=0;this.jumpBuffer=0;this.grace=.11;this.queue=0;this.cool=0;this.last={};this.serial=0;
-  this.ledges=layouts[zone].map(([x,y],i,list)=>({x,y,w:(list[i+1]?.[0]??this.width)-x,floating:false}));
-  for(const [x,y,w] of balconies[zone])this.ledges.push({x,y,w,floating:true});
-  this.enemies=waves[zone].split(' ').map((code,i)=>this.spawn(classes[code[0]],+code.slice(1),i));
-  const platforms=this.ledges.filter(a=>a.floating);
-  platforms.forEach((l,i)=>{if(i%2===0)this.drops.push({kind:['power','potion','mana','potion'][i/2],x:l.x+l.w*.5,y:l.y-28})})
+  this.p.heavy=false;this.combo=0;this.chain=0;this.jumpBuffer=0;this.grace=.11;this.queue=0;this.last={};this.serial=0;
+  this.ledges=this.route.terrain.map(([x,y],i,list)=>({x,y,w:(list[i+1]?.[0]??this.width)-x,floating:false}));
+  this.walls=[];this.gate=null;this.spellDelay=0;
+  for(const [i,l] of [...this.ledges].entries()){
+   const h=i?this.ledges[i-1].y-l.y:0;
+   if(h>45)this.walls.push({x:l.x,y:l.y,h});
+   if(l.w>=620&&l.x+l.w<this.arena&&i%3!==1){
+    const x=l.x+l.w*.42,y=l.y-132;
+    this.ledges.push({x:x-123,y,w:246,floating:true});
+    this.drops.push({kind:['power','potion','mana','potion'][this.drops.length%4],x,y:y-28});
+   }
+  }
+  this.enemies=this.route.waves.split(' ').map((code,i)=>this.spawn(classes[code[0]],+code.slice(1),i));
  }
  ground(x){return this.ledges.find(l=>!l.floating&&x>=l.x&&x<l.x+l.w)?.y??596}
  spawn(kind,x,id){
-  const boss=bosses.includes(kind),hp=boss?[560,760,970][this.zone]:({spear:90,mage:79,bat:47}[kind]+this.zone*9);
+  const boss=kind===this.route.boss,hp=boss?this.route.hp:({spear:75,mage:70,bat:45}[kind]+this.zone*6);
   const a=actor(x,this.ground(x)-(kind==='bat'?180:0),kind,hp);
-  return Object.assign(a,{id,dir:-1,boss,h:heights[kind],cool:.36+(id%3)*.21,n:0,clock:0,orig:x,push:0,hitId:-1})
+  return Object.assign(a,{id,dir:-1,boss,h:heights[kind],cool:.36+(id%3)*.21,n:0,clock:0,orig:x,push:0,hitId:-1,warning:"",telegraph:0,weak:0,phase:1,mode:0})
  }
  event(type,a,value=0,offset=0){this.events.push({type,x:a.x,y:a.y-offset,value})}
  tick(dt,u={}){
@@ -48,29 +66,29 @@ class Battle{
   this.time+=dt;const p=this.p;this.chain=max(0,this.chain-dt);if(!this.chain)this.combo=0;
   if(this.end){
    this.end-=dt;this.animateDeaths(dt);p.run=false;p.crouch=false;p.cast=max(0,p.cast-dt);p.hurt=0;
-   if(p.swing>=0){p.swing+=dt*2.57;if(p.swing>=1)p.swing=-1}
+   if(p.swing>=0){p.swing+=dt*2.57;if(p.swing>=1){p.swing=-1;p.heavy=false}}
    if(p.air){p.vy+=1700*dt;p.y=min(this.ground(p.x),p.y+p.vy*dt);p.air=p.y<this.ground(p.x)}
-   if(this.end<=0){this.over=this.zone===2?'win':'clear';this.event('clear',p)}
+   if(this.end<=0){this.over=this.zone===routes.length-1?'win':'clear';this.event('clear',p)}
    return
   }
   if(p.dead){
    p.dead=min(1,p.dead+dt*1.05);
    if(p.dead>=1){
     if(--this.lives<=0){this.over='dead';return}
-    const x=this.boss?4550:this.checkpoint;
+    const x=this.boss?this.arena+116:this.checkpoint;
     Object.assign(p,actor(x,this.ground(x),'hero',100),{inv:2.45});
-    this.shots=[];this.mana=max(this.mana,1);this.queue=this.jumpBuffer=0;this.cool=0;this.combo=0;
+    this.shots=[];this.mana=max(this.mana,1);this.queue=this.jumpBuffer=0;this.spellDelay=0;this.combo=0;
     this.cam=max(0,min(this.width-1280,x-355));this.event('respawn',p)
    }
    this.last={...u};return
   }
   this.player(dt,u);this.last={...u};
-  for(const x of [1680,2870,4180])if(p.x>=x&&this.checkpoint<x){
+  for(const x of this.route.saves)if(p.x>=x&&this.checkpoint<x){
    this.checkpoint=x;this.event('checkpoint',p,x);p.hp=min(p.max,p.hp+8)
   }
-  if(!this.boss&&p.x>=4600&&!this.end){
-   this.boss=this.spawn(bosses[this.zone],5360,90);
-   this.enemies=this.enemies.filter(e=>e.x>=4490&&!e.dead);this.enemies.push(this.boss);
+  if(!this.boss&&p.x>=this.arena+208&&!this.end){
+   this.boss=this.spawn(this.route.boss,this.width-320,90);
+   this.enemies=[this.boss];p.hp=min(100,p.hp+24);
    this.shots=[];this.event('boss',this.boss);this.mana=max(1,this.mana)
   }
   const target=this.boss?this.width-1280:cap(p.x-414,0,this.width-1280);
@@ -79,6 +97,7 @@ class Battle{
   for(const q of this.shots){
    q.x+=q.vx*dt;q.y+=q.vy*dt;q.life-=dt;
    if(q.kind==='root')q.y=this.ground(q.x)-18;
+   if(q.y-q.r>this.ground(q.x)){q.life=0;continue}
    const h=p.crouch?80:126;
    if(abs(q.x-p.x)<q.r+19&&q.y>p.y-h-q.r&&q.y<p.y+q.r){
     this.harm(q.damage,q);q.life=0
@@ -88,7 +107,7 @@ class Battle{
   this.drops=this.drops.filter(d=>{
    if(p.dead||abs(p.x-d.x)>45||d.y<p.y-117||d.y>p.y+5)return true;
    if(d.kind==='potion')p.hp=min(p.max,p.hp+35);
-   if(d.kind==='power')p.buff=13;
+   if(d.kind==='power')p.buff=9;
    if(d.kind==='mana')this.mana=min(3,this.mana+1);
    this.event('pickup',d,d.kind);this.score+=75;return false
   });
@@ -101,7 +120,7 @@ class Battle{
  player(dt,u){
   let p=this.p;
   for(const key of ['inv','hurt','buff','cast'])p[key]=max(0,p[key]-dt);
-  this.cool=max(0,this.cool-dt);
+  this.spellDelay=max(0,this.spellDelay-dt);
   this.jumpBuffer=u.jump&&!this.last.jump ? .15:max(0,this.jumpBuffer-dt);
   this.queue=u.attack&&!this.last.attack ? .18:max(0,this.queue-dt);
   if(!p.air)this.grace=.11;else this.grace=max(0,this.grace-dt);
@@ -114,23 +133,29 @@ class Battle{
   p.crouch=!!u.down&&!p.air;
   let dx=cap(u.x||0,-1,1);
   if(dx&&!p.hurt&&(p.swing<0||p.swing>.7))p.dir=dx>0?1:-1;
-  if(!p.hurt)p.vx=toward(p.vx,dx*(p.crouch?105:352)*(p.swing>=0&&!p.air?.77:1),dt*(p.air?2240:3550));
-  let X=cap(p.x+p.vx*dt,this.boss?4435:45,this.width-60),Y=this.ground(X);
-  if(p.y-Y>45&&!p.air)X=p.x;
-  if(p.air&&p.y>Y&&Y<this.ground(p.x))X=p.x;
-  p.x=X;Y=this.ground(X);
+  if(!p.hurt)p.vx=toward(p.vx,dx*(p.crouch?105:305)*(p.swing>=0&&!p.air?.77:1),dt*(p.air?2240:3550));
+  // Footprint collision in both directions. The leading foot may cross a
+  // cliff only above its rim. The trailing foot supports a walk off a ledge.
+  let X=cap(p.x+p.vx*dt,this.boss?this.arena+45:45,this.width-60);
+  const floor=x=>min(this.ground(x-16),this.ground(x+16));
+  let Y=floor(X);
+  if(Y<floor(p.x)&&p.y>Y&&(p.air||p.y-Y>45)){
+   X=p.x;Y=floor(X);p.vx=0;
+  }
+  p.x=X;
+  this.gate=this.walls.find(w=>w.x>=X&&w.x-X<240&&p.y>w.y+2)||null;
   if(!p.air&&p.y>Y&&p.y-Y<=45)p.y=Y;
   const old=p.y;p.vy+=1700*dt;p.y+=p.vy*dt;p.air=true;
   for(const l of this.ledges)if(l.floating&&p.vy>=0&&old<=l.y&&p.y>=l.y&&X>=l.x&&X<=l.x+l.w)Y=min(Y,l.y);
   if(p.y>=Y&&(p.vy>=0||old>=Y&&old-Y>45)){p.y=Y;p.vy=0;p.air=false}
   p.run=abs(p.vx)>25&&!p.air;p.walk+=abs(p.vx)*dt*.046;
-  p.charge=min(1,p.charge+dt*.91);
-  if(u.magic&&!this.last.magic&&this.mana&&!p.cast&&!p.hurt){
-   this.mana--;p.cast=.87;p.inv=max(p.inv,.88);this.event('magic',p,0,80);this.shots=[];
-   for(const a of this.enemies)if(!a.dead&&abs(a.x-p.x)<670)this.strike(a,a.boss?105:135)
+  p.charge=min(1,p.charge+dt*1.12);
+  if(u.magic&&!this.last.magic&&this.mana&&!this.spellDelay&&!p.cast&&!p.hurt){
+   this.mana--;p.cast=.87;this.spellDelay=2.4;p.inv=max(p.inv,.68);this.event('magic',p,0,80);this.shots=[];
+   for(const a of this.enemies)if(!a.dead&&abs(a.x-p.x)<670)this.strike(a,a.boss?70:135)
   }
   if(p.swing<0&&(u.attack||this.queue>0)&&!p.hurt){
-   this.queue=0;this.serial++;p.swing=0;p.power=roundPower(p);p.charge=max(0,p.charge-.63);this.event('swing',p,p.power,83)
+   this.queue=0;this.serial++;p.swing=0;p.heavy=p.charge>=.93;p.power=roundPower(p);p.charge=0;this.event('swing',p,p.power,83)
   }
   if(p.swing>=0){
    p.swing+=dt/(p.buff?.325:.389);
@@ -139,17 +164,19 @@ class Battle{
     for(const a of this.enemies){
      const distance=(a.x-p.x)*p.dir;
      if(a.dead||a.hitId===this.serial||distance<-(a.boss?92:44)||distance>165+(a.boss?57:21)||a.y<y-arc||a.y-a.h>y+arc)continue;
-     a.hitId=this.serial;this.strike(a,p.power);
+     a.hitId=this.serial;
+     const ratio=!a.boss?1:a.weak?(p.heavy?1.58:1):.27;
+     this.strike(a,Math.round(p.power*ratio));
     }
-    this.shots=this.shots.filter(q=>(q.x-p.x)*p.dir<0||(q.x-p.x)*p.dir>160||abs(q.y-y)>arc)
+    if(p.heavy&&!this.boss)this.shots=this.shots.filter(q=>(q.x-p.x)*p.dir<0||(q.x-p.x)*p.dir>160||abs(q.y-y)>arc)
    }
-   if(p.swing>=1)p.swing=-1
+   if(p.swing>=1){p.swing=-1;p.heavy=false}
   }
  }
  harm(n,a){
   let p=this.p;if(p.inv||p.dead||this.end)return;
   p.hp=max(0,p.hp-n);p.hurt=.145;p.inv=1.12;p.vx=(sign(p.x-a.x)||1)*260;this.combo=0;this.event('hurt',p,n,66);
-  if(!p.hp){p.dead=.001;p.swing=-1}
+  if(!p.hp){p.dead=.001;p.swing=-1;p.heavy=false}
  }
  strike(a,n){
   if(a.dead)return;
@@ -159,66 +186,117 @@ class Battle{
   if(a.hp)return;
   a.dead=.001;this.event('kill',a,n,a.h*.5);this.score+=a.boss?3800:300;
   if(a.boss){this.end=1.25;this.shots=[];this.boss=null;this.p.inv=3;return}
-  const kind=['','potion','','power','','mana','potion'][a.id%7];
+  const kind=['potion','potion','','power','','mana','','','potion',''][a.id%10];
   if(kind)this.drops.push({kind,x:a.x,y:this.ground(a.x)-28})
  }
  shoot(a,kind,angle,speed,damage,r=13){
   this.shots.push({kind,x:a.x+a.dir*33,y:a.y-(a.boss?121:86),vx:cos(angle)*speed,vy:sin(angle)*speed,r,life:3.9,damage})
  }
- enemy(a,dt){
-  const p=this.p,dx=p.x-a.x,dist=abs(dx),side=sign(dx)||1;
-  a.clock+=dt;a.cool=max(0,a.cool-dt);a.hurt=max(0,a.hurt-dt);
-  const bat=a.kind==='bat',mage=a.kind==='mage',boss=a.boss,enraged=boss&&a.hp<a.max*.48;
-  a.x=cap(a.x+a.push*dt,32,this.width-54);a.push=toward(a.push,0,dt*750);
-  a.run=false;
+ bossTurn(a,dt,dx,dist,side){
+  const p=this.p;
+  a.phase=a.hp>a.max*.67?1:a.hp>a.max*.33?2:3;
+  if(a.weak>0){
+   a.weak=max(0,a.weak-dt);
+   return
+  }
   if(a.swing<0){
    a.dir=side;
-   const pace=boss?(enraged?181:144):bat?176:mage?87:111+14*this.zone;
-   const gap=bat?73:boss?145:mage?345:118;
-   if(dist>gap&&dist<(boss?1350:770)){
-    a.x+=side*pace*dt;a.run=true;a.walk+=dt*8
+   const order=this.route.cycle,mode=order[a.n%order.length];
+   if(dist>155){
+    a.x+=side*(134+a.phase*24)*dt;a.run=true;a.walk+=dt*8;
    }
-   const mode=boss?[[0,1,3,2],[1,0,2,1],[0,2,1,3]][this.zone][a.n%4]:mage?1:0;
-   if(!a.cool&&dist<=(mode?(boss?1110:645):gap+27)){
-    a.mode=mode;a.swing=0;a.n++;a.triggered=false;
-    a.duration=boss?(enraged?.86:1.14):mage?.96:bat?.66:.83;
-    a.aim=atan2(p.y-75-(a.y-(boss?121:86)),dx);
-    a.cast=mode?.01:0
+   if(a.cool||dist>(mode===0?184:mode===3?545:750))return;
+   a.mode=mode;a.n++;a.swing=0;a.triggered=false;
+   a.warning=warnings[this.zone][mode];a.telegraph=0;
+   a.duration=(mode===4?2.14:1.85)-a.phase*.105;
+   a.aim=p.x;a.cast=mode?.01:0;
+  }
+  a.swing+=dt/a.duration;
+  const m=a.mode;
+  if(a.mode)a.cast=sin(PI*min(1,a.swing));
+  if(!a.triggered){
+   a.telegraph=min(1,a.swing/.48);
+   if(a.swing>=.48){
+    a.triggered=true;a.warning='';a.telegraph=0;
+    this.event('cast',a,m,120);
+    if(m===0){
+     if(dx*a.dir>=-40&&dist<=218&&p.y>a.y-128)this.harm(20+this.zone*2,a);
+    }else if(m===1){
+     // High bolts pass harmlessly over a crouching player.
+     for(let i=0;i<2+a.phase;i++){
+      this.shoot(a,this.zone===1?'mist':'fire',a.dir>0?0:PI,410+30*a.phase,14+this.zone,14);
+      const q=this.shots.at(-1);q.x-=i*60*a.dir;q.y=a.y-110-(i%2)*12
+     }
+    }else if(m===2){
+     for(const d of [-1,1]){
+      this.shoot(a,'root',d===1?0:PI,360+38*a.phase,16+this.zone,21);
+      const q=this.shots.at(-1);q.x=a.x+25*d;q.y=a.y-18;
+     }
+    }else if(m===4){
+     for(let i=-a.phase;i<=a.phase;i++){
+      this.shoot(a,this.zone===1?'mist':'fire',PI/2,545+26*a.phase,16+this.zone,17);
+      const q=this.shots.at(-1);q.x=a.aim+i*118;q.y=132-abs(i)*36;
+     }
+    }
+   }
+  }
+  if(m===3&&a.swing>=.48&&a.swing<.78){
+   a.x=cap(a.x+a.dir*(775+50*a.phase)*dt,this.arena+95,this.width-95);
+   a.run=true;a.walk+=dt*16;
+   if(abs(a.x-p.x)<78&&p.y>a.y-107)this.harm(20+this.zone,a)
+  }
+  if(a.swing>=1){
+   a.swing=-1;a.cast=0;a.cool=.22;
+   a.weak=(m===3?1.42:1.22)-.085*a.phase;
+   this.event('weak',a,a.weak,135);
+  }
+ }
+ enemy(a,dt){
+  const p=this.p,dx=p.x-a.x,dist=abs(dx),side=sign(dx)||1;
+  a.clock+=dt;a.cool=max(0,a.cool-dt);a.hurt=max(0,a.hurt-dt);a.run=false;
+  if(a.boss)return this.bossTurn(a,dt,dx,dist,side);
+  const bat=a.kind==='bat',mage=a.kind==='mage';
+  let next=cap(a.x+a.push*dt,32,this.width-54);a.push=toward(a.push,0,dt*750);
+  if(a.swing<0){
+   a.dir=side;
+   const pace=bat?176:mage?87:111+14*this.zone;
+   const gap=bat?73:mage?345:118;
+   if(dist>gap&&dist<770){
+    next+=side*pace*dt;a.run=true;a.walk+=dt*8
+   }
+   if(!a.cool&&dist<=(mage?645:gap+27)){
+    a.mode=mage?1:0;a.swing=0;a.n++;a.triggered=false;
+    a.duration=mage?.96:bat?.66:.83;
+    a.aim=atan2(p.y-75-(a.y-86),dx);
+    a.cast=mage?.01:0
    }
   }
   if(bat){
+   a.x=next;
    const target=this.ground(a.x)-(dist>275?181:112)+sin(a.clock*5+a.id)*28;
    a.y=toward(a.y,target,dt*210)
-  }else a.y=this.ground(a.x);
+  }else if(abs(this.ground(next)-a.y)<=45){
+   a.x=next;a.y=this.ground(next)
+  }else a.run=false;
   if(a.swing<0)return;
   a.swing+=dt/a.duration;
   if(a.mode)a.cast=sin(PI*min(1,a.swing));
-  if(a.mode===3&&a.swing>.29&&a.swing<.67){
-   a.x=cap(a.x+a.dir*(enraged?690:515)*dt,4490,5560);a.run=true;a.walk+=dt*16;
-   if(abs(a.x-p.x)<70&&p.y>a.y-100)this.harm(23,a)
-  }
   if(!a.triggered&&a.swing>=.48){
    a.triggered=true;
    if(a.mode){
-    this.event('cast',a,a.mode,boss?120:94);
-    if(a.mode===2||a.kind==='stag'&&a.mode===1){
-     this.shoot(a,'root',0,358,16,22);this.shoot(a,'root',PI,358,16,22);
-     if(a.kind==='stag'&&a.mode===2)this.shoot(a,'root',a.dir>0?0:PI,193,13,30)
-    }
-    if(a.mode===1&&a.kind!=='stag'){
-     const j=boss?(enraged?2:1):0;
-     for(let z=-j;z<=j;z++)this.shoot(a,this.zone===1?'mist':'fire',a.aim+z*.23,boss?372:308,boss?15:11)
-    }
-    if(a.mode===2&&a.kind==='titan')this.shoot(a,'fire',a.aim,262,16,23)
+    this.event('cast',a,a.mode,94);
+    this.shoot(a,this.zone===1?'mist':'fire',a.aim,308,11)
    }else{
-    const y=a.y-(bat?24:boss?89:83),h=p.crouch?74:126;
-    if(dx*a.dir>=-31&&dist<=(boss?205:bat?93:171)&&p.y>=y-(boss?46:13)&&p.y-h<=y+(boss?45:5))this.harm(boss?22:bat?9:13,a)
+    const y=a.y-(bat?24:83),h=p.crouch?74:126;
+    if(dx*a.dir>=-31&&dist<=(bat?93:171)&&p.y>=y-13&&p.y-h<=y+5)this.harm(bat?9:13,a)
    }
   }
-  if(a.swing>=1){a.swing=-1;a.cast=0;a.cool=boss?(enraged?.25:.44):mage?1.12:.77}
+  if(a.swing>=1){a.swing=-1;a.cast=0;a.cool=mage?1.12:.77}
  }
 }
-function roundPower(p){return Math.round((25+43*p.charge)*(p.buff?1.55:1)*(p.air?1.12:1))}
+function roundPower(p){return Math.round((p.heavy?92:10+36*p.charge**2)*(p.buff?1.3:1)*(p.air?1.1:1))}
 window.Battle=Battle;
 })();
+
+
 

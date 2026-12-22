@@ -17,6 +17,9 @@ function sample(name,duration,fn){
  for(let i=0;i<n;i++){const v=a[i]*1.74/peak;a[i]=v/sqrt(1+v*v)}
 }
 function forge(){
+ sample('impact',.72,(t,l,m,h)=>1.6*sin(turn*(51*t+2.5*(1-exp(-t*75))))*exp(-12*t)
+    +(l*.86+m*.46)*exp(-t*17)+(.69*h+1.25*m)*exp(-t*185)
+    +.35*sin(1832*t)*exp(-15*t)+.22*sin(3202*t)*exp(-8*t));
  sample('air',.41,(t,l,m,h)=>{
   const a=(t-.15)*12;
   return (l*.65+m*(.65+t)+h*.28+.24*sin(turn*(715*t-601*t*t)))*exp(-a*a)
@@ -152,7 +155,10 @@ function event(type,value,x=640){
   }
   case 'jump':play('cloth',.34,1.16*jitter);play('air',.135,1.64*jitter,.016);break;
   case 'magic':play('rift',.54,.83);play('drum',.56,.67,.09);play('cinder',.34,1.14,.14);rings(.75,[0,7,12,15],.2,.081);break;
-  case 'hit':play('strike',.78,jitter);play('clash',.35,jitter,.014);break;
+  case 'hit':
+    if(value>=58){play('impact',1.05,jitter*.89);play('clash',.48,jitter*.71,.038);play('cinder',.18,1.65,.05)}
+    else{play('strike',.65,jitter*1.12);play('clash',.32,jitter*1.3,.018)}break;
+  case 'weak':rings(1.06,[0,7,12],.11,.08);break;
   case 'hurt':play('strike',.73,.73*jitter);play('clash',.42,.54*jitter,.035);play('roar',.23,1.72,.017);break;
   case 'kill':play('drum',.42,.85);play('cinder',.36,1.26*jitter);play('cloth',.25,.8,.19);break;
   case 'pickup':rings(value==='mana'?1.33:value==='potion'?1:.75,value==='power'?[0,7,12]:[0,5],.22,.096);break;
@@ -167,4 +173,3 @@ function event(type,value,x=640){
 }
 window.ForgeSound=Object.freeze({start,mute,zone,pause,event})
 })();
-
