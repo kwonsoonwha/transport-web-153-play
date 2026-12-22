@@ -6,15 +6,75 @@ const defense=[[0,18.44],[0,-1],[19,22],[11,34],[-12,33],[-20,23],[-44,65],[0,83
 const fieldNames=['투수','포수','1루수','2루수','유격수','3루수','좌익수','중견수','우익수'];
 const baseName=i=>i===4?'홈':i+'루';
 const aiRates=[.72,1,1.2];
+// Fictional season records are for the broadcast. All ratings below affect play.
+const clubs=[
+ [
+  [7,'한바람',7,1,327,6,89,54,99,93,80],
+  [34,'류지환',4,-1,342,9,98,61,86,98,86],
+  [21,'윤태준',8,1,318,28,90,86,77,84,96],
+  [55,'강태산',2,-1,268,48,65,99,42,72,66],
+  [12,'오재혁',5,1,289,32,76,91,58,79,89],
+  [9,'박이든',6,1,302,17,83,73,82,74,74],
+  [47,'최도윤',1,-1,254,15,68,71,49,91,98],
+  [16,'정한결',3,1,276,4,78,46,91,96,78],
+  [3,'백강호',0,1,148,1,42,38,53,70,95,157,68,76,82,'3.21'],
+  [18,'유시온',0,-1,186,2,50,40,66,82,80,144,98,85,97,'2.97'],
+  [29,'문서진',0,1,168,0,46,34,62,75,86,149,80,99,68,'3.12']
+ ],[
+  [11,'서준호',4,1,315,12,86,64,95,95,93],
+  [4,'임찬우',3,-1,329,5,95,51,89,91,76],
+  [27,'장현우',5,1,309,34,86,92,67,82,87],
+  [44,'고대웅',6,-1,282,43,71,97,48,62,85],
+  [25,'민건우',2,1,297,25,80,85,57,86,71],
+  [8,'남시후',8,-1,273,20,74,79,81,81,99],
+  [23,'조승재',7,1,288,7,81,55,97,97,89],
+  [2,'황인호',1,1,245,13,65,68,54,96,88],
+  [17,'이도경',0,-1,173,1,49,43,56,78,90,152,86,89,88,'2.83'],
+  [38,'신지혁',0,1,136,0,36,41,51,67,98,160,61,72,71,'3.65'],
+  [61,'하선우',0,1,201,3,55,48,64,85,79,142,97,98,95,'3.09']
+ ]
+].map(team=>team.map(([no,name,pos,hand,avg,hr,contact,power,speed,glove,arm,fast,control,spin,stamina,era])=>
+ Object.freeze({no,name,pos,position:fieldNames[pos],hand,avg:'.'+avg,hr,contact,power,speed,glove,arm,fast,control,spin,stamina,era})));
+const runSpeed=p=>7.25+(p.speed-75)*.041;
+const coverSpeed=f=>7.78+(f.player.speed-75)*.022+(f.player.glove-80)*.014;
 class Match{
- constructor(innings,level,fx=()=>{}){
+ static get clubs(){return clubs}
+ get batter(){return this.teams[this.side][this.line[this.side]]}
+ get pitcher(){return this.teams[1-this.side][8]}
+ get fatigue(){
+  if(this.practice)return 0;
+  const limit=this.pitcher.stamina*(this.innings/9);
+  return clamp((this.counts[1-this.side]/limit-.6)/.65,0,1)
+ }
+ occupant(base){
+  // Replays that seed a base without a prior plate appearance use the preceding hitter.
+  return this.bags[base-1]||this.teams[this.side][(this.line[this.side]+9-base)%9]
+ }
+ clearBases(){this.loaded.fill(false);this.bags.fill(null)}
+ put(base,player){this.loaded[base-1]=!!player;this.bags[base-1]=player}
+ walk(){
+  let moving=this.batter;
+  for(let base=1;base<=3;base++){
+   const prev=this.loaded[base-1]?this.occupant(base):null;
+   this.put(base,moving);
+   if(!prev)return;
+   moving=prev
+  }
+  this.score[this.side]++
+ }
+ constructor(innings,level,fx=()=>{},starters=[8,8],training=0){
+  this.teams=clubs.map((team,i)=>[...team.slice(0,8),team[starters[i]]?.fast?team[starters[i]]:team[8]]);
+  this.bags=[null,null,null];this.counts=[0,0];
   this.fx=fx;this.innings=innings;this.practice=!innings;this.level=level;this.rate=aiRates[level];
-  this.score=[0,0];this.side=0;this.inning=1;this.line=[0,0];this.outs=this.s=this.b=0;this.loaded=[false,false,false];this.type=0;this.sequence=[];this.time=0;this.stats=[0,0,0];this.reset();
+  this.score=[0,0];this.side=0;this.inning=1;this.line=[innings?0:training,0];this.outs=this.s=this.b=0;this.loaded=[false,false,false];this.type=0;this.sequence=[];this.time=0;this.stats=[0,0,0];this.reset();
  }
  phase(s){this.state=s;this.t=0}
  reset(){
   this.phase('ready');this.last='';this.x=this.dx=this.dh=0;this.h=1;this.swing=0;this.swingT=-1;this.ball=this.p=this.hit=this.pass=null;
-  this.f=defense.map(([x,y],i)=>({x,y,i,name:fieldNames[i],run:0,dir:Math.PI,dive:0}));
+  this.f=defense.map(([x,y],i)=>{
+   const player=this.teams[1-this.side].find(p=>p.pos===i);
+   return {x,y,i,player,name:fieldNames[i]+' '+player.name,run:0,dir:Math.PI,dive:0}
+  });
   this.active=null;this.runners=[];this.landing=null;this.path=[];this.field=false;this.plan=0;this.pick=null;this.queue=0;this.caught=false;
   this.plateTime=0;this.received=false;this.gap=null;this.callTime=0;this.cover=null;this.motion=0;
   this.takeSpot=null;this.take=0;this.scored=0;this.dove=false;this.receiving=false;this.tagRunner=null;this.missBase=0;this.errors=0;this.looseAt=0;this.holdRunners=false;this.steal=null;this.stealPlay=false;
@@ -28,16 +88,7 @@ class Match{
   const r=this.steal;
   return r?Math.min(27.43,r.lead+Math.max(0,this.time-r.start)*r.spd):2.7
  }
- get leadBase(){
-  if(this.practice||this.side)return 0;
-  if(this.loaded[1]&&!this.loaded[2])return 2;
-  return this.loaded[0]&&!this.loaded[1]?1:0
- }
- get stealDistance(){
-  const r=this.steal;
-  return r?Math.min(27.43,r.lead+Math.max(0,this.time-r.start)*r.spd):2.7
- }
- get hand(){return [1,3,6,8].includes(this.line[this.side])?-1:1}
+ get hand(){return this.batter.hand}
  get fieldTime(){return this.state==='result'||this.state==='end'?this.motion:this.t}
  get focusPlay(){
   if(!this.field||!this.active||this.hit.foul||this.ball.hr)return '';
@@ -67,11 +118,16 @@ class Match{
   let i=this.practice?this.type:Math.floor(Math.random()*4),x=rand(.23),h=1+rand(.34);
   if(this.practice){x=rand(.13);h=1+rand(.15)}
   else if(Math.random()<.28){if(Math.random()<.5)x=Math.sign(x)*(.27+Math.random()*.15);else h+=Math.sign(h-1)*.37}
+  const p=this.pitcher,tired=this.fatigue,scatter=1+(80-p.control)*.022+tired*.82;
   if(this.side){
-   i=this.type;let e=.022+.1*Math.abs(this.meter-.83);
+   i=this.type;let e=(.022+.1*Math.abs(this.meter-.83))*scatter;
    x=this.x+rand(e);h=this.h+rand(e);this.sequence.push([i,x,h]);if(this.sequence.length>4)this.sequence.shift();
   }
-  this.p=pitch(i,x,h,this.side?Math.round((this.meter-.6)*11):Math.round(rand(4)));
+  if(!this.side&&!this.practice){x+=rand(.078)*scatter;h+=rand(.11)*scatter}
+  const effort=this.side?(this.meter-.6)*11:this.practice?0:rand(4);
+  const boost=Math.round((p.fast-151)*(i ? .72 : 1)+effort-7*tired);
+  this.p=pitch(i,x,h,boost,1+(p.spin-80)*.012-tired*.18);
+  if(!this.practice)this.counts[1-this.side]++;
   this.phase('wind');
  }
  press(key,x=0,y=0){
@@ -80,13 +136,8 @@ class Match{
   if(this.state==='wind'&&c&&this.leadBase&&!this.steal){
    const from=this.leadBase,early=this.t<.28,clean=!early&&this.t<.54;
    const lead=early?1.7:clean?4.25:3;
-   this.steal={from,base:from+1,start:this.time+(early?.49:0),lead,early,clean,spd:clean?8.48:7.82};
-   this.fx('break',clean?1:0);return
-  }
-  if(this.state==='wind'&&c&&this.leadBase&&!this.steal){
-   const from=this.leadBase,early=this.t<.28,clean=!early&&this.t<.54;
-   const lead=early?1.7:clean?4.25:3;
-   this.steal={from,base:from+1,start:this.time+(early?.49:0),lead,early,clean,spd:clean?8.48:7.82};
+   const player=this.occupant(from);
+   this.steal={from,player,base:from+1,start:this.time+(early?.49:0),lead,early,clean,spd:(clean?8.48:7.82)+(player.speed-75)*.036};
    this.fx('break',clean?1:0);return
   }
   if(this.state==='ready'&&(this.side||this.practice)){
@@ -151,7 +202,7 @@ class Match{
      let bat=this.isStrike?(.81+.05*this.s):(Math.abs(this.p.x)>.34||Math.abs(this.p.h-1)>.49?.09:.39);
      if(Math.random()<bat){
       let error=(1.14+Math.abs(this.p.x)*.72+Math.abs(this.p.h-1)*.42-.15*n)/this.rate;
-      this.swing=Math.random()<.29?2:1;this.swingT=this.t;this.ax=this.p.x+rand(.215)*error;this.ah=this.p.h+rand(.174)*error;
+      this.swing=Math.random()<.29+(this.batter.power-75)*.008?2:1;this.swingT=this.t;this.ax=this.p.x+rand(.215)*error;this.ah=this.p.h+rand(.174)*error;
       this.cpuLate=rand(.088)*error;this.fx('swish');
      }else this.swing=-1;
     }
@@ -173,13 +224,12 @@ class Match{
  }
  contact(){
   let late=this.side?this.cpuLate:(this.swingT-this.p.t)/this.scale+(this.swing===2?.134:.108);
-  let hit=this.swing>0&&strike(this.p,this.ax,this.ah,late,this.swing,this.hand);
+  let hit=this.swing>0&&strike(this.p,this.ax,this.ah,late,this.swing,this.hand,this.batter);
   this.plateTime=this.t;
   if(this.practice)this.stats[0]++;
   if(!hit){
    this.phase('receive');return
   }
-  if(hit.foul)this.steal=null;
   if(hit.foul)this.steal=null;
   this.hit=hit;this.ball=hit.b;this.fx(hit.foul?'foul':this.swing===3?'bunt':'crack',hit.sweet,Math.sign(hit.b.vx)*.28);
   this.phase('impact');
@@ -199,11 +249,10 @@ class Match{
      this.outs++;this.steal.strikeout=true;return this.throwDown('삼진')
     }
     if(this.steal)return this.throwDown(this.swing>0?'헛스윙':'스트라이크');
-    if(this.steal)return this.throwDown(this.swing>0?'헛스윙':'스트라이크');
     return this.finish(this.swing>0?'헛스윙':'스트라이크');
    }
    if(++this.b===4){
-    for(let i=0;i<4;i++){if(i===3){this.score[this.side]++;break}if(!this.loaded[i]){this.loaded[i]=true;break}}
+    this.walk();
     return this.finish('볼넷',true)
    }
    if(this.steal)return this.throwDown('볼');
@@ -214,7 +263,7 @@ class Match{
   const r=this.steal,distRun=this.stealDistance;
   this.stealPlay=true;r.call=call;
   this.phase('field');this.field=true;
-  this.runners=[{start:r.from,pos:r.from+distRun/27.43,to:r.base,spd:r.spd}];
+  this.runners=[{player:r.player,start:r.from,pos:r.from+distRun/27.43,to:r.base,spd:r.spd}];
   this.hit={v:0,angle:0,foul:false};
   this.pick=this.active=this.f[1];this.take=0;
   this.takeSpot={x:this.ball.x,y:this.ball.y,h:Math.max(.1,this.ball.h)};
@@ -232,7 +281,7 @@ class Match{
   for(const a of this.f){
    for(const pt of this.fore){
     if(pt.h>2.2)continue;
-    let arrive=dist(a,pt)/7.9+.17;
+    let arrive=dist(a,pt)/coverSpeed(a)+.17-(a.player.glove-80)*.002;
     if(arrive<=pt.t||pt===this.fore.at(-1)){
      let rank=Math.max(pt.t,arrive)+arrive*.07;
      if(rank<best){this.active=a;this.target=pt;best=rank}
@@ -242,10 +291,9 @@ class Match{
   }
   this.active??=this.f[this.ball.vx>4?8:this.ball.vx< -4?6:7];
   this.coverBases();
-  for(let i=3;i>=0;i--)if(!i||this.loaded[i-1])this.runners.push({start:i,pos:i,to:i+1,spd:(7.25+rand(.43))*(this.side?1:.99)});
-  if(this.steal){
-   const runner=this.runners.find(r=>r.start===this.steal.from);
-   if(runner)runner.pos+=Math.min(.92,this.stealDistance/27.43)
+  for(let i=3;i>=0;i--)if(!i||this.loaded[i-1]){
+   const player=i?this.occupant(i):this.batter;
+   this.runners.push({player,start:i,pos:i,to:i+1,spd:runSpeed(player)})
   }
   if(this.steal){
    const runner=this.runners.find(r=>r.start===this.steal.from);
@@ -304,7 +352,7 @@ class Match{
    if(!f)continue;
    f.run=0;f.dive=0;
    for(const pt of this.fore){
-    const eta=dist(f,pt)/7.6+.12,age=pt.t-this.t;
+    const eta=dist(f,pt)/coverSpeed(f)+.12,age=pt.t-this.t;
     if(eta<=age||pt===this.fore.at(-1)){
      const rank=Math.max(age,eta)+.08*eta;
      if(rank<best){best=rank;this.active=f;this.target=pt}
@@ -341,7 +389,7 @@ class Match{
    const f=this.cover[i];if(!f||f===a||!this.f.includes(f))continue;
    const [x0,y0]=bases[i],u=x0-f.x,v=y0-f.y,l=Math.hypot(u,v);
    if(this.t>.10&&l>.024){
-    const k=Math.min(1,7.78*d/l);f.x+=u*k;f.y+=v*k;f.dir=Math.atan2(u,v);f.run=this.t
+    const k=Math.min(1,coverSpeed(f)*d/l);f.x+=u*k;f.y+=v*k;f.dir=Math.atan2(u,v);f.run=this.t
    }else{f.run=0;f.dir=this.pass?.base===i?this.pass.angle+Math.PI:Math.atan2(b.x-f.x,b.y-f.y)}
   }
   if(!this.pick){
@@ -349,7 +397,7 @@ class Match{
    if(b.wall>wall)this.fx('wall',1,Math.sign(b.x)*.6);
    if(b.bounces>n&&n<3)this.fx('bounce',1/(n+1),Math.sign(b.x)*.45);
    if(b.hr){
-    this.stats[2]++;this.loaded.fill(false);this.score[this.side]+=this.runners.length;
+    this.stats[2]++;this.clearBases();this.score[this.side]+=this.runners.length;
     this.last=this.runners.length+'점 · 담장 통과 '+Math.round(Math.hypot(b.x,b.y))+' m';
     return this.finish('홈런',true);
    }
@@ -358,10 +406,11 @@ class Match{
    let manual=this.side&&Math.hypot(x,y)>.08;
    let vx=manual?x+.21*tx/l:tx/l,vy=manual?y+.21*ty/l:ty/l;
    let speed=a.dive>.36?12:a.dive>0?1.2:manual?8.65:this.side?6.6:7.4*this.rate;
-   let stride=this.t<.155?0:Math.min(manual?100:l,speed*d)/Math.max(1,Math.hypot(vx,vy));
+   speed*=1+(a.player.speed-75)*.0035;
+   let stride=this.t<.155-(a.player.glove-80)*.002?0:Math.min(manual?100:l,speed*d)/Math.max(1,Math.hypot(vx,vy));
    a.x+=vx*stride;a.y+=vy*stride;a.run=stride>.001?this.t:0;
    if(a.run)a.dir=Math.atan2(vx,vy);a.dive=Math.max(0,a.dive-d);
-   if(this.t>.1&&b.h<2.05&&dist(a,b)<(a.dive>.23&&b.h<1.15?1.88:.91)){
+   if(this.t>.1&&b.h<2.05&&dist(a,b)<(a.dive>.23&&b.h<1.15?1.88:.91)+(a.player.glove-80)*.005){
     this.pick=a;this.take=this.t;a.run=0;this.dove=a.dive>.23;
     this.takeSpot={x:b.x,y:b.y,h:Math.max(.09,b.h)};
     Object.assign(b,this.takeSpot);a.dir=Math.atan2(b.x-a.x,b.y-a.y);
@@ -397,8 +446,12 @@ class Match{
   }
   if(this.pick&&!this.pass?.released)this.path.length=0;
   else this.path.push([b.x,b.h,b.y]);if(this.path.length>49)this.path.shift();
+  // Runners are ordered from the lead runner back to the batter.
+  // A quick runner must wait at the bag until the runner ahead clears it.
+  let freeThrough=4;
   for(const r of this.runners){
-   const old=r.pos;r.pos=Math.min(r.to,r.pos+d*r.spd/27.43*clamp(this.t*2.9,0,1));
+   const old=r.pos;r.pos=Math.min(freeThrough,r.to,r.pos+d*r.spd/27.43*clamp(this.t*2.9,0,1));
+   freeThrough=r.pos>=4?4:Math.ceil(r.pos)-1;
    if(Math.floor(old)<Math.floor(r.pos)){r.touch=this.t;r.tag=Math.floor(r.pos)}
   }
   if(this.receiving){
@@ -420,13 +473,13 @@ class Match{
   const short=Math.min(1,Math.hypot(end[0]-a.x,end[1]-a.y)/3);
   const start={x:a.x+(.64*u-.31*v)*short,y:a.y+(.64*v+.31*u)*short,h:1.68};
   const pocket={x:end[0]+(-1.33*u-.26*v)*short,y:end[1]+(-1.33*v+.26*u)*short,h:1.06};
-  let at=Math.max(this.t+.25,this.take+(this.dove?.71:.505));
+  let at=Math.max(this.t+.25,this.take+(this.dove?.71:.505)-(a.player.glove-80)*.003);
   const receiver=this.cover[base];
-  const duration=Math.max(.14,dist(start,pocket)/(this.side?34:32*this.rate**.45));
+  const duration=Math.max(.14,dist(start,pocket)/((this.side?34:32*this.rate**.45)+(a.player.arm-80)*.185));
   // Pause briefly with the ball in hand for a teammate already closing in.
   // Ball speed after release never depends on the receiver.
   if(receiver&&receiver!==a&&this.f.includes(receiver)){
-   const ready=this.t+Math.hypot(receiver.x-end[0],receiver.y-end[1])/7.78;
+   const ready=this.t+Math.hypot(receiver.x-end[0],receiver.y-end[1])/coverSpeed(receiver);
    at+=clamp(ready-(at+duration)+.02,0,.46)
   }
   this.pass={base,end,at,duration,start,pocket,receiver,angle,released:false,from:a.dir,turnAt:this.t};
@@ -441,23 +494,16 @@ class Match{
   if(out)this.gap=(base-out.pos)*27.43/out.spd;
   else if(safe)this.gap=this.t-safe.touch;
   if(this.stealPlay){
-   const r=this.steal;this.loaded[r.from-1]=false;
-   if(!out)this.loaded[r.base-1]=true;
+   const r=this.steal;this.put(r.from,null);
+   if(!out)this.put(r.base,r.player);
    this.last=r.call+'  ·  '+this.b+'볼 '+this.s+'스트라이크';
    if(out&&this.outs===2&&!r.strikeout)this.s=this.b=0;
    return this.finish(out?'도루 실패':'도루 성공',!!r.strikeout,out?1:0)
   }
-  if(this.stealPlay){
-   const r=this.steal;this.loaded[r.from-1]=false;
-   if(!out)this.loaded[r.base-1]=true;
-   this.last=r.call+'  ·  '+this.b+'볼 '+this.s+'스트라이크';
-   if(out&&this.outs===2)this.s=this.b=0;
-   return this.finish(out?'도루 실패':'도루 성공',false,out?1:0)
-  }
-  this.loaded.fill(false);let runs=0;
+  this.clearBases();let runs=0;
   for(const r of this.runners)if(r!==out){
    let end=Math.min(r.to,Math.max(r.start+1,Math.ceil(r.pos)));
-   if(end===4)runs++;else this.loaded[end-1]=true;
+   if(end===4)runs++;else this.put(end,r.player);
   }
   if(out&&this.outs===2)runs=this.forced(out,base)?0:this.runners.filter(r=>r!==out&&r.pos===4&&r.touch<this.t).length;
   this.scored=runs;this.score[this.side]+=runs;
@@ -471,12 +517,12 @@ class Match{
   this.motion=this.t;this.phase('result');if(this.stealPlay){this.hold=1.38;this.fx(out?'out':'cheer')}else if(done)this.fx(out?'out':label.includes('홈런')?'homer':'cheer');else if(label==='스트라이크'||label==='헛스윙')this.fx('strike');else if(label==='볼')this.fx('ball');
  }
  next(){
-  if(this.practice){this.b=this.s=this.outs=0;this.loaded.fill(false);this.score.fill(0);return this.reset()}
+  if(this.practice){this.b=this.s=this.outs=0;this.clearBases();this.score.fill(0);return this.reset()}
   if(this.done){this.b=this.s=0;this.line[this.side]=(this.line[this.side]+1)%9}
   const end=this.inning>=this.innings&&(this.side&&this.score[1]>this.score[0]||this.outs===3&&(this.side||this.score[1]>this.score[0]));
   if(end){this.phase('end');this.fx('cheer');return}
   if(this.outs>=3){
-   this.loaded.fill(false);this.side=1-this.side;this.outs=0;if(!this.side)this.inning++;
+   this.clearBases();this.side=1-this.side;this.outs=0;if(!this.side)this.inning++;
    this.reset();this.phase('change');this.fx('select');return;
   }
   this.reset();

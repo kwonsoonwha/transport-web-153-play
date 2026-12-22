@@ -45,9 +45,9 @@ function advance(b,d=dt){
   if(b.vh<.88)b.vh=0;
  }
 }
-function pitch(index,x,h,boost=0){
+function pitch(index,x,h,boost=0,breakScale=1){
  const [,speed,side,spin]=pitches[index],v=(speed+boost)/3.6;
- let start=ball(.37,16.78,1.88,0,-v,0,spin,side),t=16.78/v;
+ let start=ball(.37,16.78,1.88,0,-v,0,spin*breakScale,side*breakScale),t=16.78/v;
  for(let i=0;i<5;i++){
   let b={...start},p,n=0;
   do{p={...b};fly(b);n++}while(b.y>0&&n<240);
@@ -59,13 +59,15 @@ function pitch(index,x,h,boost=0){
 }
 // Arcade contact envelope around the barrel. Swing phase changes the face
 // normal; a glancing blow loses normal velocity and gains spin.
-function strike(p,x,h,late,kind,hand=1){
+function strike(p,x,h,late,kind,hand=1,batter=null){
  const power=kind===2,bunt=kind===3;
  const dx=p.x-x,dz=p.h-h;
- let q=Math.hypot(dx/(power?.245:.34),dz/(power?.205:.29),late/(bunt?.18:power?.092:.122));
+ // Contact expands the barrel and timing window. Power changes bat speed.
+ const aim=1+((batter?.contact??75)-75)*.0065;
+ const q=Math.hypot(dx/(power?.245:.34)/aim,dz/(power?.205:.29)/aim,late/(bunt?.18:power?.092:.122)/Math.sqrt(aim));
  if(q>=1)return null;
  const sweet=Math.pow(1-q*q,.82);
- const bat=power?33.4:27.4;
+ const bat=(power?33.4:27.4)*(1+((batter?.power??75)-75)*(power?.005:.0038));
  const v=bunt?6+7*sweet:(1.27*bat+.207*p.speed/3.6)*(.36+.64*sweet);
  const yaw=clamp((bunt?x*1.8:hand*late*9.6+dx*1.65+p.x*.48),-1.38,1.38);
  const el=clamp((bunt?-.17:power?.44:.235)+dz*3.8+late*.7,-.76,1.32);

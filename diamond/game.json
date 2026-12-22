@@ -1,6 +1,6 @@
 {
   "title": "다이아몬드 러시",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "settings": {
     "keys": true,
     "sensitivity": true,
@@ -10,7 +10,7 @@
   },
   "genre": "코믹 픽셀 야구",
   "players": "1인",
-  "description": "투수가 무릎을 드는 순간 도루! 홈런 불꽃놀이와 1루 접전, 송구 실책까지 한국어 해설로 즐기는 코믹 픽셀 야구.",
+  "description": "부산 볼츠와 서울 폭스의 22명 선수! 양 팀 선발을 고르고, 타자별 장타력과 주력을 살려 승부하세요.",
   "controls": [
     [
       "타격",
