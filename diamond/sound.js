@@ -175,7 +175,12 @@ const audioRack=(()=>{
    if(!buffer||gen!==id||order!==serial||!mixState.voice||mixState.mute)return;
    const t=now();
    if(!urgent&&voiceEnd>t+.24)return;
-   const lines=boothLines[key],i=previous[key]===undefined?Math.floor(Math.random()*lines.length):(previous[key]+1)%lines.length;
+   const lineup=typeof game==='undefined'?null:game?.order;
+   if(lineup&&lineup.join()!=='0,1'){
+    if(key==='offense')return;
+    if(key==='win'&&lineup[0]!==0)key='end'
+   }
+   const lines=lineup&&lineup.join()!=='0,1'&&['intro','defense'].includes(key)?boothLines[key].slice(1):boothLines[key],i=previous[key]===undefined?Math.floor(Math.random()*lines.length):(previous[key]+1)%lines.length;
    const [offset,len]=lines[previous[key]=i],rate=key==='intro'||key==='change'?1.04:1.105;
    const at=Math.max(t,Math.min(t+(urgent?.15:.25),voiceEnd+.023));
    if(voice&&voiceEnd>at)try{voice.stop(at)}catch{}

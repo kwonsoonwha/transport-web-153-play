@@ -7,6 +7,51 @@ const fieldNames=['투수','포수','1루수','2루수','유격수','3루수','�
 const baseName=i=>i===4?'홈':i+'루';
 const aiRates=[.72,1,1.2];
 // Fictional season records are for the broadcast. All ratings below affect play.
+const brands=[
+ ['부산 볼츠','BOLTS','기동력과 내야 수비','#63ccff',[47,111,231]],
+ ['서울 폭스','FOXES','장타와 강속구','#ff786a',[226,37,61]],
+ ['대구 라이츠','LIGHTS','중심 타선의 한 방','#ffc14f',[245,147,15]],
+ ['인천 웨이브','WAVE','빠른 발과 외야 송구','#51ebbf',[12,170,137]],
+ ['광주 코멧츠','COMETS','정교한 타격과 연속 안타','#d69bff',[154,69,220]],
+ ['대전 팔콘스','FALCONS','변화구와 제구력','#ff98c7',[222,51,135]]
+];
+// Every expansion roster has a full positional alignment, three starters,
+// a power pinch hitter, a runner and a defensive replacement.
+function makeClub(id,names,bat,arms){
+ const list=names.split(' '),out=[],pos=[7,4,8,2,5,6,3,1,0,0,0,6,7,4];
+ for(let i=0;i<14;i++){
+  const no=1+(i*17+id*13)%89,hand=(i+id)%3===0?-1:1;
+  if(i>=8&&i<=10){
+   const a=arms[i-8];out.push([no,list[i],0,hand,136+id*6+i,1,40+id,36+i,46+i,70+i,a[0]-60,...a]);continue
+  }
+  const [con,pow,spd,gl,arm]=bat[i<8?i:i-3];
+  out.push([no,list[i],pos[i],hand,110+Math.round(con*2.32),Math.max(1,Math.round((pow-42)*.78)),con,pow,spd,gl,arm])
+ }
+ return out
+}
+const expansion=[
+ makeClub(2,'유재성 최정우 장한결 강우진 서동혁 이현찬 오세준 정우빈 노현수 문찬희 유한솔 박찬혁 김태민 임도현',
+ [[81,64,92,88,82],[89,71,77,91,79],[84,94,63,76,94],[75,100,43,67,74],[79,95,56,71,89],[75,89,61,73,81],[74,58,72,87,78],[65,81,45,85,93],[68,99,45,66,85],[74,53,98,75,80],[79,55,86,98,86]],
+ [[158,72,79,83,'3.24'],[146,88,91,82,'3.52'],[153,78,88,74,'3.13']]),
+ makeClub(3,'차은호 안시완 문태경 신정훈 양재현 정유빈 이정빈 배하준 최기준 송지오 윤찬성 전민재 남태양 강건희',
+ [[91,49,100,98,96],[87,50,97,96,91],[84,83,93,94,99],[73,94,64,80,75],[77,74,79,81,81],[79,58,99,98,97],[83,51,91,92,82],[62,59,65,92,95],[70,94,63,75,75],[75,47,100,90,76],[81,54,92,98,87]],
+ [[154,81,84,86,'3.17'],[149,93,78,98,'3.28'],[141,96,97,74,'3.04']]),
+ makeClub(4,'최우현 김예준 서민규 유태오 한서율 조준서 백시온 이상운 주동현 임명준 오시혁 김승현 양도윤 안재민',
+ [[93,60,91,92,82],[99,52,81,90,84],[96,76,75,80,89],[85,92,50,77,72],[92,81,62,80,88],[89,72,78,83,80],[88,58,78,95,79],[77,56,49,91,96],[81,90,49,63,76],[87,45,96,80,72],[96,54,82,94,84]],
+ [[151,89,82,87,'3.18'],[156,73,86,80,'3.65'],[145,96,92,94,'3.52']]),
+ makeClub(5,'윤시후 이동규 신한울 최진수 서효준 김도건 백은찬 임주원 오태건 양한결 문성호 이주현 장재영 민성진',
+ [[84,53,95,94,86],[88,46,84,97,89],[84,77,76,90,94],[75,93,58,80,71],[74,82,68,91,88],[80,69,82,89,87],[77,49,83,95,85],[70,59,55,99,100],[73,94,57,75,82],[77,42,99,93,79],[85,52,75,97,90]],
+ [[149,97,100,94,'2.32'],[155,91,90,96,'2.68'],[145,100,98,87,'2.45']])
+];
+function appearance(id,slot,no,power,speed,fast){
+ const face=id*14+slot,art=face<42?face:(face*13+19)%42;
+ const heavy=[1,17,20,24,29].includes(art);
+ const height=(fast?180:170)+(no*5+slot*11+id*7)%(fast?16:22);
+ const mass=face===34?83:clamp(Math.round((height-100)*.95+(power-speed)*.22+((slot*7+id*11)%13)+(+heavy)*14),66,115);
+ // Match-day form must not change physical attributes or the default stance.
+ const stance=power>=90?3:speed>=90?0:(no+id)%3;
+ return {club:id,face,art,height,mass,stance,tall:height/181,build:clamp(.98+(mass-height+100)/92+(heavy?.06:0),.85,1.26)}
+}
 const clubs=[
  [
   [7,'한바람',7,1,327,6,89,54,99,93,80],
@@ -39,8 +84,8 @@ const clubs=[
   [15,'이강우',4,1,270,6,76,48,99,84,80],
   [13,'이솔',3,-1,312,9,91,64,76,93,89]
  ]
-].map(team=>team.map(([no,name,pos,hand,avg,hr,contact,power,speed,glove,arm,fast,control,spin,stamina,era])=>
- Object.freeze({no,name,pos,stealing:clamp(Math.round(speed*.71+contact*.29+no%11-5),35,99),
+].concat(expansion).map((team,id)=>team.map(([no,name,pos,hand,avg,hr,contact,power,speed,glove,arm,fast,control,spin,stamina,era],slot)=>
+ Object.freeze({no,name,pos,...appearance(id,slot,no,power,speed,fast),stealing:clamp(Math.round(speed*.71+contact*.29+no%11-5),35,99),
   accuracy:clamp(Math.round(glove*.67+arm*.33+no%9-4),40,99),position:fieldNames[pos],hand,avg:'.'+avg,hr,contact,power,speed,glove,arm,fast,control,spin,stamina,era})));
 const runSpeed=p=>7.25+(p.speed-75)*.041;
 const coverSpeed=f=>7.78+(f.player.speed-75)*.022+(f.player.glove-80)*.014;
@@ -48,7 +93,7 @@ class Match{
  // Both the line-up and reserve list point at the same game-day player cards.
  initClubs(starters){
   this.book={};this.used=new Set();this.rng=this.replay?()=>.99:Math.random;
-  this.cards=clubs.map((list,team)=>list.map(p=>{
+  this.cards=this.order.map((id,team)=>clubs[id].map(p=>{
    const form=this.practice||this.replay?0:Math.floor(this.rng()*7)-3;
    const a={...p,team,form};
    for(const k of ['contact','power','glove','arm','speed','stealing','accuracy','control','spin'])if(a[k])a[k]=clamp(a[k]+form,25,100);
@@ -178,7 +223,7 @@ class Match{
    if(!this.errors&&!this.stealPlay&&!this.loosePlay&&(this.turns<2||this.sacFly))h.rbi+=this.scored
   }
   if(this.turns>=2)for(const p of new Set([...this.participants,this.pass?.receiver?.player||this.active.player]))this.entry(p).dp++;
-  if(done||out||this.event||this.stealPlay||this.picking)this.log.unshift(this.inning+'회'+(this.side?'말':'초')+'  '+(this.stealPlay?this.steal.player.name:this.picking?this.runners[0].player.name:this.batter.name)+'  '+label+(this.scored?'  +'+this.scored:''))
+  if(done||out||this.event||this.stealPlay||this.picking)this.log.unshift(this.inning+'회'+(this.bottom?'말':'초')+'  '+(this.stealPlay?this.steal.player.name:this.picking?this.runners[0].player.name:this.batter.name)+'  '+label+(this.scored?'  +'+this.scored:''))
  }
  grantFirst(label){
   const full=this.loaded.every(Boolean),r=this.bags[2];this.walk();
@@ -420,16 +465,17 @@ class Match{
   }
   this.score[this.side]++
  }
- constructor(innings,level,fx=()=>{},starters=[8,8],training=0,replay=false){
+ constructor(innings,level,fx=()=>{},starters=[8,8],training=0,replay=false,order=[0,1],first=0){
+  this.order=order.slice();this.first=innings?first:0;this.paceMode=this.breakMode=0;this.buntMode="기본 번트";
   this.replay=replay;
   this.practice=!innings;this.initClubs(starters);
   this.bags=[null,null,null];this.counts=[0,0];
   this.fx=fx;this.innings=innings;this.practice=!innings;this.level=level;this.rate=aiRates[level];
-  this.score=[0,0];this.side=0;this.inning=1;this.line=[innings?0:training,0];this.outs=this.s=this.b=0;this.loaded=[false,false,false];this.type=0;this.sequence=[];this.time=0;this.stats=[0,0,0];this.reset();
+  this.score=[0,0];this.side=this.first;this.inning=1;this.line=[innings?0:training,0];this.outs=this.s=this.b=0;this.loaded=[false,false,false];this.type=0;this.sequence=[];this.time=0;this.stats=[0,0,0];this.reset();
  }
  phase(s){this.state=s;this.t=0}
  reset(){
-  this.support=[];this.skyBall=this.sacFly=false;this.tagOuts=[];this.picking=0;this.waitTag=0;this.tagPlay=this.tagRequest=this.cutDone=this.infieldFly=this.rushedK=false;
+  this.extraCover=null;this.support=[];this.skyBall=this.sacFly=false;this.tagOuts=[];this.picking=0;this.waitTag=0;this.tagPlay=this.tagRequest=this.cutDone=this.infieldFly=this.rushedK=false;
   this.tagChoice='자동';this.participants=[];this.retired=[];this.turns=this.nextThrow=this.recoverAt=this.baseHit=0;
   this.cut=null;this.loosePlay=this.event=this.spill='';this.cpuLead=2.65+this.rng()*3.4;
   this.phase('ready');this.last='';this.x=this.dx=this.dh=0;this.h=1;this.setFeet();this.swing=0;this.swingT=-1;this.ball=this.p=this.hit=this.pass=null;
@@ -473,24 +519,68 @@ class Match{
   const v=clamp((t-s.at+.112)/.112,0,1),p=blend(cock,s.start,v);
   p.h+=.24*Math.sin(v*Math.PI);return p
  }
+ static get brands(){return brands}
+ get bottom(){return this.side!==this.first}
+ get kit(){return this.order[this.side]}
+ get pitchBoost(){
+  const p=this.pitcher,i=this.strategy.pitch==='피치아웃'?0:this.type;
+  const effort=((this.state==='ready'?.83:this.meter)-.6)*11;
+  return Math.round((p.fast-151)*(i?.72:1)+effort-7*this.fatigue+(this.strategy.pitch==='전력투구'?5:this.strategy.pitch==='퀵모션'?-4:0)+[0,4,-7,-14][this.paceMode])
+ }
+ get velocity(){return pitches[this.strategy.pitch==='피치아웃'?0:this.type][1]+this.pitchBoost}
+ get movement(){return (1+(this.pitcher.spin-80)*.012-this.fatigue*.18)*[1,1.34,.68][this.breakMode]}
+ get paceName(){return ['기본','강속','완급','저속'][this.paceMode]}
+ get breakName(){return ['기본','크게','작게'][this.breakMode]}
+ get batStyle(){return this.strategy.bat.includes('번트')?'기본':this.strategy.bat}
+ get buntStyle(){return this.strategy.bat.includes('번트')?this.strategy.bat:this.buntMode}
+ technique(key,x,y){
+  const ready=this.state==='ready'||this.state==='charge';
+  const rotate=(arr,v)=>arr[(arr.indexOf(v)+1)%arr.length];
+  if(key==='cover'&&this.side&&!this.stealPlay&&!this.picking&&this.state==='field'&&!this.pass&&!this.pick&&this.cover&&!this.hit.foul){
+   const n=Math.hypot(x,y)<.4?this.suggestion:Math.abs(x)>Math.abs(y)?(x>0?1:3):y>0?2:4;
+   if(!bases[n])return;const [u,v]=bases[n];
+   const old=this.cover[n];
+   const options=this.f.filter(f=>f!==this.active&&f!==this.cut&&f!==old&&!this.cover.includes(f))
+    .sort((a,b)=>Math.hypot(a.x-u,a.y-v)/coverSpeed(a)-Math.hypot(b.x-u,b.y-v)/coverSpeed(b));
+   const helper=options[0];
+   if(!helper)return;
+   if(this.extraCover)this.extraCover.f.run=0;this.extraCover={base:n,f:helper};
+   this.support=this.support.filter(job=>job.f!==helper);
+   this.event=baseName(n)+' 추가 커버 · '+helper.player.name
+  }else if(ready&&this.side){
+   if(key==='pace')this.paceMode=(this.paceMode+1)%4;
+   else if(key==='spin')this.breakMode=(this.breakMode+1)%3;
+   else if(key==='cover'&&this.side){
+    this.strategy.shift=rotate(['기본','전진','장타 경계','번트 경계','당겨치기 시프트'],this.strategy.shift);this.positionField()
+   }else return
+  }else if(!this.side&&!this.swing&&['ready','pitch','wind'].includes(this.state)){
+   if(key==='pace')this.strategy.bat=rotate(['기본','밀어치기','당겨치기','어퍼스윙','다운스윙','커트'],this.batStyle);
+   else if(key==='spin'){this.buntMode=rotate(['기본 번트','1루 번트','3루 번트','희생번트','푸시번트'],this.buntStyle);if(this.strategy.bat.includes('번트'))this.strategy.bat='기본'}
+   else return
+  }else return;
+  this.fx('select')
+ }
  setPitch(){
   let i=this.practice?this.type:Math.floor(Math.random()*pitches.length),x=rand(.23),h=1+rand(.34);
   if(this.practice){x=rand(.13);h=1+rand(.15)}
   else if(Math.random()<.28){if(Math.random()<.5)x=Math.sign(x)*(.27+Math.random()*.15);else h+=Math.sign(h-1)*.37}
   const p=this.pitcher,tired=this.fatigue,scatter=1+(80-p.control)*.022+tired*.82;
   if(this.side){
-   i=this.type;let e=(.022+.1*Math.abs(this.meter-.83))*scatter;
+   i=this.type;let e=(.022+.1*Math.abs(this.meter-.83)+(this.paceMode===1?.026:0)+(this.breakMode===1?.021:0))*scatter;
    x=this.x+rand(e);h=this.h+rand(e);this.sequence.push([i,x,h]);if(this.sequence.length>4)this.sequence.shift();
   }
   if(!this.side&&!this.practice){x+=rand(.078)*scatter;h+=rand(.11)*scatter}
+  const manualBoost=this.side?this.pitchBoost:0;
   const style=this.side?this.strategy.pitch:'기본';
   if(style==='피치아웃'){x=this.hand*.62;h=1.28;i=0;this.strategy.pitch='기본'}
   this.pitchStyle=style;
   if(style==='전력투구'){x+=rand(.055)*scatter;h+=rand(.069)*scatter}
   const effort=this.side?(this.meter-.6)*11:this.practice?0:rand(4);
   const boost=Math.round((p.fast-151)*(i ? .72 : 1)+effort-7*tired+(style==='전력투구'?5:style==='퀵모션'?-4:0));
-  this.p=pitch(i,x,h,boost,1+(p.spin-80)*.012-tired*.18);
-  if(!this.practice){this.entry(p).pitches++;this.counts[1-this.side]+=style==='전력투구'?2:1}
+  const manual=this.side||this.practice;
+  const speedMod=this.side?manualBoost:boost+(this.practice?[0,4,-7,-14][this.paceMode]:0);
+  this.p=pitch(i,x,h,speedMod,manual?this.movement:1+(p.spin-80)*.012-tired*.18);
+  if(!this.practice){this.entry(p).pitches++;this.counts[1-this.side]+=(style==='전력투구'?2:1)+(this.side&&this.paceMode===1?.45:0)}
   this.jumpAt=0;
   if(this.side&&this.stealFrom&&this.rng()<.06+this.occupant(this.stealFrom).stealing*.0015)this.jumpAt=.3+this.rng()*.32;
   if(!this.side&&this.stealFrom&&['히트앤런','더블스틸','홈스틸','스퀴즈'].includes(this.strategy.run)){
@@ -499,6 +589,7 @@ class Match{
   this.phase('wind');
  }
  press(key,x=0,y=0){
+  if(['pace','spin','cover'].includes(key))return this.technique(key,x,y);
   const z=key==='fire',alt=key==='swap',c=key==='bomb';
   if(!z&&!alt&&!c)return;
   if(this.picking&&this.state==='field'&&!this.side&&alt){this.backDelay=0;return}
@@ -643,7 +734,7 @@ class Match{
  contact(){
   let late=this.side?this.cpuLate:(this.swingT-this.p.t)/this.scale+(this.swing===2?.134:.108);
   if(this.swing<=0&&this.p.x*this.hand<-.473&&this.p.h>.46&&this.p.h<1.55)return this.grantFirst('몸에 맞는 공');
-  const style=this.side?'기본':this.strategy.bat;
+  const style=this.side?'기본':this.swing===3?this.buntStyle:this.batStyle;
   let hit=this.swing>0&&strike(this.p,this.ax,this.ah,late,this.swing,this.hand,this.batter,style);
   this.plateTime=this.t;
   if(this.practice)this.stats[0]++;
@@ -720,6 +811,14 @@ class Match{
   }
  }
  helpField(d){
+  const extra=this.extraCover;
+  if(extra&&extra.f!==this.active&&!this.cover.includes(extra.f)&&extra.f!==this.cut){
+   const f=extra.f,[x,y]=bases[extra.base],u=x-f.x,v=y-f.y,len=Math.hypot(u,v);
+   const other=this.cover[extra.base],room=other&&Math.hypot(x-other.x,y-other.y)<.4?2.1:0;
+   const distance=Math.min(coverSpeed(f)*d,Math.max(0,len-room));
+   f.run=0;
+   if(distance>0){f.x+=distance*u/len;f.y+=distance*v/len;f.dir=Math.atan2(u,v);f.run=this.t;f.travel+=distance}
+  }
   for(const job of this.support){
    const f=job.f;
    if(f===this.active||f===this.cut||this.cover.includes(f))continue;
@@ -783,9 +882,9 @@ class Match{
  // actually in range. Never manufacture a catch for an empty assignment.
  atBag(s){
   if(s.homeTag)return this.pick;
-  const f=this.cover?.[s.base];
-  return f&&f!==this.pick&&this.f.includes(f)&&f.dive<=0&&
-   Math.hypot(f.x-s.end[0],f.y-s.end[1])<=.32&&dist(f,s.pocket)<=1.68?f:null
+  const cover=this.cover?.[s.base],help=this.extraCover?.base===s.base?this.extraCover.f:null;
+  return [cover,help].find(f=>f&&f!==this.pick&&this.f.includes(f)&&f.dive<=0&&
+   Math.hypot(f.x-s.end[0],f.y-s.end[1])<=.32&&dist(f,s.pocket)<=1.68)||null
  }
  coverBases(){
   this.cover=[null,null,null,null,null];
@@ -1055,10 +1154,11 @@ class Match{
   if(this.done||this.outs>=3)this.tried=0;
   if(this.done||this.outs>=3)this.s=this.b=0;
   if(this.done){this.b=this.s=0;this.line[this.side]=(this.line[this.side]+1)%9}
-  const end=this.inning>=this.innings&&(this.side&&this.score[1]>this.score[0]||this.outs===3&&(this.side||this.score[1]>this.score[0]));
+  const homeLead=this.score[1-this.first]>this.score[this.first];
+  const end=this.inning>=this.innings&&(this.bottom&&homeLead||this.outs>=3&&(this.bottom||homeLead));
   if(end){this.phase('end');this.fx('cheer');return}
   if(this.outs>=3){
-   this.clearBases();this.side=1-this.side;this.outs=0;if(!this.side)this.inning++;
+   this.clearBases();this.side=1-this.side;this.outs=0;if(!this.bottom)this.inning++;
    if(this.side&&this.nextSub)this.changePlayer(0,8,this.nextSub);
    this.reset();this.phase('change');this.fx('select');return;
   }

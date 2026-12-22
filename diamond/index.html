@@ -72,13 +72,58 @@ header button,header a,main button,main select,#options,#options button{border-r
 @media(max-width:760px){header b{display:none}.grid19{grid-template-columns:repeat(2,minmax(0,1fr))}#extra19{font-size:12px}#nav19 button{font-size:12px}}
 @media(max-width:420px){#extra19 .grid19{grid-template-columns:1fr}.rosterTop{gap:.32em}header button,header a{font-size:11px;padding:5px 3px}}
 #films{font-size:1.25cqw;padding:.5cqw 1cqw;color:#78ffe2;display:inline-block;background:#0c223cdf;margin:0}#menu p{margin:.65cqw 0}
+
+#matchup{position:absolute;inset:0;padding:3.75cqw 4cqw;background:linear-gradient(170deg,#071731f5,#0b2647dc 60%,#030919f7);font-weight:700}
+.matchTop,.matchFoot,.hero22,#cards22,.five22,#matchup label{display:flex;align-items:center;gap:1cqw}
+.matchTop b{font-size:2.75cqw;margin-right:1cqw;letter-spacing:-.06em}
+.matchTop span{font-size:1.44cqw;color:#a0c9e7}
+#first22,#confirm22{margin-left:auto}
+#cards22{justify-content:space-between;position:relative;margin:1.6cqw 0}
+#cards22 article{width:43.2cqw;border:1px solid #405980;border-top:.44cqw solid var(--kit);background:linear-gradient(125deg,var(--shade),#0c1b35 74%);padding:1.15cqw 2cqw 1.45cqw;font-size:1.35cqw}
+.tag22{letter-spacing:.09em;color:var(--kit);margin-bottom:.65cqw}
+.vs22{font:italic 1000 3.2cqw Arial;color:#ffe073;text-shadow:0 .3cqw #734426}
+.hero22>div{display:grid;gap:.4cqw;flex:1}
+.hero22 strong{font:italic 1000 2.6cqw/.95 Arial;color:var(--kit);letter-spacing:.02em}
+.hero22 span{font-size:1.3cqw;color:#daedff}
+.face22{display:inline-block;vertical-align:middle;aspect-ratio:1;width:2.65em;margin-right:.5em;background:url(faces.webp?v=220) 0 0/715% 1226%;border:1px solid #536282;border-radius:7%}
+.hero22 .face22{width:10.35cqw;border-color:var(--kit)}
+#matchup select{font-size:1.55cqw;padding:.6cqw .9cqw;background:#06132a}
+#matchup .hero22 select{font-size:2cqw}
+.rating22{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5cqw;margin:1.1cqw 0 1.25cqw}
+.rating22 b{float:right;color:var(--kit)}
+.rating22 i{display:block;height:.45cqw;margin-top:.45cqw;background:linear-gradient(to right,var(--kit) var(--rate),#ffffff24 var(--rate))}
+#matchup label select{flex:1}#matchup label{font-size:1.55cqw}
+.five22{justify-content:space-between;gap:.35cqw;margin:1.05cqw 0}
+.five22 i{margin:0;width:4.45cqw}
+#matchup .squad22{width:100%;padding:.65cqw;background:#ffffff09;font-size:1.4cqw}
+#confirm22{background:#57f5d4;color:#031633;min-width:20cqw}
+#skills22{position:absolute;bottom:1.1%;left:24%;width:52%;display:flex;justify-content:center;gap:.38cqw;pointer-events:none}
+#skills22 button{pointer-events:auto;background:#041127eb;border-color:#719abb94;padding:.64cqw .86cqw;color:#ffe477;font-size:1.38cqw}
+#skills22 button:focus-visible{outline:2px solid #fff}
+@media(pointer:coarse){#skills22{left:19%;width:56%}#skills22 button{padding:1cqw .68cqw;font-size:1.6cqw}}
+@media(orientation:portrait){#matchup button{font-size:1.75cqw}}
 </style><link rel="stylesheet" href="options.css"></head>
-<body><header><a href="../arcade/">‹ 오락실</a><b>DIAMOND RUSH</b><small>2.1.0</small><button id="strategy">작전</button><button id="pause">일시 정지</button><button id="settings">설정</button><button id="audio">소리 켜짐</button><button id="full">전체 화면</button></header>
+<body><header><a href="../arcade/">‹ 오락실</a><b>DIAMOND RUSH</b><small>2.2.0</small><button id="strategy">작전</button><button id="pause">일시 정지</button><button id="settings">설정</button><button id="audio">소리 켜짐</button><button id="full">전체 화면</button></header>
 <main><canvas id="pixels"></canvas><canvas id="hud" width="1600" height="900"></canvas>
 <div id="pad" hidden><div id="stick"><i id="knob"></i></div><button data-a="bomb">번트</button><button data-a="swap">강타</button><button data-a="fire">스윙</button></div>
 <section id="menu"><div id="stamp">BADA ARCADE　 /　 PIXEL 08</div><h1>DIAMOND<br><em>RUSH</em></h1><h2>다이아몬드 러시</h2>
 <nav><select id="innings" aria-label="이닝"><option value="3">3이닝</option><option value="6">6이닝</option><option value="9">9이닝</option></select><select id="level" aria-label="난이도"><option value="0">루키</option><option value="1" selected>프로</option><option value="2">에이스</option></select></nav>
-<nav><button id="start">경기 시작　▶</button><button id="practice">타격 연습</button><button class="roster">선수 명단</button><button class="setup">설정</button></nav><p><a id="films" href="./?v=2.1.0&amp;review=1&amp;scene=40&amp;frame=1&amp;play=1">▶ 기술 리플레이 · 42장면</a></p><p id="quick"></p></section>
+<nav><button id="start">팀 선택　▶</button><button id="practice">타격 연습</button><button class="roster">선수 명단</button><button class="setup">설정</button></nav><p><a id="films" href="./?v=2.2.0&amp;review=1&amp;scene=40&amp;frame=1&amp;play=1">▶ 기술 리플레이 · 42장면</a></p><p id="quick"></p></section>
+<section id="matchup" hidden aria-label="팀 선택">
+<div class="matchTop"><b>구단 선택</b><span id="mode22"></span><select id="first22" aria-label="공수 순서"><option value="0">선공 · 먼저 타격</option><option value="1">후공 · 먼저 수비</option></select></div>
+<div id="cards22"><article id="card220">
+<div class="tag22">1P　내 팀</div>
+<div class="hero22"><i class="face22"></i><div><select id="team220" aria-label="내 팀"></select><strong></strong><span></span></div></div>
+<div class="rating22"></div><label>선발 <select id="arm220" aria-label="내 선발"></select></label>
+<div class="five22"></div><button class="squad22">선수 명단 · 상세 능력</button>
+</article><b class="vs22">VS</b><article id="card221">
+<div class="tag22">CPU　상대 팀</div>
+<div class="hero22"><i class="face22"></i><div><select id="team221" aria-label="상대 팀"></select><strong></strong><span></span></div></div>
+<div class="rating22"></div><label>선발 <select id="arm221" aria-label="상대 선발"></select></label>
+<div class="five22"></div><button class="squad22">선수 명단 · 상세 능력</button>
+</article></div>
+<div class="matchFoot"><button id="back22">‹ 돌아가기</button><button class="setup">설정</button><button id="confirm22">경기 시작　▶</button></div></section>
+<div id="skills22" hidden><button data-tech="pace"></button><button data-tech="spin"></button><button data-tech="cover"></button></div>
 <section id="pausePanel" hidden><h2 id="heading">일시 정지</h2><div id="summary"></div><nav><button id="resume">계속하기</button><button class="roster">선수 명단</button><button class="setup">설정</button><button id="leave">시작 화면</button></nav></section></main>
 <dialog id="roster" aria-label="선수 명단">
 <div class="rosterTop"><strong>더그아웃</strong><button id="busan">부산 볼츠</button><button id="seoul">서울 폭스</button><button id="closeClub">닫기 ×</button></div>
@@ -87,4 +132,4 @@ header button,header a,main button,main select,#options,#options button{border-r
 <div id="pitchInfo"></div><div id="rated">타율·홈런·평균자책은 가상 시즌 기록입니다. 능력치는 100점 기준입니다.</div></div>
 </dialog>
 <dialog id="options" aria-label="게임 설정"><h2>게임 설정</h2><div id="tabs"></div><div id="hint"></div><div id="rows"></div><div id="status" role="status"></div><footer><button id="reset">기본값 복원</button><button id="cancel">취소</button><button id="apply">적용 · 저장</button></footer></dialog>
-<script src="booth.js?v=160"></script><script src="sound.js?v=190"></script><script src="options.js?v=190"></script><script src="physics.js?v=190"></script><script src="game.js?v=210"></script><script src="pixel.js?v=210"></script><script src="dugout.js?v=200"></script><script src="play.js?v=210"></script></body></html>
+<script src="booth.js?v=160"></script><script src="sound.js?v=220"></script><script src="options.js?v=220"></script><script src="physics.js?v=190"></script><script src="game.js?v=220"></script><script src="pixel.js?v=220"></script><script src="dugout.js?v=220"></script><script src="play.js?v=220"></script></body></html>
