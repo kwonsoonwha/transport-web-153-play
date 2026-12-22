@@ -269,12 +269,14 @@ class Match{
   this.queue=0;this.trackLoose();this.fx('bounce',.95)
  }
  cutTo(a,base,distToBase){
-  if(this.errors||this.cutDone||distToBase<44||this.stealPlay||this.picking||this.turns||this.loosePlay)return false;
+  if(this.errors||this.cutDone||distToBase<44||this.stealPlay||this.picking||(this.turns&&(!this.tagPlay||this.pivot))||this.loosePlay)return false;
   const mode=this.side?this.strategy.relay:'자동';
-  if(mode==='직송'||(mode==='자동'&&distToBase<64))return false;
+  if(mode==='직송'||(mode==='자동'&&(this.tagPlay||distToBase<64)))return false;
   const [x,y]=bases[base];
   const rank=f=>Math.hypot(f.x-(a.x+x)/2,f.y-(a.y+y)/2);
-  const f=this.f.filter(f=>f&&f!==a&&f!==this.cover[base]&&f.i!==1&&dist(a,f)>8&&Math.hypot(f.x-x,f.y-y)>7).sort((l,r)=>rank(l)-rank(r))[0];
+  const options=this.f.filter(f=>f&&f!==a&&f!==this.cover[base]&&f.i!==1&&f!==this.extraCover?.f&&f.dive<=0&&dist(a,f)>8&&Math.hypot(f.x-x,f.y-y)>7);
+  const free=options.filter(f=>!this.cover.includes(f)&&rank(f)<=distToBase*.42);
+  const f=(free.length?free:options).sort((l,r)=>rank(l)-rank(r))[0];
   if(!f||rank(f)>distToBase*.48)return false;
   this.cutDone=true;this.cut=f;f.run=0;
   for(let i=1;i<=4;i++)if(this.cover[i]===f)this.cover[i]=null;
@@ -288,6 +290,11 @@ class Match{
   f.run=0;f.dive=0;
   this.active=this.pick=f;this.take=this.t;this.takeSpot={x:this.ball.x,y:this.ball.y,h:this.ball.h};
   this.path=[];this.tagRunner=this.pass=this.cut=this.carry=null;this.receiving=this.dove=false;
+  if(this.pivot.relay){
+   if(this.nextThrow>0&&bases[this.nextThrow])base=this.nextThrow;
+   this.nextThrow=0;
+   this.event=f.player.name+' 중계 포구  →  '+baseName(base)
+  }
   this.coverBases();this.queue=base;this.send()
  }
  // Airborne balls have a separate base-running phase. Each runner owns
@@ -514,7 +521,7 @@ class Match{
   });
   this.positionField();this.active=null;this.runners=[];this.landing=null;this.path=[];this.field=false;this.plan=0;this.pick=null;this.queue=0;this.caught=false;
   this.plateTime=0;this.received=false;this.returned=false;this.gap=null;this.callTime=0;this.cover=null;this.motion=0;
-  this.takeSpot=null;this.take=0;this.scored=0;this.dove=false;this.receiving=false;this.tagRunner=null;this.missBase=0;this.errors=0;this.errorCall='';this.looseAt=0;this.holdRunners=false;this.steal=null;this.stealPlay=false;
+  this.takeSpot=null;this.caughtAt=null;this.take=0;this.scored=0;this.dove=false;this.receiving=false;this.tagRunner=null;this.missBase=0;this.errors=0;this.errorCall='';this.looseAt=0;this.holdRunners=false;this.steal=null;this.stealPlay=false;
  }
  get leadBase(){return this.side?0:this.stealFrom}
  get stealDistance(){
@@ -653,7 +660,11 @@ class Match{
     }
     if(alt){this.holdRunners=true;this.plan=0;this.destinations();this.fx('select')}
    }else if((this.pass||this.carry)&&z){
-    this.nextThrow=Math.abs(x)>Math.abs(y)?(x>0?1:3):(y>0?2:4)
+    this.nextThrow=this.cut&&Math.hypot(x,y)<.4?0:Math.abs(x)>Math.abs(y)?(x>0?1:3):(y>0?2:4);
+    if(this.cut){
+     this.event=this.cut.player.name+' 중계  →  '+baseName(this.nextThrow||this.playBase);
+     this.fx('select')
+    }
    }else if(!this.pass&&!this.carry){
     if(z){
      this.queue=Math.abs(x)+Math.abs(y)<.4?-1:Math.abs(x)>Math.abs(y)?(x>0?1:3):(y>0?2:4);
@@ -715,10 +726,11 @@ class Match{
    if(f==='grab')pace=.79;
    if(f==='approach')pace=.66;
    if(this.nearPlay){
-    if(this.runners.some(r=>r.slide&&!r.slide.touch)||this.carry||this.receiving)pace=.51;
+    if(this.waitTag)pace=1;
+    else if(this.runners.some(r=>r.slide&&!r.slide.touch)||this.carry||this.receiving)pace=.51;
     else if(this.pick&&!this.pass?.released)pace=.68;
     else if(this.pass&&this.pass.at+this.pass.duration-this.t<.28)pace=.61;
-    else if(!this.pick&&dist(this.active,this.ball)<4.5)pace=.72
+    else if(!this.pick&&dist(this.active,this.ball)<4.5)pace=this.follow.deep&&this.ball.h<1&&dist(this.active,this.ball)>1.65?1:.72
    }
   }
   if(this.arrivals)pace=opt.cinema!==false&&this.t-this.arrivals.at<.18?.62:1;
@@ -847,6 +859,16 @@ class Match{
   const depth=Math.max(1,Math.hypot(this.target.x,this.target.y));
   const ux=this.target.x/depth,uy=this.target.y/depth;
   const behind=Math.min(depth+10,Physics.fence(Math.atan2(ux,uy))-3);
+  // The middle infielder without a bag gets into the throwing lane
+  // before the ball is fielded. The assigned bag defenders stay put.
+  if(this.follow.deep&&depth>62&&(!this.side||this.strategy.relay!=='직송')){
+   const f=this.f.find(f=>f&&(f.i===3||f.i===4)&&f!==this.active&&!this.cover.includes(f));
+   if(f){
+    const goal=clamp(depth*.5,42,57);
+    this.support.push({f,x:ux*goal,y:uy*goal,start:.32+(96-f.player.glove)*.004,
+     rate:.93,cutoff:true})
+   }
+  }
   const out=this.f.slice(6).filter(f=>f!==this.active&&!this.cover.includes(f))
    .sort((l,r)=>dist(l,this.target)-dist(r,this.target));
   for(const [j,f] of out.entries()){
@@ -894,6 +916,7 @@ class Match{
   }
   this.active??=this.f[this.ball.vx>4?8:this.ball.vx< -4?6:7];
   this.infieldAction=this.active.i<=5||this.target.y<44;
+  this.follow.deep=!this.infieldAction&&!this.hit.foul;
   this.coverBases();this.assignBackup();
   for(let i=3;i>=0;i--)if(!i||this.loaded[i-1]){
    const player=i?this.occupant(i):this.batter;
@@ -953,6 +976,7 @@ class Match{
   this.errorCall=this.event=s.wild?'악송구!':s.drop?'포구 실책':'송구 빠짐!';
   this.entry(s.drop?s.receiver.player:this.pick.player).e++;
   this.missBase=s.base;this.errors++;this.looseAt=this.t;
+  this.pivot=this.cut=this.caughtAt=null;this.nextThrow=0;
   this.tagRunner=null;this.receiving=false;this.pass=null;this.pick=null;this.queue=0;
   this.dove=false;this.takeSpot=null;this.take=0;
   Object.assign(b,{vx:(s.pocket.x-s.start.x)/s.duration,vy:(s.pocket.y-s.start.y)/s.duration,
@@ -1045,7 +1069,7 @@ class Match{
    if(a.run)a.dir=Math.atan2(vx,vy);a.dive=Math.max(0,a.dive-d);
    if(this.t>Math.max(.1,this.recoverAt)&&b.h<2.05&&dist(a,b)<(a.dive>.23&&b.h<1.15?1.88:.91)+(a.player.glove-80)*.005){
     if(!this.infieldFly&&this.catchRisk(a)){if(this.skyBall)this.runners.forEach(r=>r.back=r.waiting=false);this.muff(a);return}
-    this.pick=a;this.take=this.t;a.run=0;this.dove=a.dive>.23;
+    this.pick=a;this.take=this.t;this.caughtAt=this.time;a.run=0;this.dove=a.dive>.23;
     this.takeSpot={x:b.x,y:b.y,h:Math.max(.09,b.h)};
     Object.assign(b,this.takeSpot);a.dir=Math.atan2(b.x-a.x,b.y-a.y);
     this.fx('catch',1,Math.sign(a.x)*.4);
@@ -1082,13 +1106,14 @@ class Match{
      if(this.cut){
       const f=this.cut;
       if(f===this.pick||!this.f.includes(f)||f.dive>0||dist(f,s.pocket)>1.68){this.cut=null;this.missedThrow(s);return}
-      this.fx('mitt',1);this.transfer(f,s.base);return
+      this.fx('mitt',1,Math.sign(f.x)*.42);this.transfer(f,s.base)
+     }else{
+      const f=this.atBag(s);
+      if(f)s.receiver=f;
+      if(f&&!this.missBase&&!this.practice&&!this.stealPlay&&this.rng()<f.player.error*.003)s.drop=true;
+      if(f&&!s.drop&&!s.wild){s.receiver=f;this.receiving=true;s.receivedAt=this.t;this.fx('mitt',1,Math.sign(s.end[0])*.42)}
+      else this.missedThrow(s)
      }
-     const f=this.atBag(s);
-     if(f)s.receiver=f;
-     if(f&&!this.missBase&&!this.practice&&!this.stealPlay&&this.rng()<f.player.error*.003)s.drop=true;
-     if(f&&!s.drop&&!s.wild){s.receiver=f;this.receiving=true;s.receivedAt=this.t;this.fx('mitt',1,Math.sign(s.end[0])*.42)}
-     else this.missedThrow(s)
     }
    }
   }
@@ -1159,7 +1184,7 @@ class Match{
  // This forecast never awards a catch. atBag still checks the actual feet.
  get expectedGlove(){
   const s=this.pass,f=s?.receiver;
-  if(!f||s.wild||this.cut||f===this.pick||f.dive>0||!this.f.includes(f))return null;
+  if(!f||s.wild||f===this.pick||f.dive>0||!this.f.includes(f))return null;
   const left=Math.max(0,s.at+s.duration-this.fieldTime);
   return Math.hypot(f.x-s.end[0],f.y-s.end[1])<=left*coverSpeed(f)+.32?f:null
  }
@@ -1172,6 +1197,32 @@ class Match{
  get playBase(){return this.carry?.base||this.pass?.base||0}
  // Integrate the infield camera at the simulation tick. It cannot change
  // the ball, receiver, or any of the distances used by the umpire.
+ // Follow a deep hit all the way back through the cutoff. Lead the ball
+ // just far enough to reveal the next glove without hiding it behind the HUD.
+ followOutfield(d){
+  const c=this.follow,b=this.ball,a=this.active,s=this.pass;
+  const flight=s?.released&&!this.receiving;
+  const x=flight?s.end[0]:this.pick?this.pick.x:a.x;
+  const y=flight?s.end[1]:this.pick?this.pick.y:a.y;
+  const gap=Math.hypot(x-b.x,y-b.y),height=Math.max(0,b.h);
+  const meeting=clamp(1-gap/(flight?24:19),0,1);
+  const tight=meeting*meeting*(3-2*meeting);
+  const transfer=this.pivot?.relay&&!s?.released;
+  const target=6.3+tight*(this.receiving?11:transfer?14:14.5);
+  const zoom=Math.min(target,Math.max(3.65,164/(height+.6)));
+  c.zoom+=(zoom-c.zoom)*(1-Math.exp(-d*(zoom<c.zoom?6:5.5)));
+  const k=1-Math.exp(-d*(flight?16:10));
+  const lead=flight?.36:this.pick?.65:.38;
+  const ahead=Math.min(lead,68/((gap+.01)*c.zoom));
+  const aimX=b.x+(x-b.x)*ahead;
+  const aimY=b.y+(y-b.y)*ahead+height*.65;
+  c.x+=(aimX-c.x)*k;c.y+=(aimY-c.y)*k;
+  // The ball, its shadow and the readable flight arc share one projection.
+  const u=b.y+height*.72/.58;
+  c.x=clamp(c.x,b.x-104/c.zoom,b.x+104/c.zoom);
+  const top=u-91/(.58*c.zoom),bottom=Math.min(u+40/(.58*c.zoom),b.y+62/(.58*c.zoom));
+  c.y=clamp(c.y,top,Math.max(top,bottom))
+ }
  trackPlay(d){
   const c=this.follow,b=this.ball;
   if(!b||!this.nearPlay)return;
@@ -1180,6 +1231,7 @@ class Match{
    const [tx,ty]=bases[r.end];
    c.x+=(tx-c.x)*k;c.y+=(ty-c.y)*k;c.zoom+=(10.2-c.zoom)*k;return
   }
+  if(c.deep)return this.followOutfield(d);
   const n=this.playBase||(this.queue>0?this.queue:this.suggestion);
   const target=this.cut?[this.cut.x,this.cut.y]:bases[n]||[b.x,b.y];
   const dx=target[0]-b.x,dy=target[1]-b.y,len=Math.hypot(dx,dy);
@@ -1197,7 +1249,7 @@ class Match{
  }
  get nearPlay(){
   return !!(this.field&&!this.hit?.foul&&!this.ball?.hr&&(this.arrivals||this.carry||this.picking||this.stealPlay||
-   this.infieldAction||this.pass&&!this.cut&&!this.pass.homeTag||this.missBase))
+   this.follow.deep||this.infieldAction||this.pass&&!this.cut&&!this.pass.homeTag||this.missBase))
  }
  slideState(r){
   if(!this.field||this.hit?.foul||this.ball?.hr||r.out||r.outAt!=null||r.waiting||!r.spd)return null;

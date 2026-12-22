@@ -272,7 +272,7 @@ function overlay(c,g,pr){
    for(const [j,job] of g.support.entries()){
     if(!job.f.run)continue;
     const [x,y]=pr(job.f.x,job.f.y,.1);
-    text((j?'간격 조절  ':'백업  ')+job.f.player.name,x,y-87,23,yellow)
+    text((job.cutoff?'중계 준비  ':job===g.support.find(s=>!s.cutoff)?'백업  ':'간격 조절  ')+job.f.player.name,x,y-87,23,yellow)
    }
   }
   if(g.nearPlay){
@@ -290,8 +290,9 @@ function overlay(c,g,pr){
     box(cx-w/2,cy-19,w,38);box(cx-w/2,cy-19,5,38,col);
     text(f.name,cx+2,cy,21,col)
    };
-   if(!g.receiving&&g.pass?.released)badge(g.pick,white,true);
+   if(!g.receiving&&g.pass?.released){if(!g.follow.deep||g.fieldTime-g.pass.at<.21)badge(g.pick,white,true)}
    else badge(owner,mint,true);
+   if(g.cut&&g.pass?.released)badge(g.cut,yellow,true);
    if(!g.receiving&&helper!==owner&&bag&&!g.cut&&(n===1||g.pass||g.stealPlay||g.picking))badge(helper,yellow,false);
   }else if(g.active&&!g.pass){
    const [x,y]=pr(g.active.x,g.active.y,.1);
@@ -333,8 +334,8 @@ function overlay(c,g,pr){
   else if(g.hit.foul){primary=second=third=''}
   else if(side){
    primary=g.carry?'다음 루':'송구';second=g.pick?'':'다이빙';third=g.pick?'':'교대';
-   hint=g.pass||g.carry?(g.nextThrow?'다음 송구  '+(g.nextThrow===4?'홈':g.nextThrow+'루'):'방향 + '+key('fire')+' 다음 송구 지정'):key('fire')+' 송구   → 1루  ↑ 2루  ← 3루  ↓ 홈    '+key('swap')+' 다이빙   '+key('bomb')+' 교대';
-   const target=g.pass?.base||(g.queue>0?g.queue:g.suggestion);
+   hint=g.cut?(g.nextThrow?'중계 변경  →  '+(g.nextThrow===4?'홈':g.nextThrow+'루'):'방향 + '+key('fire')+' 중계 목적지 변경'):g.pass||g.carry?(g.nextThrow?'다음 송구  '+(g.nextThrow===4?'홈':g.nextThrow+'루'):'방향 + '+key('fire')+' 다음 송구 지정'):key('fire')+' 송구   → 1루  ↑ 2루  ← 3루  ↓ 홈    '+key('swap')+' 다이빙   '+key('bomb')+' 교대';
+   const target=g.cut&&g.nextThrow||g.pass?.base||(g.queue>0?g.queue:g.suggestion);
    box(655,28,290,61);text((g.carry?'직접':g.pass?'송구':g.queue?'예약':'추천')+'  '+(target===4?'홈':target+'루'),800,59,32,mint)
   }else if(g.retired.some(r=>r.start===0)){
    primary=second=third='';hint='타자 아웃  ·  다음 루에서 태그 승부'
@@ -418,7 +419,7 @@ function overlay(c,g,pr){
   for(let i=0;i<4;i++){
    const p=bags[i],q=bags[i+1];
    segment(...p,...q,4,'#86a2bc');
-   if((g.pass?.base||g.queue)===i+1){ring(...q,18,mint,4)}
+   if((g.cut&&g.nextThrow||g.pass?.base||g.queue)===i+1){ring(...q,18,mint,4)}
    c.save();c.translate(...q);c.rotate(Math.PI/4);c.fillStyle=white;c.fillRect(-8,-8,16,16);c.restore()
   }
   for(let r of g.runners){
@@ -427,7 +428,7 @@ function overlay(c,g,pr){
    const u=a[0]*(1-k)+b[0]*k,v=a[1]*(1-k)+b[1]*k;
    ring(u,v,14,'#101b36',1,true);ring(u,v,10,r.safe?mint:r.back?pink:yellow,1,true)
   }
-  const base=g.pass?.base||(g.queue>0?g.queue:0);
+  const base=g.cut&&g.nextThrow||g.pass?.base||(g.queue>0?g.queue:0);
   if(base)text(base===4?'홈':base+'루',151,293,27,mint);
   c.restore();
   if(g.runnerControl){
@@ -604,11 +605,14 @@ if(new URLSearchParams(location.search).has('review')){
   ['투구 전 · 사인과 타격 준비',0,1.14,.108,'fire',8],
   ['1루 직접 처리 → 홈 태그 병살',-.095,1.062,.044,'fire',0,1],
   ['1루 아웃 → 2루 역병살',.098,1.15,.151,'fire',0,1],
-  ['1루 아웃 뒤 3루 주자 득점',.15,1.094,.044,'fire',0,1]
+  ['1루 아웃 뒤 3루 주자 득점',.15,1.094,.044,'fire',0,1],
+  ['중견수 · 만루 태그업 홈 직송',0,.97,.108,'fire',1],
+  ['중견수 · 만루 태그업 홈 중계',0,.97,.108,'fire',1],
+  ['중계 중 송구 변경 · 홈 → 3루',-.088,.96,.108,'fire',1]
  ];
  const bar=document.querySelector('header');
  document.querySelector('main').style.width='min(100vw, calc((100dvh - 44px)*16/9))';
- bar.innerHTML='<a href="./?v=2.5.0">경기 시작</a><select aria-label="장면" id="scene"></select><button id="prev" aria-label="이전 프레임">◀</button><button id="slow">재생</button><button id="next" aria-label="다음 프레임">▶</button><input id="seek" aria-label="프레임" type="range" min="0" step="1"><output id="frameNo"></output>';
+ bar.innerHTML='<a href="./?v=2.6.0">경기 시작</a><select aria-label="장면" id="scene"></select><button id="prev" aria-label="이전 프레임">◀</button><button id="slow">재생</button><button id="next" aria-label="다음 프레임">▶</button><input id="seek" aria-label="프레임" type="range" min="0" step="1"><output id="frameNo"></output>';
  bar.style.cssText='height:42px;gap:clamp(2px,1vw,12px);padding:3px;font:bold clamp(10px,1.6vw,14px) Arial';
  for(const e of bar.children)e.style.cssText='font-size:inherit;min-width:0;white-space:nowrap;padding:4px;border-radius:3px';
  $('scene').style.cssText+=';max-width:25vw;background:#183559;color:white;border:1px solid #4d759c';
@@ -621,18 +625,24 @@ if(new URLSearchParams(location.search).has('review')){
  const input={x:0,y:0},opt={...prefs,cinema:true};
  function init(){
   const [,ax,ah,,,hand]=examples[$('scene').selectedIndex];
-  sample=new Game(3,1,()=>{},[8,8],0,true);sample.phase('wind');sample.p=Physics.pitch(0,0,1);
+  const defend=$('scene').selectedIndex>=50;
+  sample=defend?new Game(3,1,()=>{},[8,8],0,true,[1,0],1):new Game(3,1,()=>{},[8,8],0,true);
+  sample.phase('wind');sample.p=Physics.pitch(0,0,1);
   const base=examples[$('scene').selectedIndex][6];
   const on=examples[$('scene').selectedIndex][9];
   if(on)sample.loaded=[true,on>=2,on>=3];
   if(on===3)sample.score=[1,4];
   if(base)sample.loaded=[base>=2,base>=3,base>=4];
-  sample.line[0]=hand;sample.x=ax;sample.h=ah;sample.setFeet();clock=-1;
+  sample.line[sample.side]=hand;sample.x=ax;sample.h=ah;sample.setFeet();clock=-1;
   const id=$('scene').selectedIndex;
   if(id>=20){
    sample.clearBases();
    const setup={20:[3,6],21:[0],22:[-1,-1,0],23:[-1,-1,0],24:[0,1],25:[-1,-1,0],26:[3],27:[0],30:[0],31:[0],33:[7,5,0],34:[7,5,0],35:[3],36:[3,6],37:[3],40:[0],45:[0],47:[-1,-1,3],48:[3],49:[-1,-1,7]};
    (setup[id]||[]).forEach((slot,k)=>{if(slot>=0)sample.put(k+1,sample.teams[0][slot])});
+   if(defend){
+    [7,5,0].forEach((slot,k)=>sample.put(k+1,sample.teams[1][slot]));
+    sample.strategy.relay=id===50?'직송':'중계'
+   }
    if(id===22)sample.tagChoice='도전';
    if(id>=24&&id<=26)sample.strategy.lead='과감';
    if(id===24)sample.strategy.run='더블스틸';
@@ -654,7 +664,14 @@ if(new URLSearchParams(location.search).has('review')){
    if($('scene').selectedIndex===46&&sample.state==='ready'&&sample.t>=1.22)sample.phase('wind');
    if(sample.defenseReview&&sample.state==='ready'&&sample.t>=1.04)sample.phase('wind');
    if(jump&&sample.state==='wind'&&sample.t>=jump&&!sample.steal)sample.press('bomb');
+   if(sample.side&&sample.state==='pitch'&&!sample.swing&&sample.remaining<=.137){
+    // The same batter, aim and timing for all three defensive choices.
+    sample.swing=1;sample.swingT=sample.t;sample.ax=sample.x;sample.ah=sample.h;sample.cpuLate=.00258
+   }
    if(action&&sample.state==='pitch'&&!sample.swing&&sample.remaining<=rem)sample.press(action);
+   if($('scene').selectedIndex===52&&sample.cut&&sample.pass?.released&&!sample.redirected){
+    sample.press('fire',-1,0);sample.redirected=true
+   }
    if(base&&sample.state==='field'&&!sample.setupPlay){
     // Simulate a defender out of position. Run actual throw physics
     // and recovery, with no changes to the live game or its controls.

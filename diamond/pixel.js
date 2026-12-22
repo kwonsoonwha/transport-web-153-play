@@ -726,6 +726,8 @@ function View(canvas,hud){
   if(throwFrame){
    const phase=[0,0,0,1,1,2,2,3,3][throwFrame];
    k=(front?24:28)+phase
+  }else if(g.field&&g.pivot?.relay&&g.pivot.fielder===a&&g.fieldTime-g.pivot.at<.063){
+   k=Math.cos(g.pivot.angle)<0?15:10
   }else if(!g.field){
    const low=i===5||i===4;
    if(check===9)k=7;
@@ -740,10 +742,10 @@ function View(canvas,hud){
    k=elapsed<.065?(high?10:4):elapsed<.146?(high?6:5):6
   }else if(reach){
    k=front?(g.pass?.receiver===a&&!run?reach<3?6:24:reach===1?6:reach<4?10:11):run?23:15
-  }else if(a===g.active&&!g.pick&&g.ball.h<=1.15&&Math.hypot(g.ball.x-a.x,g.ball.y-a.y)<5){
+  }else if(a===g.active&&!g.pick&&g.ball.h<=1.15&&Math.hypot(g.ball.x-a.x,g.ball.y-a.y)<(g.follow.deep?1.57:5)){
    const gap=Math.hypot(g.ball.x-a.x,g.ball.y-a.y);
    k=gap>3?2:gap>1.4?3:4
-  }else if(run)k=(front?16:20)+Math.floor((run-1)*.5);
+  }else if(run)k=(front?16:20)+(front?Math.floor((run-1)*.5):[0,0,1,1,2,2,1,1][run-1]);
   else if(!front)k=track>1?15:12;
   else if(track)k=track>1?9:10;
   else k=prepare>=8?3:out?8:i===2?1:2;
@@ -840,7 +842,7 @@ function View(canvas,hud){
     name=high?'bag':'scoop';i=high?4:3;w=high?224:195
    }else{name='sprint';i=cycle;dir=Math.sign(vx)||dir}
   }
-  const plant=name==='bag'&&state===g.pass?.receiver&&!g.picking&&g.playBase===1;
+  const plant=name==='bag'&&state===g.pass?.receiver&&!g.picking&&!g.cut&&g.playBase===1;
   if(plant){
    const relax=g.arrivals||g.state==='result'?smooth((g.fieldTime+(g.state==='result'?g.t:0)-g.pass.receivedAt-.16)/.36):0;
    if(relax===1)return guard(state,x,y,scale,true,0,4,0,0);
@@ -1667,16 +1669,43 @@ function View(canvas,hud){
   const b=g.ball,t=g.fieldTime;
   const deep=g.defenseReview&&g.landing?.y>55;
   const track=g.nearPlay&&!g.defenseReview&&prefs.cinema;
-  const centerX=track?g.follow.x:g.defenseReview?0:b.x*.78,centerY=track?g.follow.y:g.defenseReview?(deep?44:17):b.y*.84+4;
+  const overview=g.follow.deep&&!g.defenseReview&&!track;
+  const centerX=track?g.follow.x:g.defenseReview?0:b.x*.78;
+  const centerY=track?g.follow.y:g.defenseReview?(deep?44:17):overview?b.y*.91+4+b.h*.72:b.y*.84+4;
   const scale=track?g.follow.zoom:g.defenseReview?(deep?3.08:6.55):clamp(6.2-b.h*.065,3.4,6.2);
   const project=(x,y,h=0)=>[240+(x-centerX)*scale,167-(y-centerY)*scale*.58-h*scale*.72];
   // Enlarge the characters for readability, and project the endpoints
   // of a throw into the enlarged glove and release hand. Never bend
   // an errant throw or the ball passing a missing receiver into a glove.
   const gloveTarget=g.expectedGlove;
+  // Art is enlarged relative to the park. Project only the last approach
+  // onto the palm. Keep the actual field coordinates for misses and rulings.
+  const actor=g.active;
+  const z=scale/6.2,[ox,oy]=project(0,0);
+  const zoom=deep?.76:Math.pow(z,.82);
+  function pocket(a,high){
+   const [px,py]=project(a.x,a.y);
+   const size=(.188+clamp((py-150)*.00021,-.021,.025))*zoom*1.28;
+   return [px+(high?15:3)*size*a.player.build,py-(high?121:10)*size*a.player.tall]
+  }
+  const projectCatch=track&&g.follow.deep&&!g.pick&&actor?.i>=6&&!actor.dive&&!g.missBase;
+  const gap=projectCatch?Math.hypot(b.x-actor.x,b.y-actor.y):Infinity;
+  const fly=b.h>1.1&&b.vh<0;
+  const inRange=.91+((actor?.player.glove??80)-80)*.005;
+  const reach=projectCatch&&fly?smooth((12-gap)/10.75)*smooth((8-b.h)/4):
+   projectCatch&&b.h<=1.1?smooth((1.62-gap)/(1.62-inRange)):0;
   const pt=(x,y,h=0,flight=false)=>{
    const at=project(x,y,h),s=g.pass;
-   if(!flight||!s?.released||!g.nearPlay||s.wild||g.cut)return at;
+   if(flight&&reach){
+    const palm=pocket(actor,fly),center=project(b.x,b.y,b.h);
+    const hi=fly?Math.max(0,b.h-2.05):0;
+    // Keep lateral distance on a ball passing beside a player's reach.
+    const offset=clamp((gap-inRange)/3,0,1);
+    const w=reach*smooth(1-Math.hypot(b.x-x,b.y-y)/5);
+    at[0]+=(palm[0]-center[0])*w*(1-offset);
+    at[1]+=(palm[1]-center[1]-hi*scale*.74)*w
+   }
+   if(!flight||!s?.released||!g.nearPlay||s.wild)return at;
    const u=s.pocket.x-s.start.x,v=s.pocket.y-s.start.y;
    const q=clamp(((x-s.start.x)*u+(y-s.start.y)*v)/(u*u+v*v||1),0,1);
    const fx=Math.sin(s.angle),z=Math.pow(scale/6.2,.82);
@@ -1688,13 +1717,15 @@ function View(canvas,hud){
     at[1]+=weight*(py+dy*size*a.player.tall-ty)
    };
    if(Math.abs(fx)>.7)shift(s.thrower,s.start,Math.sign(fx)*59,-86,1-q);
+   else if(g.follow.deep)shift(s.thrower,s.start,-32,-126,Math.max(0,1-q*3));
    if(gloveTarget){
     const lateral=Math.abs(fx)>.52;
-    shift(gloveTarget,s.pocket,lateral?-Math.sign(fx)*(s.base===1&&!g.picking?128:74):-2,lateral?-116:-97,q)
+    if(!lateral&&g.follow.deep&&Math.cos(s.angle)<0)shift(gloveTarget,s.pocket,-31,-156,q*q);
+    else shift(gloveTarget,s.pocket,lateral?-Math.sign(fx)*(s.base===1&&!g.picking&&!g.cut?128:74):-2,lateral?-116:-97,q)
    }
    return at
   };
-  const z=scale/6.2,[ox,oy]=pt(0,0);
+
   c.imageSmoothingEnabled=true;rect(0,0,480,270,night);
   c.drawImage(fieldMap,ox-880*z,oy-620*z,1760*z,850*z);
   const ground=bases.map(p=>pt(...p));
@@ -1707,13 +1738,31 @@ function View(canvas,hud){
    for(let row=0;row<3;row++)fan(7*k+row*23,x,y-row*28*z,.47*z,g.time,energy(g))
   }
   const after=g.state==='result'?g.t:0;
-  const zoom=deep?.76:Math.pow(z,.82);
   const fielder=(a)=>{
    if(!a)return;
    const [x,y]=pt(a.x,a.y);
    const facing=a===g.pick&&g.pass?g.pass.end[0]-a.x:b.x-a.x;
    const s=(.188+clamp((y-150)*.00021,-.021,.025))*zoom;
-   if(g.pivot?.fielder===a&&a===g.pick&&g.pass&&t-g.pivot.at>=0&&t-g.pass.at<.16&&!g.receiving){
+   const air=g.follow.deep&&a===g.active&&a.i>=6&&!g.missBase;
+   const elapsed=g.time-(g.caughtAt??g.time);
+   const gap=Math.hypot(a.x-b.x,a.y-b.y);
+   if(air&&!g.pick&&a.dive<=0&&gap<8.5&&b.h<6.2&&fly){
+    const ready=gap<4.8||b.h<3.25;
+    guard(a,x,y,s,true,0,4,0,0,3,0,ready?4:3)
+   }else if(air&&!g.pick&&a.dive<=0&&a.run&&gap>1.56&&gap<5.1&&b.h<=1.1){
+    const facing=Math.sin(a.dir);
+    const run=1+Math.floor(a.travel*2.25)%8;
+    if(Math.abs(facing)>.69){
+     shadow(x,y,47*s);
+     pose('sprint',run,x,y,s*a.player.build,Math.sign(facing),g.side,112,190,224,s*a.player.tall)
+    }else guard(a,x,y,s,Math.cos(a.dir)<0,0,3,0,0,0,run);
+   }else if(air&&g.pick&&!g.dove&&(!g.pass||g.pass.at-t>.25)){
+    const k=g.takeSpot.h>1.08?(elapsed<.085?11:elapsed<.16?10:6):elapsed<.072?4:elapsed<.16?5:6;
+    const cel=fielderCel(strips.defense[a.player.team?0:1],k,a.player);
+    const sx=s*1.28*a.player.build,sy=s*1.28*a.player.tall;
+    shadow(x,y,49*s);cast(cel,0,0,144,144,x,y,72,136,sx,sy);
+    c.drawImage(cel,x-72*sx,y-136*sy,144*sx,144*sy)
+   }else if(g.pivot?.fielder===a&&a===g.pick&&g.pass&&t-g.pivot.at>=0&&t-g.pass.at<.16&&!g.receiving){
     turnTwo(g,a,x,y,s,t)
    }else if(g.carry&&a===g.pick&&t>=g.carry.ready){
     const face=Math.sign(Math.sin(a.dir))||1;
@@ -1782,9 +1831,17 @@ function View(canvas,hud){
      comic(px,py,age/.23,13*zoom)
     }
    }
-   if(g.pick&&g.takeSpot&&t0-g.take<.18){
-    const [x,y]=pt(g.takeSpot.x,g.takeSpot.y,g.takeSpot.h);
-    comic(x,y,(t0-g.take)/.18,10*zoom,1)
+   const pocketAge=g.follow.deep&&g.pick?.i>=6&&g.caughtAt!=null?g.time-g.caughtAt:t0-g.take;
+   if(g.pick&&g.takeSpot&&pocketAge<.18){
+    let [x,y]=pt(g.takeSpot.x,g.takeSpot.y,g.takeSpot.h);
+    if(g.pivot?.relay&&g.pivot.fielder===g.pick){
+     const f=g.pick,[px,py]=project(f.x,f.y);
+     const size=(.188+clamp((py-150)*.00021,-.021,.025))*zoom;
+     const lateral=Math.abs(Math.sin(g.pivot.angle))>.52;
+     x=px+(lateral?-Math.sign(Math.sin(g.pivot.angle))*74:-31)*size*f.player.build;
+     y=py-(lateral?116:156)*size*f.player.tall
+    }else if(track&&g.follow.deep&&g.pick.i>=6&&!g.dove)[x,y]=pocket(g.pick,g.takeSpot.h>1.08);
+    comic(x,y,pocketAge/.18,10*zoom,1)
    }
    if(g.pass?.released&&t0-g.pass.at<.13){
     comic(...pt(g.pass.start.x,g.pass.start.y,g.pass.start.h,true),(t0-g.pass.at)/.13,8*zoom)
