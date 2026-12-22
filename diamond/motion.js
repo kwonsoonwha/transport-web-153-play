@@ -581,7 +581,10 @@ function DiamondMotion(T){
   const receiving=!before&&a===g.receiver&&g.receiving;
   const taking=!before&&s?.released&&a===g.expectedGlove;
   const inbound=receiving&&!g.carry||taking;
-  const tag=receiving&&g.tagRunner?ramp(g.tagAge+(g.state==='result'?g.t:0),0,g.tagDelay):0;
+  // Set up facing the lane. Wait for the runner before sweeping down
+  // even if the ball beat the slide by several strides.
+  const ready=receiving&&g.tagRunner?ramp(g.tagAge+(g.state==='result'?g.t:0),0,g.tagDelay):0;
+  const tag=ready?min(ready,ramp(Math.abs(g.playBase-g.tagRunner.pos)*27.43,2.45,.78)):0;
   const bend=throwing?pulse(tee,-.245,-.104,-.086,.05):0,follow=throwing?pulse(tee,-.096,.112,.21,.554):0;
   const gap=chases?Math.hypot(b.x-a.x,b.y-a.y):Infinity;
   const aerial=chases&&b.h>1.08&&b.vh<0;
@@ -599,11 +602,11 @@ function DiamondMotion(T){
   const plant=carrying?ramp(Math.hypot(a.x-Physics.bases[g.carry.base][0],a.y-Physics.bases[g.carry.base][1]),0,1.06):1;
   const running=before?0:(a.run?1-ramp(t-a.run,.024,.14):0)*(1-diving)*(1-stretch)*(1-grab)*plant;
   let aim=before||a.poseYaw==null?Math.atan2(-a.x,a.y):a.poseYaw;
-  if(tag){
+  if(ready){
    const base=g.playBase,delta=g.picking||g.tagRunner.back?1:-1;
    const [u,v]=Physics.bases[clamp(base+delta,0,4)];
    const angle=Math.atan2(u-a.x,a.y-v)-aim;
-   aim+=Math.atan2(sin(angle),cos(angle))*tag
+   aim+=Math.atan2(sin(angle),cos(angle))*ready
   }
   m.root.rotation.set(before?.17:.343,aim,0);
   const beat=g.time*(2.46+.122*(p.no%9))+p.face*1.39;
@@ -664,9 +667,9 @@ function DiamondMotion(T){
   }
   for(let i=0;i<3;i++)if(g.loaded[i]){
    const p=g.occupant(i+1),take=g.steal?.from===i+1||i===0&&g.steal?.trail;
-   const d=take||!g.steal?lead:g.lead,k=sat(d/27.43);
+   const d=g.steal?g.breakDistance(i+1):lead,k=sat(d/27.43);
    const x=[450,237,30][i]*(1-k)+[250,25,240][i]*k,y=[114,64,114][i]*(1-k)+[64,114,215][i]*k;
-   runner(g,p,x,y,(i===1?13:16)*p.tall,[-1.88,-1.23,1.12][i],d,take?1:ramp(g.lead-d,0,.29))
+   runner(g,p,x,y,(i===1?13:16)*p.tall,[-1.88,-1.23,1.12][i],d,take?ramp(d-g.steal.lead,0,.45):ramp(g.lead-d,0,.29))
   }
  }
  // Project the current leg, never the eventual destination. The simulation

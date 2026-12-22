@@ -167,16 +167,20 @@ class Match{
  breakAway(from){
   if(!from||this.steal||!this.loaded[from-1])return;
   const player=this.occupant(from),skill=player.stealing;
-  const early=this.t<this.jumpOpens-(skill-75)*.001,clean=!early&&this.t<this.jumpCloses+(skill-75)*.001;
-  const home=from===3;
-  const lead=(early?1.7:clean?4.25:3)+this.lead-3.35+(skill-75)*.022+(home?7.6:0);
-  this.steal={from,player,base:from+1,start:this.time+(early?.49:0),lead,early,clean,
-   spd:(clean?8.48:7.82)+(player.speed-75)*.036+(skill-75)*.012};
+  const planned=from===3&&this.state==='ready'&&this.strategy.run==='홈스틸';
+  const early=!planned&&this.t<this.jumpOpens-(skill-75)*.001;
+  const clean=planned||!early&&this.t<this.jumpCloses+(skill-75)*.001;
+  // Start at the lead already visible on the diamond. A bad read costs
+  // time, never metres. A planned steal of home risks a real pickoff.
+  this.steal={from,player,base:from+1,start:this.time+(early?.49:0),lead:this.lead,early,clean,
+   spd:this.breakSpeed(player,clean)};
   if(from===2&&this.loaded[0]&&(this.side?this.rng()<.3:this.strategy.run==='더블스틸'))this.steal.trail=this.occupant(1);
   this.fx('break',clean?1:0)
  }
  pickoff(base){
   if(this.state!=='ready'||!this.loaded[base-1]||this.tried>=2)return false;
+  const lead=this.steal?.from===base?this.stealDistance:this.lead;
+  this.steal=null;
   this.tried++;
   const runner=this.occupant(base),p=this.f[0],f=this.f[[0,2,3,5][base]];
   const [x,y]=bases[base];
@@ -186,7 +190,7 @@ class Match{
   this.coverBases();this.cover[base]=f;
   for(let i=1;i<=4;i++)if(i!==base&&this.cover[i]===f)this.cover[i]=null;
 
-  this.runners=[{start:base,slideLead:this.lead,pos:base+this.lead/27.43,to:base,player:runner,spd:runSpeed(runner)}];
+  this.runners=[{start:base,slideLead:lead,pos:base+lead/27.43,to:base,player:runner,spd:runSpeed(runner)}];
   this.backDelay=.15+(80-runner.stealing)*.003+this.rng()*.24;
   this.queue=base;this.send();
   const canCatchAt=Math.hypot(f.x-x,f.y-y)/coverSpeed(f);
@@ -247,7 +251,7 @@ class Match{
   this.runners=[];
   for(let i=3;i>=1;i--)if(this.loaded[i-1]){
    const p=this.occupant(i);
-   this.runners.push({start:i,to:i+1,pos:i+(this.steal?.from===i?this.stealDistance:this.lead)/27.43,player:p,spd:runSpeed(p)})
+   this.runners.push({start:i,to:i+1,pos:i+this.breakDistance(i)/27.43,player:p,spd:runSpeed(p)})
   }
   if(third&&(!this.loaded[0]||this.outs===2)){
    this.runners.push({start:0,pos:0,to:1,player:this.batter,spd:runSpeed(this.batter)});this.event='낫아웃 · '+kind
@@ -532,10 +536,20 @@ class Match{
   this.takeSpot=null;this.caughtAt=null;this.take=0;this.scored=0;this.dove=false;this.receiving=false;this.tagRunner=null;this.missBase=0;this.errors=0;this.errorCall='';this.looseAt=0;this.holdRunners=false;this.steal=null;this.stealPlay=false;
  }
  get leadBase(){return this.side?0:this.stealFrom}
- get stealDistance(){
-  const r=this.steal;
-  return r?Math.min(27.43,r.lead+Math.max(0,this.time-r.start)*r.spd):this.lead
+ breakSpeed(player,clean){
+  return (clean?8.48:7.82)+(player.speed-75)*.036+(player.stealing-75)*.012
  }
+ breakDistance(base){
+  const s=this.steal;
+  if(!s||base!==s.from&&!(base===1&&s.trail))return this.lead;
+  const runner=this.runners.find(r=>r.start===base);
+  if(runner)return (runner.pos-base)*27.43;
+  const p=base===s.from?s.player:s.trail;
+  const elapsed=Math.max(0,this.time-s.start),ramp=(s.clean?.22:.36)+(75-p.stealing)*.002;
+  const travel=elapsed<ramp?.5*elapsed*elapsed/ramp:elapsed-.5*ramp;
+  return Math.min(27.43,s.lead+travel*this.breakSpeed(p,s.clean))
+ }
+ get stealDistance(){return this.steal?this.breakDistance(this.steal.from):this.lead}
  get hand(){return this.batter.hand}
  get returnPitch(){return !this.field&&this.received&&!this.spill&&this.state==='result'&&this.outs<3}
  get fieldTime(){return this.state==='result'||this.state==='end'?this.motion:this.t}
@@ -779,6 +793,7 @@ class Match{
   }
   switch(this.state){
    case 'ready':
+    if(!this.side&&!this.steal&&this.strategy.run==='홈스틸'&&this.leadBase===3&&this.t>=1.625)this.breakAway(3);
     if(!this.side&&this.t>(this.practice?.63:this.loaded.some(Boolean)?1.85:1.25)){
      if(!this.tried&&this.loaded.some(Boolean)&&this.rng()<(this.lead>5?.33:.055)){this.pickoff(this.leadBase||this.loaded.lastIndexOf(true)+1);break}
      this.setPitch()
@@ -880,7 +895,7 @@ class Match{
   this.phase('field');this.field=true;
   this.runners=[{player:r.player,start:r.from,pos:r.from+distRun/27.43,to:r.base,spd:r.spd}];
   if(distRun>=27.43)Object.assign(this.runners[0],{tag:r.base,touch:0});
-  if(r.trail)this.runners.push({player:r.trail,start:1,pos:1+Math.min(.82,distRun/27.43),to:2,spd:runSpeed(r.trail)});
+  if(r.trail)this.runners.push({player:r.trail,start:1,pos:1+this.breakDistance(1)/27.43,to:2,spd:this.breakSpeed(r.trail,r.clean)});
   this.hit={v:0,angle:0,foul:false};
   this.pick=this.active=this.f[1];this.take=0;
   this.takeSpot={x:this.ball.x,y:this.ball.y,h:Math.max(.1,this.ball.h)};
@@ -964,12 +979,8 @@ class Match{
   this.coverBases();this.assignBackup();
   for(let i=3;i>=0;i--)if(!i||this.loaded[i-1]){
    const player=i?this.occupant(i):this.batter;
-   this.runners.push({player,start:i,pos:i,to:i+1,spd:runSpeed(player)})
-  }
-  if(this.steal){
-   if(this.steal.trail){const follow=this.runners.find(r=>r.start===1);if(follow)follow.pos+=Math.min(.8,this.stealDistance/27.43)}
-   const runner=this.runners.find(r=>r.start===this.steal.from);
-   if(runner)runner.pos+=Math.min(.92,this.stealDistance/27.43)
+   const moving=this.steal&&(this.steal.from===i||i===1&&this.steal.trail);
+   this.runners.push({player,start:i,pos:i+(moving?this.breakDistance(i)/27.43:0),to:i+1,spd:runSpeed(player)})
   }
   this.infieldFly=this.outs<2&&this.loaded[0]&&this.loaded[1]&&this.swing!==3&&this.hit.angle>48&&this.active.i<=5&&this.landing.y<40&&this.landing.t>2;
   this.skyBall=this.loadedBefore&&this.outs<2&&(this.landing.t>.55||this.hit.angle>5);
@@ -1176,7 +1187,8 @@ class Match{
   for(const r of this.runners){
    if(r.start&&this.flyLive){freeThrough=Math.min(freeThrough,r.pos-.055);continue}
    if(r.back){r.pos=Math.max(r.start,r.pos-d*r.spd/27.43);freeThrough=r.start-1;continue}
-   const old=r.pos;r.pos=Math.min(freeThrough,r.to,r.pos+d*r.spd/27.43*clamp(this.t*2.9,0,1));
+   const sprint=this.steal&&(this.steal.from===r.start||r.start===1&&this.steal.trail);
+   const old=r.pos;r.pos=Math.min(freeThrough,r.to,r.pos+d*r.spd/27.43*(sprint?1:clamp(this.t*2.9,0,1)));
    freeThrough=r.pos>=4?4:Math.ceil(r.pos)-1;
    if(Math.floor(old)<Math.floor(r.pos)){r.touch=this.t;r.tag=Math.floor(r.pos)}
   }
@@ -1270,6 +1282,15 @@ class Match{
  trackPlay(d){
   const c=this.follow,b=this.ball;
   if(!b||!this.nearPlay)return;
+  // Keep the throw and both separate base paths visible through the
+  // last touch, even if the play at third finishes several steps earlier.
+  if(this.stealPlay&&this.steal.trail&&!this.missBase){
+   const flight=this.pass?.released||this.receiving;
+   const k=1-Math.exp(-d*5);
+   c.x+=((flight?-8:-2)-c.x)*k;c.y+=((flight?27:17)-c.y)*k;
+   c.zoom+=((flight?10.3:7.25)-c.zoom)*k;
+   return
+  }
   if(this.arrivals){
    const k=1-Math.exp(-d*4.6),r=this.arrivals.legs.find(l=>l.end===4)||this.arrivals.legs[0];
    const [tx,ty]=bases[r.end];
@@ -1302,7 +1323,7 @@ class Match{
   if(!base||base===1&&!back||!back&&base<=r.start||this.picking&&this.fieldTime<this.backDelay)return null;
   const gap=(back?r.pos-base:base-r.pos)*27.43;
   if(gap<-.001||gap>4.5||gap<=.0001&&!r.slide)return null;
-  if(this.arrivals&&base!==this.playBase&&!r.slide)return null;
+  if(this.arrivals&&!this.stealPlay&&base!==this.playBase&&!r.slide)return null;
   const contested=this.picking||this.stealPlay||this.tagPlay||this.playBase===base||this.queue===base||
    this.suggestion===base||this.turns||this.loosePlay||r.slide;
   if(!contested)return null;
@@ -1402,7 +1423,7 @@ class Match{
    if(out)this.gap=(base-out.pos)*27.43/out.spd;
    else if(safe)this.gap=this.t-safe.touch;
    if(this.continueTurn(out,base))return;
-   if(!this.stealPlay&&!(out&&this.outs===2)){
+   if(!(out&&this.outs===2)){
     const legs=this.runners.filter(r=>r!==out).map(r=>({r,end:r.back?r.start:Math.min(r.to,Math.max(r.start+1,Math.ceil(r.pos)))}));
     if(this.completePaths(base,out,legs))return
    }
@@ -1417,7 +1438,7 @@ class Match{
     else this.put(r.base,r.player);
     if(!this.errors)this.entry(r.player).sb++
    }
-   if(r.trail){
+   if(r.trail&&this.runners.some(t=>t.start===1&&t.pos===2&&t.touch!=null)){
     this.put(1,null);this.put(2,r.trail);
     if(!out&&!this.errors)this.entry(r.trail).sb++
    }

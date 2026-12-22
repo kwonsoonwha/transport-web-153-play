@@ -864,7 +864,7 @@ function View(canvas,hud){
   for(let i=0;i<3;i++)if(g.loaded[i]){
    const from=[450,237,30][i],f=i===2?1:-1;
    const start=g.steal?.from===i+1||i===0&&g.steal?.trail;
-   const gap=start||!g.steal?leadDistance(g):g.lead;
+   const gap=g.steal?g.breakDistance(i+1):leadDistance(g);
    const k=clamp(gap/27.43,0,1),taking=!g.steal&&gap<g.lead&&g.t>.12;
    mini(mix(from,[250,25,240][i],k),mix([114,64,114][i],[64,114,215][i],k),g.side,start||taking?gap:0,f,-1,9+i,null,i===1?.15:.19)
   }

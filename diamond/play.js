@@ -324,7 +324,7 @@ function overlay(c,g,pr,hasModels=false){
   }
   }
   if(!g.defenseReview&&!side&&g.state==='field'&&!g.loosePlay&&!g.picking&&!g.tagPlay&&!g.flyLive){
-   const p=g.stealPlay?g.steal.player:g.batter;
+   const p=g.stealPlay?g.arrivals?.legs[0]?.r.player||g.steal.player:g.batter;
    box(607,28,386,58);text(p.name+'   ·   '+(g.stealPlay?'주력 '+p.speed:'파워 '+p.power),800,57,27,yellow)
   }
   if(g.arrivals){
@@ -483,7 +483,9 @@ function overlay(c,g,pr,hasModels=false){
   const gap=Math.hypot(f.x-Physics.bases[n][0],f.y-Physics.bases[n][1]);
   box(1192,176,380,95);
   text(f.name,1382,204,25,mint);
-  text((n===4?'홈':n+'루')+(g.receiving?g.tagRunner?' 태그':' 터치':'까지 '+gap.toFixed(1)+' m'),1382,245,24,yellow)
+  const action=g.state==='result'&&g.stealPlay?(g.outOnPlay?' 태그 아웃':' 세이프'):
+   g.receiving?g.tagRunner?g.state==='result'?' 태그':' 태그 대기':' 터치':'까지 '+gap.toFixed(1)+' m';
+  text((n===4?'홈':n+'루')+action,1382,245,24,yellow)
  }else if(g.pass&&!g.pass.homeTag){
   const s=g.pass,d=Math.hypot(s.pocket.x-s.start.x,s.pocket.y-s.start.y);
   const here=g.cut||g.atBag(s),r=here||s.receiver;
@@ -593,7 +595,7 @@ if(new URLSearchParams(location.search).has('review')){
   ['희생플라이 · 태그업',0,.97,.108,'fire',1],
   ['스퀴즈 · 3루 주자',0,1.14,.108,'bomb',8,0,false,.32],
   ['더블스틸',0,1,0,'',2,0,false,.31],
-  ['홈스틸',0,1,0,'',1,0,false,.31],
+  ['홈스틸 · 투구 중 출발',0,1,0,'',1,0,false,.31],
   ['견제사',0,1,0,'',1],
   ['중계 · 홈 송구',0,.97,.145,'fire',8,4],
   ['알까기 · 추격',0,1.14,.108,'fire',8],
@@ -637,11 +639,13 @@ if(new URLSearchParams(location.search).has('review')){
   ['늦은 스윙 · 포수 포구',0,1,.034,'fire',0],
   ['늦은 번트 · 포수 포구',0,1,.034,'bomb',0],
   ['우타 · 높은 공 번트',.15,1.27,.162,'bomb',0],
-  ['좌타 · 낮은 공 번트',-.15,.7,.148,'bomb',1]
+  ['좌타 · 낮은 공 번트',-.15,.7,.148,'bomb',1],
+  ['홈스틸 작전 · 투구 전 출발',0,1,0,'',1],
+  ['더블스틸 · 후속 주자 슬라이딩',0,1,0,'',2,0,false,.31]
  ];
  const bar=document.querySelector('header');
  document.querySelector('main').style.width='min(100vw, calc((100dvh - 44px)*16/9))';
- bar.innerHTML='<a href="./?v=2.7.6">경기 시작</a><select aria-label="장면" id="scene"></select><button id="prev" aria-label="이전 프레임">◀</button><button id="slow">재생</button><button id="next" aria-label="다음 프레임">▶</button><input id="seek" aria-label="프레임" type="range" min="0" step="1"><output id="frameNo"></output>';
+ bar.innerHTML='<a href="./?v=2.7.7">경기 시작</a><select aria-label="장면" id="scene"></select><button id="prev" aria-label="이전 프레임">◀</button><button id="slow">재생</button><button id="next" aria-label="다음 프레임">▶</button><input id="seek" aria-label="프레임" type="range" min="0" step="1"><output id="frameNo"></output>';
  bar.style.cssText='height:42px;gap:clamp(2px,1vw,12px);padding:3px;font:bold clamp(10px,1.6vw,14px) Arial';
  for(const e of bar.children)e.style.cssText='font-size:inherit;min-width:0;white-space:nowrap;padding:4px;border-radius:3px';
  $('scene').style.cssText+=';max-width:25vw;background:#183559;color:white;border:1px solid #4d759c';
@@ -674,7 +678,11 @@ if(new URLSearchParams(location.search).has('review')){
    }
    if(id===22)sample.tagChoice='도전';
    if(id>=24&&id<=26)sample.strategy.lead='과감';
-   if(id===24)sample.strategy.run='더블스틸';
+   if(id===24||id===71)sample.strategy.run='더블스틸';
+   if(id===71){sample.put(1,sample.teams[0][3]);sample.put(2,sample.teams[0][1])}
+   if(id===70){
+    sample.put(3,sample.teams[0][0]);sample.strategy.run='홈스틸';sample.strategy.lead='과감';sample.phase('ready')
+   }
    if(id===59){sample.outs=2;sample.defenseReview=sample.baseReview=true}
    if(id===46||id>=53&&id<59){sample.phase('ready');sample.tried=true}
    if(id===45){sample.strategy.lead='보통';sample.phase('ready');sample.pickoff(1)}
@@ -698,7 +706,7 @@ if(new URLSearchParams(location.search).has('review')){
   const [,,,rem,action,,base,empty,jump]=examples[$('scene').selectedIndex];
   for(let i=0;i<4;i++){
    if($('scene').selectedIndex===45&&clock===6&&i===0)sample.press('bomb');
-   if(($('scene').selectedIndex===46||$('scene').selectedIndex>=53)&&sample.state==='ready'&&sample.t>=1.22)sample.phase('wind');
+   if(($('scene').selectedIndex===46||$('scene').selectedIndex>=53)&&sample.state==='ready'&&sample.t>=($('scene').selectedIndex===70?1.84:1.22))sample.phase('wind');
    if(sample.defenseReview&&sample.state==='ready'&&sample.t>=1.04)sample.phase('wind');
    if(jump&&sample.state==='wind'&&sample.t>=jump&&!sample.steal)sample.press('bomb');
    if(sample.side&&sample.state==='pitch'&&!sample.swing&&sample.remaining<=.137){
