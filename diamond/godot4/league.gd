@@ -47,6 +47,7 @@ var power := false
 const COMMIT_TIME:=-.15
 var pending_swing:=false
 var late_press:=false
+var locked_window:=0.0
 var pitch_id := 0
 var ai_trigger := INF
 var repeat_pitch := 0
@@ -266,9 +267,9 @@ func advance(c,d:float):
             c.last_render=frame
             c.rate_clock=0
         var frame_budget:=.10 if phase=="field" else .041
-        # Present the final approach in steps of at most two 120 Hz ticks.
-        # On slow displays this stretches wall time, never the contact ellipse.
-        if phase=="pitch" and side==0 and c.swinging==INF and c.time>=c.meeting-.16 and c.time<c.meeting:
+        if OS.has_feature("web") and c.tracking_pitch() and c.pitch_display.supported():
+            frame_budget=c.pitch_display.step_limit(c.time,c.meeting,locked_window)/120.0
+        elif phase=="pitch" and side==0 and c.swinging==INF and c.time>=c.meeting-.16 and c.time<c.meeting:
             frame_budget=2.0/120.0
         if c.rate_clock>=frame_budget-0.000001 and DisplayServer.get_name()!="headless":return
         c.rate_clock+=d
@@ -281,6 +282,8 @@ func advance(c,d:float):
             if side==0 and c.time<COMMIT_TIME:bat_x=move_toward(bat_x,lane*34.0,dt*285)
             var previous:float=c.time
             c.step(dt)
+            if side==0 and previous<COMMIT_TIME and c.time>=COMMIT_TIME:
+                locked_window=guide_window(c.pitch.sample(c.meeting))
             if side==0 and pending_swing and c.time>=0:
                 # Only the first step crossing release can consume the input.
                 # Never shift the swing into the optimal contact window.

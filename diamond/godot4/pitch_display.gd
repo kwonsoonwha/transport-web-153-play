@@ -21,8 +21,11 @@ func attach():
     var canvas=document.getElementById("canvas")
     if canvas!=null:gl=canvas.getContext("webgl2")
 
+func supported()->bool:
+    return gl!=null and timeouts<2
+
 func submitted():
-    if gl==null or ticket!=null or timeouts>=2:return
+    if not supported() or ticket!=null:return
     ticket=gl.fenceSync(GPU_COMMANDS_COMPLETE,0)
     if ticket==null:
         gl=null
@@ -58,3 +61,24 @@ func behind()->bool:
     else:
         gl=null
     return false
+
+# Only real physics ticks spent waiting for the previous image may be replayed.
+# Discard excess time on stalls, input, pause and changes of play.
+var deferred_ticks:=0
+
+func ticks(waiting:bool)->int:
+    if waiting:
+        deferred_ticks=mini(7,deferred_ticks+1)
+        return 0
+    var due:=1+deferred_ticks if supported() else 1
+    deferred_ticks=0
+    return due
+
+func step_limit(t:float,meeting:float,window:float)->int:
+    # Keep a view of the ball in the fingers and of its departure.
+    if t>=-.033 and t<.033:return 3
+    if t<meeting-.16:return 8
+    # Four views across a normal contact window. Keep narrow pitches at
+    # the old two-tick limit. Each fixed 120 Hz tick advances flight by .005s.
+    if window<=0.0:return 4
+    return clampi(floori(window*1.2/(4*.005)),2,4)

@@ -65,7 +65,7 @@ func _exit_tree():
     pitch_display.clear()
 
 func tracking_pitch()->bool:
-    return league.phase=="pitch" and league.side==0 and not paused and time>=-.25 and time<meeting and swinging==INF
+    return league.phase=="pitch" and league.side==0 and not paused and time<meeting and swinging==INF
 
 func after_draw():
     if tracking_pitch():pitch_display.submitted()
@@ -290,8 +290,13 @@ func step(d:float):
 func _physics_process(d:float):
     if OS.has_feature("web"):
         if tracking_pitch():
-            if pitch_display.behind():return
+            var due:=pitch_display.ticks(pitch_display.behind())
+            for i in due:
+                if not tracking_pitch():break
+                league.advance(self,d)
+            return
         else:
+            pitch_display.deferred_ticks=0
             pitch_display.clear()
     if league.phase!="training":
         league.advance(self,d)
