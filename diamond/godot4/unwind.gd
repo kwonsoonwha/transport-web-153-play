@@ -15,12 +15,12 @@ var side:Texture2D
 var face:Texture2D
 var front:Texture2D
 var plant:Texture2D
-var bat:Texture2D
 var sleeve:Texture2D
 var camera:Transform2D
 var ready:Texture2D
 var near_leg:Texture2D
 var ready_grip:Texture2D
+var stride:Texture2D
 var ready_arm:Texture2D
 var stare:Texture2D
 var glance:Texture2D
@@ -36,6 +36,23 @@ func _init(contact:Image,miss:Image):
     var stance := contact.get_region(Rect2i(0,0,256,256))
     ready_grip = D.cut(stance,[Vector2(33,29),Vector2(53,29),Vector2(94,61),Vector2(116,75),Vector2(128,81),Vector2(133,81),Vector2(153,91),Vector2(165,93),Vector2(164,108),Vector2(149,106),Vector2(147,100),Vector2(137,104),Vector2(134,98),Vector2(127,92),Vector2(118,84),Vector2(32,47)],true)
     ready_arm = D.cut(stance,[Vector2(99,101),Vector2(109,96),Vector2(124,100),Vector2(134,95),Vector2(139,104),Vector2(134,110),Vector2(113,115),Vector2(103,110)],true)
+    # Release the painted bat in cel 6 before it reaches the plate. Extend
+    # the helmet and uniform behind the wood from the adjoining scanlines.
+    var step_in:=contact.get_region(Rect2i(6*256,0,256,256))
+    var shoulder:=contact.get_region(Rect2i(8*256,0,256,256))
+    for x in range(39,129):
+        var y0:=roundi(56+(x-42)*.567)
+        var width:=9 if x<83 else 7 if x<106 else 6
+        for y in range(y0-width,y0+width+1):
+            var src_y:=y0-width-1 if y<84 else y0+width+1
+            var fill:=Color.TRANSPARENT if x<93 else step_in.get_pixel(x,src_y)
+            if x>=92 and x<114 and y>=81:
+                fill=shoulder.get_pixel(245-x,y-1)
+            step_in.set_pixel(x,y,fill)
+    step_in.fill_rect(Rect2i(91,80,6,15),Color.TRANSPARENT)
+    step_in.fill_rect(Rect2i(128,98,32,17),Color.TRANSPARENT)
+    step_in.fill_rect(Rect2i(133,114,27,11),Color.TRANSPARENT)
+    stride=ImageTexture.create_from_image(step_in)
     var load_cel := contact.get_region(Rect2i(4*256,0,256,256))
     far_sleeve = D.cut(load_cel,[Vector2(122,89),Vector2(133,85),Vector2(140,85),Vector2(153,97),Vector2(151,108),Vector2(134,104),Vector2(131,98)],false)
     far_arm = D.cut(load_cel,[Vector2(132,101),Vector2(149,100),Vector2(154,105),Vector2(152,118),Vector2(137,116),Vector2(132,110)],false)
@@ -68,7 +85,6 @@ func _init(contact:Image,miss:Image):
     side = D.cut(head,[Vector2(90,38),Vector2(155,38),Vector2(155,92),Vector2(121,92),Vector2(92,80)],false)
     face = D.cut(arm,[Vector2(90,34),Vector2(151,34),Vector2(151,81),Vector2(131,90),Vector2(125,92),Vector2(109,81),Vector2(90,77)],false)
     plant = D.cut(arm,[Vector2(53,132),Vector2(140,132),Vector2(140,204),Vector2(50,204)],false)
-    bat = D.cut(arm,[Vector2(30,121),Vector2(99,121),Vector2(105,115),Vector2(132,114),Vector2(136,118),Vector2(204,110),Vector2(204,134),Vector2(136,128),Vector2(105,129),Vector2(96,129),Vector2(32,131)],false)
     sleeve = D.cut(arm,[Vector2(87,103),Vector2(99,104),Vector2(112,114),Vector2(105,121),Vector2(85,114)],false)
     front = D.cut(arm,[Vector2(80,81),Vector2(109,80),Vector2(131,83),Vector2(147,82),Vector2(140,114),Vector2(131,115),Vector2(122,121),Vector2(106,116),Vector2(96,120),Vector2(78,113)],false)
     back.fill_rect(Rect2i(149,84,27,16),Color.TRANSPARENT)
@@ -81,24 +97,49 @@ func pose(c:Node2D,texture:Texture2D,pivot:Vector2,at:Vector2,a:=0.0,scale_x:=1.
     c.draw_set_transform_matrix(camera*Transform2D(a,Vector2(scale_x,1),0,at))
     c.draw_texture(texture,-pivot)
 
-# Keep the knuckles and knob in a single piece while the barrel comes
-# around. Only the shaft's projected length changes, never the grip width.
-func hands(c:Node2D,p:Vector2,a:float,reach:float,turn:float):
-    var axis := camera*Transform2D(a,p)
-    for part in [Rect2(28,108,73,29),Rect2(101,108,35,29),Rect2(136,108,68,29)]:
-        var pivot := Vector2(clampf(GRIP.x,part.position.x,part.end.x),GRIP.y)
-        # As the barrel clears the back shoulder it is still broadside to
-        # the camera. The shorter end by the knob rotates out of view first.
-        var scale_x := 1.0
-        if pivot.x < GRIP.x:
-            scale_x = lerpf(.1,reach,smoothstep(.0,.39,turn))
-        elif pivot.x > GRIP.x:
-            scale_x = lerpf(1.06,reach,smoothstep(.0,.4,turn))
-        if pivot.x==GRIP.x:
-            c.fingers.draw(c,bat,7,axis*Transform2D(0,-GRIP),part)
-            continue
-        c.draw_set_transform_matrix(axis*Transform2D(0,Vector2(scale_x,1),0,pivot-GRIP))
-        c.draw_texture_rect_region(bat,Rect2(part.position-pivot,part.size),part)
+# One original PixelLab bat with both hands attached. The knob stays one
+# hand-width beyond the bottom hand. Rotate the barrel about the grip,
+# taking it up and over the lead shoulder before the body unwinds.
+const TIP:=Vector2(47,43)
+const KNOB:=Vector2(154,100)
+const WRAP:=Vector2(85,89)
+const REST_ANGLE:=-2.6516353
+
+# Looking from behind home plate, the end cap drops toward the camera
+# and foreshortens before emerging on the opposite side of the jersey.
+static func drive_bat(u:float)->Transform2D:
+    var angle:=lerpf(-2.62,-5.14,u*u)
+    return bat_frame(Vector2(135,111)+Vector2(2,1)*sin(PI*u),angle,.98-.56*smoothstep(0,.86,u))
+
+func drive(c:Node2D,feet:Vector2,u:float):
+    camera=Transform2D(0,Vector2.ONE*2.4,0,feet-D.PLANT*2.4)
+    pose(c,stride,D.PLANT,D.PLANT)
+    hands(c,drive_bat(u))
+
+static func finish_bat(since:float)->Transform2D:
+    var u:=clampf((since-.055)/.164,0,1)
+    var turn:=u*(1.0+u*(1.0-u))
+    var center:=Vector2(89,93).lerp(WRAP,turn)-Vector2(3,7)*sin(PI*turn)
+    var angle:=lerpf(-.085,-2.64,turn)
+    var reach:=.84+.085*turn-.18*sin(PI*turn)
+    return bat_frame(center,angle,reach)
+
+static func bat_frame(center:Vector2,theta:float,reach:float)->Transform2D:
+    var orient:=Transform2D(theta,Vector2(reach,1),0,center)
+    return orient*Transform2D(-REST_ANGLE,Vector2.ZERO)*Transform2D(0,-REST)
+
+static func turn_bat(u:float)->Transform2D:
+    var v:=smoothstep(0,1,u)
+    var center:=WRAP.lerp(GRIP,v)+Vector2(-5,4)*sin(PI*v)
+    return bat_frame(center,-2.64-.42*v,.925-.07*sin(PI*v))
+
+static func balance_bat(u:float)->Transform2D:
+    var v:=smoothstep(0,1,u)
+    var center:=GRIP.lerp(Vector2(116,113),v)+Vector2(2,4)*sin(PI*v)
+    return bat_frame(center,-3.06+.65*v,.925+.025*v)
+
+func hands(c:Node2D,frame:Transform2D):
+    c.fingers.draw(c,ready_grip,0,camera*frame,Rect2(0,0,256,256))
 
 # Bend the knees over planted cleats. The heel, knee, pelvis and shoulder
 # travel independently, with a shared edge between adjacent uniform panels.
@@ -144,7 +185,7 @@ func return_to_stance(c:Node2D,u:float):
     var turn := smoothstep(.06,.88,u)
     var lift := smoothstep(0,.9,u)
     var p := Vector2(116,113).lerp(REST,lift)+Vector2(6,1)*sin(PI*u)
-    var angle := 2.16*(1.0-smoothstep(0,1,u))
+    var angle := (-2.41-REST_ANGLE)*(1.0-smoothstep(0,1,u))
     var lean := support(u,94)
     var neck := Vector2(118,79)+lean
     var look := smoothstep(.12,.8,u)
@@ -172,26 +213,33 @@ func return_to_stance(c:Node2D,u:float):
     else:
         pose(c,profile,Vector2(120,57),eye,nod)
     pose(c,ready_arm,pivot,elbow,axis.angle()+.22,axis.length()/27.66)
-    var reach := .82+.18*smoothstep(0,.34,u)
-    var transform:=camera*Transform2D(angle,Vector2(reach,1),0,p)*Transform2D(0,-REST)
-    c.fingers.draw(c,ready_grip,0,transform,Rect2(0,0,256,256))
-    c.draw_set_transform(Vector2.ZERO)
+    hands(c,bat_frame(p,REST_ANGLE+angle,.95+.05*lift))
 
-func draw(c:Node2D,feet:Vector2,t:float,meeting:float,caught:float,swung:float,contact:bool)->bool:
-    if contact:return false
-    var lead := (meeting-swung)/.6
-    var timed := absf(lead-.134)<.092
-    var elapsed := (minf(t,meeting)-swung)/.6+maxf(0,t-meeting)
-    var recovery := minf(elapsed-(lead+.32 if timed else .299),t-caught-.075)
-    if recovery<0 or recovery>=.684:return false
+func draw(c:Node2D,feet:Vector2,since:float,recovery:float):
+    camera=Transform2D(0,Vector2.ONE*2.4,0,feet-D.PLANT*2.4)
+    if recovery<0:
+        var frame:=finish_bat(since)
+        var arm:=frame*REST
+        var pivot:=Vector2(95,106)
+        var axis:=arm-pivot
+        pose(c,sleeve,Vector2(91,107),pivot,axis.angle()-.51,axis.length()/17)
+        hands(c,frame)
+        pose(c,c.motion.back_foot,D.PLANT,D.PLANT)
+        pose(c,c.motion.finish,D.PLANT,D.PLANT)
+        c.draw_set_transform(Vector2.ZERO)
+        return
     if recovery>=.406:
-        camera = Transform2D(0,Vector2.ONE*2.4,0,feet-D.PLANT*2.4)
         return_to_stance(c,(recovery-.406)/.278)
-        return true
+        return
     if recovery>=TURN:
-        c.motion.recover(c,feet,(recovery-TURN)/(.406-TURN))
-        return true
-    camera = Transform2D(0,Vector2.ONE*2.4,0,feet-D.PLANT*2.4)
+        var v:=(recovery-TURN)/(.406-TURN)
+        var frame:=balance_bat(v)
+        var rear:=frame*REST+Vector2(3,0)
+        var bridge:=Vector2(134,111)-rear
+        pose(c,far_arm,Vector2(143,107),rear+bridge*.5,bridge.angle(),maxf(1.0,bridge.length()/14))
+        c.motion.recover(c,feet,v,frame*REST)
+        hands(c,frame)
+        return
     var u := recovery/TURN
     var bend := sin(PI*u)
     var turn := smoothstep(.07,.79,u)
@@ -212,18 +260,15 @@ func draw(c:Node2D,feet:Vector2,t:float,meeting:float,caught:float,swung:float,c
         pose(c,side,Vector2(117,90),NECK+shoulder+Vector2(-6,4)*bend,.12*bend)
     elif u>=.65:
         pose(c,face,NECK,NECK+shoulder,.12*bend)
-    var hands_u := smoothstep(0,.85,u)
-    var palm := Vector2(90,92).lerp(GRIP,hands_u)+Vector2(-3,4)*bend
+    var frame:=turn_bat(u)
+    var palm:=frame*REST
     var elbow := Vector2(94,107)+Vector2(7,-1)*(1-turn)
     var wrist := palm+Vector2(-9,-4)
     var axis := wrist-elbow
     if u>=.41:
         pose(c,sleeve,Vector2(91,107),elbow,axis.angle()-.51,clampf(axis.length()/17,.73,1.4))
-    var angle := -.26*sin(PI*hands_u)+.18*smoothstep(.8,1,u)
-    var reach := .34+.66*smoothstep(.47,.94,u)
-    hands(c,palm,angle,reach,u)
+    hands(c,frame)
     if u<.41:
         pose(c,jacket,BELT,BELT+Vector2(-4,0)*turn,.09*bend,1-.34*turn)
         pose(c,side,Vector2(117,90),NECK+shoulder+Vector2(-6,4)*bend,.12*bend)
     c.draw_set_transform(Vector2.ZERO)
-    return true

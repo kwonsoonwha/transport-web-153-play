@@ -83,7 +83,67 @@ func _ready():
     wind=preload("res://wind_glove.gd").new(strips["pitch"].get_image())
     prepare(0)
 
+const MODE_BUTTON:=Rect2(12,122,205,49)
+const GOAL:=5
+var challenge:=true
+var results:Array[int]=[]
+var exit_speed:=0
+
+func new_round(enabled:bool):
+    challenge=enabled
+    results.clear()
+    prepare(0)
+
+func next_pitch():
+    if time!=-W and challenge and results.size()==10:new_round(true)
+    prepare(results.size() if challenge and time!=-W else kind)
+    playing=true
+
+func cycle_pitch():
+    if playing:return
+    var next:=(kind+1)%10
+    challenge=false
+    results.clear()
+    prepare(next)
+
+func draw_round():
+    draw_rect(MODE_BUTTON,BLUE)
+    label(26,154,"T   PRACTICE" if challenge else "T   CHALLENGE",20,GOLD)
+    if not challenge:return
+    var count:=0
+    var best:=0
+    var sum:=0
+    for i in 10:
+        var tint:=Color("436278")
+        if i<results.size():
+            var v:=results[i]
+            tint=Color("5fe5c2") if v>0 else Color("f17969")
+            if v>0:count+=1
+            best=maxi(best,v)
+            sum+=v
+        elif i==results.size():tint=GOLD
+        draw_rect(Rect2(1072+18*i,226,13,7),tint)
+    draw_rect(Rect2(1056,164,215,56),BLUE)
+    label(1072,187,"CONTACT   %d / %d" % [count,GOAL],18,Color.WHITE)
+    label(1072,210,"POINTS   %04d" % sum,18,GOLD)
+    if results.size()==10:
+        draw_rect(Rect2(404,190,472,224),Color("0c2033fa"))
+        draw_rect(Rect2(404,190,472,5),GOLD)
+        label(440,242,"GOAL CLEARED" if count>=GOAL else "ROUND OVER",36,GOLD)
+        label(440,290,"%d / 10 CONTACTS     %d PTS" % [count,sum],24,Color.WHITE)
+        label(440,331,"TOP EXIT SPEED    %d km/h" % best,22,Color("68e5c3"))
+        label(440,382,"SPACE   /   TAP TO RETRY",22,GOLD)
+
+func prompt()->String:
+    if not playing:
+        if challenge and results.size()==10:return "RETRY"
+        return "NEXT" if challenge and not results.is_empty() else "START"
+    if time<0:return "WAIT"
+    if swinging!=INF or time>=meeting:return "FOLLOW"
+    return "SWING"
+
 func prepare(index: int):
+    exit_speed=0
     kind = index
     stands.reset_pitch(Flight.SPEED[kind])
     ambience.reset_pitch()
@@ -147,8 +207,7 @@ func ball_at(t:float) -> Vector2:
 
 func fire():
     if not playing:
-        prepare(kind)
-        playing = true
+        next_pitch()
     elif time>=0 and time<meeting and swinging==INF:
         swinging=time
 
@@ -172,6 +231,7 @@ func step(d:float):
             hit.velocity = Vector3(sin(angle)*cos(.44),cos(angle)*cos(.44),sin(.44))*speed
             hit.top = 173
             hit.side = 0
+            exit_speed=roundi(speed*3.6)
             result = "CONTACT"
             var power := clampf(speed/52.0,0,1)
             stands.react(true,power,roundi(hit.velocity.length()*3.6))
@@ -195,8 +255,9 @@ func step(d:float):
             loose.side = pitch.side
     if not contact and not secured and time>=caught_at and loose.pos.y>-5:
         loose.advance(time-maxf(old,caught_at))
-    if time>=caught_at+1.15:
+    if playing and time>=caught_at+1.15:
         playing=false
+        if challenge and results.size()<10:results.append(exit_speed)
     queue_redraw()
 
 func _physics_process(d:float):
@@ -241,8 +302,7 @@ func pace() -> float:
 
 func inspect_frame(amount: float):
     if not playing:
-        prepare(kind)
-        playing = true
+        next_pitch()
     paused = true
     ambience.pause_audio(true)
 
@@ -264,7 +324,9 @@ const PAUSE_BUTTON := Rect2(356,52,148,60)
 
 func choose_mitt(side:int):
     if playing or paused:return
-    if time!=-W:prepare(kind)
+    if time!=-W:
+        if challenge and results.size()==10:new_round(true)
+        prepare(results.size() if challenge else kind)
     glove_target=70.0*clampi(side,-1,1)
     queue_redraw()
 
@@ -297,6 +359,9 @@ func _input(event):
         elif key==KEY_S:slow=1.0 if slow<1 else .25
         queue_redraw()
         return
+    if tap and MODE_BUTTON.has_point(event.position):
+        if not playing:new_round(not challenge)
+        return
     if tap and MITT_PICKER.has_point(event.position):
         choose_mitt(floori((event.position.x-MITT_PICKER.position.x)/112.0)-1)
         return
@@ -321,10 +386,13 @@ func _input(event):
             KEY_MINUS, KEY_KP_SUBTRACT: volume(level-.1)
             KEY_EQUAL, KEY_PLUS, KEY_KP_ADD: volume(level+.1)
             KEY_SPACE,KEY_Z: fire()
-            KEY_R: prepare(kind)
+            KEY_R:
+                if challenge:new_round(true)
+                else:prepare(kind)
+            KEY_T: if not playing:new_round(not challenge)
             KEY_A: choose_mitt(roundi(glove_target/70)-1)
             KEY_D: choose_mitt(roundi(glove_target/70)+1)
-            KEY_C: if not playing: prepare((kind+1)%10)
+            KEY_C: cycle_pitch()
             KEY_P: toggle_pause()
             KEY_RIGHT: inspect_frame(1.0/120)
             KEY_DOWN: inspect_frame(.1)
@@ -336,7 +404,7 @@ func _input(event):
         ambience.unlock()
         if event.position.y>642 and event.position.x>804 and event.position.x<=980:
             volume(remembered if level==0 else 0.0)
-        elif event.position.y>642 and event.position.x<305 and not playing: prepare((kind+1)%10)
+        elif event.position.y>642 and event.position.x<305: cycle_pitch()
         elif event.position.y>642 and event.position.x>980: slow = 1.0 if slow<1 else .25
         else: fire()
         queue_redraw()
@@ -379,30 +447,17 @@ func swing_pose(t:float) -> Dictionary:
     var span := lead if timed else .134
     var since := age-span
     if since < -Barrel.ENTRY*span:
-        var frame := clampi(4+int(age/span*3.5),4,6)
-        return {"sheet":"contact","frame":frame}
+        var progress:=age/span
+        var frame:=4 if progress<.19 else 5 if progress<.38 else 6
+        return {"sheet":"contact","frame":frame,"drive":inverse_lerp(.38,1.0-Barrel.ENTRY,progress)}
     if since < Barrel.FINISH:
         var phase := since/(span*Barrel.ENTRY if since<0 else Barrel.FINISH)
         return {"sheet":"contact","frame":7,"phase":phase}
     # Stay clear of the catcher until the ball has passed. At an early swing
     # the batter holds the finish instead of swinging back into the oncoming pitch.
-    var recovery := minf(since-(.32 if timed else .165),t-caught_at-.075)
-    if recovery < 0:
-        return {"sheet":"contact","frame":8}
-    if contact:
-        if recovery < .28:
-            return {"sheet":"reset","phase":recovery/.28}
-        recovery += .126
-    if recovery < .051:
-        return {"sheet":"miss","frame":6}
-    if recovery < .116:
-        return {"sheet":"miss","frame":7}
-    if recovery < .406:
-        return {"sheet":"balance","phase":(recovery-.116)/.29}
-    if recovery < .49:
-        return {"sheet":"miss","frame":3}
-    if recovery < .559:
-        return {"sheet":"miss","frame":4}
+    var recovery:=minf(since-(.32 if timed else .23),t-caught_at-.075)
+    if recovery<.684:
+        return {"sheet":"follow","since":since,"recovery":recovery}
     return {"sheet":"contact","frame":0}
 
 func _draw():
@@ -433,14 +488,12 @@ func _draw():
         cel("contact",load_frame,BAT,Delivery.PLANT,2.4)
     else:
         var pose := swing_pose(time)
-        if unwind.draw(self,BAT,time,meeting,caught_at,swinging,contact):
-            pass
+        if pose.sheet=="follow":
+            unwind.draw(self,BAT,pose.since,pose.recovery)
         elif pose.sheet=="contact" and pose.frame==7:
             sweep.draw(self,BAT,Delivery.PLANT,2.4,pose.phase)
-        elif pose.sheet=="reset":
-            motion.reset_after_contact(self,BAT,pose.phase)
-        elif pose.sheet=="balance":
-            motion.recover(self,BAT,pose.phase)
+        elif pose.frame==6:
+            unwind.drive(self,BAT,pose.drive)
         else:
             cel(pose.sheet,pose.frame,BAT,Delivery.PLANT,2.4)
     draw_receive(time-caught_at)
@@ -452,22 +505,29 @@ func _draw():
     if time>=-.033 and time<Delivery.HANDOFF:
         grip.draw(self,time)
     draw_rect(Rect2(0,0,1280,44),BLUE)
-    label(28,31,"DIAMOND  RUSH",30,GOLD)
-    label(318,31,("T  %+.4f" % time) if paused else "BULLPEN    /    %02d" % (kind+1),21,Color.WHITE)
+    label(28,31,"10-PITCH  CUP" if challenge else "DIAMOND  RUSH",30,GOLD)
+    label(318,31,("T  %+.4f" % time) if paused else ("PITCH    %02d / 10" if challenge else "BULLPEN    /    %02d") % (kind+1),21,Color.WHITE)
     var glove_status := "MITT  LOCKED" if playing else "A / D   MITT"
     if time>=caught_at and not contact:
         glove_status = "SECURED" if secured else "MISSED CATCH"
     label(560,31,glove_status,19,Color.WHITE if secured or time<caught_at else GOLD)
-    label(770,31,result,26,GOLD)
+    label(770,31,("EXIT  %d km/h" % exit_speed) if contact else result,26,GOLD)
     label(1098,31,"%s km/h" % Flight.SPEED[kind],26,Color.WHITE)
     draw_rect(Rect2(0,646,1280,74),BLUE)
-    label(32,692,"C    PITCH   %02d / 10" % (kind+1),21,Color.WHITE)
-    label(375,693,"SPACE    /    "+("START" if not playing else ("SWING" if time<meeting and swinging==INF else "FOLLOW")),26,GOLD)
+    label(32,692,"C    FREE PLAY" if challenge else "C    PITCH   %02d / 10" % (kind+1),21,Color.WHITE)
+    label(375,693,"SPACE    /    "+prompt(),26,GOLD)
+    if playing and time>=0 and time<meeting and swinging==INF:
+        var start:=1.0-.226*.6/meeting
+        var stop:=1.0-.042*.6/meeting
+        draw_rect(Rect2(375,706,320,6),Color("375266"))
+        draw_rect(Rect2(375+320*start,706,320*(stop-start),6),Color("5fe5c2"))
+        draw_rect(Rect2(372+320*time/meeting,702,6,14),Color.WHITE)
     draw_rect(Rect2(816,661,150,44),Color("1d4052"))
     label(829,690,"M   "+(("%d%%" % roundi(level*100)) if level>0 else "MUTE"),21,Color("a6f5d8") if level>0 else GOLD)
     label(1020,692,"S    SPEED   %s×" % slow,21,Color.WHITE)
 
     draw_controls()
+    draw_round()
     draw_rect(Rect2(1056,52,215,47),BLUE)
     label(1080,83,"G   FIELDING",22,GOLD)
 

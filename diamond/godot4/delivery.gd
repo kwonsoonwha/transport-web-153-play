@@ -8,12 +8,9 @@ var torso_b: Texture2D
 var forearm: Texture2D
 var cleat: Texture2D
 var fingers
-var grip: Texture2D
 var balance: Texture2D
 var finish: Texture2D
 var back_foot: Texture2D
-var barrel: Texture2D
-var knob: Texture2D
 var lead_a: Texture2D
 var lead_b: Texture2D
 var trail_a: Texture2D
@@ -86,7 +83,7 @@ func _init(p:Image,m:Image,bat:Image):
     var belt := m.get_region(Rect2i(4*256,0,256,256))
     forearm = cut(standing,[Vector2(84,99),Vector2(94,99),Vector2(108,103),Vector2(108,114),Vector2(84,114)],false)
     cleat = cut(body,[Vector2(64,140),Vector2(94,140),Vector2(108,156),Vector2(110,173),Vector2(65,176)],true)
-    grip = cut(body,[Vector2(30,93),Vector2(82,105),Vector2(100,111),Vector2(114,112),Vector2(121,109),Vector2(131,113),Vector2(198,122),Vector2(197,145),Vector2(131,129),Vector2(120,129),Vector2(97,124),Vector2(29,108)],true)
+    cut(body,[Vector2(30,93),Vector2(82,105),Vector2(100,111),Vector2(114,112),Vector2(121,109),Vector2(131,113),Vector2(198,122),Vector2(197,145),Vector2(131,129),Vector2(120,129),Vector2(97,124),Vector2(29,108)],true)
     # The belt is occluded in the balance cel. Reuse the adjacent upright cel
     # under the wrists, retaining both uniform outlines as the handle rises.
     for y in range(112,130):
@@ -99,16 +96,9 @@ func _init(p:Image,m:Image,bat:Image):
                 body.set_pixel(x,y,Color.TRANSPARENT)
     balance = ImageTexture.create_from_image(body)
     var back := bat.get_region(Rect2i(8*256,0,256,256))
-    # The bat runs behind the shoulders in the finish cel. Keep the two visible
-    # ends on the same shaft and rotate behind the jersey, not over the face.
-    # Extend the originally occluded section under the shoulder from the same
-    # wood grain. It stays behind the sleeve at every angle of the follow-through.
-    var wood := Image.create(256,256,false,Image.FORMAT_RGBA8)
-    wood.blit_rect(back,Rect2i(149,85,25,13),Vector2i(149,85))
-    wood.blit_rect(back,Rect2i(149,85,14,13),Vector2i(135,85))
-    barrel = ImageTexture.create_from_image(wood)
     back.fill_rect(Rect2i(149,85,25,13),Color.TRANSPARENT)
-    knob = cut(back,[Vector2(60,82),Vector2(92,82),Vector2(89,102),Vector2(103,113),Vector2(81,121),Vector2(62,107)],true)
+    cut(back,[Vector2(60,82),Vector2(92,82),Vector2(89,102),Vector2(103,113),Vector2(81,121),Vector2(62,107)],true)
+    back.fill_rect(Rect2i(64,110,34,11),Color.TRANSPARENT)
     back_foot = cut(back,[Vector2(48,127),Vector2(94,127),Vector2(112,141),Vector2(92,160),Vector2(82,203),Vector2(47,203)],true)
     finish = ImageTexture.create_from_image(back)
 
@@ -179,14 +169,7 @@ func deliver(canvas:Node2D,t:float):
     limb(canvas,fore,ELBOW,FIST,joint,wrist_path(t))
     canvas.draw_set_transform(Vector2.ZERO)
 
-# Scale along the painted handle, preserving the vertical cut at x=99.
-# A horizontal-only scale kinks the knob when it is nearly end-on.
-static func handle_projection(land:float)->Transform2D:
-    var length := 1.0-.86*land
-    var slope := 15.0/67.0
-    return Transform2D(Vector2(length,(length-1.0)*slope),Vector2.DOWN,Vector2.ZERO)
-
-func recover(canvas:Node2D,feet:Vector2,u:float):
+func recover(canvas:Node2D,feet:Vector2,u:float,center:Vector2):
     # The rear foot is off the dirt. Brake the barrel, then lift it with the wrists.
     var plant_knee := Vector2(106,158)
     var bend := smoothstep(.29,.97,u)
@@ -195,41 +178,9 @@ func recover(canvas:Node2D,feet:Vector2,u:float):
     canvas.draw_texture(cleat,-plant_knee)
     canvas.draw_set_transform(feet,0,Vector2.ONE*2.4)
     canvas.draw_texture(balance,-PLANT)
-    var brake := smoothstep(0,.42,u)
-    var up := smoothstep(.35,1,u)
-    var center := HANDLE+Vector2(2*up,3*brake-9*up)
-    var angle := .092*brake-.78*up
     var elbow := Vector2(89,103)
-    var wrist := center+Vector2(-8,-1).rotated(angle)
+    var wrist := center+Vector2(-8,-1)
     var axis := wrist-elbow
     canvas.draw_set_transform(feet+(elbow-PLANT)*2.4,axis.angle()-.32,Vector2(2.4*axis.length()/17,2.4))
     canvas.draw_texture(forearm,Vector2(-89,-104))
-    canvas.draw_set_transform(feet+(center-PLANT)*2.4,angle,Vector2.ONE*2.4)
-    # The long handle in miss 8 turns towards the lens before it comes
-    # up. Project the wood along the shaft while the fingers wrap around it.
-    var split := Vector2(99,116)
-    var joint := feet+(center-PLANT+(split-HANDLE).rotated(angle))*2.4
-    var barrel := Rect2(99,80,112,75)
-    var pivot:=Transform2D(angle,Vector2.ONE*2.4,0,feet+(center-PLANT)*2.4)
-    fingers.draw(canvas,grip,8,pivot*Transform2D(0,-HANDLE),barrel)
-    var knob := Rect2(25,82,74,55)
-    var root := Transform2D(angle,Vector2.ONE*2.4,0,joint)
-    canvas.draw_set_transform_matrix(root*handle_projection(land))
-    canvas.draw_texture_rect_region(grip,Rect2(knob.position-split,knob.size),knob)
-    canvas.draw_set_transform(Vector2.ZERO)
-
-func reset_after_contact(canvas:Node2D,feet:Vector2,u:float):
-    # Watch the ball first. Bring the trailing foot under the hips as
-    # the bat rises clear of the catcher.
-    var lift := smoothstep(0,.94,u)
-    var step_in := smoothstep(.11,1,u)
-    var foot_hinge := Vector2(100,136)
-    canvas.draw_set_transform(feet+(foot_hinge-PLANT-Vector2(0,7*step_in+3*sin(PI*step_in)))*2.4,-.50*step_in,Vector2.ONE*2.4)
-    canvas.draw_texture(back_foot,-foot_hinge)
-    var pivot := Vector2(118,91)
-    canvas.draw_set_transform(feet+(pivot-PLANT+Vector2(2,4)*lift)*2.4,-.45*lift,Vector2.ONE*2.4)
-    canvas.draw_texture(knob,-pivot)
-    canvas.draw_texture(barrel,-pivot)
-    canvas.draw_set_transform(feet,0,Vector2.ONE*2.4)
-    canvas.draw_texture(finish,-PLANT)
     canvas.draw_set_transform(Vector2.ZERO)

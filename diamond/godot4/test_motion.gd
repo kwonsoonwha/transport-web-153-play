@@ -49,16 +49,26 @@ func run():
                 var state:String=pose.sheet+str(pose.get("frame",""))
                 if phases.is_empty() or phases[-1]!=state:phases.append(state)
                 if state=="contact7":across+=1
-                if state=="contact8":held+=1
+                if state=="follow":
+                    held+=1
+                    if pose.recovery>=0:check(g.time>=g.caught_at+.075,"early return")
                 if before < g.meeting and g.time>=g.meeting:
                     plate=g.swing_pose(g.meeting)
-                if pose.sheet=="balance":
-                    check(g.time>=g.caught_at+.075,"bat back before ball passes")
             check(plate.get("frame",-1)==7 if g.contact else plate.get("frame",-1)!=7,"wrong pose at crossing")
             check(across>=4 and held>=10,"missing swing")
-            var expected := ["contact4","contact5","contact6","contact7","contact8","miss6","miss7","balance","miss3","miss4","contact0"]
-            if g.contact:expected=["contact4","contact5","contact6","contact7","contact8","reset","miss3","miss4","contact0"]
+            var expected := ["contact4","contact5","contact6","contact7","follow","contact0"]
             check(phases==expected,"poses "+str(phases))
             checks+=1
+    g.new_round(true)
+    for i in 10:
+        g.fire()
+        check(g.kind==i and g.prompt()=="WAIT","wrong pitch or prompt")
+        while g.time<g.meeting-.08:g.step(1.0/240)
+        if i%2==0:g.fire()
+        while g.playing:g.step(1.0/240)
+        check(g.results.size()==i+1 and (g.results[i]>0)==(i%2==0),"wrong round result")
+    check(g.prompt()=="RETRY","round end")
+    g.fire()
+    check(g.kind==0 and g.results.is_empty() and g.playing,"retry")
     print("swings=",checks," max wrist delta per tick=",peak," failures=",failures)
     quit(1 if failures else 0)
