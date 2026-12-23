@@ -75,11 +75,11 @@ static func elbow(grip:Vector2)->Vector2:
     return SHOULDER+Vector2(along,bend).rotated(axis.angle())
 
 static func fold(age:float,secured:bool)->Vector2:
-    var ready := 1.0-smoothstep(-.36,-.05,age)
+    var ready := 1.0-smoothstep(-.15,-.004,age)
     var pinch := smoothstep(.003,.086,age) if secured else 0.0
     var wrap := smoothstep(.014,.113,age) if secured else 0.0
     var give := smoothstep(.113,.245,age) if secured else 0.0
-    return Vector2(.105*ready+.36*pinch-.009*give,-.13*ready-.43*wrap+.012*give)
+    return Vector2(.24*ready+.36*pinch-.009*give,-.29*ready-.43*wrap+.012*give)
 
 func render(c:Node2D,camera:Transform2D,hand:Transform2D,age:float,secured:bool,ball:Vector2):
     var brace := smoothstep(-.145,-.018,age)-smoothstep(.055,.3,age)

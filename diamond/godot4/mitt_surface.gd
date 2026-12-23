@@ -1,6 +1,8 @@
 extends RefCounted
 # PixelLab catch #6. Opposing rolls share the same grid as the web and
 # heel. Mesh coordinates are in local sprite pixels, origin at the pocket.
+const Hand = preload("res://hand_rig.gd")
+var hand := Hand.new()
 const N := 25
 const HALF := 7.5
 var points := PackedVector2Array()
@@ -32,33 +34,47 @@ func shape(fold:Vector2,age:float,secured:bool):
     last=state
     var fingers := fold.x/.36
     var thumb := -fold.y/.43
-    # The little finger leads. The index side catches up near full grip.
-    var lead := fingers*(1.0-fingers)
-    var squeeze := (fingers+thumb)*.5
+    hand.pose(fingers,thumb)
+    var squeeze := (hand.grip[1]+hand.grip[4])*.5
+    var shifts := PackedVector3Array()
+    shifts.resize(5)
     for row in N:
         var y := (row-13)*1.7
         var heel := 1.0-smoothstep(3.0,11.9,y)
         var cup := 1.0-.16*smoothstep(4.0,15.0,-y)
-        var curl := smoothstep(1.0,17.0,-y)
+        for d in 5:
+            shifts[d]=hand.offset(d,y)
         for col in N:
             var k := row*N+col
             var x := (col-12)*1.5
             var w := absf(x)
-            var force := thumb if x>0 else fingers+lead*lerpf(-.34,.31,smoothstep(3,15,w))
+            # The four fingers support a common padded roll. Interpolate
+            # between adjacent chains and keep the web continuous at x=0.
+            var channel := clampf((x+15.0)/4.0,0,3)
+            var a := mini(2,int(channel))
+            var b := channel-a
+            var opposing := smoothstep(-3.0,6.0,x)
+            var move := shifts[a].lerp(shifts[a+1],b).lerp(shifts[4],opposing)
+            var flex := lerpf(hand.grip[a],hand.grip[a+1],b)
+            var force := lerpf(flex,hand.grip[4],opposing)
             var rim := minf(1,w/HALF)
             var pocket := 1.0-smoothstep(0,10,Vector2(x,y).length())
             var lip := 1.0-smoothstep(0,4,absf(w-HALF))
             # Inner edge travels farther than the thick outside padding.
             # The finger tips turn over the ball. The cuff stays planted.
-            var reach := rim*(1.0-.38*smoothstep(HALF,17,w))*cup
-            var dx := -signf(x)*7.18*reach*force
-            var dy := curl*(3.1*squeeze+1.55*force)+pressure*(1.65*pocket-.76*rim)
+            # The two inner rolls stop against the ball, while the
+            # outer contour follows the individual curled fingertips.
+            var outside := smoothstep(HALF,16.5,w)
+            var dx := -signf(x)*7.18*rim*cup*force*(1.0-.69*outside)
+            dx+=move.x*outside*(.79-.47*smoothstep(3,14,-y))
+            var web := smoothstep(1,16,-y)*squeeze*(3.6-.85*outside)
+            var dy := move.y*.52+web+pressure*(1.65*pocket-.76*rim)
             # The seam bows toward the thumb as the fingertips curl across
             # the upper half of the pocket. Keep both rims on the same curve.
             var v := y+heel*dy
             var bow := (1.7*cos(.22*(v+1.0))+.12*v)*squeeze*heel
             points[k]=Vector2(x+heel*dx+bow,v)
-            var light := 1.0+lip*(.075+force*.14)-pocket*(.39+pressure*.23)-.14*curl*force
+            var light := 1.0+lip*(.075+force*.14)-pocket*(.39+pressure*.23)-.022*move.z+.075*outside*force
             tint[k]=Color(light,light,light,1)
             # Keep the ball in front until it has actually entered. Both
             # padded edges use the same vertices as the underlying leather.
