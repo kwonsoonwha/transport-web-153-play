@@ -6,6 +6,8 @@ const HEEL := Vector2(60,126)
 const PLANT := Vector2(124,195)
 const NECK := Vector2(144,82)
 const ARM := Vector2(125,100)
+const ELBOW := Vector2(146,89)
+const WRIST := Vector2(135,95)
 const START := .18
 const END := 1.34
 
@@ -18,6 +20,8 @@ var shoe: Texture2D
 var thigh: Texture2D
 var fixed: Texture2D
 var glove: Texture2D
+var glove_arm: Texture2D
+var sleeve: Texture2D
 var front: Texture2D
 var left: Texture2D
 var right: Texture2D
@@ -48,14 +52,50 @@ func _init(sheet:Image):
         Vector2(160,110),Vector2(137,113),Vector2(132,106),Vector2(121,111),Vector2(119,121),Vector2(101,112)],false)
     cap = D.cut(ready,[Vector2(95,30),Vector2(128,30),Vector2(128,61),
         Vector2(112,68),Vector2(96,61)],true)
+    # Keep the original cuff and leather together. The bare forearm turns
+    # around the sleeve opening while the mitt turns around the cuff.
+    glove = D.cut(ready,[Vector2(107,90),Vector2(110,80),Vector2(112,80),
+        Vector2(113,75),Vector2(117,70),Vector2(124,70),Vector2(132,79),
+        Vector2(137,89),Vector2(140,91),Vector2(135,100),Vector2(125,102),
+        Vector2(110,95)],true)
+    glove_arm = D.cut(ready,[Vector2(134,100),Vector2(139,91),Vector2(145,88),
+        Vector2(150,85),Vector2(156,96),Vector2(152,107),Vector2(141,105)],true)
+    sleeve = D.cut(ready,[Vector2(130,74),Vector2(142,73),Vector2(153,82),
+        Vector2(150,91),Vector2(135,92),Vector2(131,78)],false)
+    # Restore the occluded jersey from the adjacent fabric of the same cel.
+    for y in range(70,102):
+        for x in range(107,131):
+            if ready.get_pixel(x,y).a<.5:
+                ready.set_pixel(x,y,ready.get_pixel(102+(x-107)%5,y))
     front = D.cut(ready,[Vector2(60,25),Vector2(158,25),Vector2(158,115),
         Vector2(86,115),Vector2(86,138),Vector2(60,138)],false)
     left = D.cut(ready,[Vector2(96,108),Vector2(119,108),Vector2(113,133),
         Vector2(99,169),Vector2(99,192),Vector2(66,192),Vector2(87,131)],false)
     right = D.cut(ready,[Vector2(112,108),Vector2(131,108),Vector2(158,190),
         Vector2(115,190),Vector2(111,131)],false)
-    glove = D.cut(ready,[Vector2(108,82),Vector2(119,70),Vector2(131,75),
-        Vector2(138,94),Vector2(130,102),Vector2(109,94)],false)
+
+func draw_glove(c:Node2D,t:float,hip:Vector2,shift:Vector2):
+    # Continue through the torso cel change. Rotation travels down the chain
+    # with a short delay from the elbow to the web of the glove.
+    var unfold := smoothstep(.49,.81,t)
+    var square := smoothstep(.81,.995,t)
+    var pivot := Vector2(112,110)
+    var opening := ((ELBOW-pivot)*Vector2(.69+.31*square,1)).rotated(.09*(1-square))
+    # At handoff the web stays by the leading shoulder. Keep the elbow
+    # outside the ribcage until the chest has turned toward the plate.
+    var tucked := hip+Vector2(39+3.5*sin(PI*turn(t)),-32+8*(1.0-turn(t)))
+    var elbow := tucked.lerp(pivot+shift+opening,unfold)
+    var fold := smoothstep(.49,.79,t)
+    var recoil := smoothstep(.79,1.10,t)
+    var flex := -.18-.35*fold+.53*recoil+.10*sin(PI*recoil)
+    var wrist := elbow+(WRIST-ELBOW).rotated(flex)
+    var lift := smoothstep(.84,1.19,t)
+    var roll := -.73-.34*smoothstep(.56,.84,t)+1.07*lift+.19*sin(PI*lift)
+    if t<.81:
+        var anchor := hip+Vector2(25-11*turn(t),-39)
+        D.limb(c,sleeve,ELBOW,Vector2(132,74),elbow,anchor)
+    D.pose(c,glove_arm,ELBOW,elbow,flex)
+    D.pose(c,glove,WRIST,wrist,roll)
 
 static func knee(t:float)->Vector2:
     var step := smoothstep(.21,.64,t)
@@ -104,8 +144,7 @@ func draw(c:Node2D,t:float):
         c.draw_set_transform(D.MOUND+(waist-D.PIVOT)*D.SCALE,.35*(1-square),
             Vector2(.61+.52*square,1.04)*D.SCALE)
         c.draw_texture(shirt,-Vector2(115,113))
-        var tuck := smoothstep(.51,.814,t)
-        D.pose(c,glove,Vector2(123,86),hip+Vector2(13+11*sin(PI*tuck),-23-3*tuck),-.75*(1-tuck))
+        draw_glove(c,t,hip,shift)
         D.pose(c,chest,HIP,hip,lean)
         D.pose(c,arm,ARM,shoulder,lean+1.77*smoothstep(.235,.817,t))
     else:
@@ -114,6 +153,7 @@ func draw(c:Node2D,t:float):
         c.draw_set_transform(D.MOUND+(pivot+shift-D.PIVOT)*D.SCALE,.09*(1-open),
             Vector2(.69+.31*open,1)*D.SCALE)
         c.draw_texture(front,-pivot)
+        draw_glove(c,t,hip,shift)
     if t<.93:
         var settle := smoothstep(.76,.93,t)
         D.pose(c,head,NECK,neck.lerp(Vector2(112,62)+shift,settle),-.105*rise)

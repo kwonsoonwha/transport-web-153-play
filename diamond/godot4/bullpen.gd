@@ -351,14 +351,7 @@ func _draw():
             motion.recover(self,BAT,pose.phase)
         else:
             cel(pose.sheet,pose.frame,BAT,Delivery.PLANT,2.4)
-    var reach:=smoothstep(meeting-.16,meeting-.07,time)
-    var glove_frame:=clampi(int((time+W)*7),0,5)
-    if reach>.24:glove_frame=6
-    var age := time-caught_at
-    if glove_frame==6:
-        draw_receive(age)
-    else:
-        cel("catch",glove_frame,pocket(),OPEN,GLOVE_SCALE,true)
+    draw_receive(time-caught_at)
     if i==8 and time<0:draw_ball(ARM,4.7)
     if time>=0 and (contact or time<caught_at):
         draw_ball(ball_at(time),clampf(4.7+flight*8.3 if not contact else 13/(1+.076*hit.pos.y),2,13))

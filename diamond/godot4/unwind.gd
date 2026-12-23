@@ -18,8 +18,28 @@ var plant:Texture2D
 var bat:Texture2D
 var sleeve:Texture2D
 var camera:Transform2D
+var ready:Texture2D
+var ready_grip:Texture2D
+var ready_arm:Texture2D
+var upright:Texture2D
+var standing:Texture2D
+var collar:Texture2D
+var chest:Texture2D
+const REST := Vector2(137,91)
 
 func _init(contact:Image,miss:Image):
+    # Keep both gloves, handle, barrel and end cap in a single local frame.
+    var stance := contact.get_region(Rect2i(0,0,256,256))
+    ready_grip = D.cut(stance,[Vector2(33,29),Vector2(53,29),Vector2(94,61),Vector2(116,75),Vector2(128,81),Vector2(133,81),Vector2(153,91),Vector2(165,93),Vector2(164,108),Vector2(149,106),Vector2(147,100),Vector2(137,104),Vector2(134,98),Vector2(127,92),Vector2(118,84),Vector2(32,47)],true)
+    ready_arm = D.cut(stance,[Vector2(99,101),Vector2(109,96),Vector2(124,100),Vector2(134,95),Vector2(139,104),Vector2(134,110),Vector2(113,115),Vector2(103,110)],false)
+    stance.fill_rect(Rect2i(130,89,35,28),Color.TRANSPARENT)
+    stance.fill_rect(Rect2i(134,81,55,9),Color.TRANSPARENT)
+    ready = ImageTexture.create_from_image(stance)
+    var straight := miss.get_region(Rect2i(3*256,0,256,256))
+    standing = D.cut(straight,[Vector2(83,132),Vector2(97,132),Vector2(111,119),Vector2(134,119),Vector2(151,155),Vector2(151,201),Vector2(83,201)],false)
+    collar = D.cut(straight,[Vector2(104,69),Vector2(123,72),Vector2(133,83),Vector2(133,99),Vector2(104,98)],false)
+    chest = D.cut(straight,[Vector2(100,82),Vector2(127,85),Vector2(128,100),Vector2(99,100)],false)
+    upright = D.cut(straight,[Vector2(78,30),Vector2(147,30),Vector2(147,82),Vector2(139,91),Vector2(124,101),Vector2(112,103),Vector2(106,114),Vector2(82,115)],false)
     var back := contact.get_region(Rect2i(8*256,0,256,256))
     var arm := miss.get_region(Rect2i(7*256,0,256,256))
     hem = D.cut(back,[Vector2(104,108),Vector2(132,108),Vector2(132,124),Vector2(104,124)],false)
@@ -58,13 +78,40 @@ func hands(c:Node2D,p:Vector2,a:float,reach:float,turn:float):
         c.draw_set_transform_matrix(axis*Transform2D(0,Vector2(scale_x,1),0,pivot-GRIP))
         c.draw_texture_rect_region(bat,Rect2(part.position-pivot,part.size),part)
 
+func return_to_stance(c:Node2D,u:float):
+    # The hands rise before the barrel rolls over the shoulder.
+    var turn := smoothstep(.06,.88,u)
+    var lift := smoothstep(0,.9,u)
+    var p := Vector2(116,113).lerp(REST,lift)+Vector2(6,1)*sin(PI*u)
+    var angle := 2.16*(1.0-smoothstep(0,1,u))
+    if u<.46:
+        pose(c,standing,BELT,BELT)
+        pose(c,chest,Vector2(113,91),Vector2(114,110))
+        pose(c,chest,Vector2(113,91),Vector2(119,103))
+        pose(c,waist,BELT,BELT)
+        pose(c,upright,BELT,BELT+Vector2(3*turn,0),.09*turn)
+    else:
+        pose(c,collar,BELT,BELT+Vector2(-2,1),-.09*(1-turn))
+        pose(c,ready,BELT,BELT,-.09*(1-turn))
+    var pivot := Vector2(106,105)
+    var elbow := Vector2(90,107).lerp(pivot,turn)
+    var wrist := p+Vector2(-4,8).rotated(angle*.35)
+    var axis := wrist-elbow
+    pose(c,ready_arm,pivot,elbow,axis.angle()+.22,axis.length()/27.66)
+    pose(c,ready_grip,REST,p,angle)
+    c.draw_set_transform(Vector2.ZERO)
+
 func draw(c:Node2D,feet:Vector2,t:float,meeting:float,caught:float,swung:float,contact:bool)->bool:
     if contact:return false
     var lead := (meeting-swung)/.6
     var timed := absf(lead-.134)<.092
     var elapsed := (minf(t,meeting)-swung)/.6+maxf(0,t-meeting)
     var recovery := minf(elapsed-(lead+.32 if timed else .299),t-caught-.075)
-    if recovery<0 or recovery>=.406:return false
+    if recovery<0 or recovery>=.684:return false
+    if recovery>=.406:
+        camera = Transform2D(0,Vector2.ONE*2.4,0,feet-D.PLANT*2.4)
+        return_to_stance(c,(recovery-.406)/.278)
+        return true
     if recovery>=TURN:
         c.motion.recover(c,feet,(recovery-TURN)/(.406-TURN))
         return true
