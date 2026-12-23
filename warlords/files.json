@@ -12,10 +12,10 @@
   "commit": "dc86ce2ff25ee8abba26daf459a00dd339e6b18e"
  },
  "game": {
-  "name": "game-2400b9bc92.pck",
-  "size": 4881300,
-  "sha256": "2400b9bc92222866f6289dff99b91ecb77963758abb8f612ae65d40dae9f2c35",
-  "commit": "cd3ced4f69dcd6a7fb324fc4fc64a225befc3ebf"
+  "name": "game-d203622347.pck",
+  "size": 4891828,
+  "sha256": "d2036223474fffb2c22f03524cbeb5d6abb05d5ce15fbb9ee3f02539f868748a",
+  "commit": "e3c9f1409269166c2f000c636ec784ccc258cf6e"
  },
  "packs": {
   "hero_zhangfei": {
