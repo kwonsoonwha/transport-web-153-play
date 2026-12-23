@@ -12,10 +12,10 @@
   "commit": "dc86ce2ff25ee8abba26daf459a00dd339e6b18e"
  },
  "game": {
-  "name": "game-4c6dda6318.pck",
-  "size": 4724088,
-  "sha256": "4c6dda631881057a005bb089800a1a95ea54c1fea05533694d87b64b840900d3",
-  "commit": "f29ad1fcb09a1af994afff8896081d68ccc25ea7"
+  "name": "game-7b026fc7b7.pck",
+  "size": 4723928,
+  "sha256": "7b026fc7b79bc6f240a3fad1d3359729f03b9c7e50172122b8f7c56260445dcc",
+  "commit": "4b4396bd801f8e62bf76a7624227735e0260f5a8"
  },
  "packs": {
   "hero_sunshangxiang": {
