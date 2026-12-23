@@ -82,14 +82,30 @@
     }catch(error){console.warn(g.id,error);}
     fallback();
   }
+  function hasChallenge(g){
+    return g.id==='diamond' && !!localURL(g.challenge?.url);
+  }
+  function modeLinks(g){
+    if(!hasChallenge(g))return launch(g);
+    const pair=make('div','diamond-modes');
+    pair.append(launch(g),launch(g,'launch challenge'));
+    return pair;
+  }
   function launch(g,cls='launch') {
     const a=make('a',cls);
-    a.href=localURL(g.url);
+    const extra=cls==='launch challenge', mode=extra?g.challenge:g;
+    const name=hasChallenge(g)?(extra?mode.genre:'정규 경기'):'시작';
+    a.href=localURL(mode.url);
     a.target='_blank';
     a.rel='noopener';
-    a.setAttribute('aria-label',g.title+' 시작 (새 탭)');
+    a.setAttribute('aria-label',g.title+' '+name+' (새 탭)');
     if(cls==='poster')poster(a,g);
-    else {a.innerHTML=icon('play');a.append('시작');}
+    else if(hasChallenge(g)){
+      const label=make('span');
+      label.innerHTML=icon('play');
+      label.append(name);
+      a.append(label,make('small','','v'+mode.version));
+    }else {a.innerHTML=icon('play');a.append('시작');}
     function record(e) {
       if(e.type==='auxclick' && e.button!==1)return;
       history.launched(g.id);
@@ -123,6 +139,10 @@
     card.dataset.id=g.id;
     const title=make('span','title'), details=make('span','detail','정보');
     title.append(make('h2','',g.title),make('span','version',g.version?(/^\d/.test(g.version)?'v':'')+g.version:''));
+    if(hasChallenge(g)){
+      card.classList.add('diamond-card');
+      title.querySelector('.version').remove();
+    }
     details.insertAdjacentHTML('beforeend',icon('more'));
     const row=facts(g);
     row.append(details);
@@ -131,18 +151,18 @@
     about.onclick=()=>{
       selected=g;
       $('detailTitle').textContent=g.title;
-      $('actions').replaceChildren(star(g),launch(g));
+      $('actions').replaceChildren(star(g),modeLinks(g));
       describe(g);
       dialog.showModal();
       dialog.scrollTop=0;
     };
-    info.append(about,launch(g));
+    info.append(about,modeLinks(g));
     card.append(launch(g,'poster'),make('span','num',String(g.number||games.indexOf(g)+1).padStart(2,'0')),star(g),info);
     cache.set(g.id,card);
     return card;
   }
   function describe(g){
-    const body=$('body'), row=facts(g), stats=make('div','stat');
+    const body=dialog.querySelector('#body'), row=facts(g), stats=make('div','stat');
     if(g.version)row.append(make('span','','버전 '+g.version));
     body.replaceChildren(row,make('p','',g.description),stats);
     function stat(label,value){
@@ -156,7 +176,13 @@
     if(Array.isArray(g.controls)&&g.controls.length){
       const keys=make('dl');
       for(const [label,text] of g.controls)keys.append(make('dt','',label),make('dd','',text));
-      body.append(make('h3','','조작 방법'),keys);
+      body.append(make('h3','',hasChallenge(g)?'정규 경기 조작 방법':'조작 방법'),keys);
+    }
+    if(hasChallenge(g)){
+      const p=g.challenge, keys=make('dl');
+      for(const [label,text] of p.controls)keys.append(make('dt','',label),make('dd','',text));
+      body.prepend(make('h3','','정규 경기'));
+      body.append(make('h3','',p.genre+' · v'+p.version),make('p','',p.description),keys);
     }
     syncStar($('actions').querySelector('.favorite'),g);
   }
@@ -170,7 +196,7 @@
   function refresh(){
     if(!games)return;
     const query=normalize($('search').value),recent=history.recent();
-    let rows=games.filter(g=>normalize([g.title,g.genre,g.id].join(' ')).includes(query));
+    let rows=games.filter(g=>normalize([g.title,g.genre,g.id,hasChallenge(g)?'정규 경기 10구 도전 타격 Godot 4':''].join(' ')).includes(query));
     if(filter==='favorite')rows=rows.filter(g=>history.favorite(g.id));
     if(filter==='recent')rows=rows.filter(g=>recent.includes(g.id)).sort((a,b)=>recent.indexOf(a.id)-recent.indexOf(b.id));
     $('count').textContent=rows.length+'개';

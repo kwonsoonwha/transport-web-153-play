@@ -120,6 +120,28 @@ dt{color:var(--mint);font-weight:800}dd{color:#dce9f4}
 }
 @media(max-width:375px){#shelf:not(.compact){grid-template-columns:1fr}.about{flex-basis:55%}.filter{gap:12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* 8번 카드와 야구 상세 화면 */
+.diamond-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
+.diamond-modes .launch{flex-direction:column;gap:0;min-height:53px;padding:5px 3px;letter-spacing:-.03em}
+.diamond-modes .launch span{display:flex;align-items:center;gap:5px}
+.diamond-modes .launch small{font-size:11px;font-weight:600;letter-spacing:0;line-height:1.4}
+.diamond-modes .challenge{background:#253f59;border:1px solid #49647f;color:#eef7ff}
+.diamond-modes .challenge small{color:#bed6ec}
+.diamond-modes .challenge:hover{background:#315471}
+.actions .diamond-modes{flex:1}
+#shelf:not(.compact) .diamond-card .info{display:grid;grid-template-columns:minmax(0,1fr)}
+.compact .diamond-card .diamond-modes{width:clamp(235px,24vw,310px)}
+@media(max-width:680px){
+ .compact .diamond-card .info{display:grid;grid-template-columns:minmax(0,1fr)}
+ .compact .diamond-card .diamond-modes{width:auto}
+ .diamond-modes .launch{font-size:13px}
+ .diamond-modes .launch small{font-size:10px}
+}
+@media(min-width:376px) and (max-width:500px){
+ #shelf:not(.compact) .diamond-card .diamond-modes{grid-template-columns:1fr;gap:5px}
+ #shelf:not(.compact) .diamond-card .launch{min-height:46px}
+}
 </style>
 </head>
 <body>
@@ -207,4 +229,4 @@ dt{color:var(--mint);font-weight:800}dd{color:#dce9f4}
   <path d="M71-1 91-3 100 11 78 10Z" fill="#ff8238" stroke="none"/>
  </g>
 </svg>
-</template><script src="history.js?v=201"></script><script src="covers.js?v=201"></script><script src="../emberfall/realm.js?v=100"></script><script src="../emberfall/figures.js?v=100"></script><script src="lobby.js?v=201"></script></body></html>
+</template><script src="history.js?v=201"></script><script src="covers.js?v=201"></script><script src="../emberfall/realm.js?v=100"></script><script src="../emberfall/figures.js?v=100"></script><script src="lobby.js?v=296"></script></body></html>
