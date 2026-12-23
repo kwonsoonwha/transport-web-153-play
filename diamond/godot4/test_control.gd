@@ -104,6 +104,14 @@ func _init():
     p.winning_run=1
     complete(p)
     check(p.homer and p.runs==4,"walk-off slam counts all")
+    for pace in [.239,.305]:
+        p=play(Vector3(22,24,0),false,[null,null,MID],2)
+        p.race[-1].pace=pace
+        p.command_run(true)
+        complete(p)
+        print("third out at home ",p.result," ",p.race[-1].progress)
+        check(p.outs==1 and p.runs==0 and p.race[0].out,"tag at home ends inning")
+        check(p.result==("FIELDER'S CHOICE" if pace<.25 else "SINGLE + TAG OUT") and p.is_hit==(pace>.25),"credit reached base only")
     var rng:=RandomNumberGenerator.new()
     rng.seed=300
     for i in 300:

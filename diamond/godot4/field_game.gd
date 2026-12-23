@@ -279,10 +279,14 @@ func _finish():
         is_hit=true
         result=["","SINGLE","DOUBLE","TRIPLE"][clampi(floori(race[-1].progress),1,3)]+" + TAG OUT"
     elif race[-1].out:result="GROUND OUT"
-    elif outs>0 and ground_out:result="FIELDER'S CHOICE"
+    elif outs>0 and (ground_out or race[-1].progress<1.0):
+        result="FIELDER'S CHOICE"
     else:
-        is_hit=true
-        result=["","SINGLE","DOUBLE","TRIPLE","HOME RUN"][race[-1].goal]
+        # A third-out tag can end play between bases. A target isn't a hit.
+        var touched:=clampi(floori(race[-1].progress),0,4)
+        is_hit=touched>0
+        result=["NO HIT","SINGLE","DOUBLE","TRIPLE","HOME RUN"][touched]
+        if outs>0:result+=" + TAG OUT"
 
 func _active()->bool:
     for r in race:
