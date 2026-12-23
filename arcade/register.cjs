@@ -24,10 +24,14 @@ if(id!=='--check'){
  const dir=path.join(root,id);
  requireOk(fs.existsSync(path.join(dir,'index.html')),'실행 화면이 없습니다.');
  settingsCheck(id,dir);
- const {title,version,genre,players,description,controls,cover}=read(path.join(dir,'game.json'));
+ const meta=read(path.join(dir,'game.json'));
+ // 8번의 연습판과 정규 경기는 같은 카드에서 제공한다.
+ const practice=id==='diamond' ? meta.practice : null;
+ if(practice)requireOk(/^[a-f0-9]{7,40}$/.test(practice.build)&&fs.existsSync(path.join(dir,'practice',practice.build,'index.html')),'야구 연습판 빌드 확인 필요');
+ const {title,version,genre,players,description,controls,cover}=practice ? {...meta,...practice} : meta;
  const i=data.findIndex(x=>x.id===id);
  const number=i<0?Math.max(0,...data.map(g=>g.number))+1:data[i].number;
- const url='../'+id+'/?v='+encodeURIComponent(version);
+ const url='../'+id+(practice?'/practice/'+practice.build:'')+'/?v='+encodeURIComponent(version);
  const entry={number,id,title,version,genre,players,url,description,controls,cover};
  if(i<0)data.push(entry);else data[i]=entry;
 }
