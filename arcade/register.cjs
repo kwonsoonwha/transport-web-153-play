@@ -25,17 +25,17 @@ if(id!=='--check'){
  requireOk(fs.existsSync(path.join(dir,'index.html')),'실행 화면이 없습니다.');
  settingsCheck(id,dir);
  const meta=read(path.join(dir,'game.json'));
- // 8번 정규 경기와 Godot 4 도전을 같은 카드에서 제공한다.
- const practice=id==='diamond' ? meta.practice : null;
- if(practice)requireOk(/^[a-f0-9]{7,40}$/.test(practice.build)&&fs.existsSync(path.join(dir,'practice',practice.build,'index.html')),'야구 연습판 빌드 확인 필요');
+ // 8번 기존 경기와 Godot 4 경기을 같은 카드에서 제공한다.
+ const match=id==='diamond' ? meta.match : null;
+ if(match)requireOk(/^[a-f0-9]{7,40}$/.test(match.build)&&fs.existsSync(path.join(dir,'match',match.build,'index.html')),'야구 경기 빌드 확인 필요');
  const {title,version,genre,players,description,controls,cover}=meta;
  const i=data.findIndex(x=>x.id===id);
  const number=i<0?Math.max(0,...data.map(g=>g.number))+1:data[i].number;
  const url='../'+id+'/?v='+encodeURIComponent(version);
  const entry={number,id,title,version,genre,players,url,description,controls,cover};
- if(practice){
-  const {build,...challenge}=practice;
-  entry.challenge={...challenge,url:'../diamond/practice/'+build+'/?v='+encodeURIComponent(practice.version)};
+ if(match){
+  const {build,...matchMode}=match;
+  entry.matchMode={...matchMode,url:'../diamond/match/'+build+'/?v='+encodeURIComponent(match.version)};
  }
  if(i<0)data.push(entry);else data[i]=entry;
 }
@@ -43,10 +43,10 @@ for(const key of ['id','number','url']){
  requireOk(new Set(data.map(g=>g[key])).size===data.length,key+' 중복');
 }
 for(const g of data){
- if(g.id==='diamond'&&g.challenge){
-  const p=g.challenge;
+ if(g.id==='diamond'&&g.matchMode){
+  const p=g.matchMode;
   requireOk(p.version&&p.genre&&p.description&&Array.isArray(p.controls)&&p.controls.length&&
-   /^\.\.\/diamond\/practice\/[a-f0-9]{7,40}\/\?v=/.test(p.url)&&p.url.endsWith('?v='+encodeURIComponent(p.version)), '야구 도전 버전과 조작법 확인 필요');
+   /^\.\.\/diamond\/match\/[a-f0-9]{7,40}\/\?v=/.test(p.url)&&p.url.endsWith('?v='+encodeURIComponent(p.version)), '야구 경기 버전과 조작법 확인 필요');
  }
  requireOk(valid(g.id)&&Number.isInteger(g.number)&&g.number>0,g.id+' 번호 오류');
  for(const key of ['title','genre','players','version','description','url'])requireOk(typeof g[key]==='string'&&g[key].trim(),g.id+' '+key+' 누락');
