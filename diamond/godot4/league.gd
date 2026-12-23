@@ -337,6 +337,9 @@ func render(c):
     elif phase=="field":
         pitch_type="EXIT    %d km/h" % c.exit_speed
         message="BALL IN PLAY"
+        if field.tag_started>=0:
+            message="TAG UP"
+            if field.towards>0:message+="   /   "+["","1B","2B","3B","HOME"][field.towards]
         controls="AUTO DEFENSE    /    ARROWS OR TAP A BASE TO THROW" if side==1 else "RUNNERS IN MOTION"
         if side==1:buttons(c,["1B","2B","3B","HOME"],-1)
     elif phase=="ready":

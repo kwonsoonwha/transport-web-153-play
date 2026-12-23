@@ -44,6 +44,7 @@ var elapsed:=0.0
 var trail:Array[Vector3]=[]
 var ground_out:=false
 var was_fly:=false
+var tag_started:=-1.0
 var fair_past_bag:=false
 var home_time:=0.0
 
@@ -166,13 +167,45 @@ func _commit():
         if r.progress<r.goal:r.arrived=-1.0
         if r.goal!=4:ahead=r.goal
 
+# Approximate loss of horizontal speed on long arcing throws. A single
+# flight time drives both defensive estimates and the ball on screen.
+func _throw_seconds(distance:float)->float:
+    var travel:=distance/(36.0*skill)
+    return travel*(1.0+maxf(0.0,distance-40.0)*.003)
+
+# Occupied bases are held through the catch with fewer than two outs.
+# ETA only informs the decision. The throw and runner must still finish live.
+func _caught_fly():
+    was_fly=true
+    runs=0
+    race[-1].out=true
+    outs=1
+    if prior==2:
+        _finish()
+        return
+    var occupied:=5
+    for r in race:
+        if r.origin==0:continue
+        var next:int=r.origin+1
+        var throw_time:=.39+_throw_seconds(pos.distance_to(BAG[next]))
+        var run_time:float=.21+1.0/r.pace
+        # Be aggressive going home, conservative when advancing to a bag.
+        var risk:=.48 if next==4 else .18
+        if next<occupied and throw_time+risk>=run_time:
+            r.goal=next
+            tag_started=clock
+        occupied=r.goal
+    if tag_started<0:_finish()
+
 func _run(dt:float):
     var ahead:=5.0
+    var stride:=clampf((clock-.07)*1.6,0,1)
+    if tag_started>=0:stride=clampf((clock-tag_started-.06)/.30,0,1)
     for r in race:
         if r.out or r.scored:continue
         if r.progress<r.goal:
             var bound:=maxf(r.progress,minf(r.goal,ahead-.14))
-            r.progress=minf(bound,r.progress+r.pace*dt*clampf((clock-.07)*1.6,0,1))
+            r.progress=minf(bound,r.progress+r.pace*dt*stride)
             if r.progress>=r.goal:
                 r.arrived=clock
                 if r.goal==4:
@@ -189,7 +222,11 @@ func _finish():
     if prior+outs<3:
         for r in race:
             if not r.out and not r.scored:bases[r.goal-1]=r.who
-    if was_fly:result="FLY OUT"
+    if was_fly:
+        if outs>1:result="SAC FLY + TAG OUT" if runs else "DOUBLE PLAY"
+        elif runs:result="SAC FLY"
+        elif tag_started>=0:result="FLY OUT + ADVANCE"
+        else:result="FLY OUT"
     elif homer:
         result="HOME RUN"
         is_hit=true
@@ -220,7 +257,7 @@ func _target()->int:
         if r.out or r.progress>=r.goal:continue
         var b:int=r.goal
         var d:float=pos.distance_to(BAG[b])
-        var eta:=maxf(players[receiving[b]].distance_to(BAG[b])/speed(receiving[b]),d/(36*skill))+.17
+        var eta:=maxf(players[receiving[b]].distance_to(BAG[b])/speed(receiving[b]),_throw_seconds(d))+.17
         var margin:float=(b-r.progress)/r.pace-eta
         var value:float=b*.5+clampf(margin,-2,1)+(4 if margin>.03 else 0)
         if value>merit:
@@ -243,7 +280,7 @@ func _touch():
             outs+=1
             break
         # Stay on the bag with the ball until the arriving runner can be tagged.
-        if (r.goal-r.progress)/r.pace<.56:return
+        if (r.goal-r.progress)/r.pace<.56 or (was_fly and towards==4):return
     towards=0
     held=0.0
     if prior+outs>=3 or not _active():_finish()
@@ -275,7 +312,7 @@ func _relay(dt:float):
         if pos.distance_to(BAG[towards])<.05:_touch()
     elif held>.39 and players[receiving[towards]].distance_to(BAG[towards])<.05:
         launch=pos
-        flight_time=pos.distance_to(BAG[towards])/(36.0*skill)
+        flight_time=_throw_seconds(pos.distance_to(BAG[towards]))
         elapsed=0
         thrown=true
 
@@ -307,11 +344,7 @@ func _live(dt:float):
             return
         owner=k
         if not landed:
-            was_fly=true
-            runs=0
-            race[-1].out=true
-            outs=1
-            _finish()
+            _caught_fly()
         return
 
 func step(dt:float):
@@ -423,6 +456,9 @@ func draw(c):
         elif k==owner:
             var from_back:bool=towards>0 and BAG[towards].y>q.y
             frame=(11 if was_fly else 4) if held<.07 else 6
+            if was_fly and k!=handler and tag_started>=0:
+                # Keep the receiving glove low while the runner slides through.
+                frame=4 if done and outs>1 else 3 if held>.06 else 2
             if towards>0 and receiving[towards]!=owner:
                 frame=24+(4 if from_back else 0)+(3 if thrown else clampi(int((held-.18)*12),0,1))
         elif towards>0 and k==receiving[towards]:frame=10
@@ -430,7 +466,7 @@ func draw(c):
             Ground.patch(c,p,Vector2(h*.35,8),Color("ffc146bb"))
         _sprite(c,FIELD,Rect2(frame%8*144,int(frame/8)*144,144,144),p,h,moving[k].x<-.005)
     for r in race:
-        if r.scored:continue
+        if r.scored and (tag_started<0 or clock-r.arrived>.8):continue
         var prev:=mini(3,int(r.progress))
         var u:float=r.progress-prev
         var dir:Vector2=BAG[prev+1]-BAG[prev]
@@ -442,7 +478,7 @@ func draw(c):
             var left:bool=BAG[r.goal].x<BAG[r.goal-1].x
             _sprite(c,SLIDE,Rect2(index%4*256,int(index/4)*224,256,224),p+Vector2(1 if left else -1,0)*15,h,left)
         else:
-            var frame:=0 if r.progress==r.goal else 2+int(r.progress*48)%7
+            var frame:=0 if r.progress==r.goal or r.out or (tag_started>=0 and clock-tag_started<.06) else 2+int(r.progress*48)%7
             _sprite(c,RUN,Rect2(frame*256,0,256,256),p,h,dir.x<0)
     if home_time<.7:
         Ground.patch(c,screen(pos),Vector2(7,3.5),Color("0008199a"))
@@ -462,6 +498,7 @@ func draw(c):
     c.label(39,596,"%.0f m    /    %.1f s" % [depth,clock],22,Color.WHITE)
     var state:="IN FLIGHT" if not landed else "LIVE BALL"
     if owner>=0:state=TAG[owner]+"   /   "+("THROW %d" % towards if towards>0 else "FIELDING")
+    if was_fly and towards>0 and not thrown and receiving[towards]==owner:state=TAG[owner]+"  /  TAG"
     if homer:state="HOME RUN"
     if done:state=result
     c.label(33,629,state,16 if state.length()>14 else 20,GOLD)
