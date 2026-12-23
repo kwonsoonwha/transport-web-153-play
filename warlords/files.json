@@ -1,0 +1,21 @@
+{
+ "cdn": "https://cdn.jsdelivr.net/gh/kwonsoonwha/transport-web-153-play",
+ "engine": {
+  "name": "engine-882762a373.bin",
+  "size": 6420923,
+  "sha256": "882762a3739df23348c5e8bd500f4c8d34ae13f11f05e8c509900e95a21e07ac",
+  "pack": "lzma",
+  "raw": {
+   "size": 32012415,
+   "sha256": "ff9a6dd128625680e56144c68144397c3ae8118f7b4af23ade85e5adee4446e0"
+  },
+  "commit": "dc86ce2ff25ee8abba26daf459a00dd339e6b18e"
+ },
+ "game": {
+  "name": "game-22986cb72e.pck",
+  "size": 9513300,
+  "sha256": "22986cb72ef5ebf6288de989b931f8be8980eabf4f6dc4ee98c0e6d55fec591c",
+  "commit": "dc86ce2ff25ee8abba26daf459a00dd339e6b18e"
+ },
+ "packs": {}
+}

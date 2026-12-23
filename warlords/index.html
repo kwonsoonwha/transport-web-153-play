@@ -1,218 +1,242 @@
 <!DOCTYPE html>
 <html lang="ko">
-	<head>
-		<meta charset="utf-8">
-		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
-		<title>천하격랑</title>
-		<style>
-html, body, #canvas {
-	margin: 0;
-	padding: 0;
-	border: 0;
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
+<title>천하격랑</title>
+<!-- release.ps1(web/page.cjs)이 골뱅이 두 개로 묶은 자리를 채워 index.html 로 만든다. 큰 파일의 주소·크기·SHA-256이 여기에 들어간다. -->
+<style>
+html,body,#canvas{margin:0;padding:0;border:0}
+body{color:#efe3c4;background:#0d090d;overflow:hidden;touch-action:none;font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+#canvas{display:block}#canvas:focus{outline:none}
+#boot{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:clamp(10px,3vh,26px);padding:28px 20px 16px;box-sizing:border-box;overflow:auto;background:radial-gradient(ellipse at 50% 28%,#4a1f2b 0,#25121b 46%,#0d090d 100%);transition:opacity .35s}
+#boot.out{opacity:0;pointer-events:none}
+#boot svg{flex:none;width:min(62vw,430px);max-height:27vh;fill:#f0bf56;stroke:#1a0b0d;stroke-width:26;paint-order:stroke;stroke-linejoin:round}
+#boot.wait svg{animation:glow 2.4s ease-in-out infinite}@keyframes glow{50%{fill:#ffdc8d}}
+@media (prefers-reduced-motion:reduce){#boot.wait svg{animation:none}}
+#load{width:min(86vw,520px);text-align:center}
+#bar{height:12px;border:1px solid #b08a45;background:#160d12;padding:2px;box-sizing:content-box}
+#fill{height:100%;width:0;background:linear-gradient(#f3cd74,#c0692f)}
+#say{display:flex;justify-content:space-between;gap:12px;margin-top:8px;font-size:14px;font-variant-numeric:tabular-nums}#say span:last-child{color:#cbb78c;white-space:nowrap}
+#fail{display:none;font-size:15px;line-height:1.6}#fail small{display:block;color:#b39f79;font-size:12px}
+#fail button{margin-top:10px;padding:10px 26px;font-family:inherit;font-weight:700;font-size:16px;color:#fff3d3;background:#7c3426;border:1px solid #e0b45c;cursor:pointer}
+#boot.bad #fail{display:block}#boot.bad #bar,#boot.bad #say{display:none}
+#keys{display:grid;grid-template-columns:auto auto;gap:5px 16px;margin:0;font-size:13px;line-height:1.45;color:#d8c9a5}
+#keys dt{text-align:right;color:#f0bf56;white-space:nowrap}#keys dd{margin:0}
+#keys .touch{display:none}@media (pointer:coarse){#keys .key{display:none}#keys .touch{display:block}}
+#lobby{position:fixed;z-index:3;left:60%;top:0;transform:translateX(-50%);padding:3px 14px;font-weight:600;font-size:12px;color:#d9c9a3;background:#1a1216cc;text-decoration:none;border-radius:0 0 8px 8px;opacity:.25}
+#lobby:hover,#lobby:focus,#lobby.on{opacity:1}
+</style>
+</head>
+<body>
+<canvas id="canvas">이 브라우저는 게임 화면을 지원하지 않습니다.</canvas>
+<div id="boot" class="wait">
+<svg viewBox="-20 -622 2780 820" role="img" aria-label="천하격랑"><path d="M546 -483Q552 -432 552 -373Q552 -313 548 -255Q545 -196 539 -144Q534 -92 530 -57Q529 -52 525 -49Q521 -45 521 -41Q518 -30 512 -24Q490 -52 490 -92Q489 -124 493 -177Q497 -230 502 -300Q485 -289 459 -275Q433 -261 403 -249Q373 -237 341 -230Q309 -222 281 -225Q272 -226 269 -230Q267 -233 262 -241Q259 -246 253 -252Q247 -258 245 -267Q243 -279 257 -279Q339 -287 402 -310Q465 -333 507 -356Q508 -367 508 -378Q509 -389 510 -400Q511 -416 514 -431Q517 -446 525 -459Q529 -466 532 -473Q536 -480 546 -483ZM172 -414Q176 -414 180 -412Q184 -410 189 -408Q194 -406 197 -405Q201 -403 206 -398Q209 -393 215 -389Q221 -384 219 -377Q217 -370 217 -366Q218 -362 218 -358Q218 -353 215 -346Q212 -339 204 -326Q180 -286 162 -254Q144 -221 129 -194Q115 -167 104 -144Q94 -120 85 -98Q83 -94 80 -80Q77 -65 75 -60L70 -58Q69 -87 81 -129Q93 -170 111 -214Q129 -257 148 -297Q168 -337 181 -363Q180 -363 176 -362Q148 -351 121 -337Q94 -323 62 -307Q56 -305 51 -307Q47 -309 43 -312Q40 -315 36 -318Q33 -321 30 -321Q21 -323 20 -326Q19 -327 19 -330Q18 -332 17 -340Q16 -347 19 -352Q26 -358 39 -366Q53 -373 68 -381Q84 -388 100 -395Q117 -402 132 -407Q128 -444 128 -480Q129 -516 135 -554Q136 -559 139 -563Q143 -566 146 -571Q151 -579 156 -588Q161 -597 172 -602L172 -585Q172 -568 169 -547Q167 -525 163 -502Q160 -478 157 -455Q154 -432 153 -413Q159 -414 163 -415Q168 -415 172 -414ZM417 -75Q417 -49 414 -29Q411 -8 406 10Q402 28 396 45Q390 62 383 81Q389 92 417 93Q445 94 481 88Q518 83 557 72Q596 61 626 48Q631 46 637 43Q643 40 649 37Q649 42 647 46Q645 51 643 56Q641 61 636 66Q632 72 630 77Q625 85 623 92Q622 99 615 105Q608 110 584 123Q560 137 527 150Q495 163 458 170Q421 177 389 169Q384 166 381 160Q379 155 376 151Q371 143 365 139Q359 135 357 127Q355 120 352 114Q349 109 351 102Q355 88 360 70Q365 53 370 34Q375 15 378 -4Q382 -23 383 -41Q384 -54 401 -68Q406 -71 409 -73Q412 -75 417 -75ZM257 95Q254 92 253 90Q249 86 244 74Q241 67 238 63Q235 59 233 52Q220 -2 204 -58Q188 -114 158 -183Q158 -192 159 -202Q160 -212 165 -217Q167 -219 169 -218Q171 -217 175 -215Q178 -213 181 -214Q184 -214 186 -211Q205 -179 218 -140Q232 -101 240 -61Q249 -20 253 20Q257 60 257 95ZM813 -177Q823 -178 830 -178Q837 -178 845 -165Q872 -131 870 -93Q869 -55 850 -21Q831 14 801 41Q771 68 740 79Q731 82 729 79Q728 76 723 74Q718 72 709 72Q701 73 699 69Q697 65 697 56Q697 47 697 42Q701 -21 727 -104Q754 -187 794 -275Q777 -276 756 -274Q736 -271 716 -266Q697 -261 680 -255Q663 -249 653 -244Q648 -241 642 -247Q636 -253 627 -274Q624 -282 625 -291Q626 -299 635 -304Q649 -310 668 -315Q688 -320 708 -323Q729 -325 749 -324Q769 -323 785 -317Q797 -312 809 -301Q822 -289 827 -276Q832 -262 825 -248Q818 -233 812 -218Q807 -205 802 -194Q798 -183 794 -172Q799 -174 803 -175Q808 -176 813 -177ZM1021 -474Q1022 -459 1023 -443Q1024 -427 1025 -411Q1026 -381 1026 -337Q1027 -292 1028 -244Q1046 -245 1074 -247Q1102 -248 1132 -247Q1162 -245 1188 -239Q1215 -232 1230 -217Q1230 -206 1218 -207Q1207 -208 1191 -206Q1177 -204 1168 -203Q1160 -202 1152 -201Q1116 -196 1083 -194Q1050 -192 1028 -192L1028 -77L1027 -18Q1024 -18 1022 -23Q1020 -27 1015 -35Q1012 -41 1005 -49Q998 -57 994 -71Q977 -115 972 -173Q967 -230 968 -286Q970 -342 976 -389Q983 -435 989 -458Q991 -467 1002 -475Q1009 -480 1014 -485Q1020 -490 1021 -474ZM792 -343Q775 -388 752 -430Q730 -472 708 -508Q706 -511 705 -518Q705 -524 705 -532Q705 -539 705 -547Q706 -554 708 -557Q710 -560 710 -565Q710 -569 712 -569Q719 -569 729 -559Q739 -548 742 -542Q751 -525 761 -502Q772 -478 781 -453Q791 -427 799 -403Q807 -378 811 -360Q812 -355 811 -354Q810 -352 807 -349Q805 -347 802 -341Q799 -334 797 -334Q793 -334 794 -337Q795 -340 792 -343ZM744 -7Q755 -14 766 -26Q778 -37 787 -51Q797 -65 804 -80Q812 -94 815 -108Q816 -111 802 -118Q789 -125 779 -130Q767 -95 759 -66Q751 -36 744 -7ZM1937 -453Q1940 -414 1940 -371Q1940 -327 1936 -283Q1933 -239 1924 -197Q1916 -154 1902 -117L1893 -99Q1891 -93 1890 -89Q1889 -84 1886 -79Q1866 -160 1875 -258Q1843 -228 1807 -202Q1771 -175 1732 -154Q1694 -133 1655 -119Q1617 -104 1580 -98Q1574 -96 1569 -100Q1565 -104 1558 -106Q1550 -108 1542 -109Q1534 -109 1529 -113Q1561 -146 1601 -169Q1641 -191 1686 -213Q1732 -234 1781 -259Q1831 -283 1883 -320Q1889 -359 1898 -401Q1900 -414 1906 -423Q1913 -431 1919 -439Q1924 -444 1926 -449Q1929 -453 1937 -453ZM1414 -397Q1419 -390 1425 -386Q1431 -381 1434 -374Q1436 -368 1438 -363Q1440 -357 1442 -352Q1452 -318 1450 -281Q1449 -243 1443 -205Q1437 -167 1430 -131Q1423 -94 1421 -62Q1421 -57 1418 -55Q1415 -52 1415 -47Q1415 -44 1413 -40Q1412 -36 1408 -34Q1400 -29 1393 -28Q1386 -26 1386 -28Q1373 -106 1381 -180Q1390 -253 1403 -317Q1406 -329 1388 -336Q1371 -343 1346 -347Q1321 -350 1295 -352Q1269 -353 1255 -354Q1250 -355 1249 -360Q1249 -364 1250 -368Q1251 -373 1253 -375Q1256 -377 1260 -381Q1265 -386 1270 -392Q1276 -398 1284 -401Q1307 -410 1339 -414Q1371 -418 1397 -411Q1404 -409 1406 -405Q1409 -401 1414 -397ZM1957 5Q1956 26 1953 49Q1951 73 1949 94Q1947 116 1944 133Q1942 151 1941 159Q1939 164 1935 171Q1931 178 1928 178Q1926 178 1925 175Q1925 172 1923 167Q1922 165 1920 163Q1918 162 1917 159Q1915 140 1913 118Q1911 96 1909 76Q1908 56 1906 40Q1905 25 1904 17Q1879 23 1830 41Q1782 60 1713 88Q1706 89 1707 82Q1708 76 1708 73Q1708 66 1710 59Q1712 53 1717 43Q1721 35 1723 26Q1726 17 1731 13Q1766 -7 1809 -27Q1853 -46 1896 -54Q1905 -56 1913 -53Q1921 -50 1929 -46Q1949 -43 1954 -28Q1959 -12 1957 5ZM1750 -392Q1748 -389 1745 -388Q1743 -386 1741 -384L1735 -376Q1732 -371 1728 -370Q1723 -367 1720 -367Q1717 -367 1710 -365Q1679 -361 1649 -355Q1620 -348 1590 -341Q1583 -339 1578 -341Q1573 -342 1565 -343Q1560 -344 1551 -344Q1543 -343 1538 -343Q1512 -345 1512 -351Q1529 -367 1555 -379Q1581 -390 1611 -398Q1641 -405 1672 -408Q1704 -411 1733 -409Q1735 -407 1738 -406Q1741 -405 1743 -403Q1749 -397 1750 -392ZM2115 -260Q2129 -261 2145 -261Q2161 -261 2175 -258Q2191 -255 2202 -246Q2213 -237 2213 -219Q2213 -206 2207 -193Q2196 -174 2184 -152Q2173 -129 2162 -107Q2152 -85 2143 -66Q2134 -46 2128 -33Q2151 -44 2181 -65Q2212 -85 2245 -110Q2278 -135 2310 -163Q2343 -191 2370 -217Q2368 -211 2362 -206Q2357 -200 2352 -192Q2349 -187 2343 -178Q2337 -168 2332 -162Q2310 -132 2281 -100Q2253 -68 2222 -41Q2192 -14 2161 3Q2131 20 2106 19Q2092 18 2085 21Q2079 24 2078 16Q2076 5 2086 -21Q2097 -47 2113 -79Q2130 -110 2150 -143Q2170 -176 2186 -201Q2158 -203 2129 -202Q2100 -200 2070 -198Q2065 -198 2063 -207Q2062 -216 2061 -219Q2059 -226 2062 -232Q2066 -238 2071 -246Q2083 -262 2095 -281Q2108 -300 2119 -319Q2130 -338 2139 -357Q2148 -375 2153 -390Q2154 -393 2141 -395Q2128 -397 2109 -398Q2091 -399 2071 -399Q2052 -399 2039 -398Q2034 -398 2035 -402Q2036 -405 2032 -410Q2028 -415 2024 -421Q2021 -426 2020 -433Q2018 -440 2023 -445L2030 -452Q2035 -455 2039 -462Q2043 -468 2050 -470Q2065 -474 2082 -476Q2100 -477 2117 -476Q2134 -474 2150 -471Q2166 -467 2177 -461Q2182 -458 2190 -446Q2194 -439 2200 -430Q2207 -420 2209 -412Q2212 -402 2209 -395Q2207 -387 2204 -380Q2197 -363 2185 -346Q2173 -328 2160 -312Q2148 -295 2135 -282Q2123 -268 2115 -260ZM2498 -133Q2498 -123 2491 -115Q2485 -106 2478 -106Q2477 -106 2472 -110Q2467 -113 2461 -118Q2455 -123 2450 -129Q2445 -135 2444 -140Q2440 -174 2439 -216Q2439 -257 2441 -299Q2443 -341 2446 -382Q2449 -423 2453 -455Q2457 -487 2460 -509Q2464 -530 2466 -534Q2469 -536 2469 -545Q2470 -553 2474 -552Q2479 -550 2483 -545Q2487 -540 2488 -539Q2491 -537 2494 -530Q2498 -523 2499 -517Q2497 -469 2496 -422Q2496 -374 2495 -326L2495 -285Q2500 -287 2505 -290Q2511 -293 2516 -295Q2534 -303 2556 -311Q2578 -318 2600 -324Q2623 -330 2644 -334Q2666 -337 2684 -337Q2712 -337 2731 -329Q2730 -327 2725 -326Q2721 -325 2714 -323Q2706 -321 2698 -318Q2690 -315 2684 -313Q2658 -308 2631 -300Q2604 -292 2576 -281Q2531 -264 2495 -237Q2496 -211 2496 -185Q2497 -159 2498 -133ZM2476 -24Q2484 -18 2491 -10Q2499 -2 2502 7Q2504 14 2503 21Q2502 28 2500 36Q2498 47 2495 57Q2493 67 2488 78Q2483 88 2472 100Q2462 112 2448 123Q2434 134 2418 141Q2403 149 2389 149Q2379 149 2378 145Q2377 141 2372 135Q2368 130 2362 122Q2357 115 2356 107Q2355 101 2354 95Q2353 90 2354 84Q2358 58 2369 23Q2381 -12 2417 -50Q2420 -53 2424 -56Q2428 -58 2432 -60Q2440 -63 2442 -62Q2446 -60 2447 -47L2449 -37L2449 -35Q2465 -32 2476 -24ZM2414 21Q2398 51 2397 86L2412 74Q2418 69 2424 61Q2431 54 2436 45Q2447 18 2440 6Q2435 -2 2430 -6Q2426 0 2422 6Q2418 13 2414 21Z"/></svg>
+<div id="load">
+<div id="bar" role="progressbar" aria-label="게임 내려받기" aria-valuemin="0" aria-valuemax="100"><div id="fill"></div></div>
+<div id="say"><span id="what" aria-live="polite">준비하는 중</span><span id="much"></span></div>
+<div id="fail" role="alert"><div id="why"></div><small id="more"></small><button id="again" type="button">다시 받기</button></div>
+</div>
+<dl id="keys">
+<dt class="key">이동</dt><dd class="key">방향키 · 같은 방향 두 번 눌러 달리기</dd>
+<dt class="key">공격</dt><dd class="key">Z 빠르게 · X 강하게 · 위+X 띄우기 · C 점프</dd>
+<dt class="key">무예</dt><dd class="key">V · 기세가 가득 차면 위+V 필살기</dd>
+<dt class="key">방어</dt><dd class="key">방향+Space 구르기 · Space 막기와 받아치기</dd>
+<dt class="key">멈춤</dt><dd class="key">Esc · 키와 소리는 게임 안 설정에서 변경</dd>
+<dt class="touch">이동</dt><dd class="touch">화면 왼쪽을 끌기</dd>
+<dt class="touch">공격</dt><dd class="touch">화면 오른쪽 단추</dd>
+<dt class="touch">화면</dt><dd class="touch">가로로 돌리면 크게 보입니다</dd>
+<dt class="touch">멈춤</dt><dd class="touch">위쪽 가운데 단추 · 설정도 여기에서</dd>
+</dl>
+</div>
+<a id="lobby" class="on" href="../arcade/" aria-label="로비로 돌아가기">로비</a>
+<noscript>자바스크립트를 켜야 게임을 할 수 있습니다.</noscript>
+<script id="worker" type="text/plain">
+'use strict';
+// 큰 파일을 받는 일꾼(Web Worker). index.html 안에 글로 들어가 Blob으로 실행된다.
+// 받는 말  {id, item, cdn, site}  item = {size, sha256, raw?: {size, sha256}, pack?: "lzma" | "gz"}
+// 보내는 말 {id, got} {id, note} {id, buf} {id, fail}
+// 순서: 지난번에 저장한 것 → CDN → 우리 사이트. 크기와 SHA-256이 맞는 것만 넘긴다.
+const STORE = 'warlords-files', SLOW = 40 * 1024, SLOW_MS = 6000, DEAD_MS = 20000, TRIES = 4;
+const jobs = {}; let cdnOff = false; let line = Promise.resolve();
+const hex = b => Array.from(new Uint8Array(b), v => v.toString(16).padStart(2, '0')).join('');
+const digest = async b => { if (!self.crypto || !crypto.subtle) throw Object.assign(Error('이 주소에서는 파일을 확인할 수 없습니다. https 주소로 열어 주세요.'), { stop: true }); return hex(await crypto.subtle.digest('SHA-256', b)); };
+const nap = ms => new Promise(r => setTimeout(r, ms));
+const key = h => new URL('/warlords-files/' + h, self.origin && self.origin !== 'null' ? self.origin : 'https://warlords.invalid').href;
+
+onmessage = e => { const m = e.data; if (m.keep) { sweep(m.keep); return; } if (m.again) cdnOff = false; const j = jobs[m.id] || (jobs[m.id] = m); Object.assign(j, m, { cdnBad: false }); line = line.then(() => run(j)); };
+
+async function run(j) {
+  const it = j.item, end = it.raw || it;
+  try {
+    const old = await recall(end); if (old) { postMessage({ id: j.id, got: it.size, cached: true }); return finish(j, old, false); }
+    if (!j.buf) reset(j);
+    if (j.cdn && !cdnOff && !j.cdnBad) {
+      try { await pull(j, j.cdn, true); await check(j); }
+      catch (err) { if (err.stop) throw err; j.cdnBad = true; if (!err.bad && !err.gone) cdnOff = true; // 막힌 CDN을 파일마다 다시 기다리지 않는다
+        postMessage({ id: j.id, note: 'site', why: String(err.message || err) }); if (err.bad) reset(j); }
+    }
+    for (let n = 1; !j.good; n++) {
+      try { await pull(j, j.site, false); await check(j); }
+      catch (err) { if (err.stop) throw err; if (err.bad) reset(j); if (n >= TRIES || err.gone) throw err; await nap(700 * n * n); }
+    }
+    let raw = j.buf;
+    if (it.pack === 'lzma') { j.lz.feed(it.size, true); raw = j.lz.out; }
+    else if (it.pack === 'gz') raw = new Uint8Array(await new Response(new Blob([j.buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    if (it.raw && (raw.length !== it.raw.size || await digest(raw) !== it.raw.sha256)) { reset(j); throw Error('푼 파일이 원본과 다릅니다.'); }
+    await finish(j, raw, true);
+  } catch (err) { postMessage({ id: j.id, fail: String(err.message || err), gone: !!err.gone, offline: navigator.onLine === false }); }
+}
+function reset(j) { j.buf = new Uint8Array(j.item.size); j.at = 0; j.good = false; j.lz = j.item.pack === 'lzma' ? new Lzma(j.buf, j.item.raw.size) : null; postMessage({ id: j.id, got: 0 }); }
+async function check(j) { if (await digest(j.buf) !== j.item.sha256) throw Object.assign(Error('받은 파일이 원본과 다릅니다.'), { bad: true }); j.good = true; }
+async function finish(j, raw, fresh) {
+  if (fresh) await store(j.item.raw || j.item, raw);
+  const b = raw.byteLength === raw.buffer.byteLength ? raw.buffer : raw.slice().buffer; delete jobs[j.id]; postMessage({ id: j.id, buf: b }, [b]);
 }
 
-body {
-	color: white;
-	background-color: black;
-	overflow: hidden;
-	touch-action: none;
+async function pull(j, url, picky) {
+  if (j.at >= j.item.size) return;
+  const stop = new AbortController(); let last = performance.now(), why = ''; const seen = [[last, j.at]];
+  const watch = setInterval(() => { // CDN은 6초 평균이 40KB/s보다 느리면, 우리 사이트는 20초 동안 아무것도 안 오면 끊는다
+    const now = performance.now(); seen.push([now, j.at]); while (seen.length > 2 && now - seen[1][0] >= SLOW_MS) seen.shift();
+    const dt = now - seen[0][0]; if (picky ? dt >= SLOW_MS && (j.at - seen[0][1]) / dt * 1000 < SLOW : now - last > DEAD_MS) { why = '너무 느립니다.'; stop.abort(); }
+  }, 500);
+  try {
+    const from = j.at, r = await fetch(url, { signal: stop.signal, credentials: 'omit', headers: from ? { Range: `bytes=${from}-` } : {} });
+    if (!r.ok) throw Object.assign(Error(`서버 응답 ${r.status}`), { gone: r.status === 404 || r.status === 410 });
+    let skip = 0; if (from) { const m = /^bytes (\d+)-/.exec(r.headers.get('content-range') || ''); if (r.status === 206) { if (!m || +m[1] !== from) throw Error('이어받기 위치가 다릅니다.'); } else skip = from; }
+    const rd = r.body.getReader(); let said = 0;
+    for (;;) {
+      const { done, value } = await rd.read(); if (done) break; last = performance.now(); let v = value;
+      if (skip) { const s = Math.min(skip, v.length); skip -= s; v = v.subarray(s); if (!v.length) continue; }
+      if (j.at + v.length > j.item.size) { stop.abort(); throw Object.assign(Error('파일이 예상보다 큽니다.'), { bad: true }); }
+      j.buf.set(v, j.at); j.at += v.length;
+      if (last - said > 80) { said = last; postMessage({ id: j.id, got: j.at }); }
+      if (j.lz) j.lz.feed(j.at, false);
+    }
+    if (j.at < j.item.size) throw Error('받다가 끊겼습니다.'); postMessage({ id: j.id, got: j.at });
+  } catch (err) { throw why ? Error(why) : err; } finally { clearInterval(watch); stop.abort(); }
 }
 
-#canvas {
-	display: block;
+// 저장소: 푼 파일을 SHA-256 이름으로 둔다. 쓸 때마다 다시 확인한다. 저장이 안 돼도 게임은 된다.
+async function recall(end) {
+  try {
+    if (!self.caches) return null; const c = await caches.open(STORE), r = await c.match(key(end.sha256)); if (!r) return null;
+    const b = new Uint8Array(await r.arrayBuffer()); if (b.length === end.size && await digest(b) === end.sha256) return b; await c.delete(key(end.sha256));
+  } catch (err) { if (err.stop) throw err; } return null;
+}
+async function store(end, raw) { try { if (self.caches) await (await caches.open(STORE)).put(key(end.sha256), new Response(raw, { headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': raw.length } })); } catch (e) { /* 자리 부족 등 */ } }
+async function sweep(keep) { try { if (!self.caches) return; const c = await caches.open(STORE), ok = new Set(keep.map(key)); for (const r of await c.keys()) if (!ok.has(r.url)) await c.delete(r); } catch (e) { /* 무시 */ } }
+
+// LZMA(.lzma, 크기를 아는 것) 풀기. 받는 대로 조금씩 푼다: feed(지금까지 받은 바이트, 끝인가)
+class Lzma {
+  constructor(src, size) { this.src = src; this.out = new Uint8Array(size); this.size = size; this.pos = 0; this.ip = 0; this.ready = false; }
+  start() {
+    const s = this.src, d = s[0]; if (d >= 225) throw Error('압축 형식이 다릅니다.'); this.lc = d % 9; const r = (d / 9) | 0; this.lp = r % 5; this.pb = (r / 5) | 0;
+    this.range = -1; this.code = ((s[14] << 24) | (s[15] << 16) | (s[16] << 8) | s[17]); this.ip = 18; this.state = 0; this.r0 = this.r1 = this.r2 = this.r3 = 0;
+    // 확률표 한 장: 아래 자리(M..)는 decode와 같은 이름
+    this.p = new Uint16Array(1984 + (0x300 << (this.lc + this.lp))).fill(1024); this.ready = true;
+  }
+  feed(avail, last) {
+    if (this.pos >= this.size) return; if (!this.ready) { if (avail < 18) return; this.start(); }
+    // 기호 하나는 많아야 20바이트쯤 쓴다. 그만큼 없으면 다음 조각을 기다린다.
+    const lim = last ? avail + 8 : avail - 32; if (this.ip >= lim) return; try { this.decode(lim); } catch (e) { e.bad = true; throw e; } if (last && this.pos < this.size) throw Error('압축 파일이 끊겼습니다.');
+  }
+  decode(lim) {
+    const src = this.src, out = this.out, p = this.p, size = this.size, lc = this.lc, lpm = (1 << this.lp) - 1, pbm = (1 << this.pb) - 1;
+    let pos = this.pos, ip = this.ip, range = this.range, code = this.code, state = this.state, r0 = this.r0, r1 = this.r1, r2 = this.r2, r3 = this.r3;
+    // 자리: 0 isMatch[12*16] 192 isRep 204 isRepG0 216 G1 228 G2 240 isRep0Long[12*16] 432 posSlot[4*64] 688 spec[128] 816 align[16] 832 len 1346 repLen 1984 literal
+    const bit = i => { const v = p[i], b = (range >>> 11) * v; if ((code >>> 0) < b) { range = b | 0; p[i] = v + ((2048 - v) >> 5); if (range >>> 0 < 0x1000000) { range <<= 8; code = (code << 8) | src[ip++]; } return 0; } range = (range - b) | 0; code = (code - b) | 0; p[i] = v - (v >> 5); if (range >>> 0 < 0x1000000) { range <<= 8; code = (code << 8) | src[ip++]; } return 1; };
+    const tree = (base, n) => { let m = 1; for (let k = n; k; k--) m = (m << 1) | bit(base + m); return m - (1 << n); };
+    const rtree = (base, n) => { let m = 1, s = 0; for (let k = 0; k < n; k++) { const b = bit(base + m); m = (m << 1) | b; s |= b << k; } return s; };
+    const length = (b, ps) => !bit(b) ? tree(b + 2 + (ps << 3), 3) : !bit(b + 1) ? 8 + tree(b + 130 + (ps << 3), 3) : 16 + tree(b + 258, 8);
+    while (pos < size && ip < lim) {
+      const ps = pos & pbm; let len;
+      // 가장 자주 도는 곳(낱글자)은 bit()를 펼쳐 쓴다
+      let i, v, b, is; i = (state << 4) + ps; v = p[i]; b = (range >>> 11) * v; if ((code >>> 0) < b) { range = b | 0; p[i] = v + ((2048 - v) >> 5); is = 0; } else { range = (range - b) | 0; code = (code - b) | 0; p[i] = v - (v >> 5); is = 1; } if (range >>> 0 < 0x1000000) { range <<= 8; code = (code << 8) | src[ip++]; }
+      if (!is) {
+        const prev = pos ? out[pos - 1] : 0, base = 1984 + 0x300 * (((pos & lpm) << lc) + (prev >> (8 - lc))); let m = 1;
+        if (state >= 7) { let mb = out[pos - r0 - 1], h; do { h = (mb >> 7) & 1; mb <<= 1; i = base + ((1 + h) << 8) + m; v = p[i]; b = (range >>> 11) * v; if ((code >>> 0) < b) { range = b | 0; p[i] = v + ((2048 - v) >> 5); m <<= 1; } else { range = (range - b) | 0; code = (code - b) | 0; p[i] = v - (v >> 5); m = (m << 1) | 1; } if (range >>> 0 < 0x1000000) { range <<= 8; code = (code << 8) | src[ip++]; } } while ((m & 1) === h && m < 256); }
+        while (m < 256) { i = base + m; v = p[i]; b = (range >>> 11) * v; if ((code >>> 0) < b) { range = b | 0; p[i] = v + ((2048 - v) >> 5); m <<= 1; } else { range = (range - b) | 0; code = (code - b) | 0; p[i] = v - (v >> 5); m = (m << 1) | 1; } if (range >>> 0 < 0x1000000) { range <<= 8; code = (code << 8) | src[ip++]; } }
+        out[pos++] = m; state = state < 4 ? 0 : state < 10 ? state - 3 : state - 6; continue;
+      }
+      if (bit(192 + state)) {
+        if (!bit(204 + state)) { if (!bit(240 + (state << 4) + ps)) { state = state < 7 ? 9 : 11; out[pos] = out[pos - r0 - 1]; pos++; continue; } }
+        else { let d; if (!bit(216 + state)) d = r1; else { if (!bit(228 + state)) d = r2; else { d = r3; r3 = r2; } r2 = r1; } r1 = r0; r0 = d; }
+        len = length(1346, ps); state = state < 7 ? 8 : 11;
+      } else {
+        r3 = r2; r2 = r1; r1 = r0; len = length(832, ps); state = state < 7 ? 7 : 10;
+        const slot = tree(432 + (Math.min(len, 3) << 6), 6);
+        if (slot < 4) r0 = slot; else {
+          const n = (slot >> 1) - 1; r0 = (2 | (slot & 1)) << n;
+          if (slot < 14) r0 += rtree(688 + r0 - slot, n);
+          else { let d = 0; for (let k = n - 4; k; k--) { range >>>= 1; code -= range; const t = code >> 31; code += range & t; d = (d << 1) + t + 1; if (range >>> 0 < 0x1000000) { range <<= 8; code = (code << 8) | src[ip++]; } } r0 += (d << 4) + rtree(816, 4); }
+        }
+        if (r0 === -1) break;
+      }
+      len += 2; const from = pos - r0 - 1; if (from < 0 || r0 < 0 || pos + len > size) throw Error('압축 내용이 틀렸습니다.');
+      if (len <= r0 + 1) out.copyWithin(pos, from, from + len), pos += len; else for (let k = 0; k < len; k++) out[pos++] = out[from + k];
+    }
+    Object.assign(this, { pos, ip, range, code, state, r0, r1, r2, r3 });
+  }
 }
 
-#canvas:focus {
-	outline: none;
-}
+</script>
+<script src="index.js?v=c430d0e8fb"></script>
+<script>
+'use strict';
+(() => {
+  const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":9513300,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+  const FILES = {"cdn":"https://cdn.jsdelivr.net/gh/kwonsoonwha/transport-web-153-play","engine":{"name":"engine-882762a373.bin","size":6420923,"sha256":"882762a3739df23348c5e8bd500f4c8d34ae13f11f05e8c509900e95a21e07ac","pack":"lzma","raw":{"size":32012415,"sha256":"ff9a6dd128625680e56144c68144397c3ae8118f7b4af23ade85e5adee4446e0"},"commit":"dc86ce2ff25ee8abba26daf459a00dd339e6b18e"},"game":{"name":"game-22986cb72e.pck","size":9513300,"sha256":"22986cb72ef5ebf6288de989b931f8be8980eabf4f6dc4ee98c0e6d55fec591c","commit":"dc86ce2ff25ee8abba26daf459a00dd339e6b18e"},"packs":{}};
+  const $ = id => document.getElementById(id), boot = $('boot'), MB = 1048576;
+  const flag = new URLSearchParams(location.search).get('cdn'), here = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  const cdnOn = flag === '1' || (flag !== '0' && !here); // 내 컴퓨터에서는 옆 파일을 쓴다. ?cdn=1 이면 CDN부터
+  const worker = new Worker(URL.createObjectURL(new Blob([$('worker').textContent], { type: 'text/javascript' })));
+  const wait = {}, got = {}, main = ['engine', 'game']; let failed = [], first = null, reload = false;
+  const total = main.reduce((n, k) => n + FILES[k].size, 0);
+  function ask(id, again) {
+    const f = FILES[id] || FILES.packs[id];
+    worker.postMessage({ id, again, item: f, site: new URL(f.name, location.href).href, cdn: cdnOn && f.commit ? `${FILES.cdn}@${f.commit}/warlords/${f.name}` : null });
+  }
+  const get = id => new Promise((ok, no) => { wait[id] = { ok, no }; ask(id); });
+  worker.onmessage = e => {
+    const m = e.data, w = wait[m.id];
+    if (m.note) { console.info(`천하격랑: ${m.id} 파일을 우리 사이트에서 받습니다. ${m.why}`); return; }
+    if ('got' in m) { got[m.id] = m.got; if (main.includes(m.id)) show(m.cached); return; }
+    if (m.buf) { delete wait[m.id]; w.ok(m.buf); return; }
+    if (main.includes(m.id)) { failed.push(m.id); bad(m.offline ? '인터넷 연결이 끊겼습니다.' : m.gone ? '새 판이 올라왔습니다. 새로고침해 주세요.' : '게임 파일을 다 받지 못했습니다. 받은 만큼은 남아 있습니다.', m.fail, m.gone); return; }
+    delete wait[m.id]; w.no(Error(m.fail));
+  };
+  worker.onerror = e => bad('내려받기를 시작하지 못했습니다.', e.message, true);
+  function show(cached) {
+    const n = main.reduce((s, k) => s + (got[k] || 0), 0), now = performance.now(), p = Math.min(100, n / total * 100);
+    if (!first && n) first = [now, n];
+    $('fill').style.width = p + '%'; $('bar').setAttribute('aria-valuenow', Math.floor(p));
+    let left = ''; if (first && now - first[0] > 3000 && n > first[1] && n < total) { const s = (total - n) / ((n - first[1]) / (now - first[0])) / 1000; left = s > 90 ? ` · 약 ${Math.round(s / 60)}분` : ` · 약 ${Math.max(1, Math.round(s))}초`; }
+    $('what').textContent = n >= total ? '게임을 여는 중' : cached ? '저장된 파일을 여는 중' : '게임을 내려받는 중';
+    $('much').textContent = `${(n / MB).toFixed(1)} / ${(total / MB).toFixed(1)} MB${left}`;
+  }
+  function bad(text, more, fresh) { reload = !!fresh; $('why').textContent = text; $('more').textContent = more || ''; boot.className = 'bad'; $('again').textContent = fresh ? '새로고침' : '다시 받기'; $('again').focus(); }
+  $('again').onclick = () => { if (reload) { location.reload(); return; } const list = failed; failed = []; first = null; boot.className = 'wait'; show(); list.forEach(id => ask(id, true)); };
+  addEventListener('online', () => { if (failed.length && !reload) $('again').click(); });
 
-#status, #status-splash, #status-progress {
-	position: absolute;
-	left: 0;
-	right: 0;
-}
+  // 게임이 나중에 부르는 꾸러미(음악, 뒤 지역 그림 …). done(이름, ArrayBuffer 또는 null, 까닭)
+  window.warlordsPacks = { part: id => (got[id] || 0) / ((FILES.packs[id] || {}).size || 1), bring: (id, done) => { if (FILES.packs[id]) get(id).then(b => done(id, b, ''), e => done(id, null, e.message)); else done(id, null, '없는 꾸러미'); } };
 
-#status, #status-splash {
-	top: 0;
-	bottom: 0;
-}
-
-#status {
-	background-color: #242424;
-	display: flex;
-	flex-direction: column;
-	justify-content: center;
-	align-items: center;
-	visibility: hidden;
-}
-
-#status-splash {
-	max-height: 100%;
-	max-width: 100%;
-	margin: auto;
-}
-
-#status-splash.show-image--false {
-	display: none;
-}
-
-#status-splash.fullsize--true {
-	height: 100%;
-	width: 100%;
-	object-fit: contain;
-}
-
-#status-splash.use-filter--false {
-	image-rendering: pixelated;
-}
-
-#status-progress, #status-notice {
-	display: none;
-}
-
-#status-progress {
-	bottom: 10%;
-	width: 50%;
-	margin: 0 auto;
-}
-
-#status-notice {
-	background-color: #5b3943;
-	border-radius: 0.5rem;
-	border: 1px solid #9b3943;
-	color: #e0e0e0;
-	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
-	line-height: 1.3;
-	margin: 0 2rem;
-	overflow: hidden;
-	padding: 1rem;
-	text-align: center;
-	z-index: 1;
-}
-		#lobby{position:fixed;left:60%;top:0;transform:translateX(-50%);padding:3px 14px;font:600 12px "Malgun Gothic",sans-serif;color:#d9c9a3;background:#1a1216cc;text-decoration:none;border-radius:0 0 8px 8px;opacity:.25}#lobby:hover,#lobby:focus{opacity:1}</style>
-		
-	</head>
-	<body>
-		<canvas id="canvas">
-			Your browser does not support the canvas tag.
-		</canvas>
-
-		<noscript>
-			Your browser does not support JavaScript.
-		</noscript>
-
-		<div id="status">
-			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="index.png" alt="">
-			<progress id="status-progress"></progress>
-			<div id="status-notice"></div>
-		</div>
-
-		<script src="index.js"></script>
-		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":9513188,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
-const GODOT_THREADS_ENABLED = false;
-const engine = new Engine(GODOT_CONFIG);
-
-(function () {
-	const statusOverlay = document.getElementById('status');
-	const statusProgress = document.getElementById('status-progress');
-	const statusNotice = document.getElementById('status-notice');
-
-	let initializing = true;
-	let statusMode = '';
-
-	function setStatusMode(mode) {
-		if (statusMode === mode || !initializing) {
-			return;
-		}
-		if (mode === 'hidden') {
-			statusOverlay.remove();
-			initializing = false;
-			return;
-		}
-		statusOverlay.style.visibility = 'visible';
-		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
-		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
-		statusMode = mode;
-	}
-
-	function setStatusNotice(text) {
-		while (statusNotice.lastChild) {
-			statusNotice.removeChild(statusNotice.lastChild);
-		}
-		const lines = text.split('\n');
-		lines.forEach((line) => {
-			statusNotice.appendChild(document.createTextNode(line));
-			statusNotice.appendChild(document.createElement('br'));
-		});
-	}
-
-	function displayFailureNotice(err) {
-		console.error(err);
-		if (err instanceof Error) {
-			setStatusNotice(err.message);
-		} else if (typeof err === 'string') {
-			setStatusNotice(err);
-		} else {
-			setStatusNotice('An unknown error occurred.');
-		}
-		setStatusMode('notice');
-		initializing = false;
-	}
-
-	const missing = Engine.getMissingFeatures({
-		threads: GODOT_THREADS_ENABLED,
-	});
-
-	if (missing.length !== 0) {
-		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
-			let serviceWorkerRegistrationPromise;
-			try {
-				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
-			} catch (err) {
-				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
-			}
-			// There's a chance that installing the service worker would fix the issue
-			Promise.race([
-				serviceWorkerRegistrationPromise.then((registration) => {
-					if (registration != null) {
-						return Promise.reject(new Error('Service worker already exists.'));
-					}
-					return registration;
-				}).then(() => engine.installServiceWorker()),
-				// For some reason, `getRegistration()` can stall
-				new Promise((resolve) => {
-					setTimeout(() => resolve(), 2000);
-				}),
-			]).then(() => {
-				// Reload if there was no error.
-				window.location.reload();
-			}).catch((err) => {
-				console.error('Error while registering service worker:', err);
-			});
-		} else {
-			// Display the message as usual
-			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
-			displayFailureNotice(missingMsg + missing.join('\n'));
-		}
-	} else {
-		setStatusMode('progress');
-		engine.startGame({
-			'onProgress': function (current, total) {
-				if (current > 0 && total > 0) {
-					statusProgress.value = current;
-					statusProgress.max = total;
-				} else {
-					statusProgress.removeAttribute('value');
-					statusProgress.removeAttribute('max');
-				}
-			},
-		}).then(() => {
-			setStatusMode('hidden');
-		}, displayFailureNotice);
-	}
-}());
-		</script>
-	<a id="lobby" href="../arcade/" aria-label="로비로 돌아가기">로비</a><!-- 설정은 게임 안 제목 화면과 일시 정지 메뉴에서 연다 --></body>
+  const missing = typeof Engine === 'undefined' ? ['index.js'] : Engine.getMissingFeatures({ threads: false });
+  if (missing.length) { bad('이 브라우저에서는 게임을 열지 못했습니다. 새로고침하거나 크롬, 엣지, 사파리의 최신 판으로 열어 주세요.', missing.join(' · '), true); return; }
+  show();
+  Promise.all(main.map(get)).then(([wasm, pck]) => {
+    // 확인이 끝난 내용만 엔진에 넘긴다. 엔진이 스스로 받으러 나가지 않게 두 이름을 가로챈다.
+    const real = window.fetch, give = { 'index.wasm': [wasm, 'application/wasm'], 'index.pck': [pck, 'application/octet-stream'] };
+    window.fetch = function (u, o) { const g = typeof u === 'string' && give[u]; if (!g) return real.call(window, u, o); delete give[u]; if (!Object.keys(give).length) window.fetch = real; return Promise.resolve(new Response(g[0], { headers: { 'Content-Type': g[1] } })); };
+    performance.mark('warlords-loaded'); $('what').textContent = '게임을 여는 중'; $('fill').style.width = '100%';
+    return new Engine(CONFIG).startGame();
+  }).then(() => {
+    let done = false; const open = () => { if (done) return; done = true; performance.mark('warlords-open'); boot.classList.add('out'); $('lobby').classList.remove('on'); setTimeout(() => boot.remove(), 400); worker.postMessage({ keep: [FILES.engine, FILES.game, ...Object.values(FILES.packs)].map(p => (p.raw || p).sha256) }); };
+    requestAnimationFrame(() => requestAnimationFrame(open)); setTimeout(open, 1500); // 가려진 탭에서는 화면 갱신이 멈춘다
+  }).catch(e => { console.error(e); bad('게임을 열지 못했습니다.', String((e && e.message) || e), true); });
+})();
+</script>
+</body>
 </html>
-

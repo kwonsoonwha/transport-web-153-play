@@ -143,12 +143,7 @@ const Preloader = /** @constructor */ function () { // eslint-disable-line no-un
 			loaded: 0,
 			done: false,
 		};
-		const packed = file.split("?")[0].endsWith("index.wasm");
-		return fetch(packed ? "engine.bin" : file).then(function (response) {
-			if (!packed || !response.ok) return response;
-			if (typeof DecompressionStream === "undefined") throw new Error("브라우저를 업데이트해 주세요.");
-			return new Response(response.body.pipeThrough(new DecompressionStream("gzip")), {headers: {"Content-Type": "application/wasm"}});
-		}).then(function (response) {
+		return fetch(file).then(function (response) {
 			if (!response.ok) {
 				return Promise.reject(new Error(`Failed loading file '${file}'`));
 			}
