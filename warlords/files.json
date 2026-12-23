@@ -12,10 +12,29 @@
   "commit": "dc86ce2ff25ee8abba26daf459a00dd339e6b18e"
  },
  "game": {
-  "name": "game-3d2afe8782.pck",
-  "size": 8362664,
-  "sha256": "3d2afe87826bbe968832a9d6fc47e1c2bb8b7ea9aba983de6974d92a839adc64",
-  "commit": "b369dfb6b8ba8a21e4f41b250c813bf429950b86"
+  "name": "game-1bc0ff33c6.pck",
+  "size": 3134740,
+  "sha256": "1bc0ff33c63461ecf9bb90ef2e455a32243cb3aa918110c41ce190738c1cbb3c",
+  "commit": "0f2f6ae2c0b9f6cd82e938b45657ebf63d864dc0"
  },
- "packs": {}
+ "packs": {
+  "hero_sunshangxiang": {
+   "name": "hero_sunshangxiang-b817e812bc.pck",
+   "size": 376016,
+   "sha256": "b817e812bc00ed52ef159a456822fbf8e1fc0158d4991821ee61dff17489327a",
+   "commit": "0f2f6ae2c0b9f6cd82e938b45657ebf63d864dc0"
+  },
+  "music": {
+   "name": "music-2efb835e00.pck",
+   "size": 4003788,
+   "sha256": "2efb835e00355f8e8717d4572aa05780722e47ddfbf872f5e3d79637aa4048aa",
+   "commit": "0f2f6ae2c0b9f6cd82e938b45657ebf63d864dc0"
+  },
+  "region_huangjin": {
+   "name": "region_huangjin-adab5824f3.pck",
+   "size": 1265488,
+   "sha256": "adab5824f3a817b04841aca2282446f73cb5817e82556ace58b277fde9291d76",
+   "commit": "0f2f6ae2c0b9f6cd82e938b45657ebf63d864dc0"
+  }
+ }
 }
