@@ -19,10 +19,14 @@ var bat:Texture2D
 var sleeve:Texture2D
 var camera:Transform2D
 var ready:Texture2D
+var near_leg:Texture2D
 var ready_grip:Texture2D
 var ready_arm:Texture2D
-var upright:Texture2D
-var standing:Texture2D
+var stare:Texture2D
+var glance:Texture2D
+var profile:Texture2D
+var far_arm:Texture2D
+var far_sleeve:Texture2D
 var collar:Texture2D
 var chest:Texture2D
 const REST := Vector2(137,91)
@@ -31,15 +35,30 @@ func _init(contact:Image,miss:Image):
     # Keep both gloves, handle, barrel and end cap in a single local frame.
     var stance := contact.get_region(Rect2i(0,0,256,256))
     ready_grip = D.cut(stance,[Vector2(33,29),Vector2(53,29),Vector2(94,61),Vector2(116,75),Vector2(128,81),Vector2(133,81),Vector2(153,91),Vector2(165,93),Vector2(164,108),Vector2(149,106),Vector2(147,100),Vector2(137,104),Vector2(134,98),Vector2(127,92),Vector2(118,84),Vector2(32,47)],true)
-    ready_arm = D.cut(stance,[Vector2(99,101),Vector2(109,96),Vector2(124,100),Vector2(134,95),Vector2(139,104),Vector2(134,110),Vector2(113,115),Vector2(103,110)],false)
+    ready_arm = D.cut(stance,[Vector2(99,101),Vector2(109,96),Vector2(124,100),Vector2(134,95),Vector2(139,104),Vector2(134,110),Vector2(113,115),Vector2(103,110)],true)
+    var load_cel := contact.get_region(Rect2i(4*256,0,256,256))
+    far_sleeve = D.cut(load_cel,[Vector2(122,89),Vector2(133,85),Vector2(140,85),Vector2(153,97),Vector2(151,108),Vector2(134,104),Vector2(131,98)],false)
+    far_arm = D.cut(load_cel,[Vector2(132,101),Vector2(149,100),Vector2(154,105),Vector2(152,118),Vector2(137,116),Vector2(132,110)],false)
     stance.fill_rect(Rect2i(130,89,35,28),Color.TRANSPARENT)
     stance.fill_rect(Rect2i(134,81,55,9),Color.TRANSPARENT)
-    ready = ImageTexture.create_from_image(stance)
+    profile = D.cut(stance,[Vector2(90,27),Vector2(158,27),Vector2(158,79),Vector2(133,84),Vector2(108,73),Vector2(90,72)],true)
     var straight := miss.get_region(Rect2i(3*256,0,256,256))
-    standing = D.cut(straight,[Vector2(83,132),Vector2(97,132),Vector2(111,119),Vector2(134,119),Vector2(151,155),Vector2(151,201),Vector2(83,201)],false)
+    var balance := miss.get_region(Rect2i(8*256,0,256,256))
+    stare = D.cut(balance,[Vector2(90,30),Vector2(154,30),Vector2(154,78),Vector2(132,78),Vector2(125,88),Vector2(114,86),Vector2(103,79),Vector2(90,77)],false)
+    glance = D.cut(straight,[Vector2(92,28),Vector2(150,28),Vector2(150,71),Vector2(130,75),Vector2(121,82),Vector2(105,73),Vector2(92,70)],false)
     collar = D.cut(straight,[Vector2(104,69),Vector2(123,72),Vector2(133,83),Vector2(133,99),Vector2(104,98)],false)
-    chest = D.cut(straight,[Vector2(100,82),Vector2(127,85),Vector2(128,100),Vector2(99,100)],false)
-    upright = D.cut(straight,[Vector2(78,30),Vector2(147,30),Vector2(147,82),Vector2(139,91),Vector2(124,101),Vector2(112,103),Vector2(106,114),Vector2(82,115)],false)
+    chest = D.cut(straight,[Vector2(100,82),Vector2(127,85),Vector2(128,99),Vector2(99,99)],false)
+    # The near sleeve is now free to rotate beneath the hands. Restore the
+    # shirt behind the elbow using the undisturbed fabric just below it.
+    var cloth := straight.get_region(Rect2i(96,82,23,15))
+    for y in range(94,116):
+        for x in range(98,129):
+            if stance.get_pixel(x,y).a<.5:
+                stance.set_pixel(x,y,cloth.get_pixel(clampi(x-100,0,22),clampi(115-y,0,14)))
+    near_leg = D.cut(stance,[Vector2(81,147),Vector2(127,147),Vector2(128,157),
+        Vector2(120,168),Vector2(111,179),Vector2(112,183),Vector2(121,190),
+        Vector2(124,202),Vector2(81,202)],true)
+    ready = ImageTexture.create_from_image(stance)
     var back := contact.get_region(Rect2i(8*256,0,256,256))
     var arm := miss.get_region(Rect2i(7*256,0,256,256))
     hem = D.cut(back,[Vector2(104,108),Vector2(132,108),Vector2(132,124),Vector2(104,124)],false)
@@ -78,27 +97,80 @@ func hands(c:Node2D,p:Vector2,a:float,reach:float,turn:float):
         c.draw_set_transform_matrix(axis*Transform2D(0,Vector2(scale_x,1),0,pivot-GRIP))
         c.draw_texture_rect_region(bat,Rect2(part.position-pivot,part.size),part)
 
+# Bend the knees over planted cleats. The heel, knee, pelvis and shoulder
+# travel independently, with a shared edge between adjacent uniform panels.
+static func support(u:float,y:float)->Vector2:
+    var leg := 1.0-smoothstep(.015,.81,u)
+    var hips := 1.0-smoothstep(.09,.92,u)
+    var shoulder := 1.0-smoothstep(.19,.86,u)
+    var knee := Vector2(-9,-2)*leg
+    var belt := Vector2(1,-6)*hips
+    var top := Vector2(-3,-1)*shoulder
+    if y>=156: return knee*clampf((179-y)/23,0,1)
+    if y>=127: return belt.lerp(knee,(y-127)/29)
+    return top.lerp(belt,clampf((y-94)/33,0,1))
+
+# The arriving toe leads the heel. Only after that cleat settles does
+# the other foot lift and step back into its original batter's-box mark.
+static func leg_point(u:float,pt:Vector2,near_side:bool)->Vector2:
+    if pt.y<=156: return pt+support(u,pt.y)
+    var a := smoothstep(0,.32,u)
+    var b := smoothstep(.32,.80,u)
+    var toe := Vector2(119,196)
+    var shoe := toe+(pt-toe).rotated(.36*(1-a))+Vector2(-9,-1)*(1-a)
+    if not near_side:
+        shoe=pt+Vector2(-8,7)*(1-b)-Vector2(0,4*sin(PI*b))
+    return (pt+support(u,156)).lerp(shoe,clampf((pt.y-156)/23,0,1))
+
+func pivot_body(c:Node2D,u:float):
+    var rows := [65,94,127,147,156,179,202]
+    c.draw_set_transform_matrix(camera)
+    for near_side in [false,true]:
+        for j in range(3 if near_side else 0,rows.size()-1):
+            var y:float = rows[j]
+            var end:float = rows[j+1]
+            var orig := PackedVector2Array([Vector2(73,y),Vector2(166,y),Vector2(166,end),Vector2(73,end)])
+            var pts := PackedVector2Array()
+            var uv := PackedVector2Array()
+            for pt in orig:
+                pts.append(leg_point(u,pt,near_side))
+                uv.append(pt/256)
+            c.draw_colored_polygon(pts,Color.WHITE,uv,near_leg if near_side else ready)
+
 func return_to_stance(c:Node2D,u:float):
-    # The hands rise before the barrel rolls over the shoulder.
     var turn := smoothstep(.06,.88,u)
     var lift := smoothstep(0,.9,u)
     var p := Vector2(116,113).lerp(REST,lift)+Vector2(6,1)*sin(PI*u)
     var angle := 2.16*(1.0-smoothstep(0,1,u))
-    if u<.46:
-        pose(c,standing,BELT,BELT)
-        pose(c,chest,Vector2(113,91),Vector2(114,110))
-        pose(c,chest,Vector2(113,91),Vector2(119,103))
-        pose(c,waist,BELT,BELT)
-        pose(c,upright,BELT,BELT+Vector2(3*turn,0),.09*turn)
-    else:
-        pose(c,collar,BELT,BELT+Vector2(-2,1),-.09*(1-turn))
-        pose(c,ready,BELT,BELT,-.09*(1-turn))
+    var lean := support(u,94)
+    var neck := Vector2(118,79)+lean
+    var look := smoothstep(.12,.8,u)
+    var nod := -.09*sin(PI*look)
     var pivot := Vector2(106,105)
-    var elbow := Vector2(90,107).lerp(pivot,turn)
+    var elbow := Vector2(95,103).lerp(pivot,turn)
     var wrist := p+Vector2(-4,8).rotated(angle*.35)
     var axis := wrist-elbow
+    # The far elbow follows the shoulder behind the jersey. Keep the
+    # forearm attached to the back glove during the change of facing.
+    var rear := p+Vector2(2,6).rotated(angle)
+    var far_elbow := Vector2(134+10*turn,108)
+    var far_axis := far_elbow-rear
+    pose(c,far_sleeve,Vector2(142,102),far_elbow+Vector2(0,-4),.28*(1-turn))
+    pose(c,far_arm,Vector2(143,107),far_elbow,far_axis.angle(),clampf(far_axis.length()/12,.9,1.75))
+    pivot_body(c,u)
+    pose(c,collar,Vector2(118,79),neck)
+    pose(c,chest,Vector2(113,91),neck+Vector2(-4+9*turn,17),-.07*turn,1.0-.65*turn)
+    # Turn the head as the barrel passes the eye, separately from the hips.
+    var eye := Vector2(118,60)+Vector2(2,-3)*look+Vector2(0,4)*(1.0-smoothstep(.0,.40,u))
+    if u<.215:
+        pose(c,stare,Vector2(118,64),eye,nod)
+    elif u<.52:
+        pose(c,glance,Vector2(118,56),eye,nod)
+    else:
+        pose(c,profile,Vector2(120,57),eye,nod)
     pose(c,ready_arm,pivot,elbow,axis.angle()+.22,axis.length()/27.66)
-    pose(c,ready_grip,REST,p,angle)
+    var reach := .82+.18*smoothstep(0,.34,u)
+    pose(c,ready_grip,REST,p,angle,reach)
     c.draw_set_transform(Vector2.ZERO)
 
 func draw(c:Node2D,feet:Vector2,t:float,meeting:float,caught:float,swung:float,contact:bool)->bool:

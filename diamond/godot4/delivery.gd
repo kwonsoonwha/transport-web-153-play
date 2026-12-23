@@ -173,11 +173,19 @@ func deliver(canvas:Node2D,t:float):
     limb(canvas,fore,ELBOW,FIST,joint,wrist_path(t))
     canvas.draw_set_transform(Vector2.ZERO)
 
+# Scale along the painted handle, preserving the vertical cut at x=99.
+# A horizontal-only scale kinks the knob when it is nearly end-on.
+static func handle_projection(land:float)->Transform2D:
+    var length := 1.0-.86*land
+    var slope := 15.0/67.0
+    return Transform2D(Vector2(length,(length-1.0)*slope),Vector2.DOWN,Vector2.ZERO)
+
 func recover(canvas:Node2D,feet:Vector2,u:float):
     # The rear foot is off the dirt. Brake the barrel, then lift it with the wrists.
     var plant_knee := Vector2(106,158)
     var bend := smoothstep(.29,.97,u)
-    canvas.draw_set_transform(feet+(plant_knee-PLANT)*2.4,-1.18*bend,Vector2.ONE*2.4)
+    var land := smoothstep(.69,1,u)
+    canvas.draw_set_transform(feet+(plant_knee-PLANT+Vector2(3,-1)*land)*2.4,-1.18*bend-.35*land,Vector2.ONE*2.4)
     canvas.draw_texture(cleat,-plant_knee)
     canvas.draw_set_transform(feet,0,Vector2.ONE*2.4)
     canvas.draw_texture(balance,-PLANT)
@@ -191,7 +199,16 @@ func recover(canvas:Node2D,feet:Vector2,u:float):
     canvas.draw_set_transform(feet+(elbow-PLANT)*2.4,axis.angle()-.32,Vector2(2.4*axis.length()/17,2.4))
     canvas.draw_texture(forearm,Vector2(-89,-104))
     canvas.draw_set_transform(feet+(center-PLANT)*2.4,angle,Vector2.ONE*2.4)
-    canvas.draw_texture(grip,-HANDLE)
+    # The long handle in miss 8 turns towards the lens before it comes
+    # up. Project it along the shaft while keeping both gloves rigid.
+    var split := Vector2(99,116)
+    var joint := feet+(center-PLANT+(split-HANDLE).rotated(angle))*2.4
+    var barrel := Rect2(99,80,112,75)
+    canvas.draw_texture_rect_region(grip,Rect2(barrel.position-HANDLE,barrel.size),barrel)
+    var knob := Rect2(25,82,74,55)
+    var root := Transform2D(angle,Vector2.ONE*2.4,0,joint)
+    canvas.draw_set_transform_matrix(root*handle_projection(land))
+    canvas.draw_texture_rect_region(grip,Rect2(knob.position-split,knob.size),knob)
     canvas.draw_set_transform(Vector2.ZERO)
 
 func reset_after_contact(canvas:Node2D,feet:Vector2,u:float):
