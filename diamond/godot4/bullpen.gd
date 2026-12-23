@@ -1,4 +1,11 @@
 extends Node2D
+const Fans = preload("res://stands.gd")
+const ParkSound = preload("res://park_audio.gd")
+var stands := Fans.new()
+var ambience := ParkSound.new()
+var level := .72
+var remembered := .72
+
 const Flight = preload("res://flight.gd")
 const Delivery = preload("res://delivery.gd")
 const Barrel = preload("res://barrel.gd")
@@ -43,6 +50,8 @@ var rate_clock := 0.0
 var strike_pos := Vector2.ZERO
 
 func _ready():
+    add_child(stands)
+    add_child(ambience)
     # Clear only isolated painted balls on a private copy, never edit a source atlas.
     for asset in ["pitch","catch","contact","miss"]:
         var source: Texture2D = load("res://art/"+asset+".png")
@@ -66,6 +75,9 @@ func _ready():
 
 func prepare(index: int):
     kind = index
+    stands.reset_pitch(Flight.SPEED[kind])
+    ambience.reset_pitch()
+    ambience.pause_audio(false)
     pitch.aim(kind,Vector2(0,1))
     meeting = pitch.duration
     # The ball traverses the additional depth between plate and pocket.
@@ -156,6 +168,7 @@ func step(d:float):
     glove_offset=move_toward(glove_offset,glove_target,d*SHIFT_SPEED)
     var old := time
     time += d
+    stands.advance(d,time>=0)
     if old<meeting and time>=meeting:
         var offset := (meeting-swinging)/.60-.134
         var ball := pitch.sample(meeting)
@@ -171,6 +184,9 @@ func step(d:float):
             hit.top = 173
             hit.side = 0
             result = "CONTACT"
+            var power := clampf(speed/52.0,0,1)
+            stands.react(true,power,roundi(hit.velocity.length()*3.6))
+            ambience.impact(true,power,false)
     if contact:
         hit.advance(time-maxf(old,meeting))
     elif old < caught_at and time>=caught_at:
@@ -180,6 +196,8 @@ func step(d:float):
         secured = (gap/POCKET_RADII).length_squared() <= 1.0
         if secured:
             entry_offset = gap
+            stands.react(false,.77 if swinging!=INF else .24,0)
+            ambience.impact(false,0,swinging!=INF)
         result = "SWING & MISS" if swinging!=INF else "CALLED STRIKE"
         if not secured:
             loose.pos = pitch.sample(caught_at)
@@ -193,6 +211,8 @@ func step(d:float):
     queue_redraw()
 
 func _physics_process(d:float):
+    if not playing and not paused:
+        stands.advance(d,time>=0)
     if not playing and glove_offset != glove_target:
         glove_offset = move_toward(glove_offset,glove_target,d*SHIFT_SPEED)
         queue_redraw()
@@ -218,21 +238,34 @@ func inspect_frame(amount: float):
         prepare(kind)
         playing = true
     paused = true
+    ambience.pause_audio(true)
 
     var until := time + amount
     while playing and time < until-.000001:
         step(minf(Flight.DT,until-time))
     queue_redraw()
 
+func volume(amount:float):
+    level=clampf(amount,0,1)
+    if level>.001:remembered=level
+    ambience.set_level(level)
+    queue_redraw()
+
 func _input(event):
     if event is InputEventKey and event.pressed and not event.echo:
+        ambience.unlock()
         match event.keycode:
+            KEY_M: volume(remembered if level==0 else 0.0)
+            KEY_MINUS, KEY_KP_SUBTRACT: volume(level-.1)
+            KEY_EQUAL, KEY_PLUS, KEY_KP_ADD: volume(level+.1)
             KEY_SPACE,KEY_Z: fire()
             KEY_R: prepare(kind)
             KEY_A: if not playing: glove_target=clampf(glove_target-70,-70,70)
             KEY_D: if not playing: glove_target=clampf(glove_target+70,-70,70)
             KEY_C: if not playing: prepare((kind+1)%10)
-            KEY_P: paused = not paused
+            KEY_P:
+                paused = not paused
+                ambience.pause_audio(paused)
             KEY_RIGHT: inspect_frame(1.0/120)
             KEY_DOWN: inspect_frame(.1)
             KEY_UP: inspect_frame(1.0/240)
@@ -240,7 +273,10 @@ func _input(event):
             KEY_S: slow = 1.0 if slow<1 else .25
         queue_redraw()
     if (event is InputEventMouseButton and event.device != -1 and event.pressed and event.button_index==1) or (event is InputEventScreenTouch and event.pressed):
-        if event.position.y>642 and event.position.x<305 and not playing: prepare((kind+1)%10)
+        ambience.unlock()
+        if event.position.y>642 and event.position.x>804 and event.position.x<=980:
+            volume(remembered if level==0 else 0.0)
+        elif event.position.y>642 and event.position.x<305 and not playing: prepare((kind+1)%10)
         elif event.position.y>642 and event.position.x>980: slow = 1.0 if slow<1 else .25
         else: fire()
         queue_redraw()
@@ -338,16 +374,18 @@ func _draw():
         draw_ball(seated_ball(age),lerpf(13,6,smoothstep(0,CLOSE_TIME,age)))
     elif not secured and not contact and time>=caught_at and loose.pos.y>-5:
         draw_ball(project(loose.pos)+Vector2(0,-loose.pos.y*61),13-loose.pos.y*2)
-    draw_rect(Rect2(0,0,1280,64),BLUE)
-    label(28,43,"DIAMOND  RUSH",30,GOLD)
-    label(318,42,("T  %+.4f" % time) if paused else "BULLPEN    /    01",21,Color.WHITE)
+    draw_rect(Rect2(0,0,1280,44),BLUE)
+    label(28,31,"DIAMOND  RUSH",30,GOLD)
+    label(318,31,("T  %+.4f" % time) if paused else "BULLPEN    /    01",21,Color.WHITE)
     var glove_status := "A / D   MITT"
     if time>=caught_at and not contact:
         glove_status = "SECURED" if secured else "MISSED CATCH"
-    label(560,42,glove_status,19,Color.WHITE if secured or time<caught_at else GOLD)
-    label(770,43,result,26,GOLD)
-    label(1098,43,"%s km/h" % Flight.SPEED[kind],26,Color.WHITE)
+    label(560,31,glove_status,19,Color.WHITE if secured or time<caught_at else GOLD)
+    label(770,31,result,26,GOLD)
+    label(1098,31,"%s km/h" % Flight.SPEED[kind],26,Color.WHITE)
     draw_rect(Rect2(0,646,1280,74),BLUE)
     label(32,692,"C    PITCH   %02d / 10" % (kind+1),21,Color.WHITE)
-    label(446,693,"SPACE    /    "+("START" if not playing else ("SWING" if time<meeting and swinging==INF else "FOLLOW")),26,GOLD)
+    label(375,693,"SPACE    /    "+("START" if not playing else ("SWING" if time<meeting and swinging==INF else "FOLLOW")),26,GOLD)
+    draw_rect(Rect2(816,661,150,44),Color("1d4052"))
+    label(829,690,"M   "+(("%d%%" % roundi(level*100)) if level>0 else "MUTE"),21,Color("a6f5d8") if level>0 else GOLD)
     label(1020,692,"S    SPEED   %s×" % slow,21,Color.WHITE)
