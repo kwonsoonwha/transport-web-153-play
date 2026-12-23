@@ -7,17 +7,14 @@ const SHOULDER := Vector2(135,102)
 const CUFF := Vector2(170,94)
 const UPPER := 25.0
 const LOWER := 15.0
-const WEB := Vector2(-8,6)
-const THUMB := Vector2(9,7)
+const Surface = preload("res://mitt_surface.gd")
+var leather: Surface
 var forearm: Texture2D
 var cuff: Texture2D
-var web: Texture2D
 const FREE_ELBOW := Vector2(58,114)
 const WRIST := Vector2(47,132)
 var body: Texture2D
 var sleeve: Texture2D
-var mitt: Texture2D
-var pad: Texture2D
 var free_arm: Texture2D
 var fist: Texture2D
 var fingers: Texture2D
@@ -34,14 +31,10 @@ func _init(cel:Image,closed:Image):
         Vector2(175,103),Vector2(169,108),Vector2(161,106)],false)
     forearm = D.cut(cel,[Vector2(160,95),Vector2(170,93),Vector2(176,99),
         Vector2(176,112),Vector2(159,112)],false)
-    # Cut the two rolls along their seams. Leave overlap at the palm, but
-    # remove the original outer contours so the heel cannot sprout a second rim.
-    web = D.cut(cel,[Vector2(149,60),Vector2(169,60),Vector2(169,76),
-        Vector2(163,82),Vector2(162,89),Vector2(149,92)],false)
-    pad = D.cut(cel,[Vector2(173,66),Vector2(187,66),Vector2(187,93),
-        Vector2(178,94),Vector2(173,88),Vector2(174,81)],false)
-    mitt = D.cut(cel,[Vector2(158,70),Vector2(179,70),Vector2(181,94),
-        Vector2(177,99),Vector2(173,96),Vector2(169,94),Vector2(156,94)],false)
+    var skin := D.cut(cel,[Vector2(149,60),Vector2(190,60),Vector2(190,94),
+        Vector2(179,98),Vector2(175,98),Vector2(170,94),Vector2(161,95),
+        Vector2(149,92)],false)
+    leather = Surface.new(skin)
     cel.fill_rect(Rect2i(145,60,45,56),Color.TRANSPARENT)
     cel.fill_rect(Rect2i(142,90,3,25),Color.TRANSPARENT)
     # Keep the band under the heel of the hand. The middle and ring fingers
@@ -86,16 +79,9 @@ static func fold(age:float,secured:bool)->Vector2:
     var pinch := smoothstep(.003,.086,age) if secured else 0.0
     var wrap := smoothstep(.014,.113,age) if secured else 0.0
     var give := smoothstep(.113,.245,age) if secured else 0.0
-    return Vector2(.17*ready+.36*pinch-.055*give,-.22*ready-.43*wrap+.065*give)
-
-# Narrow highlights follow the raised seams of the original leather.
-static func stitch(c:Node2D,p:Vector2,q:Vector2):
-    c.draw_line(p,q,Color("40180d"),1.55)
-    c.draw_line(p+Vector2(0,-.35),q+Vector2(0,-.35),Color("ffc46c"),.59)
+    return Vector2(.105*ready+.36*pinch-.009*give,-.13*ready-.43*wrap+.012*give)
 
 func render(c:Node2D,camera:Transform2D,hand:Transform2D,age:float,secured:bool,ball:Vector2):
-    var close := smoothstep(.005,.093,age) if secured else 0.0
-    var flex := sin(PI*smoothstep(0,.12,age)) if secured else 0.0
     var brace := smoothstep(-.145,-.018,age)-smoothstep(.055,.3,age)
     var pull := smoothstep(.014,.143,age) if secured else 0.0
     # Lower the hips and settle onto the heels as the pitcher winds up.
@@ -141,59 +127,7 @@ func render(c:Node2D,camera:Transform2D,hand:Transform2D,age:float,secured:bool,
     c.draw_set_transform_matrix(camera*fore)
     c.draw_texture(forearm,-CUFF)
     c.draw_texture(cuff,-Vector2(167,98))
-    var hinge := fold(age,secured)
-    var outer := Transform2D(hinge.x,WEB)
-    var thumb := Transform2D(hinge.y,THUMB)
-    var contraction := 1.0-.115*close
-    var leather := camera*hand*Transform2D(0,Vector2(contraction,1-.055*flex),0,Vector2.ZERO)
-    c.draw_set_transform_matrix(leather)
-    c.draw_texture(mitt,-POCKET)
-    # The hinge darkens under load. Keep the laces on the outer roll.
-    for j in range(5,0,-1):
-        c.draw_circle(Vector2(0,.2),2.2+j*.91,Color(.13,.035,.01,.17+.02*close))
-    c.draw_set_transform_matrix(leather*outer)
-    c.draw_texture(web,-POCKET-WEB)
-    for i in 5:
-        var a := -2.8+.31*i
-        var p := Vector2(0,1)+Vector2.from_angle(a)*Vector2(13,12.4)-WEB
-        stitch(c,p,p+Vector2.from_angle(a+.63)*1.65)
-    for x in [-8,-4]:
-        var p:=Vector2(x,-10)-WEB
-        c.draw_line(p,p+Vector2(-.6,5.4),Color("632709c5"),.92)
-        c.draw_line(p+Vector2(.8,.45),p+Vector2(.1,5.2),Color("ffa740"),.72)
-    c.draw_set_transform_matrix(leather)
-    for i in 4:
-        stitch(c,Vector2(-9.8+i*2.45,4.6+i*.59),Vector2(-8.1+i*2.45,4.2+i*.59))
-    # Ball stays full size. The rising leather progressively occludes the
-    # silhouette rather than scaling the baseball down to a white dot.
-    if secured:
-        var local := leather.affine_inverse()*ball
-        var sink := smoothstep(0,.066,age)
-        var center := local+Vector2(0,1.8*sink)
-        var r := 5.8
-        var opening := lerpf(20.0,3.85,sink)
-        for j in range(-11,12):
-            var y := j*.5
-            var half := sqrt(r*r-y*y)
-            var band := center.y+y+.71
-            if absf(band)>=opening:continue
-            var lip := sqrt(opening*opening-band*band)
-            var left := maxf(center.x-half,-lip)
-            var right := minf(center.x+half,lip)
-            if left>=right:continue
-            var shade := smoothstep(-3.0,5.0,y)*.24+sink*.09
-            c.draw_rect(Rect2(left,center.y+y,right-left,.61),Color("fffaf1").lerp(Color("43628a"),shade*1.89))
-            var edge := minf(1.2,(right-left)*.5)
-            c.draw_rect(Rect2(left,center.y+y,edge,.61),Color(.21,.12,.11,.14+sink*.42))
-            c.draw_rect(Rect2(right-edge,center.y+y,edge,.61),Color(.21,.12,.11,.08+sink*.41))
-            if j%4==0:
-                var seam := center.x+2.3-y*y*.085
-                if seam>left+.4 and seam<right-.55:
-                    c.draw_line(Vector2(seam-.3,center.y+y),Vector2(seam+.45,center.y+y-.45),Color("b93e34"),.68)
-    c.draw_set_transform_matrix(leather*thumb)
-    c.draw_texture(pad,-POCKET-THUMB)
-    for i in 4:
-        stitch(c,Vector2(1.8,-13+i*2.5),Vector2(3.4,-12.1+i*2.5))
+    leather.render(c,camera*hand,fold(age,secured),age,secured,ball)
     # The low glove emerges from behind the catcher's padded knee.
     c.draw_set_transform_matrix(grounded)
     var knee := Rect2(120,133,72,77)
