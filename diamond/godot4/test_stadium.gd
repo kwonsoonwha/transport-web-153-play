@@ -6,6 +6,7 @@ func _init():
 func run():
     var g = load("res://bullpen.tscn").instantiate()
     root.add_child(g)
+    g.league.phase="training"
     g.set_physics_process(false)
     var s = g.stands
     var ok := true

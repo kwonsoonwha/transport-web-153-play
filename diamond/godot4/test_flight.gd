@@ -22,6 +22,7 @@ func _init():
 func drill():
     var g = load("res://bullpen.tscn").instantiate()
     root.add_child(g)
+    g.league.phase="training"
     g.set_physics_process(false)
     var trials := 0
     var max_error := 0.0

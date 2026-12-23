@@ -11,6 +11,7 @@ var reaction_time := -1.0
 var on_attack := false
 var energy := 0.0
 var exit_speed := 0
+var idle_text := "BULLPEN"
 var pitch_speed := 0
 var in_flight := false
 var left := 0.0
@@ -133,6 +134,6 @@ func _draw():
     draw_rect(Rect2(0,120,517,4),Color("f1b737"))
     draw_rect(Rect2(763,120,517,4),Color("f1b737"))
     var title := "EXIT VELOCITY" if exit_speed>0 else ("PITCH SPEED" if in_flight else "DIAMOND  RUSH")
-    var reading := ("%d  km/h" % (exit_speed if exit_speed>0 else pitch_speed)) if in_flight else "BULLPEN"
+    var reading := ("%d  km/h" % (exit_speed if exit_speed>0 else pitch_speed)) if in_flight else idle_text
     draw_string(ThemeDB.fallback_font,Vector2(546,72),title,HORIZONTAL_ALIGNMENT_CENTER,188,16,Color("9beae4"))
-    draw_string(ThemeDB.fallback_font,Vector2(546,97),reading,HORIZONTAL_ALIGNMENT_CENTER,188,22,Color("ffcf5a"))
+    draw_string(ThemeDB.fallback_font,Vector2(546,112 if idle_text!="BULLPEN" else 97),reading,HORIZONTAL_ALIGNMENT_CENTER,188,22,Color("ffcf5a"))

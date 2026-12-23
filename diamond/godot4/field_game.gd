@@ -1,0 +1,468 @@
+extends RefCounted
+# All coordinates are metres. Origin at home, +y toward centre field.
+const Flight=preload("res://flight.gd")
+const Ground=preload("res://field.gd")
+const FIELD=preload("res://art/defense.webp")
+const RUN=preload("res://art/run.png")
+const SLIDE=preload("res://art/slide.webp")
+const BAG=[Vector2.ZERO,Vector2(19.397,19.397),Vector2(0,38.794),Vector2(-19.397,19.397),Vector2.ZERO]
+const START=[Vector2(0,17),Vector2(18,24),Vector2(9,34),Vector2(-19,25),Vector2(-9,34),Vector2(-38,59),Vector2(0,77),Vector2(38,59),Vector2(0,-2)]
+const TAG=["P","1B","2B","3B","SS","LF","CF","RF","C"]
+const GOLD=Color("ffcf61")
+var done:=false
+var runs:=0
+var outs:=0
+var bases:Array=[]
+var result:=""
+var foul:=false
+var is_hit:=false
+var prior:=0
+var manual:=false
+var selected:=0
+var clock:=0.0
+var skill:=1.0
+var ball:=Flight.new()
+var landed:=false
+var homer:=false
+var depth:=0.0
+var pos:=Vector2.ZERO
+var height:=0.0
+var players:=START.duplicate()
+var moving:=[]
+var last_move:=[]
+var race:=[]
+var handler:=-1
+var pickup:=Vector2.ZERO
+var owner:=-1
+var receiving:=[8,1,2,3,8]
+var held:=0.0
+var towards:=0
+var thrown:=false
+var launch:=Vector2.ZERO
+var flight_time:=0.0
+var elapsed:=0.0
+var trail:Array[Vector3]=[]
+var ground_out:=false
+var was_fly:=false
+var fair_past_bag:=false
+var home_time:=0.0
+
+func start(hit, runners:Array, prior_outs:int, batter:Dictionary, defense:Dictionary, human_fielding:bool):
+    prior=prior_outs
+    skill=clampf(defense.get("field",1.0),.8,1.2)
+    manual=human_fielding
+    bases=runners.duplicate()
+    for i in 9:
+        moving.append(Vector2.ZERO)
+        last_move.append(0.0)
+    for i in range(3,-1,-1):
+        var player=batter if i==0 else runners[i-1]
+        if player!=null:
+            race.append({"who":player,"origin":i,"progress":float(i),"goal":i+1 if i==0 or prior==2 else i,
+                "pace":clampf(player.get("speed",1.0),.8,1.2)*7.05/27.432,"out":false,"scored":false,"arrived":-1.0})
+    ball.pos=hit.pos
+    ball.velocity=hit.velocity
+    ball.top=hit.top
+    ball.side=hit.side
+    pos=xy(ball)
+    height=ball.pos.z
+    _plan()
+
+func choose(base:int):
+    if manual and not thrown and not done:selected=clampi(base,0,4)
+
+func xy(obj)->Vector2:
+    return Vector2(obj.pos.x,obj.pos.y)
+
+func wall(p:Vector2)->float:
+    return 120.0-40.0*pow(p.normalized().x,2)
+
+# Compare intercept times on a projected trajectory. Predictions never award outs.
+func _plan():
+    var f:=Flight.new()
+    f.pos=ball.pos
+    f.velocity=ball.velocity
+    f.top=ball.top
+    f.side=ball.side
+    for j in range(1,401):
+        _advance(f,.025)
+        var p:=xy(f)
+        var t:=j*.025
+        if f.pos.z>2.12 or t<.2:continue
+        var best:=INF
+        for k in 9:
+            var d:float=players[k].distance_to(p)
+            var reach:=maxf(0,t-.26)*speed(k)+.74
+            if d<=reach and d<best:
+                handler=k
+                pickup=p
+                best=d
+        if handler>=0:break
+    if handler<0:
+        handler=6
+        pickup=xy(f)
+    if handler==1:receiving[1]=0
+    if handler==2 or (handler!=4 and pickup.x>0):receiving[2]=4
+    if handler==3:
+        receiving[3]=4
+        receiving[2]=2
+    if handler==8:receiving[4]=0
+
+func speed(k:int)->float:
+    return (6.65 if k in [5,6,7] else 6.15)*skill
+
+func _advance(f,dt:float):
+    f.advance(dt)
+    if f.pos.z<.04:
+        f.pos.z=.04
+        if f.velocity.z<-.65:
+            f.velocity*=Vector3(.80,.80,-.41)
+        else:
+            f.velocity.z=0
+            f.velocity=f.velocity.move_toward(Vector3.ZERO,4.2*dt)
+        f.top=0
+        f.side=0
+    var p:=xy(f)
+    if p.length()>wall(p) and f.pos.z<3.0 and f.velocity.dot(Vector3(p.x,p.y,0))>0:
+        f.velocity=f.velocity.bounce(Vector3(p.x,p.y,0).normalized())*.48
+
+func _move(k:int,target:Vector2,dt:float):
+    var v:Vector2=players[k].move_toward(target,speed(k)*dt)-players[k]
+    players[k]+=v
+    moving[k]=v
+    last_move[k]+=v.length()
+
+func _defend(dt:float):
+    if clock<.26:return
+    for k in 9:
+        var aim:Vector2=players[k]
+        if k==handler and owner<0:
+            aim=pickup if pickup.distance_to(pos)>2.0 and (ball.velocity.length()>1 and (pickup-pos).dot(Vector2(ball.velocity.x,ball.velocity.y))>0) else pos
+        elif owner==k:
+            if towards>0 and receiving[towards]==owner:aim=BAG[towards]
+        else:
+            for b in range(1,5):
+                if receiving[b]==k:aim=BAG[b]
+            if towards>0 and k==receiving[towards]:aim=BAG[towards]
+            if k>=5 and k<=7 and owner<0:aim=START[k].lerp(pickup,.20)
+        _move(k,aim,dt)
+
+func _force(r:Dictionary)->bool:
+    for j in r.origin:
+        var active:=false
+        for s in race:
+            if s.origin==j and not s.out:active=true
+        if not active:return false
+    return true
+
+func _commit():
+    var ahead:=5
+    for r in race:
+        var count:=1 if _force(r) or prior==2 or depth>38.0 else 0
+        if depth>78.0:count=2
+        if depth>112.0 and clock>6.0:count=3
+        if homer:count=4
+        r.goal=mini(mini(4,r.origin+count),ahead-1)
+        if r.progress<r.goal:r.arrived=-1.0
+        if r.goal!=4:ahead=r.goal
+
+func _run(dt:float):
+    var ahead:=5.0
+    for r in race:
+        if r.out or r.scored:continue
+        if r.progress<r.goal:
+            var bound:=maxf(r.progress,minf(r.goal,ahead-.14))
+            r.progress=minf(bound,r.progress+r.pace*dt*clampf((clock-.07)*1.6,0,1))
+            if r.progress>=r.goal:
+                r.arrived=clock
+                if r.goal==4:
+                    r.scored=true
+                    runs+=1
+        if not r.scored:ahead=r.progress
+
+func _finish():
+    done=true
+    if foul:
+        result="FOUL BALL"
+        return
+    bases=[null,null,null]
+    if prior+outs<3:
+        for r in race:
+            if not r.out and not r.scored:bases[r.goal-1]=r.who
+    if was_fly:result="FLY OUT"
+    elif homer:
+        result="HOME RUN"
+        is_hit=true
+    elif outs>=2:result="DOUBLE PLAY"
+    elif race[-1].out and race[-1].progress>=1 and not ground_out:
+        # Credit only bases the batter touched safely before an extra-base tag.
+        is_hit=true
+        result=["","SINGLE","DOUBLE","TRIPLE"][clampi(floori(race[-1].progress),1,3)]+" + TAG OUT"
+    elif race[-1].out:result="GROUND OUT"
+    elif outs>0 and ground_out:result="FIELDER'S CHOICE"
+    else:
+        is_hit=true
+        result=["","SINGLE","DOUBLE","TRIPLE","HOME RUN"][race[-1].goal]
+
+func _active()->bool:
+    for r in race:
+        if not r.out and r.progress<r.goal:return true
+    return false
+
+func _target()->int:
+    if selected>0:
+        var take:=selected
+        selected=0
+        return take
+    var best:=0
+    var merit:=-INF
+    for r in race:
+        if r.out or r.progress>=r.goal:continue
+        var b:int=r.goal
+        var d:float=pos.distance_to(BAG[b])
+        var eta:=maxf(players[receiving[b]].distance_to(BAG[b])/speed(receiving[b]),d/(36*skill))+.17
+        var margin:float=(b-r.progress)/r.pace-eta
+        var value:float=b*.5+clampf(margin,-2,1)+(4 if margin>.03 else 0)
+        if value>merit:
+            best=b
+            merit=value
+    return best
+
+func _touch():
+    # A foot on the bag only retires a forced runner. A non-force needs a tag.
+    for r in race:
+        if r.out or r.scored or r.goal!=towards or r.progress>=r.goal:continue
+        if r.goal==r.origin+1 and _force(r):
+            r.out=true
+            outs+=1
+            ground_out=true
+            if prior+outs>=3:runs=0
+            break
+        if (r.goal-r.progress)*27.432<.72:
+            r.out=true
+            outs+=1
+            break
+        # Stay on the bag with the ball until the arriving runner can be tagged.
+        if (r.goal-r.progress)/r.pace<.56:return
+    towards=0
+    held=0.0
+    if prior+outs>=3 or not _active():_finish()
+
+func _relay(dt:float):
+    if thrown:
+        elapsed+=dt
+        var t:=minf(1,elapsed/flight_time)
+        pos=launch.lerp(BAG[towards],t)
+        height=1.38+4.905*flight_time*flight_time*t*(1-t)
+        if t>=1:
+            assert(players[receiving[towards]].distance_to(BAG[towards])<.05)
+            owner=receiving[towards]
+            thrown=false
+            _touch()
+        return
+    held+=dt
+    pos=players[owner]
+    height=lerpf(height,1.35,minf(dt*12,1))
+    if not _active():
+        _finish()
+        return
+    if held>.18 and towards==0:
+        towards=_target()
+        if towards==0:return
+        if players[owner].distance_to(BAG[towards])<2.25:receiving[towards]=owner
+    if towards==0:return
+    if receiving[towards]==owner:
+        if pos.distance_to(BAG[towards])<.05:_touch()
+    elif held>.39 and players[receiving[towards]].distance_to(BAG[towards])<.05:
+        launch=pos
+        flight_time=pos.distance_to(BAG[towards])/(36.0*skill)
+        elapsed=0
+        thrown=true
+
+func _live(dt:float):
+    _advance(ball,dt)
+    pos=xy(ball)
+    height=ball.pos.z
+    depth=maxf(depth,pos.length())
+    var outside:=absf(pos.x)>pos.y
+    if landed and depth>=27.432 and not outside:fair_past_bag=true
+    if not fair_past_bag and outside and (height<=.041 or depth>=wall(pos) or absf(pos.x)-pos.y>7):
+        foul=true
+        _finish()
+        return
+    if pos.length()>=wall(pos) and height>=3.0 and not landed:
+        homer=true
+        _commit()
+        return
+    if height<=.041 and not landed:
+        landed=true
+        _commit()
+    if landed and depth>78.0 and (race[-1].goal==1 or race[-1].goal==2 and depth>112.0 and clock>6.0):_commit()
+    if clock<.16 or height>2.12:return
+    for k in 9:
+        if players[k].distance_to(pos)>.75:continue
+        if outside and landed and not fair_past_bag:
+            foul=true
+            _finish()
+            return
+        owner=k
+        if not landed:
+            was_fly=true
+            runs=0
+            race[-1].out=true
+            outs=1
+            _finish()
+        return
+
+func step(dt:float):
+    while dt>.000001 and not done:
+        var d:=minf(dt,1.0/120.0)
+        clock+=d
+        if homer:
+            home_time+=d
+            if home_time<.7:
+                ball.advance(d)
+                pos=xy(ball)
+                height=ball.pos.z
+        else:
+            _defend(d)
+        _run(d)
+        if homer:
+            if not _active():_finish()
+        elif owner<0:_live(d)
+        else:_relay(d)
+        trail.push_back(Vector3(pos.x,pos.y,height))
+        if trail.size()>13:trail.pop_front()
+        dt-=d
+
+func screen(p:Vector2,z:=0.0)->Vector2:
+    var k:=1.0/(1.0+.0055*p.y)
+    return Vector2(640+10.25*p.x*k,625-(6.48*p.y+6.9*z)*k)
+
+func _park(c):
+    Ground.gradient(c,0,720,Color("091e31"),Color("185853"))
+    for x in range(0,1280,28):
+        var y:=137.0+.00026*pow(x-640,2)
+        c.draw_rect(Rect2(x,y-28,27,31),Color("203949"))
+        c.draw_rect(Rect2(x,y-23,26,2),Color("7193a1"))
+        for j in 4:
+            var p:=Vector2(x+4+j*6,y-18+sin(x+j)*4)
+            c.draw_rect(Rect2(p,Vector2(4,8)),[Color("a86a47"),Color("eee7c2"),Color("2f709b"),Color("ae3c2b")][(int(x/28)+j)%4])
+    var rim:=PackedVector2Array()
+    var edge:=PackedVector2Array()
+    var dirt:=PackedVector2Array([screen(Vector2.ZERO)])
+    for j in range(-42,43):
+        var dir:=Vector2.DOWN.rotated(-j*PI/168.0)
+        rim.append(screen(dir*wall(dir)))
+        edge.append(screen(dir*(wall(dir)-4.3)))
+        dirt.append(screen(dir*(45-24*dir.x*dir.x)))
+    var pitch:=rim.duplicate()
+    pitch.append(Vector2(1310,720))
+    pitch.append(Vector2(-30,720))
+    c.draw_colored_polygon(pitch,Color("126649"))
+    c.draw_polyline(rim,Color("112b3b"),46)
+    c.draw_polyline(rim,Color("225464"),36)
+    c.draw_polyline(rim,Color("bf804e"),4)
+    for i in range(1,85):
+        var a:=rim[i-1]
+        var b:=rim[i]
+        c.draw_colored_polygon(PackedVector2Array([a,b,edge[i],edge[i-1]]),Color("aa6041"))
+        var points:=PackedVector2Array([edge[i-1],edge[i],screen(Vector2.ZERO)])
+        c.draw_colored_polygon(points,Color("167553") if i%8<4 else Color("197e55"))
+    for i in [3,42,81]:
+        var p:=rim[i]
+        c.label(p.x-18,p.y-3,"394" if i==42 else "328",16,Color("ffde94"))
+    for i in [0,84]:
+        c.draw_line(rim[i],rim[i]+Vector2.UP*60,GOLD,4)
+        c.draw_line(screen(Vector2.ZERO),rim[i],Color("fff6da"),2.4)
+    c.draw_colored_polygon(dirt,Color("d18a54"))
+    c.draw_polyline(dirt,Color("a75d3c"),3)
+    var interior:=PackedVector2Array()
+    for i in 5:
+        var p:=screen(BAG[i])
+        interior.append(p)
+        if i>0:c.draw_line(screen(BAG[i-1]),p,Color("da935b"),27)
+    c.draw_colored_polygon(interior.slice(0,4),Color("228857"))
+    c.draw_polyline(interior,Color("d98a50"),23)
+    for b in 4:
+        var p:=screen(BAG[b])
+        Ground.patch(c,p,Vector2(34,20) if b>0 else Vector2(57,35),Color("d48a54"))
+        if b==0 or b==2:
+            for side in [-1,1]:
+                c.draw_line(p,p+Vector2(side*10,6),Color("f6e7bf"),3)
+        if b==1 or b==3:c.draw_line(screen(Vector2.ZERO),p,Color("fff7d9"),2.6)
+        c.draw_colored_polygon(PackedVector2Array([p+Vector2(-12,0),p+Vector2(0,-7),p+Vector2(12,0),p+Vector2(0,7)]),Color("fff6da"))
+    var hill:=screen(Vector2(0,18.44))
+    Ground.patch(c,hill,Vector2(33,19),Color("be7046"))
+    Ground.patch(c,hill,Vector2(31,16),Color("e09155"))
+    c.draw_rect(Rect2(hill-Vector2(9,3),Vector2(18,4)),Color("fff4db"))
+
+func _sprite(c,atlas,region:Rect2,p:Vector2,h:float,flip:bool):
+    Ground.patch(c,p,Vector2(h*.33,h*.083),Color("041c2d85"))
+    c.draw_set_transform(p,0,Vector2(-1 if flip else 1,1))
+    # Root each atlas at its cleat line, measured in the original untrimmed cells.
+    var anchor:=Vector2(.5,.935)
+    if atlas==RUN:anchor=Vector2(112.0/256,195.0/256)
+    if atlas==SLIDE:anchor=Vector2(130.0/256,197.0/224)
+    c.draw_texture_rect_region(atlas,Rect2(-anchor*h,Vector2(h,h)),region)
+    c.draw_set_transform(Vector2.ZERO)
+
+func draw(c):
+    _park(c)
+    for k in 9:
+        var q:Vector2=players[k]
+        var p:=screen(q)
+        var h:=67/(1+q.y*.0055)
+        var back:bool=moving[k].y>.01
+        var frame:=0
+        if moving[k].length()>.002:
+            frame=16+(4 if back else 0)+int(last_move[k]*1.8)%4
+        elif k==handler and owner<0 and q.distance_to(pos)<6.0:
+            frame=clampi(5-int(q.distance_to(pos)),1,4)+(8 if height>1.1 else 0)
+            if frame==12:frame=11
+        elif k==owner:
+            var from_back:bool=towards>0 and BAG[towards].y>q.y
+            frame=(11 if was_fly else 4) if held<.07 else 6
+            if towards>0 and receiving[towards]!=owner:
+                frame=24+(4 if from_back else 0)+(3 if thrown else clampi(int((held-.18)*12),0,1))
+        elif towards>0 and k==receiving[towards]:frame=10
+        if k==owner or k==handler and owner<0:
+            Ground.patch(c,p,Vector2(h*.35,8),Color("ffc146bb"))
+        _sprite(c,FIELD,Rect2(frame%8*144,int(frame/8)*144,144,144),p,h,moving[k].x<-.005)
+    for r in race:
+        if r.scored:continue
+        var prev:=mini(3,int(r.progress))
+        var u:float=r.progress-prev
+        var dir:Vector2=BAG[prev+1]-BAG[prev]
+        var p:=screen(BAG[prev].lerp(BAG[prev+1],u))
+        var h:=79.0
+        if r.goal>=2 and r.progress>r.goal-.14 and r.goal>r.origin and not homer:
+            var index:=clampi(int((r.progress-r.goal+.14)*40),0,5)
+            if r.arrived>=0:index=clampi(5+int((clock-r.arrived)*7),5,7)
+            var left:bool=BAG[r.goal].x<BAG[r.goal-1].x
+            _sprite(c,SLIDE,Rect2(index%4*256,int(index/4)*224,256,224),p+Vector2(1 if left else -1,0)*15,h,left)
+        else:
+            var frame:=0 if r.progress==r.goal else 2+int(r.progress*48)%7
+            _sprite(c,RUN,Rect2(frame*256,0,256,256),p,h,dir.x<0)
+    if home_time<.7:
+        Ground.patch(c,screen(pos),Vector2(7,3.5),Color("0008199a"))
+        if owner<0 or thrown:
+            for i in trail.size():
+                var q:=trail[i]
+                c.draw_circle(screen(Vector2(q.x,q.y),q.z),1+i*.29,Color(1,.88,.45,i*.033))
+        var center:=screen(pos,height)
+        if center.y<101:
+            c.draw_line(Vector2(center.x,105),Vector2(center.x,120),GOLD,3)
+            center.y=109
+        if owner<0 or thrown:
+            c.draw_circle(center,8,Color("061e35bb"))
+            c.draw_circle(center,6,Color.WHITE)
+            c.draw_arc(center,4,-1.7,1.5,8,Color("db453d"),1.4)
+    c.draw_rect(Rect2(22,565,210,81),Color("0c2334ec"))
+    c.label(39,596,"%.0f m    /    %.1f s" % [depth,clock],22,Color.WHITE)
+    var state:="IN FLIGHT" if not landed else "LIVE BALL"
+    if owner>=0:state=TAG[owner]+"   /   "+("THROW %d" % towards if towards>0 else "FIELDING")
+    if homer:state="HOME RUN"
+    if done:state=result
+    c.label(33,629,state,16 if state.length()>14 else 20,GOLD)
+    if manual and selected>0:c.label(1060,575,"TARGET   %d" % selected,22,GOLD)

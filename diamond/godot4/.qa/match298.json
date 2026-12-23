@@ -1,0 +1,978 @@
+{
+  "engine": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org",
+  "errors": [],
+  "events": [
+    {
+      "t": 11036,
+      "phase": "ready",
+      "inning": 1,
+      "side": 0,
+      "balls": 0,
+      "strikes": 0,
+      "outs": 0,
+      "scores": [
+        0,
+        0
+      ],
+      "hits": [
+        0,
+        0
+      ],
+      "message": ""
+    },
+    {
+      "t": 11810,
+      "phase": "pitch",
+      "inning": 1,
+      "side": 0,
+      "balls": 0,
+      "strikes": 0,
+      "outs": 0,
+      "scores": [
+        0,
+        0
+      ],
+      "hits": [
+        0,
+        0
+      ],
+      "message": "POWER",
+      "speed": 133
+    },
+    {
+      "t": 13832,
+      "phase": "field",
+      "inning": 1,
+      "side": 0,
+      "balls": 0,
+      "strikes": 0,
+      "outs": 0,
+      "scores": [
+        0,
+        0
+      ],
+      "hits": [
+        0,
+        0
+      ],
+      "message": "IN PLAY"
+    },
+    {
+      "t": 36062,
+      "phase": "result",
+      "inning": 1,
+      "side": 0,
+      "balls": 0,
+      "strikes": 0,
+      "outs": 0,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        1,
+        0
+      ],
+      "message": "HOME RUN"
+    },
+    {
+      "t": 38119,
+      "phase": "ready",
+      "inning": 1,
+      "side": 0,
+      "balls": 0,
+      "strikes": 0,
+      "outs": 0,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        1,
+        0
+      ],
+      "message": ""
+    },
+    {
+      "t": 38257,
+      "phase": "pitch",
+      "inning": 1,
+      "side": 0,
+      "balls": 0,
+      "strikes": 0,
+      "outs": 0,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        1,
+        0
+      ],
+      "message": "NORMAL",
+      "speed": 133
+    },
+    {
+      "t": 41345,
+      "phase": "result",
+      "inning": 1,
+      "side": 0,
+      "balls": 0,
+      "strikes": 1,
+      "outs": 0,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        1,
+        0
+      ],
+      "message": "SWING AND MISS"
+    },
+    {
+      "t": 42032,
+      "phase": "ready",
+      "inning": 1,
+      "side": 0,
+      "balls": 0,
+      "strikes": 1,
+      "outs": 0,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        1,
+        0
+      ],
+      "message": ""
+    },
+    {
+      "t": 42102,
+      "phase": "pitch",
+      "inning": 1,
+      "side": 0,
+      "balls": 0,
+      "strikes": 1,
+      "outs": 0,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        1,
+        0
+      ],
+      "message": "NORMAL",
+      "speed": 143
+    },
+    {
+      "t": 44877,
+      "phase": "result",
+      "inning": 1,
+      "side": 0,
+      "balls": 0,
+      "strikes": 2,
+      "outs": 0,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        1,
+        0
+      ],
+      "message": "SWING AND MISS"
+    },
+    {
+      "t": 45570,
+      "phase": "ready",
+      "inning": 1,
+      "side": 0,
+      "balls": 0,
+      "strikes": 2,
+      "outs": 0,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        1,
+        0
+      ],
+      "message": ""
+    },
+    {
+      "t": 45654,
+      "phase": "pitch",
+      "inning": 1,
+      "side": 0,
+      "balls": 0,
+      "strikes": 2,
+      "outs": 0,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        1,
+        0
+      ],
+      "message": "NORMAL",
+      "speed": 137
+    },
+    {
+      "t": 47586,
+      "phase": "field",
+      "inning": 1,
+      "side": 0,
+      "balls": 0,
+      "strikes": 2,
+      "outs": 0,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        1,
+        0
+      ],
+      "message": "IN PLAY"
+    },
+    {
+      "t": 50898,
+      "phase": "result",
+      "inning": 1,
+      "side": 0,
+      "balls": 0,
+      "strikes": 0,
+      "outs": 1,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        1,
+        0
+      ],
+      "message": "FLY OUT"
+    },
+    {
+      "t": 52966,
+      "phase": "ready",
+      "inning": 1,
+      "side": 0,
+      "balls": 0,
+      "strikes": 0,
+      "outs": 1,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        1,
+        0
+      ],
+      "message": ""
+    },
+    {
+      "t": 53080,
+      "phase": "pitch",
+      "inning": 1,
+      "side": 0,
+      "balls": 0,
+      "strikes": 0,
+      "outs": 1,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        1,
+        0
+      ],
+      "message": "NORMAL",
+      "speed": 147
+    },
+    {
+      "t": 55017,
+      "phase": "field",
+      "inning": 1,
+      "side": 0,
+      "balls": 0,
+      "strikes": 0,
+      "outs": 1,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        1,
+        0
+      ],
+      "message": "IN PLAY"
+    },
+    {
+      "t": 58235,
+      "phase": "result",
+      "inning": 1,
+      "side": 0,
+      "balls": 0,
+      "strikes": 0,
+      "outs": 2,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        1,
+        0
+      ],
+      "message": "GROUND OUT"
+    },
+    {
+      "t": 60410,
+      "phase": "ready",
+      "inning": 1,
+      "side": 0,
+      "balls": 0,
+      "strikes": 0,
+      "outs": 2,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        1,
+        0
+      ],
+      "message": ""
+    },
+    {
+      "t": 60926,
+      "phase": "pitch",
+      "inning": 1,
+      "side": 0,
+      "balls": 0,
+      "strikes": 0,
+      "outs": 2,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        1,
+        0
+      ],
+      "message": "NORMAL",
+      "speed": 133
+    },
+    {
+      "t": 62925,
+      "phase": "field",
+      "inning": 1,
+      "side": 0,
+      "balls": 0,
+      "strikes": 0,
+      "outs": 2,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        1,
+        0
+      ],
+      "message": "IN PLAY"
+    },
+    {
+      "t": 83530,
+      "phase": "result",
+      "inning": 1,
+      "side": 0,
+      "balls": 0,
+      "strikes": 0,
+      "outs": 3,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        2,
+        0
+      ],
+      "message": "DOUBLE + TAG OUT"
+    },
+    {
+      "t": 85628,
+      "phase": "change",
+      "inning": 1,
+      "side": 1,
+      "balls": 0,
+      "strikes": 0,
+      "outs": 0,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        2,
+        0
+      ],
+      "message": "CHANGE SIDES    /    YOU PITCH"
+    },
+    {
+      "t": 88275,
+      "phase": "ready",
+      "inning": 1,
+      "side": 1,
+      "balls": 0,
+      "strikes": 0,
+      "outs": 0,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        2,
+        0
+      ],
+      "message": ""
+    },
+    {
+      "t": 88400,
+      "phase": "pitch",
+      "inning": 1,
+      "side": 1,
+      "balls": 0,
+      "strikes": 0,
+      "outs": 0,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        2,
+        0
+      ],
+      "message": "PICK A SPOT",
+      "speed": 151
+    },
+    {
+      "t": 91166,
+      "phase": "result",
+      "inning": 1,
+      "side": 1,
+      "balls": 0,
+      "strikes": 1,
+      "outs": 0,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        2,
+        0
+      ],
+      "message": "SWING AND MISS"
+    },
+    {
+      "t": 91852,
+      "phase": "ready",
+      "inning": 1,
+      "side": 1,
+      "balls": 0,
+      "strikes": 1,
+      "outs": 0,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        2,
+        0
+      ],
+      "message": ""
+    },
+    {
+      "t": 91902,
+      "phase": "pitch",
+      "inning": 1,
+      "side": 1,
+      "balls": 0,
+      "strikes": 1,
+      "outs": 0,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        2,
+        0
+      ],
+      "message": "PICK A SPOT",
+      "speed": 137
+    },
+    {
+      "t": 93887,
+      "phase": "field",
+      "inning": 1,
+      "side": 1,
+      "balls": 0,
+      "strikes": 1,
+      "outs": 0,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        2,
+        0
+      ],
+      "message": "IN PLAY"
+    },
+    {
+      "t": 98364,
+      "phase": "result",
+      "inning": 1,
+      "side": 1,
+      "balls": 0,
+      "strikes": 0,
+      "outs": 1,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        2,
+        0
+      ],
+      "message": "GROUND OUT"
+    },
+    {
+      "t": 100569,
+      "phase": "ready",
+      "inning": 1,
+      "side": 1,
+      "balls": 0,
+      "strikes": 0,
+      "outs": 1,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        2,
+        0
+      ],
+      "message": ""
+    },
+    {
+      "t": 100745,
+      "phase": "pitch",
+      "inning": 1,
+      "side": 1,
+      "balls": 0,
+      "strikes": 0,
+      "outs": 1,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        2,
+        0
+      ],
+      "message": "PICK A SPOT",
+      "speed": 137
+    },
+    {
+      "t": 102730,
+      "phase": "field",
+      "inning": 1,
+      "side": 1,
+      "balls": 0,
+      "strikes": 0,
+      "outs": 1,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        2,
+        0
+      ],
+      "message": "IN PLAY"
+    },
+    {
+      "t": 103422,
+      "phase": "result",
+      "inning": 1,
+      "side": 1,
+      "balls": 0,
+      "strikes": 0,
+      "outs": 2,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        2,
+        0
+      ],
+      "message": "FLY OUT"
+    },
+    {
+      "t": 105834,
+      "phase": "ready",
+      "inning": 1,
+      "side": 1,
+      "balls": 0,
+      "strikes": 0,
+      "outs": 2,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        2,
+        0
+      ],
+      "message": ""
+    },
+    {
+      "t": 106734,
+      "phase": "pitch",
+      "inning": 1,
+      "side": 1,
+      "balls": 0,
+      "strikes": 0,
+      "outs": 2,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        2,
+        0
+      ],
+      "message": "PICK A SPOT",
+      "speed": 119
+    },
+    {
+      "t": 109725,
+      "phase": "result",
+      "inning": 1,
+      "side": 1,
+      "balls": 0,
+      "strikes": 1,
+      "outs": 2,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        2,
+        0
+      ],
+      "message": "SWING AND MISS"
+    },
+    {
+      "t": 110421,
+      "phase": "ready",
+      "inning": 1,
+      "side": 1,
+      "balls": 0,
+      "strikes": 1,
+      "outs": 2,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        2,
+        0
+      ],
+      "message": ""
+    },
+    {
+      "t": 110818,
+      "phase": "pitch",
+      "inning": 1,
+      "side": 1,
+      "balls": 0,
+      "strikes": 1,
+      "outs": 2,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        2,
+        0
+      ],
+      "message": "PICK A SPOT",
+      "speed": 127
+    },
+    {
+      "t": 113762,
+      "phase": "result",
+      "inning": 1,
+      "side": 1,
+      "balls": 0,
+      "strikes": 2,
+      "outs": 2,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        2,
+        0
+      ],
+      "message": "CALLED STRIKE"
+    },
+    {
+      "t": 114459,
+      "phase": "ready",
+      "inning": 1,
+      "side": 1,
+      "balls": 0,
+      "strikes": 2,
+      "outs": 2,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        2,
+        0
+      ],
+      "message": ""
+    },
+    {
+      "t": 114557,
+      "phase": "pitch",
+      "inning": 1,
+      "side": 1,
+      "balls": 0,
+      "strikes": 2,
+      "outs": 2,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        2,
+        0
+      ],
+      "message": "PICK A SPOT",
+      "speed": 145
+    },
+    {
+      "t": 117464,
+      "phase": "result",
+      "inning": 1,
+      "side": 1,
+      "balls": 0,
+      "strikes": 0,
+      "outs": 3,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        2,
+        0
+      ],
+      "message": "STRIKEOUT"
+    },
+    {
+      "t": 118161,
+      "phase": "over",
+      "inning": 1,
+      "side": 1,
+      "balls": 0,
+      "strikes": 0,
+      "outs": 3,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        2,
+        0
+      ],
+      "message": "STRIKEOUT"
+    },
+    {
+      "t": 118763,
+      "phase": "menu",
+      "inning": 1,
+      "side": 1,
+      "balls": 0,
+      "strikes": 0,
+      "outs": 3,
+      "scores": [
+        1,
+        0
+      ],
+      "hits": [
+        2,
+        0
+      ],
+      "message": "STRIKEOUT"
+    }
+  ],
+  "inputs": [
+    [
+      10547,
+      "ArrowRight"
+    ],
+    [
+      10553,
+      "ArrowUp"
+    ],
+    [
+      10888,
+      "ArrowDown"
+    ],
+    [
+      11021,
+      "Enter"
+    ],
+    [
+      11745,
+      "x"
+    ],
+    [
+      11789,
+      "Space"
+    ],
+    [
+      13324,
+      "Space"
+    ],
+    [
+      38032,
+      "Space"
+    ],
+    [
+      39767,
+      "Space"
+    ],
+    [
+      42024,
+      "Space"
+    ],
+    [
+      42085,
+      "Space"
+    ],
+    [
+      43552,
+      "Space"
+    ],
+    [
+      45556,
+      "Space"
+    ],
+    [
+      45634,
+      "Space"
+    ],
+    [
+      47141,
+      "Space"
+    ],
+    [
+      52910,
+      "Space"
+    ],
+    [
+      54510,
+      "Space"
+    ],
+    [
+      60782,
+      "Space"
+    ],
+    [
+      62437,
+      "Space"
+    ],
+    [
+      88176,
+      "Space"
+    ],
+    [
+      91837,
+      "Space"
+    ],
+    [
+      91872,
+      "c"
+    ],
+    [
+      91896,
+      "Space"
+    ],
+    [
+      95256,
+      "ArrowRight"
+    ],
+    [
+      100482,
+      "Space"
+    ],
+    [
+      104578,
+      "ArrowRight"
+    ],
+    [
+      106480,
+      "ArrowRight"
+    ],
+    [
+      106559,
+      "c"
+    ],
+    [
+      106640,
+      "Space"
+    ],
+    [
+      110409,
+      "Space"
+    ],
+    [
+      110753,
+      "c"
+    ],
+    [
+      110788,
+      "Space"
+    ],
+    [
+      114447,
+      "Space"
+    ],
+    [
+      114483,
+      "c"
+    ],
+    [
+      114534,
+      "Space"
+    ],
+    [
+      118150,
+      "Space"
+    ],
+    [
+      118754,
+      "Enter"
+    ]
+  ]
+}

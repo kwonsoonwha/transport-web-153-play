@@ -1,6 +1,6 @@
 config_version=5
 [application]
-config/name="Diamond Rush • Bullpen"
+config/name="Diamond Rush"
 run/main_scene="res://bullpen.tscn"
 config/features=PackedStringArray("4.4","GL Compatibility")
 [display]

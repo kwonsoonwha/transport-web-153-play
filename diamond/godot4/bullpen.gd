@@ -52,6 +52,7 @@ var slow := 1.0
 var rate_clock := 0.0
 const Drill = preload("res://field_practice.gd")
 var drill:Drill
+var league = preload("res://league.gd").new()
 var strike_pos := Vector2.ZERO
 
 func _ready():
@@ -141,13 +142,13 @@ func prompt()->String:
     if swinging!=INF or time>=meeting:return "FOLLOW"
     return "SWING"
 
-func prepare(index: int):
+func prepare(index: int, target:=Vector2(0,1)):
     exit_speed=0
     kind = index
     stands.reset_pitch(Flight.SPEED[kind])
     ambience.reset_pitch()
     ambience.pause_audio(false)
-    pitch.aim(kind,Vector2(0,1))
+    pitch.aim(kind,target)
     meeting = pitch.duration
     # The ball traverses the additional depth between plate and pocket.
     var a := meeting
@@ -174,7 +175,7 @@ func project(p:Vector3) -> Vector2:
     return Vector2(640+p.x*280*k, 532-(210*p.z+28*depth)*k)
 
 func pocket() -> Vector2:
-    return MITT + Vector2(glove_offset,0)
+    return MITT + Vector2(glove_offset,league.mitt_y)
 
 func glove_transform(age:float) -> Transform2D:
     return Receive.motion(age,CLOSE_TIME)
@@ -222,17 +223,23 @@ func step(d:float):
         strike_pos = project(ball)
         # Centre-line power swing. A glancing impact has a shorter exit trajectory.
         var q := Vector3(ball.x/.245,(ball.z-1)/.205,offset/.092).length()
+        if league.phase=="pitch":
+            q=league.miss_distance(ball,offset)
         if swinging!=INF and q<1:
             contact = true
             var speed: float = (1.27*33.4+.207*Flight.SPEED[kind]/3.6)*(.36+.64*pow(1-q*q,.82))
             var angle := clampf(-offset*9.6,-1.38,1.38)
             hit.pos = ball
             hit.velocity = Vector3(sin(angle)*cos(.44),cos(angle)*cos(.44),sin(.44))*speed
+            if league.phase=="pitch":
+                league.launch(self,ball,offset,q,speed)
+                speed=hit.velocity.length()
             hit.top = 173
             hit.side = 0
             exit_speed=roundi(speed*3.6)
             result = "CONTACT"
             var power := clampf(speed/52.0,0,1)
+            if league.phase=="pitch":league.live_ball(self)
             stands.react(true,power,roundi(hit.velocity.length()*3.6))
             ambience.impact(true,power,false)
     if contact:
@@ -240,7 +247,7 @@ func step(d:float):
     elif old < caught_at and time>=caught_at:
         # Sample both objects at the crossing, even if the step overshoots.
         var cross_x := move_toward(previous_glove,glove_target,(caught_at-old)*SHIFT_SPEED)
-        var gap := ball_at(caught_at)-(MITT+Vector2(cross_x,0))
+        var gap := ball_at(caught_at)-(MITT+Vector2(cross_x,league.mitt_y))
         secured = (gap/POCKET_RADII).length_squared() <= 1.0
         if secured:
             entry_offset = gap
@@ -260,6 +267,9 @@ func step(d:float):
     queue_redraw()
 
 func _physics_process(d:float):
+    if league.phase!="training":
+        league.advance(self,d)
+        return
     if drill:
         if not drill.paused:
             stands.advance(d,false)
@@ -349,6 +359,7 @@ func draw_controls():
 
 func _input(event):
     var tap:bool=(event is InputEventMouseButton and event.device!=-1 and event.pressed and event.button_index==1) or (event is InputEventScreenTouch and event.pressed)
+    if league.input(self,event,tap):return
     var toggle:bool=event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_G
     if drill:
         var key:=drill.controls(event)
@@ -460,11 +471,21 @@ func swing_pose(t:float) -> Dictionary:
     return {"sheet":"contact","frame":0}
 
 func _draw():
+    if league.phase!="training":
+        league.render(self)
+        return
+    draw_plate()
+    draw_rect(Rect2(12,180,205,45),BLUE)
+    label(26,210,"ESC   /   MATCH",20,GOLD)
+    draw_training()
+
+func draw_plate():
     if drill:
         drill.draw(self,slow)
         return
     if strips.is_empty():return
-    for pt in [Vector2(640,284),BAT,Vector2(770,612)]:
+    var stance:=BAT+Vector2(league.bat_x,0)
+    for pt in [Vector2(640,284),stance,Vector2(770,612)]:
         draw_set_transform(pt,0,Vector2(1,.18))
         draw_circle(Vector2.ZERO,54 if pt.y<300 else 124,Color("21132c55"))
     draw_set_transform(Vector2.ZERO)
@@ -484,17 +505,17 @@ func _draw():
     var flight:=clampf(time/meeting,0,1)
     var load_frame:=int(smoothstep(-.58,.12,time)*4.99*(1-smoothstep(.06,.42,time-caught_at)))
     if swinging==INF:
-        cel("contact",load_frame,BAT,Delivery.PLANT,2.4)
+        cel("contact",load_frame,stance,Delivery.PLANT,2.4)
     else:
         var pose := swing_pose(time)
         if pose.sheet=="follow":
-            unwind.draw(self,BAT,pose.since,pose.recovery)
+            unwind.draw(self,stance,pose.since,pose.recovery)
         elif pose.sheet=="contact" and pose.frame==7:
-            sweep.draw(self,BAT,Delivery.PLANT,2.4,pose.phase)
+            sweep.draw(self,stance,Delivery.PLANT,2.4,pose.phase)
         elif pose.frame==6:
-            unwind.drive(self,BAT,pose.drive)
+            unwind.drive(self,stance,pose.drive)
         else:
-            cel(pose.sheet,pose.frame,BAT,Delivery.PLANT,2.4)
+            cel(pose.sheet,pose.frame,stance,Delivery.PLANT,2.4)
     draw_receive(time-caught_at)
     if i==8 and time<0:draw_ball(ARM,4.7)
     if time>=0 and (contact or time<caught_at):
@@ -503,6 +524,8 @@ func _draw():
         draw_ball(project(loose.pos)+Vector2(0,-loose.pos.y*61),13-loose.pos.y*2)
     if time>=-.033 and time<Delivery.HANDOFF:
         grip.draw(self,time)
+
+func draw_training():
     draw_rect(Rect2(0,0,1280,44),BLUE)
     label(28,31,"10-PITCH  CUP" if challenge else "DIAMOND  RUSH",30,GOLD)
     label(318,31,("T  %+.4f" % time) if paused else ("PITCH    %02d / 10" if challenge else "BULLPEN    /    %02d") % (kind+1),21,Color.WHITE)
