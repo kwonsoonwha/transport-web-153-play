@@ -60,7 +60,7 @@ body{color:#efe3c4;background:#0d090d;overflow:hidden;touch-action:none;font-fam
 'use strict';
 // 큰 파일을 받는 일꾼(Web Worker). index.html 안에 글로 들어가 Blob으로 실행된다.
 // 받는 말  {id, item, cdn, site}  item = {size, sha256, raw?: {size, sha256}, pack?: "lzma" | "gz"}
-// 보내는 말 {id, got} {id, note} {id, buf} {id, fail}
+// 보내는 말 {id, got} {id, note} {id, buf} {id, fail} {id, retry: 몇 번째, offline}
 // 순서: 지난번에 저장한 것 → CDN → 우리 사이트. 크기와 SHA-256이 맞는 것만 넘긴다.
 const STORE = 'warlords-files', SLOW = 40 * 1024, SLOW_MS = 6000, DEAD_MS = 20000, TRIES = 4;
 const jobs = {}; let cdnOff = false; let line = Promise.resolve();
@@ -83,7 +83,7 @@ async function run(j) {
     }
     for (let n = 1; !j.good; n++) {
       try { await pull(j, j.site, false); await check(j); }
-      catch (err) { if (err.stop) throw err; if (err.bad) reset(j); if (n >= TRIES || err.gone) throw err; await nap(700 * n * n); }
+      catch (err) { if (err.stop) throw err; if (err.bad) reset(j); if (n >= TRIES || err.gone) throw err; postMessage({ id: j.id, retry: n, offline: navigator.onLine === false }); await nap(700 * n * n); }
     }
     let raw = j.buf;
     if (it.pack === 'lzma') { j.lz.feed(it.size, true); raw = j.lz.out; }
@@ -191,28 +191,36 @@ class Lzma {
 <script>
 'use strict';
 (() => {
-  const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":3751944,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
-  const FILES = {"cdn":"https://cdn.jsdelivr.net/gh/kwonsoonwha/transport-web-153-play","engine":{"name":"engine-882762a373.bin","size":6420923,"sha256":"882762a3739df23348c5e8bd500f4c8d34ae13f11f05e8c509900e95a21e07ac","pack":"lzma","raw":{"size":32012415,"sha256":"ff9a6dd128625680e56144c68144397c3ae8118f7b4af23ade85e5adee4446e0"},"commit":"dc86ce2ff25ee8abba26daf459a00dd339e6b18e"},"game":{"name":"game-d3be6460e2.pck","size":3751944,"sha256":"d3be6460e271644dc69eb45ee762e4ecc81563b468b61005eaf9cd9343fa811e","commit":"cf68a69886ec787238ed9dea0ee0923a2a7bbdcb"},"packs":{"hero_sunshangxiang":{"name":"hero_sunshangxiang-503001a629.pck","size":383212,"sha256":"503001a629c469433c3a34ca55d5398135eab948e9e53d13d3550859016bf03b","commit":"cf68a69886ec787238ed9dea0ee0923a2a7bbdcb"},"hero_zhangfei":{"name":"hero_zhangfei-1ba9f5ff15.pck","size":396548,"sha256":"1ba9f5ff151590760e5987eef7e2690609bca13b58ca078b35149fc96812d436","commit":"cf68a69886ec787238ed9dea0ee0923a2a7bbdcb"},"hero_zhaoyun":{"name":"hero_zhaoyun-b51ca70a29.pck","size":427944,"sha256":"b51ca70a29e5a021427384031ff5b3a7fc185f3be27cf41db5dc0eb30608f94f","commit":"cf68a69886ec787238ed9dea0ee0923a2a7bbdcb"},"hero_zhuge":{"name":"hero_zhuge-d180940c10.pck","size":325188,"sha256":"d180940c10e801d9b5718b4bec5a31235158aa92e4e77cad4bdc9e8754dae316","commit":"cf68a69886ec787238ed9dea0ee0923a2a7bbdcb"},"music":{"name":"music-c3618a8150.pck","size":4572548,"sha256":"c3618a815079fbbf14f9863dc876c2ed62e2aa99dc793ab1f1c57ae2a3a8500a","commit":"1d7c744b22e957a2f2f2768debb6c716d443db25"},"region_huangjin":{"name":"region_huangjin-e090026e16.pck","size":965424,"sha256":"e090026e16b4cd2e4f7701b06a5ed5b4709847e160a4e553d17b847cd8c8c8d7","commit":"cf68a69886ec787238ed9dea0ee0923a2a7bbdcb"},"region_luoyang":{"name":"region_luoyang-67180c96bc.pck","size":1130900,"sha256":"67180c96bc65917fceed9fd2a4a600a4d80b168f2faf15d882f639d4c2e060d3","commit":"cf68a69886ec787238ed9dea0ee0923a2a7bbdcb"}}};
+  const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":4002900,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+  const FILES = {"cdn":"https://cdn.jsdelivr.net/gh/kwonsoonwha/transport-web-153-play","engine":{"name":"engine-882762a373.bin","size":6420923,"sha256":"882762a3739df23348c5e8bd500f4c8d34ae13f11f05e8c509900e95a21e07ac","pack":"lzma","raw":{"size":32012415,"sha256":"ff9a6dd128625680e56144c68144397c3ae8118f7b4af23ade85e5adee4446e0"},"commit":"dc86ce2ff25ee8abba26daf459a00dd339e6b18e"},"game":{"name":"game-6731fb7486.pck","size":4002900,"sha256":"6731fb748665fc8d96995f547d2e5ab00b15aea58603e81681fea99d042e6e5c","commit":"0f02239cdaa8d17e0be9be19759159dd3cb04415"},"packs":{"hero_sunshangxiang":{"name":"hero_sunshangxiang-15f104b397.pck","size":409572,"sha256":"15f104b397021c5feec28aeb4a88b358d5a5cd9a996ab20be373e11b7a64c58f","commit":"0f02239cdaa8d17e0be9be19759159dd3cb04415"},"hero_zhangfei":{"name":"hero_zhangfei-95eb848709.pck","size":408504,"sha256":"95eb848709ba3f2655bd9cf71627f41b850a0435e34a3d6687ea6ec3878324e5","commit":"0f02239cdaa8d17e0be9be19759159dd3cb04415"},"hero_zhaoyun":{"name":"hero_zhaoyun-6dbae2acdb.pck","size":437244,"sha256":"6dbae2acdbbb859fbdf0556f451cffe590e88e505b1cd2faf7089e7a8db1c8e7","commit":"0f02239cdaa8d17e0be9be19759159dd3cb04415"},"hero_zhuge":{"name":"hero_zhuge-ce74c33b12.pck","size":344916,"sha256":"ce74c33b122f7b2bcd6c882b6e2f01952382b672c8428a363c6ad51e2a295da5","commit":"0f02239cdaa8d17e0be9be19759159dd3cb04415"},"music":{"name":"music-c3618a8150.pck","size":4572548,"sha256":"c3618a815079fbbf14f9863dc876c2ed62e2aa99dc793ab1f1c57ae2a3a8500a","commit":"1d7c744b22e957a2f2f2768debb6c716d443db25"},"region_huangjin":{"name":"region_huangjin-1c886939af.pck","size":994864,"sha256":"1c886939af59f943c8a5ed57a31d02a74c748d418dab7074d0f81e3564f104f0","commit":"0f02239cdaa8d17e0be9be19759159dd3cb04415"},"region_luoyang":{"name":"region_luoyang-67180c96bc.pck","size":1130900,"sha256":"67180c96bc65917fceed9fd2a4a600a4d80b168f2faf15d882f639d4c2e060d3","commit":"cf68a69886ec787238ed9dea0ee0923a2a7bbdcb"}}};
   const $ = id => document.getElementById(id), boot = $('boot'), MB = 1048576;
   const flag = new URLSearchParams(location.search).get('cdn'), here = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   const cdnOn = flag === '1' || (flag !== '0' && !here); // 내 컴퓨터에서는 옆 파일을 쓴다. ?cdn=1 이면 CDN부터
-  const worker = new Worker(URL.createObjectURL(new Blob([$('worker').textContent], { type: 'text/javascript' })));
-  const wait = {}, got = {}, main = ['engine', 'game']; let failed = [], first = null, reload = false;
+  let worker, heard = 0;
+  const hire = () => { if (worker) worker.terminate(); worker = new Worker(URL.createObjectURL(new Blob([$('worker').textContent], { type: 'text/javascript' }))); worker.onmessage = news; worker.onerror = e => dead(e.message); heard = performance.now(); };
+  const wait = {}, got = {}, why = {}, main = ['engine', 'game']; let failed = [], first = null, reload = false, soon = 0;
   const total = main.reduce((n, k) => n + FILES[k].size, 0);
   function ask(id, again) {
-    const f = FILES[id] || FILES.packs[id];
+    const f = FILES[id] || FILES.packs[id]; why[id] = ''; heard = performance.now();
     worker.postMessage({ id, again, item: f, site: new URL(f.name, location.href).href, cdn: cdnOn && f.commit ? `${FILES.cdn}@${f.commit}/warlords/${f.name}` : null });
   }
   const get = id => new Promise((ok, no) => { wait[id] = { ok, no }; ask(id); });
-  worker.onmessage = e => {
-    const m = e.data, w = wait[m.id];
+  const news = e => {
+    const m = e.data, w = wait[m.id]; heard = performance.now(); if (!w) return;
     if (m.note) { console.info(`천하격랑: ${m.id} 파일을 우리 사이트에서 받습니다. ${m.why}`); return; }
-    if ('got' in m) { got[m.id] = m.got; if (main.includes(m.id)) show(m.cached); return; }
+    if (m.retry) { why[m.id] = m.offline ? 'offline' : 'retry'; if (main.includes(m.id)) $('what').textContent = m.offline ? '인터넷 연결을 기다리는 중' : '연결이 고르지 않아 다시 잇는 중'; return; }
+    if ('got' in m) { if (m.got > (got[m.id] || 0)) why[m.id] = ''; got[m.id] = m.got; if (main.includes(m.id)) show(m.cached); return; }
     if (m.buf) { delete wait[m.id]; w.ok(m.buf); return; }
+    why[m.id] = m.gone ? 'gone' : m.offline ? 'offline' : 'fail';
     if (main.includes(m.id)) { failed.push(m.id); bad(m.offline ? '인터넷 연결이 끊겼습니다.' : m.gone ? '새 판이 올라왔습니다. 새로고침해 주세요.' : '게임 파일을 다 받지 못했습니다. 받은 만큼은 남아 있습니다.', m.fail, m.gone); return; }
     delete wait[m.id]; w.no(Error(m.fail));
   };
-  worker.onerror = e => bad('내려받기를 시작하지 못했습니다.', e.message, true);
+  // 일꾼이 멈췄다: 게임을 열기 전이면 알리고, 게임 안에서 부른 것은 실패로 돌려주어 나중에 새 일꾼으로 다시 받게 한다
+  function dead(text) {
+    if (main.some(id => wait[id] && !got.open)) { bad('내려받기가 멈췄습니다.', text, true); return; }
+    hire(); for (const id in wait) { const w = wait[id]; delete wait[id]; why[id] = 'fail'; w.no(Error(text || '내려받기가 멈췄습니다.')); }
+  }
+  setInterval(() => { if (Object.keys(wait).length && !failed.length && performance.now() - heard > 75000) dead('75초 동안 소식이 없습니다.'); }, 5000);
   function show(cached) {
     const n = main.reduce((s, k) => s + (got[k] || 0), 0), now = performance.now(), p = Math.min(100, n / total * 100);
     if (!first && n) first = [now, n];
@@ -221,12 +229,24 @@ class Lzma {
     $('what').textContent = n >= total ? '게임을 여는 중' : cached ? '저장된 파일을 여는 중' : '게임을 내려받는 중';
     $('much').textContent = `${(n / MB).toFixed(1)} / ${(total / MB).toFixed(1)} MB${left}`;
   }
-  function bad(text, more, fresh) { reload = !!fresh; $('why').textContent = text; $('more').textContent = more || ''; boot.className = 'bad'; $('again').textContent = fresh ? '새로고침' : '다시 받기'; $('again').focus(); }
+  function bad(text, more, fresh) { reload = !!fresh; $('why').textContent = text; $('more').textContent = more || ''; boot.className = 'bad'; $('again').textContent = fresh ? '새로고침' : '다시 받기'; $('again').focus(); clearTimeout(soon); if (!fresh) { $('more').textContent += ' · 15초 뒤 저절로 다시 받습니다.'; soon = setTimeout(() => { if (failed.length) $('again').click(); }, 15000); } }
   $('again').onclick = () => { if (reload) { location.reload(); return; } const list = failed; failed = []; first = null; boot.className = 'wait'; show(); list.forEach(id => ask(id, true)); };
-  addEventListener('online', () => { if (failed.length && !reload) $('again').click(); });
+  let back = null; addEventListener('online', () => { if (failed.length && !reload) $('again').click(); if (back) back(); });
+  hire();
 
   // 게임이 나중에 부르는 꾸러미(음악, 뒤 지역 그림 …). done(이름, ArrayBuffer 또는 null, 까닭)
-  window.warlordsPacks = { part: id => (got[id] || 0) / ((FILES.packs[id] || {}).size || 1), bring: (id, done) => { if (FILES.packs[id]) get(id).then(b => done(id, b, ''), e => done(id, null, e.message)); else done(id, null, '없는 꾸러미'); } };
+  window.warlordsPacks = { why: id => why[id] || '', online: f => { back = f; }, part: id => (got[id] || 0) / ((FILES.packs[id] || {}).size || 1), bring: (id, done) => { if (FILES.packs[id]) get(id).then(b => done(id, b, ''), e => done(id, null, e.message)); else done(id, null, '없는 꾸러미'); } };
+
+  // 게임의 저장은 브라우저 저장소(IndexedDB /userfs)로 나간다. 거기서 실패하면 게임에 알려 사람이 보게 한다.
+  let diskNews = null, disk = ''; const tell = s => { if (s === disk) return; disk = s; if (diskNews) diskNews(s); };
+  window.warlordsDisk = { listen: f => { diskNews = f; if (disk && disk !== 'ok') f(disk); } };
+  if (!window.indexedDB) disk = 'none'; else {
+    const make = IDBDatabase.prototype.transaction, open = IDBFactory.prototype.open;
+    IDBDatabase.prototype.transaction = function (...a) {
+      const t = make.apply(this, a); if (this.name === '/userfs' && t.mode === 'readwrite') { let bad = false; const no = () => { bad = true; tell('bad'); }; t.addEventListener('abort', no); t.addEventListener('error', no); t.addEventListener('complete', () => { if (!bad && disk) tell('ok'); }); } return t;
+    };
+    IDBFactory.prototype.open = function (...a) { const r = open.apply(this, a); if (a[0] === '/userfs') r.addEventListener('error', () => tell('none')); return r; };
+  }
 
   // 세로로 든 전화: 메뉴가 작으므로 돌리라고 알린다. 누르면 되는 기기에서는 가로 전체 화면으로 바꾼다.
   $('turn').onclick = async () => { $('canvas').focus(); try { await document.documentElement.requestFullscreen(); await screen.orientation.lock('landscape'); } catch (e) { if (document.fullscreenElement) document.exitFullscreen(); $('turn').textContent = '전화기를 가로로 돌려 주세요'; } };
@@ -259,13 +279,14 @@ class Lzma {
 
   if (matchMedia('(any-pointer:coarse)').matches || 'ontouchstart' in window) { warlordsPad.draw('{"a":0,"s":[-99,-99,9,0,0,0],"b":[[-99,-99,20,"무예점프회피도구약강",0]]}'); warlordsPad.draw(''); } // 글꼴을 미리 불러 첫 싸움에서 멈칫하지 않게
   const missing = typeof Engine === 'undefined' ? ['index.js'] : Engine.getMissingFeatures({ threads: false });
+  if (missing[0] === 'index.js') { bad('게임 파일 하나를 받지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.', 'index.js', true); return; }
   if (missing.length) { bad('이 브라우저에서는 게임을 열지 못했습니다. 새로고침하거나 크롬, 엣지, 사파리의 최신 판으로 열어 주세요.', missing.join(' · '), true); return; }
   show();
   Promise.all(main.map(get)).then(([wasm, pck]) => {
     // 확인이 끝난 내용만 엔진에 넘긴다. 엔진이 스스로 받으러 나가지 않게 두 이름을 가로챈다.
     const real = window.fetch, give = { 'index.wasm': [wasm, 'application/wasm'], 'index.pck': [pck, 'application/octet-stream'] };
     window.fetch = function (u, o) { const g = typeof u === 'string' && give[u]; if (!g) return real.call(window, u, o); delete give[u]; if (!Object.keys(give).length) window.fetch = real; return Promise.resolve(new Response(g[0], { headers: { 'Content-Type': g[1] } })); };
-    performance.mark('warlords-loaded'); $('what').textContent = '게임을 여는 중'; $('fill').style.width = '100%';
+    got.open = 1; performance.mark('warlords-loaded'); $('what').textContent = '게임을 여는 중'; $('fill').style.width = '100%';
     return new Engine(CONFIG).startGame();
   }).then(() => {
     let done = false; const open = () => { if (done) return; done = true; performance.mark('warlords-open'); boot.classList.add('out'); $('turn').classList.add('on'); $('lobby').classList.remove('on'); setTimeout(() => boot.remove(), 400); worker.postMessage({ keep: [FILES.engine, FILES.game, ...Object.values(FILES.packs)].map(p => (p.raw || p).sha256) }); };
