@@ -24,6 +24,7 @@ const Receive = preload("res://receive.gd")
 var receive: Receive
 var unwind
 var grip
+var settle
 var entry_offset := Vector2.ZERO
 const BAT := Vector2(430,570)
 const BLUE := Color("112337")
@@ -68,6 +69,7 @@ func _ready():
             img.fill_rect(Rect2i(7*256+201,47,23,22),Color.TRANSPARENT)
             receive = Receive.new(img.get_region(Rect2i(6*256,0,256,256)),img.get_region(Rect2i(7*256,0,256,256)))
         strips[asset] = ImageTexture.create_from_image(img)
+    settle = preload("res://settle.gd").new(strips["pitch"].get_image())
     grip = preload("res://release_grip.gd").new(strips["pitch"].get_image())
     unwind = preload("res://unwind.gd").new(strips["contact"].get_image(),strips["miss"].get_image())
     sweep = Barrel.new(strips["contact"].get_image())
@@ -327,9 +329,10 @@ func _draw():
     var i:=0
     for at in [-.69,-.59,-.49,-.39,-.29,-.21,-.117,-.033,.033,.18]:
         if time>=at:i+=1
-    if time>caught_at+.55:i=0
     if time>=0 and time<Delivery.HANDOFF:
         motion.deliver(self,time)
+    elif i==10:
+        settle.draw(self,time)
     else:
         cel("pitch",i,Delivery.MOUND,Delivery.PIVOT,Delivery.SCALE)
     var flight:=clampf(time/meeting,0,1)
