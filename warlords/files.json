@@ -12,10 +12,10 @@
   "commit": "dc86ce2ff25ee8abba26daf459a00dd339e6b18e"
  },
  "game": {
-  "name": "game-62b6afa0fc.pck",
-  "size": 4475500,
-  "sha256": "62b6afa0fc7d3b23cc7abcb4ea621c37076aacb2d89a5ed4705f52a3572c1351",
-  "commit": "8bab86a7252a4f8e4758ed9074ca1db69d727a65"
+  "name": "game-8139538e89.pck",
+  "size": 4694424,
+  "sha256": "8139538e89e35b002c165f1282e577fb8c6c380d83aaff94daf2b0103b6b681f",
+  "commit": "6f9bd2655e5337a3ee7228df54273cfd1a35e600"
  },
  "packs": {
   "hero_sunshangxiang": {
@@ -49,10 +49,10 @@
    "commit": "1d7c744b22e957a2f2f2768debb6c716d443db25"
   },
   "region_guandu": {
-   "name": "region_guandu-ab268bad78.pck",
-   "size": 1008560,
-   "sha256": "ab268bad786a925c9044388c8116195c3f194b21e136134384c13f30cab6c2b6",
-   "commit": "8bab86a7252a4f8e4758ed9074ca1db69d727a65"
+   "name": "region_guandu-7d022561fa.pck",
+   "size": 1037632,
+   "sha256": "7d022561fa8f3e696250b805a7b34cdae01b25496b61d35877c607c565c19753",
+   "commit": "6f9bd2655e5337a3ee7228df54273cfd1a35e600"
   },
   "region_huangjin": {
    "name": "region_huangjin-1c886939af.pck",
