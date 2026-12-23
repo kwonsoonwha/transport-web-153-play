@@ -39,8 +39,8 @@
   ],
   "cover": "../diamond/cover16.webp",
   "match": {
-    "build": "ead7417",
-    "version": "3.0.0-beta.3",
+    "build": "687e5c5",
+    "version": "3.0.0-beta.4",
     "genre": "경기 시작",
     "description": "6개 팀 중 내 팀과 상대를 골라 CPU와 대결하세요. 기본 3이닝, 1·9이닝 선택 가능. 타석에서는 상대 투수가 먼저 던집니다. 직접 주자를 보내고 야수를 움직여 홈을 지키세요.",
     "controls": [
