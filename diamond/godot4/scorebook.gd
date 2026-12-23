@@ -230,7 +230,9 @@ func lines(c,m):
             centered(c,372+57*i,y+38,56,shown,24,MUTED if shown=="-" else LIGHT)
         centered(c,920,y+38,70,str(m.scores[k]),26,GOLD)
         centered(c,991,y+38,70,str(m.hits[k]),24,LIGHT)
-    centered(c,120,530,1040,"UP NEXT     /     #%02d    %s" % [m.batter.no,m.batter.name],32,LIGHT)
+    box(c,180,462,920,84,CARD)
+    box(c,180,462,920,3,teams[m.away if m.side==0 else m.home].color)
+    centered(c,120,516,1040,"UP NEXT     /     #%02d    %s" % [m.batter.no,m.batter.name],32,LIGHT)
 
 # Same original PixelLab uniforms as the overhead view. Use the base
 # landmarks of the cached home-plate camera and keep the release lane clear.
@@ -257,5 +259,5 @@ func diamond(c,m):
         var frame:=2+int(load_up*5) if i!=1 and load_up>.01 and load_up<.99 else 0
         GRASS.patch(c,pos,Vector2(h*.21,h*.05),Color("07162966"))
         c.draw_set_transform(pos,0,Vector2(1 if i==2 else -1,1))
-        c.draw_texture_rect_region(RUNNER,Rect2(-h*.5,-h*.76,h,h),Rect2(frame*256,0,256,256))
+        c.draw_texture_rect_region(RUNNER,Rect2(-h*.5,-h*.76,h,h),Rect2(frame*256,0,256,256),c.attack_ink)
         c.draw_set_transform(Vector2.ZERO)

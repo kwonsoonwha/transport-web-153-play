@@ -93,7 +93,7 @@ func _init(contact:Image,miss:Image):
 
 func pose(c:Node2D,texture:Texture2D,pivot:Vector2,at:Vector2,a:=0.0,scale_x:=1.0):
     c.draw_set_transform_matrix(camera*Transform2D(a,Vector2(scale_x,1),0,at))
-    c.draw_texture(texture,-pivot)
+    c.draw_texture(texture,-pivot,c.attack_ink)
 
 # One original PixelLab bat with both hands attached. The knob stays one
 # hand-width beyond the bottom hand. Rotate the barrel about the grip,
@@ -202,7 +202,7 @@ func pivot_body(c:Node2D,t:float):
                 var a:=i/8.0
                 cap.append(center+Vector2.from_angle(lerpf(-.06,angle+.06,a))*14.3)
                 tex.append(Vector2(126.7-3.0*a,151+10*a)/256)
-            c.draw_colored_polygon(cap,Color.WHITE,tex,near_leg)
+            c.draw_colored_polygon(cap,c.attack_ink,tex,near_leg)
     for near_side in [false,true]:
         for j in range(3 if near_side else (2 if t<TURN else 0),rows.size()-1):
             var y:float = rows[j]
@@ -216,7 +216,7 @@ func pivot_body(c:Node2D,t:float):
                 else:
                     pts.append(landing_point(t,pt,near_side))
                 uv.append(pt/256)
-            c.draw_colored_polygon(pts,Color.WHITE,uv,near_leg if near_side else ready)
+            c.draw_colored_polygon(pts,c.attack_ink,uv,near_leg if near_side else ready)
 
 func return_to_stance(c:Node2D,t:float):
     # Decelerate and recover with the same torso and both wrist anchors.

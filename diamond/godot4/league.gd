@@ -60,7 +60,20 @@ func transition(next:String):
     clock=0
     print("DR ",JSON.stringify([phase,inning,side,balls,strikes,outs,scores,hits,message]))
 
+# Deeper versions of the six broadcast swatches, in the same CLUBS order.
+const FABRIC=[Color("339aff"),Color("ff3439"),Color("ffb513"),Color("19edab"),Color("ae63ff"),Color("ff55af")]
+var kit:=ShaderMaterial.new()
+
+func dress(c):
+    if kit.shader==null:kit.shader=preload("res://club_kit.gdshader")
+    kit.set_shader_parameter("offense",FABRIC[away if side==0 else home])
+    kit.set_shader_parameter("defense",FABRIC[home if side==0 else away])
+    c.material=kit
+    c.attack_ink=Color.YELLOW
+
 func open_menu(c):
+    c.material=null
+    c.attack_ink=Color.WHITE
     c.drill=null
     c.glove_target=0
     c.glove_offset=0
@@ -93,6 +106,9 @@ func begin(c):
     ready_pitch(c)
 
 func ready_pitch(c):
+    # The change-of-side overlay still shows the previous play underneath.
+    # Do not swap colors until the new lineup actually enters.
+    dress(c)
     field=null
     if line[side].size()<inning:line[side].append(0)
     pitch_delay=2.0 if balls==0 and strikes==0 else 1.1
@@ -261,6 +277,7 @@ func advance(c,d:float):
         field.step(d)
         if field.done:settle_field()
     else:
+        if saved_field and phase in ["result","change"]:field.exit_clock+=d
         c.stands.advance(d,false)
         c.fingers.rest_time+=d
         if phase=="ready":
@@ -348,6 +365,7 @@ func input(c,e,tap:bool)->bool:
         elif choice>=0:lane=choice-1
         elif action and side==1:deliver(c)
     elif phase=="pitch" and action and side==0:c.fire()
+    elif phase=="field" and field.homer:return true
     elif phase=="field" and side==0:
         if key in [KEY_W,KEY_UP] or Rect2(842,586,212,62).has_point(pos):field.command_run(true)
         elif key in [KEY_S,KEY_DOWN] or Rect2(1062,586,212,62).has_point(pos):field.command_run(false)
@@ -396,7 +414,12 @@ func render(c):
         if field.tag_started>=0:
             message="TAG UP"
             if field.towards>0:message+="   /   "+["","1B","2B","3B","HOME"][field.towards]
-        if side==1:
+        if field.homer:
+            # No live throw once the ball has cleared the wall. Keep the
+            # actual run around the bases visible, counting only arrivals.
+            message=["","SOLO HOME RUN","TWO-RUN HOMER","THREE-RUN HOMER","GRAND SLAM"][field.race.size()]
+            controls="%s     /     HOME PLATE     %d OF %d" % [book.teams[away if side==0 else home].code,field.runs,field.race.size()]
+        elif side==1:
             controls="WASD / DRAG   MOVE FIELDER      ARROWS / BASE   THROW"
             buttons(c,["1B","2B","3B","HOME"],field.selected-1)
             if drag_id>=0:

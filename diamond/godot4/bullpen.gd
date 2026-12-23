@@ -54,6 +54,9 @@ const Drill = preload("res://field_practice.gd")
 var drill:Drill
 var league = preload("res://league.gd").new()
 var strike_pos := Vector2.ZERO
+# A zero blue vertex channel identifies offense to the kit shader.
+# Training runs without a material and leaves all channels unmodified.
+var attack_ink:=Color.WHITE
 
 func _ready():
     add_child(stands)
@@ -427,7 +430,7 @@ func cel(id:String, frame:int, origin:Vector2, anchor:Vector2, zoom:float, flip:
         fingers.draw(self,strips[id],frame,cam,Rect2(0,0,256,256),Vector2(frame*256,0))
         return
     draw_set_transform(origin,0,Vector2(-zoom if flip else zoom,zoom))
-    draw_texture_rect_region(strips[id],Rect2(-anchor,Vector2(256,256)),Rect2(frame*256,0,256,256))
+    draw_texture_rect_region(strips[id],Rect2(-anchor,Vector2(256,256)),Rect2(frame*256,0,256,256),attack_ink if id in ["contact","miss"] else Color.WHITE)
     draw_set_transform(Vector2.ZERO)
 
 func draw_ball(pt:Vector2,r:float):

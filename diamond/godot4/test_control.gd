@@ -102,6 +102,12 @@ func _init():
     check(p.walkoff and p.runs==1 and p.outs==0 and p.race[-1].progress>=1,"winning run after forces clear")
     p=play(Vector3(2,45,25),true,[MID,MID,FAST],2)
     p.winning_run=1
+    p.choose(1)
+    check(p.selected==1,"accept a live target")
+    while not p.homer and not p.done and p.clock<10:p.step(.025)
+    check(p.homer and p.selected==0,"clear target when ball leaves park")
+    p.choose(2)
+    check(p.selected==0,"no dead-ball throw")
     complete(p)
     check(p.homer and p.runs==4,"walk-off slam counts all")
     for pace in [.239,.305]:

@@ -41,11 +41,11 @@ static func projection(phase:float) -> Transform2D:
 func draw(canvas:Node2D,origin:Vector2,anchor:Vector2,scale_factor:float,phase:float):
     var camera := Transform2D(0,Vector2.ONE*scale_factor,0,origin-anchor*scale_factor)
     canvas.draw_set_transform_matrix(camera*projection(phase))
-    canvas.draw_texture(wood,-AXIS)
+    canvas.draw_texture(wood,-AXIS,canvas.attack_ink)
     # Pivot the short exposed butt with the wrists, opposite the barrel.
     var pivot:=Vector2(90,92)
     canvas.draw_set_transform_matrix(camera*Transform2D(-.27*phase,pivot+Vector2(-3*phase,1)))
-    canvas.draw_texture(knob,-pivot)
+    canvas.draw_texture(knob,-pivot,canvas.attack_ink)
     canvas.draw_set_transform_matrix(camera)
-    canvas.draw_texture(jersey,Vector2.ZERO)
+    canvas.draw_texture(jersey,Vector2.ZERO,canvas.attack_ink)
     canvas.draw_set_transform(Vector2.ZERO)

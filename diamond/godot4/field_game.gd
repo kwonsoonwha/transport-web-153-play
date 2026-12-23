@@ -25,6 +25,7 @@ var steer:=Vector2.ZERO
 var run_order:=0
 var backup:=-1
 var clock:=0.0
+var exit_clock:=0.0
 var skill:=1.0
 var ball:=Flight.new()
 var landed:=false
@@ -75,7 +76,7 @@ func start(hit, runners:Array, prior_outs:int, batter:Dictionary, defense:Dictio
     _plan()
 
 func choose(base:int):
-    if manual and not thrown and not done:selected=clampi(base,0,4)
+    if manual and not thrown and not done and not homer:selected=clampi(base,0,4)
 
 # The offense can commit before the bounce, but runners still wait on a fly.
 func command_run(push:bool):
@@ -257,6 +258,7 @@ func _run(dt:float):
         if not r.scored:ahead=r.progress
 
 func _finish():
+    selected=0
     done=true
     if foul:
         result="FOUL BALL"
@@ -265,7 +267,8 @@ func _finish():
     if prior+outs<3:
         for r in race:
             if not r.out and not r.scored:bases[r.goal-1]=r.who
-    if was_fly:
+    if outs==3:result="TRIPLE PLAY"
+    elif was_fly:
         if outs>1:result="SAC FLY + TAG OUT" if runs else "DOUBLE PLAY"
         elif runs:result="SAC FLY"
         elif tag_started>=0:result="FLY OUT + ADVANCE"
@@ -382,6 +385,8 @@ func _live(dt:float):
         return
     if pos.length()>=wall(pos) and height>=3.0 and not landed:
         homer=true
+        selected=0
+        run_order=0
         _commit()
         return
     if height<=.041 and not landed:
@@ -509,7 +514,7 @@ func _sprite(c,atlas,region:Rect2,p:Vector2,h:float,flip:bool):
     var anchor:=Vector2(.5,.935)
     if atlas==RUN:anchor=Vector2(112.0/256,195.0/256)
     if atlas==SLIDE:anchor=Vector2(130.0/256,197.0/224)
-    c.draw_texture_rect_region(atlas,Rect2(-anchor*h,Vector2(h,h)),region)
+    c.draw_texture_rect_region(atlas,Rect2(-anchor*h,Vector2(h,h)),region,c.attack_ink if atlas==RUN or atlas==SLIDE else Color.WHITE)
     c.draw_set_transform(Vector2.ZERO)
 
 # At first base, put the receiver's lead cleat on the infield edge
@@ -553,7 +558,17 @@ func draw(c):
             c.draw_circle(p,24,color,false,2)
         _sprite(c,FIELD,Rect2(frame%8*144,int(frame/8)*144,144,144),p,h,moving[k].x<-.005)
     for r in race:
-        if r.scored and (tag_started<0 or clock-r.arrived>.8):continue
+        # Continue through the plate even after the live play ends. This
+        # visual clock cannot advance the ball, change outs or add runs.
+        var after_home:float=clock+exit_clock-r.arrived if r.scored else -1.0
+        var leave:=after_home-(0.0 if homer else .43)
+        if leave>=0.0:
+            var foot:=screen(BAG[4])+Vector2(0 if homer else -15,0)
+            foot+=Vector2(49,37)*leave
+            if foot.y<746:
+                var stride:=2+int(leave*12.0)%7
+                _sprite(c,RUN,Rect2(stride*256,0,256,256),foot,79.0,false)
+            continue
         var prev:=mini(3,int(r.progress))
         var u:float=r.progress-prev
         var dir:Vector2=BAG[prev+1]-BAG[prev]
@@ -562,7 +577,7 @@ func draw(c):
         var h:=79.0
         if r.goal>=2 and r.progress>r.goal-.14 and r.goal>r.origin and not homer:
             var index:=clampi(int((r.progress-r.goal+.14)*40),0,5)
-            if r.arrived>=0:index=clampi(5+int((clock-r.arrived)*7),5,7)
+            if r.arrived>=0:index=clampi(5+int((after_home if r.scored else clock-r.arrived)*7),5,7)
             var left:bool=BAG[r.goal].x<BAG[r.goal-1].x
             _sprite(c,SLIDE,Rect2(index%4*256,int(index/4)*224,256,224),p+Vector2(1 if left else -1,0)*15,h,left)
         else:
@@ -592,4 +607,4 @@ func draw(c):
     if homer:state="HOME RUN"
     if done:state=result
     c.label(33,629,state,16 if state.length()>14 else 20,GOLD)
-    if manual and selected>0:c.label(1060,575,"TARGET   %d" % selected,22,GOLD)
+    if manual and not done and not homer and selected>0:c.label(1060,575,"TARGET   %d" % selected,22,GOLD)

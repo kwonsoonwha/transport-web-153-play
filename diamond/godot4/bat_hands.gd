@@ -122,7 +122,7 @@ func bind(id:int,texture:Texture2D,offset:Vector2):
             tones.append(weight*(smoothstep(.6,1.2,seam) if digit<4 else .14))
             if x and y:tris.append_array(PackedInt32Array([k-stride-1,k-stride,k,k-stride-1,k,k-1]))
 
-func update():
+func update(ink:=Color.WHITE):
     for side in 2:curl(side,aim(side))
     var shifts:=PackedVector2Array()
     for k in 38:
@@ -136,7 +136,7 @@ func update():
         pos[k]=pt+move.limit_length(3.6)*data.y*.63
         var light:=1.02-.22*tones[k]-.045*move.y*data.y
         if data.y==0:light=1
-        color[k]=Color(light,light,light,1)
+        color[k]=Color(light,light,light*ink.b,1)
 
     # The sewn panels distribute a finger's load to adjacent vertices.
     # Fixed perimeter vertices keep the cloth flush with the parent cel.
@@ -154,14 +154,14 @@ func patch(c:Node2D):
 func draw(c:Node2D,tex:Texture2D,id:int,transform:Transform2D,area:Rect2,offset:=Vector2.ZERO):
     active=true
     if cache!=id or cloth!=tex or sheet_offset!=offset:bind(id,tex,offset)
-    update()
+    update(c.attack_ink)
     var r:=region
     c.draw_set_transform_matrix(transform)
     for strip in [Rect2(area.position,Vector2(area.size.x,r.position.y-area.position.y)),
         Rect2(area.position.x,r.end.y,area.size.x,area.end.y-r.end.y),
         Rect2(area.position.x,r.position.y,r.position.x-area.position.x,r.size.y),
         Rect2(r.end.x,r.position.y,area.end.x-r.end.x,r.size.y)]:
-        if strip.has_area():c.draw_texture_rect_region(tex,strip,Rect2(strip.position+offset,strip.size))
+        if strip.has_area():c.draw_texture_rect_region(tex,strip,Rect2(strip.position+offset,strip.size),c.attack_ink)
     patch(c)
     c.draw_set_transform(Vector2.ZERO)
 
