@@ -32,6 +32,22 @@ func _init():
             fails+=1
             if fails<10:print("FAIL ",j," ",hit.velocity," pos:",p.pos," owner:",p.owner," towards:",p.towards," handler:",p.handler," result:",p.result," race:",p.race," recv:",p.receiving," players:",p.players)
         counts[p.result]=counts.get(p.result,0)+1
+    # Safer automatic running may avoid every unforced tag in the random
+    # sample. Also require a real tag on an explicitly requested stretch.
+    var risky:=Play.new()
+    var drive:=Flight.new()
+    drive.pos=Vector3(0,0,1)
+    drive.velocity=Vector3(8,40,9)
+    drive.top=173
+    risky.start(drive,[null,null,null],0,{"speed":.8},{"field":1.0},false)
+    risky.step(4.5)
+    risky.command_run(true)
+    risky.step(15.0)
+    if risky.done and risky.outs==1 and risky.race[-1].out and risky.race[-1].progress>=1 and risky.race[-1].progress<2 and not risky.was_fly and not risky.ground_out:
+        tag_tests+=1
+        if not risky.is_hit or risky.result!="SINGLE + TAG OUT":fails+=1
+    else:
+        fails+=1
     if tag_tests==0:fails+=1
     print(tag_tests," extra-base tags; ",counts," failures ",fails)
     quit(fails)

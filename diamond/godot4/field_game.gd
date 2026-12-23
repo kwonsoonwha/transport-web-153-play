@@ -181,7 +181,7 @@ func _defend(dt:float):
             aim.x=clampf(aim.x,-aim.y-8,aim.y+8)
             aim=aim.limit_length(maxf(wall(aim),players[k].length()))
         elif k==handler and owner<0:
-            aim=pickup if pickup.distance_to(pos)>2.0 and (ball.velocity.length()>1 and (pickup-pos).dot(Vector2(ball.velocity.x,ball.velocity.y))>0) else pos
+            aim=_chase_target(pos,ball.velocity)
         elif k==backup and owner<0 and (clock>2.2 or landed):
             aim=pos
         elif owner==k:
@@ -201,16 +201,39 @@ func _force(r:Dictionary)->bool:
         if not active:return false
     return true
 
-# Read a deep carom before turning a two-base hit into a three-base try.
-# The decision never awards a base or an out. Actual catches, throws and
-# tags still go through _live, _relay and _touch. GO/HOLD take precedence.
-func _can_stretch(r:Dictionary,bag:int)->bool:
-    var gather:=INF
-    for k in 9:
-        var distance:float=players[k].distance_to(pos)
-        gather=minf(gather,maxf(0,distance-.75)/speed(k))
+func _chase_target(at:Vector2,v:Vector3)->Vector2:
+    if pickup.distance_to(at)>2.0 and v.length()>1 and (pickup-at).dot(Vector2(v.x,v.y))>0:
+        return pickup
+    return at
+
+# A grounder may already be past the first predicted catch point. Estimate
+# the chase from the live positions, including the bounce off the wall.
+# Sample once per decision for all runners, without moving the live ball.
+func _read_chase()->Vector3:
+    var f:=Flight.new()
+    f.pos=ball.pos
+    f.velocity=ball.velocity
+    f.top=ball.top
+    f.side=ball.side
+    var defender:Vector2=players[handler]
+    var at:=pos
+    var dt:=1.0/60.0
+    var elapsed_time:=0.0
+    for i in 360:
+        if f.pos.z<=2.12 and defender.distance_to(at)<=.75:break
+        defender=defender.move_toward(_chase_target(at,f.velocity),speed(handler)*dt)
+        _advance(f,dt)
+        at=xy(f)
+        elapsed_time+=dt
+    return Vector3(at.x,at.y,elapsed_time)
+
+# Only chooses the next base. Actual catches, throws and tags still go
+# through _live, _relay and _touch. GO/HOLD take precedence.
+func _can_stretch(r:Dictionary,bag:int,read:Vector3)->bool:
+    var source:=Vector2(read.x,read.y)
+    var gather:=read.z
     var cover:float=players[receiving[bag]].distance_to(BAG[bag])/speed(receiving[bag])
-    var throw_eta:=maxf(gather+.39,cover)+_throw_seconds(pos.distance_to(BAG[bag]))
+    var throw_eta:=maxf(gather+.39,cover)+_throw_seconds(source.distance_to(BAG[bag]))
     var run_eta:float=(bag-r.progress)/r.pace
     # The approaching runner can be tagged 72 cm before the bag.
     return run_eta+.10<throw_eta
@@ -218,11 +241,15 @@ func _can_stretch(r:Dictionary,bag:int)->bool:
 func _commit():
     var stretch:=depth>112.0 and clock>6.0 and not homer and run_order==0
     if stretch:deep_read=true
+    var read:=_read_chase() if depth>78.0 and not homer and run_order==0 else Vector3.ZERO
     var ahead:=5
     for r in race:
         var count:=1 if _force(r) or prior==2 or depth>38.0 else 0
-        if depth>78.0:count=2
-        if stretch and r.origin<=1 and _can_stretch(r,r.origin+3):count=3
+        if depth>78.0 and r.origin<=2 and not homer:
+            # A later read must not turn a runner back between bags.
+            var next:int=r.origin+2
+            if r.goal>=next or _can_stretch(r,next,read):count=2
+        if stretch and count==2 and r.origin<=1 and _can_stretch(r,r.origin+3,read):count=3
         if homer:count=4
         r.goal=mini(mini(4,r.origin+count),ahead-1)
         if r.progress<r.goal:r.arrived=-1.0
