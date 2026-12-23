@@ -130,7 +130,10 @@ func draw_receive(age:float):
     var mirror := Vector2(-GLOVE_SCALE,GLOVE_SCALE)
     var camera := Transform2D(0,mirror,0,pocket()-mirror*OPEN)
     var hand := glove_transform(age if secured else minf(0,age))
-    receive.render(self,camera,hand,age,secured,seated_ball(age) if secured else Vector2.ZERO)
+    # Clear the fixed knee on the backhand side. Finish before the
+    # pocket rises to meet the pitch, leaving the catch plane unchanged.
+    hand.origin.y-=10.0*smoothstep(0,70,glove_offset)*(1.0-smoothstep(-.76,-.34,age))
+    receive.render(self,camera,hand,age,secured,seated_ball(age) if secured else Vector2.ZERO,-glove_offset/GLOVE_SCALE)
 
 func ball_at(t:float) -> Vector2:
     if t<=0: return ARM
@@ -407,7 +410,7 @@ func _draw():
         drill.draw(self,slow)
         return
     if strips.is_empty():return
-    for pt in [Vector2(640,284),BAT,Vector2(770+glove_offset,612)]:
+    for pt in [Vector2(640,284),BAT,Vector2(770,612)]:
         draw_set_transform(pt,0,Vector2(1,.18))
         draw_circle(Vector2.ZERO,54 if pt.y<300 else 124,Color("21132c55"))
     draw_set_transform(Vector2.ZERO)

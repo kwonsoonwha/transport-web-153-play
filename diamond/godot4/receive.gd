@@ -20,7 +20,55 @@ var fist: Texture2D
 var fingers: Texture2D
 var elbow_cap: Texture2D
 
+# Skin the original PixelLab cel in the plate frame. The upper body follows
+# the arm, the belt shifts less, and the cleats stay on the dirt.
+const COLS := [0,48,65,81,98,110,120,136,153,170,192,256]
+const ROWS := [0,98,108,116,124,130,133,138,143,148,153,158,163,167,171,191,256]
+var joints := PackedVector2Array()
+var uv := PackedVector2Array()
+var skin_indices := PackedInt32Array()
+var knee_indices := PackedInt32Array()
+var colors := PackedColorArray([Color.WHITE])
+
+func bind_stance():
+    var stride:=COLS.size()
+    for y in ROWS:
+        for x in COLS:
+            var i:=uv.size()
+            uv.append(Vector2(x,y)/256.0)
+            if x==COLS[-1] or y==ROWS[-1]:continue
+            var face:=PackedInt32Array([i,i+1,i+stride,i+stride,i+1,i+stride+1])
+            skin_indices.append_array(face)
+            if x>=120 and x<192 and y>=133:knee_indices.append_array(face)
+    joints.resize(uv.size())
+
+static func stance_point(point:Vector2,shift:float,upper:Transform2D)->Vector2:
+    # The shin guard follows the knee. Keep more load on the inside leg,
+    # with the opposite thigh extending towards the planted ankle.
+    if point.y>=171:return point
+    var hip:=smoothstep(102,150,point.y)
+    var outside:=clampf((point.x-110)/40,-1,1)
+    var knee:=smoothstep(108,139,point.y)*smoothstep(.20,1.0,absf(outside))
+    var weight:=1.0-.49*hip-knee*(.31+.032*outside*shift/31.25)
+    var ankle:=smoothstep(146,171,point.y)
+    var squat:=1.0-smoothstep(133,170,point.y)
+    var height:=upper*point-point
+    var load:=absf(shift)/31.25
+    return point+Vector2(height.x*squat+shift*weight*(1-ankle),
+        (height.y+load*(hip*1.15-knee*.48))*squat)
+
+func pose_stance(shift:float,upper:Transform2D):
+    for i in uv.size():
+        joints[i]=stance_point(uv[i]*256,shift,upper)
+
+func draw_stance(c:Node2D,plate:Transform2D,front:bool):
+    c.draw_set_transform_matrix(plate)
+    RenderingServer.canvas_item_add_triangle_array(c.get_canvas_item(),
+        knee_indices if front else skin_indices,joints,colors,uv,
+        PackedInt32Array(),PackedFloat32Array(),body.get_rid())
+
 func _init(cel:Image,closed:Image):
+    bind_stance()
     # The low elbow is hidden by the jersey in the extension cel. Reuse the
     # rounded compression sleeve below the cuff in the bent-arm cel.
     elbow_cap = D.cut(closed,[Vector2(143,124),Vector2(153,120),Vector2(158,111),
@@ -81,7 +129,7 @@ static func fold(age:float,secured:bool)->Vector2:
     var give := smoothstep(.113,.245,age) if secured else 0.0
     return Vector2(.24*ready+.36*pinch-.009*give,-.29*ready-.43*wrap+.012*give)
 
-func render(c:Node2D,camera:Transform2D,hand:Transform2D,age:float,secured:bool,ball:Vector2):
+func render(c:Node2D,camera:Transform2D,hand:Transform2D,age:float,secured:bool,ball:Vector2,shift:float):
     var brace := smoothstep(-.145,-.018,age)-smoothstep(.055,.3,age)
     var pull := smoothstep(.014,.143,age) if secured else 0.0
     # Lower the hips and settle onto the heels as the pitcher winds up.
@@ -92,7 +140,10 @@ func render(c:Node2D,camera:Transform2D,hand:Transform2D,age:float,secured:bool,
     var hips := Vector2(110,133)
     var down := -10.0*(1.0-crouch)+2.5*load
     var lean := -.044*sin(PI*load)
-    camera = base*Transform2D(lean,hips+Vector2(0,down))*Transform2D(0,-hips)
+    var upper_pose:=Transform2D(lean,hips+Vector2(0,down))*Transform2D(0,-hips)
+    var plate:=base*Transform2D(0,Vector2(-shift,0))
+    pose_stance(shift,upper_pose)
+    camera = base*upper_pose
     var guard := smoothstep(-1.29,-.91,age)-smoothstep(-.61,-.21,age)
     var rear := Transform2D(-.85*guard+.13*brace+.36*pull,FREE_ELBOW)
     var wrist := rear*(WRIST-FREE_ELBOW)
@@ -108,13 +159,7 @@ func render(c:Node2D,camera:Transform2D,hand:Transform2D,age:float,secured:bool,
         c.draw_line(p+Vector2(.9,-1.2),p+Vector2(1.45,-2.7),Color("ffbe86"),.75)
     c.draw_line(Vector2(-6.1,7.4),Vector2(-3.55,5.5),Color("ffdfac"),1.0)
     c.draw_line(Vector2(-3.6,-4),Vector2(4.3,.2),Color("ff625491"),.86)
-    c.draw_set_transform_matrix(camera)
-    var torso := Rect2(0,0,256,136)
-    c.draw_texture_rect_region(body,torso,torso)
-    var legs := Rect2(0,133,256,123)
-    var grounded := base*Transform2D(0,Vector2(1,1.0-down/55),0,Vector2(0,188*down/55))
-    c.draw_set_transform_matrix(grounded)
-    c.draw_texture_rect_region(body,legs,legs)
+    draw_stance(c,plate,false)
     var grip := hand*(CUFF-POCKET)
     var joint := elbow(grip)
     var axis := joint-SHOULDER
@@ -129,7 +174,5 @@ func render(c:Node2D,camera:Transform2D,hand:Transform2D,age:float,secured:bool,
     c.draw_texture(cuff,-Vector2(167,98))
     leather.render(c,camera*hand,fold(age,secured),age,secured,ball)
     # The low glove emerges from behind the catcher's padded knee.
-    c.draw_set_transform_matrix(grounded)
-    var knee := Rect2(120,133,72,77)
-    c.draw_texture_rect_region(body,knee,knee)
+    draw_stance(c,plate,true)
     c.draw_set_transform(Vector2.ZERO)

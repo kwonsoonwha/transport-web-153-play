@@ -37,4 +37,31 @@ func _init():
     check(R.fold(.012,true).x>0 and R.fold(.012,true).y==0)
     check(R.fold(.090,true).x>.3 and R.fold(.090,true).y<-.3)
     print("joint 457 samples peak elbow=",peak," wrist=",wrist_peak," failures=",failures)
+    # Sweep both extreme targets through the crouch. Two triangles per
+    # grid cell follow exactly the diagonal used in the renderer.
+    var smallest:=INF
+    var samples:=0
+    for step in range(-10,11):
+        var shift:=step*3.125
+        for phase in 21:
+            var down:float=-7.5+phase*.5
+            var pose:=Transform2D(-.044*sin(PI*phase/20.0),Vector2(110,133+down))*Transform2D(0,Vector2(-110,-133))
+            var points:=PackedVector2Array()
+            for y in R.ROWS:
+                for x in R.COLS:
+                    var source:=Vector2(x,y)
+                    var p:=R.stance_point(source,shift,pose)
+                    if y>=171:check(p==source)
+                    if y<=98:check(p.is_equal_approx(pose*source+Vector2(shift,0)))
+                    points.append(p)
+                    if x==0 or y==0:continue
+                    var n:=points.size()-1
+                    var a:=points[n-R.COLS.size()-1]
+                    var b:=points[n-R.COLS.size()]
+                    var c:=points[n-1]
+                    smallest=minf(smallest,minf((b-a).cross(c-a),(c-p).cross(b-p)))
+            samples+=1
+    check(smallest>0)
+    check(R.stance_point(Vector2(110,133),31.25,Transform2D.IDENTITY).x>120)
+    print("stance poses=",samples," min cross=",smallest," failures=",failures)
     quit(1 if failures else 0)
