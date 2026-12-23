@@ -31,6 +31,7 @@ var ball:=Flight.new()
 var landed:=false
 var homer:=false
 var depth:=0.0
+var deep_read:=false
 var pos:=Vector2.ZERO
 var height:=0.0
 var players:=START.duplicate()
@@ -200,12 +201,28 @@ func _force(r:Dictionary)->bool:
         if not active:return false
     return true
 
+# Read a deep carom before turning a two-base hit into a three-base try.
+# The decision never awards a base or an out. Actual catches, throws and
+# tags still go through _live, _relay and _touch. GO/HOLD take precedence.
+func _can_stretch(r:Dictionary,bag:int)->bool:
+    var gather:=INF
+    for k in 9:
+        var distance:float=players[k].distance_to(pos)
+        gather=minf(gather,maxf(0,distance-.75)/speed(k))
+    var cover:float=players[receiving[bag]].distance_to(BAG[bag])/speed(receiving[bag])
+    var throw_eta:=maxf(gather+.39,cover)+_throw_seconds(pos.distance_to(BAG[bag]))
+    var run_eta:float=(bag-r.progress)/r.pace
+    # The approaching runner can be tagged 72 cm before the bag.
+    return run_eta+.10<throw_eta
+
 func _commit():
+    var stretch:=depth>112.0 and clock>6.0 and not homer and run_order==0
+    if stretch:deep_read=true
     var ahead:=5
     for r in race:
         var count:=1 if _force(r) or prior==2 or depth>38.0 else 0
         if depth>78.0:count=2
-        if depth>112.0 and clock>6.0:count=3
+        if stretch and r.origin<=1 and _can_stretch(r,r.origin+3):count=3
         if homer:count=4
         r.goal=mini(mini(4,r.origin+count),ahead-1)
         if r.progress<r.goal:r.arrived=-1.0
@@ -395,7 +412,7 @@ func _live(dt:float):
         if run_order!=0:_order_bases()
     elif run_order==0 and landed:
         # Re-evaluate the first advance when a grounder escapes the infield.
-        if (old_depth<=38.0 and depth>38.0) or (old_depth<=78.0 and depth>78.0) or (depth>112.0 and clock>6.0 and race[-1].goal==2):
+        if (old_depth<=38.0 and depth>38.0) or (old_depth<=78.0 and depth>78.0) or (depth>112.0 and clock>6.0 and not deep_read):
             _commit()
     if clock<.16 or height>2.12:return
     for k in 9:
