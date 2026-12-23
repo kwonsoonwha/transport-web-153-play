@@ -9,6 +9,9 @@ var remembered := .72
 const Flight = preload("res://flight.gd")
 const Delivery = preload("res://delivery.gd")
 const Barrel = preload("res://barrel.gd")
+var fingers=preload("res://bat_hands.gd").new()
+var wind
+var inspect_hands:=false
 var sweep: Barrel
 var motion: Delivery
 const W := .86
@@ -76,6 +79,8 @@ func _ready():
     unwind = preload("res://unwind.gd").new(strips["contact"].get_image(),strips["miss"].get_image())
     sweep = Barrel.new(strips["contact"].get_image())
     motion = Delivery.new(strips["pitch"].get_image(),strips["miss"].get_image(),strips["contact"].get_image())
+    motion.fingers=fingers
+    wind=preload("res://wind_glove.gd").new(strips["pitch"].get_image())
     prepare(0)
 
 func prepare(index: int):
@@ -207,6 +212,9 @@ func _physics_process(d:float):
             queue_redraw()
         return
     if not playing and not paused:
+        if time==-W:
+            fingers.rest_time+=d
+            queue_redraw()
         stands.advance(d,time>=0)
     if not playing and glove_offset != glove_target:
         glove_offset = move_toward(glove_offset,glove_target,d*SHIFT_SPEED)
@@ -257,6 +265,10 @@ func _input(event):
         elif key==KEY_S:slow=1.0 if slow<1 else .25
         queue_redraw()
         return
+    if (tap and Rect2(1056,106,215,49).has_point(event.position)) or (event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_H):
+        inspect_hands=not inspect_hands
+        queue_redraw()
+        return
     if toggle or (tap and event.position.x>1050 and event.position.y>=48 and event.position.y<110):
         var img:Image=load("res://art/defense.webp").get_image()
         if img.is_compressed():img.decompress()
@@ -294,6 +306,10 @@ func _input(event):
         queue_redraw()
 
 func cel(id:String, frame:int, origin:Vector2, anchor:Vector2, zoom:float, flip:=false):
+    if id=="contact" and frame<=6:
+        var cam:=Transform2D(0,Vector2.ONE*zoom,0,origin-anchor*zoom)
+        fingers.draw(self,strips[id],frame,cam,Rect2(0,0,256,256),Vector2(frame*256,0))
+        return
     draw_set_transform(origin,0,Vector2(-zoom if flip else zoom,zoom))
     draw_texture_rect_region(strips[id],Rect2(-anchor,Vector2(256,256)),Rect2(frame*256,0,256,256))
     draw_set_transform(Vector2.ZERO)
@@ -371,7 +387,10 @@ func _draw():
     elif i==10:
         settle.draw(self,time)
     else:
-        cel("pitch",i,Delivery.MOUND,Delivery.PIVOT,Delivery.SCALE)
+        if i<9:wind.draw(self,i,time)
+        else:cel("pitch",i,Delivery.MOUND,Delivery.PIVOT,Delivery.SCALE)
+    fingers.active=false
+    fingers.pitch_time=time
     var flight:=clampf(time/meeting,0,1)
     var load_frame:=int(smoothstep(-.58,.12,time)*4.99*(1-smoothstep(.06,.42,time-caught_at)))
     if swinging==INF:
@@ -414,3 +433,7 @@ func _draw():
 
     draw_rect(Rect2(1056,52,215,47),BLUE)
     label(1080,83,"G   FIELDING",22,GOLD)
+
+    draw_rect(Rect2(1056,106,215,47),BLUE)
+    label(1080,137,"H   HANDS",22,GOLD)
+    if inspect_hands and fingers.active:fingers.inspect_pose(self)

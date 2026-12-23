@@ -94,6 +94,9 @@ func hands(c:Node2D,p:Vector2,a:float,reach:float,turn:float):
             scale_x = lerpf(.1,reach,smoothstep(.0,.39,turn))
         elif pivot.x > GRIP.x:
             scale_x = lerpf(1.06,reach,smoothstep(.0,.4,turn))
+        if pivot.x==GRIP.x:
+            c.fingers.draw(c,bat,7,axis*Transform2D(0,-GRIP),part)
+            continue
         c.draw_set_transform_matrix(axis*Transform2D(0,Vector2(scale_x,1),0,pivot-GRIP))
         c.draw_texture_rect_region(bat,Rect2(part.position-pivot,part.size),part)
 
@@ -170,7 +173,8 @@ func return_to_stance(c:Node2D,u:float):
         pose(c,profile,Vector2(120,57),eye,nod)
     pose(c,ready_arm,pivot,elbow,axis.angle()+.22,axis.length()/27.66)
     var reach := .82+.18*smoothstep(0,.34,u)
-    pose(c,ready_grip,REST,p,angle,reach)
+    var transform:=camera*Transform2D(angle,Vector2(reach,1),0,p)*Transform2D(0,-REST)
+    c.fingers.draw(c,ready_grip,0,transform,Rect2(0,0,256,256))
     c.draw_set_transform(Vector2.ZERO)
 
 func draw(c:Node2D,feet:Vector2,t:float,meeting:float,caught:float,swung:float,contact:bool)->bool:

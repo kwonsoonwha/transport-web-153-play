@@ -7,6 +7,7 @@ var torso_a: Texture2D
 var torso_b: Texture2D
 var forearm: Texture2D
 var cleat: Texture2D
+var fingers
 var grip: Texture2D
 var balance: Texture2D
 var finish: Texture2D
@@ -205,11 +206,12 @@ func recover(canvas:Node2D,feet:Vector2,u:float):
     canvas.draw_texture(forearm,Vector2(-89,-104))
     canvas.draw_set_transform(feet+(center-PLANT)*2.4,angle,Vector2.ONE*2.4)
     # The long handle in miss 8 turns towards the lens before it comes
-    # up. Project it along the shaft while keeping both gloves rigid.
+    # up. Project the wood along the shaft while the fingers wrap around it.
     var split := Vector2(99,116)
     var joint := feet+(center-PLANT+(split-HANDLE).rotated(angle))*2.4
     var barrel := Rect2(99,80,112,75)
-    canvas.draw_texture_rect_region(grip,Rect2(barrel.position-HANDLE,barrel.size),barrel)
+    var pivot:=Transform2D(angle,Vector2.ONE*2.4,0,feet+(center-PLANT)*2.4)
+    fingers.draw(canvas,grip,8,pivot*Transform2D(0,-HANDLE),barrel)
     var knob := Rect2(25,82,74,55)
     var root := Transform2D(angle,Vector2.ONE*2.4,0,joint)
     canvas.draw_set_transform_matrix(root*handle_projection(land))
