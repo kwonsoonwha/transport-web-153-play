@@ -59,7 +59,21 @@ var strike_pos := Vector2.ZERO
 # Training runs without a material and leaves all channels unmodified.
 var attack_ink:=Color.WHITE
 
+var pitch_display:=preload("res://pitch_display.gd").new()
+
+func _exit_tree():
+    pitch_display.clear()
+
+func tracking_pitch()->bool:
+    return league.phase=="pitch" and league.side==0 and not paused and time>=-.25 and time<meeting and swinging==INF
+
+func after_draw():
+    if tracking_pitch():pitch_display.submitted()
+
 func _ready():
+    if OS.has_feature("web"):
+        pitch_display.attach()
+        RenderingServer.frame_post_draw.connect(after_draw)
     add_child(stands)
     add_child(ambience)
     # Clear only isolated painted balls on a private copy, never edit a source atlas.
@@ -274,6 +288,11 @@ func step(d:float):
     queue_redraw()
 
 func _physics_process(d:float):
+    if OS.has_feature("web"):
+        if tracking_pitch():
+            if pitch_display.behind():return
+        else:
+            pitch_display.clear()
     if league.phase!="training":
         league.advance(self,d)
         return
