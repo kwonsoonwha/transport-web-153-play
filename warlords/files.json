@@ -12,10 +12,10 @@
   "commit": "dc86ce2ff25ee8abba26daf459a00dd339e6b18e"
  },
  "game": {
-  "name": "game-8139538e89.pck",
-  "size": 4694424,
-  "sha256": "8139538e89e35b002c165f1282e577fb8c6c380d83aaff94daf2b0103b6b681f",
-  "commit": "6f9bd2655e5337a3ee7228df54273cfd1a35e600"
+  "name": "game-dd44cda872.pck",
+  "size": 4699160,
+  "sha256": "dd44cda872e1fa61b4a34b2530f6561d2a05415985c751ebe614c847dddcab86",
+  "commit": "bcdec6598a80596c370a458c6da0d1ac1e352413"
  },
  "packs": {
   "hero_sunshangxiang": {
@@ -61,10 +61,10 @@
    "commit": "0f02239cdaa8d17e0be9be19759159dd3cb04415"
   },
   "region_luoyang": {
-   "name": "region_luoyang-caa7f935ff.pck",
-   "size": 1724860,
-   "sha256": "caa7f935ffcf78860604b13bc14b4cde6500b29cf02d57ea63288a47a162c8a2",
-   "commit": "f91f237f624430de13fb49fd80e06aa10c3f7439"
+   "name": "region_luoyang-19fe23afde.pck",
+   "size": 1826704,
+   "sha256": "19fe23afde7601bfd109d3c3d77ca6883520122ccaf3a292a8cf570e9f3ae454",
+   "commit": "bcdec6598a80596c370a458c6da0d1ac1e352413"
   }
  }
 }
