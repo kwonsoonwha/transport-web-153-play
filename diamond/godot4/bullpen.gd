@@ -13,6 +13,7 @@ var fingers=preload("res://bat_hands.gd").new()
 var wind
 var inspect_hands:=false
 var sweep: Barrel
+var batter_ready
 var motion: Delivery
 const W := .86
 const ARM := Delivery.MOUND+(Delivery.RELEASE-Delivery.PIVOT)*Delivery.SCALE
@@ -81,6 +82,7 @@ func _ready():
     settle = preload("res://settle.gd").new(strips["pitch"].get_image())
     grip = preload("res://release_grip.gd").new(strips["pitch"].get_image())
     unwind = preload("res://unwind.gd").new(strips["contact"].get_image(),strips["miss"].get_image())
+    batter_ready=preload("res://batter_ready.gd").new(strips["contact"].get_image())
     sweep = Barrel.new(strips["contact"].get_image())
     motion = Delivery.new(strips["pitch"].get_image(),strips["contact"].get_image())
     wind=preload("res://wind_glove.gd").new(strips["pitch"].get_image())
@@ -510,7 +512,11 @@ func draw_plate():
     var flight:=clampf(time/meeting,0,1)
     var load_frame:=int(smoothstep(-.58,.12,time)*4.99*(1-smoothstep(.06,.42,time-caught_at)))
     if swinging==INF:
-        cel("contact",load_frame,stance,Delivery.PLANT,2.4)
+        if league.phase in ["ready","pitch"] and time<-.46 and load_frame==0:
+            batter_ready.pose(league.batter,league.ready_age,time)
+            batter_ready.draw(self,stance,Delivery.PLANT,2.4)
+        else:
+            cel("contact",load_frame,stance,Delivery.PLANT,2.4)
     else:
         var pose := swing_pose(time)
         if pose.sheet=="follow":

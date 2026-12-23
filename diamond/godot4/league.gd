@@ -41,6 +41,7 @@ var message := ""
 var clock := 0.0
 var mitt_y := 0.0
 var bat_x := 0.0
+var ready_age:=0.0
 var lane := 0
 var power := false
 var pitch_id := 0
@@ -106,6 +107,7 @@ func begin(c):
     ready_pitch(c)
 
 func ready_pitch(c):
+    ready_age=0.0
     # The change-of-side overlay still shows the previous play underneath.
     # Do not swap colors until the new lineup actually enters.
     dress(c)
@@ -117,7 +119,7 @@ func ready_pitch(c):
     batter=book.teams[away if side==0 else home].roster[lineup[side]]
     message=""
     mitt_y=0
-    bat_x=0
+    if side!=0 or (balls==0 and strikes==0):bat_x=0
     c.glove_target=0
     c.stands.idle_text="PLAY BALL"
     c.prepare(0 if side==0 else pitch_id)
@@ -254,6 +256,7 @@ func advance(c,d:float):
         if c.rate_clock>=(.10 if phase=="field" else .041) and DisplayServer.get_name()!="headless":return
         c.rate_clock+=d
     clock+=d
+    if phase=="ready" or phase=="pitch":ready_age+=d
     if phase=="pitch":
         for i in 2:
             if side==1 and c.swinging==INF and c.time>=ai_trigger:c.fire()
