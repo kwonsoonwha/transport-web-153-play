@@ -186,8 +186,8 @@ class Lzma {
 <script>
 'use strict';
 (() => {
-  const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":9513300,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
-  const FILES = {"cdn":"https://cdn.jsdelivr.net/gh/kwonsoonwha/transport-web-153-play","engine":{"name":"engine-882762a373.bin","size":6420923,"sha256":"882762a3739df23348c5e8bd500f4c8d34ae13f11f05e8c509900e95a21e07ac","pack":"lzma","raw":{"size":32012415,"sha256":"ff9a6dd128625680e56144c68144397c3ae8118f7b4af23ade85e5adee4446e0"},"commit":"dc86ce2ff25ee8abba26daf459a00dd339e6b18e"},"game":{"name":"game-22986cb72e.pck","size":9513300,"sha256":"22986cb72ef5ebf6288de989b931f8be8980eabf4f6dc4ee98c0e6d55fec591c","commit":"dc86ce2ff25ee8abba26daf459a00dd339e6b18e"},"packs":{}};
+  const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":8362696,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+  const FILES = {"cdn":"https://cdn.jsdelivr.net/gh/kwonsoonwha/transport-web-153-play","engine":{"name":"engine-882762a373.bin","size":6420923,"sha256":"882762a3739df23348c5e8bd500f4c8d34ae13f11f05e8c509900e95a21e07ac","pack":"lzma","raw":{"size":32012415,"sha256":"ff9a6dd128625680e56144c68144397c3ae8118f7b4af23ade85e5adee4446e0"},"commit":"dc86ce2ff25ee8abba26daf459a00dd339e6b18e"},"game":{"name":"game-049091df88.pck","size":8362696,"sha256":"049091df8843c6fe9922d62c178c7491b29cfd24d2ca4824d19f6d9b9595a08b","commit":"22f377412b43ce7273141adc0b607c3564e105bc"},"packs":{}};
   const $ = id => document.getElementById(id), boot = $('boot'), MB = 1048576;
   const flag = new URLSearchParams(location.search).get('cdn'), here = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   const cdnOn = flag === '1' || (flag !== '0' && !here); // 내 컴퓨터에서는 옆 파일을 쓴다. ?cdn=1 이면 CDN부터

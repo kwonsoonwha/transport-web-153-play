@@ -12,10 +12,10 @@
   "commit": "dc86ce2ff25ee8abba26daf459a00dd339e6b18e"
  },
  "game": {
-  "name": "game-22986cb72e.pck",
-  "size": 9513300,
-  "sha256": "22986cb72ef5ebf6288de989b931f8be8980eabf4f6dc4ee98c0e6d55fec591c",
-  "commit": "dc86ce2ff25ee8abba26daf459a00dd339e6b18e"
+  "name": "game-049091df88.pck",
+  "size": 8362696,
+  "sha256": "049091df8843c6fe9922d62c178c7491b29cfd24d2ca4824d19f6d9b9595a08b",
+  "commit": "22f377412b43ce7273141adc0b607c3564e105bc"
  },
  "packs": {}
 }
