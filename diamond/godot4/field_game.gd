@@ -8,6 +8,10 @@ const SLIDE=preload("res://art/slide.webp")
 const BAG=[Vector2.ZERO,Vector2(19.397,19.397),Vector2(0,38.794),Vector2(-19.397,19.397),Vector2.ZERO]
 const START=[Vector2(0,17),Vector2(18,24),Vector2(9,34),Vector2(-19,25),Vector2(-9,34),Vector2(-38,59),Vector2(0,77),Vector2(38,59),Vector2(0,-2)]
 const TAG=["P","1B","2B","3B","SS","LF","CF","RF","C"]
+# In field coordinates the foul lines are x = +/-y. Manual and automatic
+# defense use the same playable apron outside those lines.
+const FOUL_LIMIT:=8.0
+const BASE_DISTANCE:=27.432
 const GOLD=Color("ffcf61")
 var done:=false
 var runs:=0
@@ -187,7 +191,7 @@ func _defend(dt:float):
         if k==handler and directing:
             aim+=steer.limit_length(1.0)*speed(k)*dt
             aim.y=maxf(-3.0,aim.y)
-            aim.x=clampf(aim.x,-aim.y-8,aim.y+8)
+            aim.x=clampf(aim.x,-aim.y-FOUL_LIMIT,aim.y+FOUL_LIMIT)
             aim=aim.limit_length(maxf(wall(aim),players[k].length()))
         elif k==handler and owner<0:
             aim=_chase_target(pos,ball.velocity)
@@ -314,6 +318,7 @@ func _finish():
     selected=0
     done=true
     if foul:
+        runs=0
         result="FOUL BALL"
         return
     bases=[null,null,null]
@@ -471,8 +476,14 @@ func _live(dt:float):
     var old_depth:=depth
     depth=maxf(depth,pos.length())
     var outside:=absf(pos.x)>pos.y
-    if landed and depth>=27.432 and not outside:fair_past_bag=true
-    if not fair_past_bag and outside and (height<=.041 or depth>=wall(pos) or absf(pos.x)-pos.y>7):
+    # Before first/third, a bouncing ball can cross the chalk in either
+    # direction. Decide at a touch (below), rest or passing the bag.
+    # Beyond the bags, the first landing decides, even on a later hop.
+    var grounded:=landed or height<=.041
+    if grounded and depth>=BASE_DISTANCE and not outside:fair_past_bag=true
+    var settled:=grounded and ball.velocity.is_zero_approx()
+    var beyond_fence:=absf(pos.x)-pos.y>FOUL_LIMIT or depth>=wall(pos)
+    if not fair_past_bag and outside and (beyond_fence or settled or (grounded and depth>=BASE_DISTANCE)):
         foul=true
         _finish()
         return
@@ -756,6 +767,8 @@ func draw(c):
         state=TAG[handler]+("  /  MANUAL" if steer.length_squared()>.001 else "  /  AUTO")
     if owner>=0:state=TAG[owner]+"   /   "+("THROW %d" % towards if towards>0 else "FIELDING")
     if show_tag:state=TAG[owner]+"  /  TAG"
+    if owner<0 and landed and not fair_past_bag and absf(pos.x)>pos.y:
+        state=(TAG[handler]+" / " if manual else "")+"WATCH LINE"
     if homer:state="HOME RUN"
     if done:state=result
     c.label(33,629,state,16 if state.length()>14 else 20,GOLD)
