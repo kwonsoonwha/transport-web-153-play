@@ -18,13 +18,12 @@ const GLOVE_SCALE := 2.24
 const CLOSE_TIME := .108
 const OPEN := Vector2(168,82)
 const CLOSED := Vector2(153.5,94)
-const SHOULDER := Vector2(135,102)
-const ELBOW := Vector2(163,101)
 const POCKET_RADII := Vector2(26,28)
 const SHIFT_SPEED := 225.0
-var catcher_body: Texture2D
-var catcher_sleeve: Texture2D
-var catcher_mitt: Texture2D
+const Receive = preload("res://receive.gd")
+var receive: Receive
+var unwind
+var grip
 var entry_offset := Vector2.ZERO
 const BAT := Vector2(430,570)
 const BLUE := Color("112337")
@@ -67,8 +66,10 @@ func _ready():
             var leather := img.get_region(Rect2i(6*256+159,74,7,4))
             img.blit_rect(leather,Rect2i(0,0,7,4),Vector2i(6*256+167,79))
             img.fill_rect(Rect2i(7*256+201,47,23,22),Color.TRANSPARENT)
-            split_catcher(img.get_region(Rect2i(6*256,0,256,256)))
+            receive = Receive.new(img.get_region(Rect2i(6*256,0,256,256)),img.get_region(Rect2i(7*256,0,256,256)))
         strips[asset] = ImageTexture.create_from_image(img)
+    grip = preload("res://release_grip.gd").new(strips["pitch"].get_image())
+    unwind = preload("res://unwind.gd").new(strips["contact"].get_image(),strips["miss"].get_image())
     sweep = Barrel.new(strips["contact"].get_image())
     motion = Delivery.new(strips["pitch"].get_image(),strips["miss"].get_image(),strips["contact"].get_image())
     prepare(0)
@@ -107,23 +108,8 @@ func project(p:Vector3) -> Vector2:
 func pocket() -> Vector2:
     return MITT + Vector2(glove_offset,0)
 
-# The receiver absorbs the impact only after a valid pocket crossing.
-# Keep the original stance and the feet fixed. The elbow is derived from
-# the rigid glove/forearm transform so the cuff follows the wrist.
-func split_catcher(open_cel:Image):
-    catcher_mitt = Delivery.cut(open_cel,[
-        Vector2(149,60),Vector2(190,60),Vector2(190,116),Vector2(156,113),
-        Vector2(160,102),Vector2(158,95),Vector2(149,92)],false)
-    catcher_sleeve = Delivery.cut(open_cel,[
-        Vector2(130,90),Vector2(145,89),Vector2(158,94),Vector2(161,102),
-        Vector2(157,116),Vector2(144,116),Vector2(130,107)],false)
-    open_cel.fill_rect(Rect2i(145,60,45,56),Color.TRANSPARENT)
-    open_cel.fill_rect(Rect2i(142,90,3,25),Color.TRANSPARENT)
-    catcher_body = ImageTexture.create_from_image(open_cel)
-
 func glove_transform(age:float) -> Transform2D:
-    var u := smoothstep(0,CLOSE_TIME,age)
-    return Transform2D(-.31*u,OPEN.lerp(CLOSED,u)+Vector2(0,1.8*sin(PI*u)))
+    return Receive.motion(age,CLOSE_TIME)
 
 func seated_ball(age:float) -> Vector2:
     var hand := glove_transform(age)
@@ -132,19 +118,10 @@ func seated_ball(age:float) -> Vector2:
     return pocket()+shift+inset
 
 func draw_receive(age:float):
-    var hand := glove_transform(age)
     var mirror := Vector2(-GLOVE_SCALE,GLOVE_SCALE)
     var camera := Transform2D(0,mirror,0,pocket()-mirror*OPEN)
-    var arm := hand*(ELBOW-OPEN)-SHOULDER
-    var rest := ELBOW-SHOULDER
-    var sleeve := Transform2D(rest.angle_to(arm),Vector2(arm.length()/rest.length(),1),0,SHOULDER)
-    draw_set_transform_matrix(camera)
-    draw_texture(catcher_body,Vector2.ZERO)
-    draw_set_transform_matrix(camera*hand)
-    draw_texture(catcher_mitt,-OPEN)
-    draw_set_transform_matrix(camera*sleeve)
-    draw_texture(catcher_sleeve,-SHOULDER)
-    draw_set_transform(Vector2.ZERO)
+    var hand := glove_transform(age if secured else minf(0,age))
+    receive.render(self,camera,hand,age,secured,seated_ball(age) if secured else Vector2.ZERO)
 
 func ball_at(t:float) -> Vector2:
     if t<=0: return ARM
@@ -288,9 +265,20 @@ func cel(id:String, frame:int, origin:Vector2, anchor:Vector2, zoom:float, flip:
 
 func draw_ball(pt:Vector2,r:float):
     draw_circle(pt,r+1.5,BLUE)
-    draw_circle(pt,r,Color.WHITE)
-    draw_arc(pt+Vector2(-r*.8,0),r*.72,-1,1,9,Color("c23b3a"),1.8)
-    draw_arc(pt+Vector2(r*.8,0),r*.72,PI-1,PI+1,9,Color("c23b3a"),1.8)
+    draw_circle(pt,r,Color("8c9fb4"))
+    draw_circle(pt-Vector2(0,.13*r),r*.89,Color("d5e0eb"))
+    draw_circle(pt-Vector2(.09,.24)*r,r*.73,Color("fffdf7"))
+    var thread := Color("b3302c")
+    for side in [-1,1]:
+        var center := pt+Vector2(r*.95*side,0)
+        var a := PI if side==1 else 0.0
+        draw_arc(center,r*.59,a-1.02,a+1.02,10,thread,.82 if r>7 else 1.1)
+        if r>7:
+            for i in range(-2,3):
+                var dir := Vector2.from_angle(a+i*.39)
+                var p := center+dir*r*.59
+                var stitch := dir.rotated(.54*side)*r*.108
+                draw_line(p-stitch,p+stitch,thread,1.14)
 
 func label(x:float,y:float,txt:String,size:int,color:Color):
     draw_string(ThemeDB.fallback_font,Vector2(x,y),txt,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
@@ -350,7 +338,9 @@ func _draw():
         cel("contact",load_frame,BAT,Delivery.PLANT,2.4)
     else:
         var pose := swing_pose(time)
-        if pose.sheet=="contact" and pose.frame==7:
+        if unwind.draw(self,BAT,time,meeting,caught_at,swinging,contact):
+            pass
+        elif pose.sheet=="contact" and pose.frame==7:
             sweep.draw(self,BAT,Delivery.PLANT,2.4,pose.phase)
         elif pose.sheet=="reset":
             motion.reset_after_contact(self,BAT,pose.phase)
@@ -362,18 +352,17 @@ func _draw():
     var glove_frame:=clampi(int((time+W)*7),0,5)
     if reach>.24:glove_frame=6
     var age := time-caught_at
-    if secured and age<CLOSE_TIME:
+    if glove_frame==6:
         draw_receive(age)
     else:
-        if secured: glove_frame=7
         cel("catch",glove_frame,pocket(),OPEN,GLOVE_SCALE,true)
     if i==8 and time<0:draw_ball(ARM,4.7)
     if time>=0 and (contact or time<caught_at):
         draw_ball(ball_at(time),clampf(4.7+flight*8.3 if not contact else 13/(1+.076*hit.pos.y),2,13))
-    elif secured and age<CLOSE_TIME:
-        draw_ball(seated_ball(age),lerpf(13,6,smoothstep(0,CLOSE_TIME,age)))
     elif not secured and not contact and time>=caught_at and loose.pos.y>-5:
         draw_ball(project(loose.pos)+Vector2(0,-loose.pos.y*61),13-loose.pos.y*2)
+    if time>=-.033 and time<Delivery.HANDOFF:
+        grip.draw(self,time)
     draw_rect(Rect2(0,0,1280,44),BLUE)
     label(28,31,"DIAMOND  RUSH",30,GOLD)
     label(318,31,("T  %+.4f" % time) if paused else "BULLPEN    /    01",21,Color.WHITE)
