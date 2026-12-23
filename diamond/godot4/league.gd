@@ -44,6 +44,9 @@ var bat_x := 0.0
 var ready_age:=0.0
 var lane := 0
 var power := false
+const COMMIT_TIME:=-.15
+var pending_swing:=false
+var late_press:=false
 var pitch_id := 0
 var ai_trigger := INF
 var repeat_pitch := 0
@@ -53,6 +56,8 @@ var saved_field := false
 var aim := Vector2.ZERO
 
 func transition(next:String):
+    pending_swing=false
+    if next!="result":late_press=false
     drag_id=-1
     drag_move=Vector2.ZERO
     if next=="result":
@@ -158,13 +163,20 @@ func deliver(c):
     transition("pitch")
     print("PITCH ",k," ",c.pitch_speed)
 
+# Horizontal and vertical error already consume part of the timing budget.
+# Use the very same contact ellipse for both the guide and the collision.
+func timing_limit()->float:
+    return .092*.79 if side==0 and power else .092
+
+func guide_window(ball:Vector3)->float:
+    var error:=miss_distance(ball,0.0)
+    return timing_limit()*sqrt(maxf(0,1.0-error*error))
+
 func miss_distance(ball:Vector3,offset:float)->float:
     var range_x:=.218*float(batter.contact)
-    var timing:=.092
     if side==0 and power:
-        timing*=.79
         range_x*=.82
-    return Vector3((ball.x-bat_x/280.0)/range_x,(ball.z-1)/.18,offset/timing).length()
+    return Vector3((ball.x-bat_x/280.0)/range_x,(ball.z-1)/.18,offset/timing_limit()).length()
 
 func launch(c,ball:Vector3,offset:float,q:float,speed:float):
     var big:=side==0 and power
@@ -253,7 +265,12 @@ func advance(c,d:float):
         if frame!=c.last_render:
             c.last_render=frame
             c.rate_clock=0
-        if c.rate_clock>=(.10 if phase=="field" else .041) and DisplayServer.get_name()!="headless":return
+        var frame_budget:=.10 if phase=="field" else .041
+        # Present the final approach in steps of at most two 120 Hz ticks.
+        # On slow displays this stretches wall time, never the contact ellipse.
+        if phase=="pitch" and side==0 and c.swinging==INF and c.time>=c.meeting-.16 and c.time<c.meeting:
+            frame_budget=2.0/120.0
+        if c.rate_clock>=frame_budget-0.000001 and DisplayServer.get_name()!="headless":return
         c.rate_clock+=d
     clock+=d
     if phase=="ready" or phase=="pitch":ready_age+=d
@@ -261,9 +278,14 @@ func advance(c,d:float):
         for i in 2:
             if side==1 and c.swinging==INF and c.time>=ai_trigger:c.fire()
             var dt:float=d*.5*c.pace()
-            if side==0 and c.time<-.15:bat_x=move_toward(bat_x,lane*34.0,dt*285)
+            if side==0 and c.time<COMMIT_TIME:bat_x=move_toward(bat_x,lane*34.0,dt*285)
             var previous:float=c.time
             c.step(dt)
+            if side==0 and pending_swing and c.time>=0:
+                # Only the first step crossing release can consume the input.
+                # Never shift the swing into the optimal contact window.
+                pending_swing=false
+                c.fire()
             if c.contact:
                 field.step(c.time-maxf(previous,c.meeting))
                 if c.time>=c.meeting+.31:
@@ -349,7 +371,7 @@ func input(c,e,tap:bool)->bool:
         elif action or tap:c.toggle_pause()
         return true
     action=action or tap
-    if phase=="ready" or (phase=="pitch" and side==0 and c.time<-.15):
+    if phase=="ready" or (phase=="pitch" and side==0 and c.time<COMMIT_TIME):
         if side==1 and (key==KEY_Q or TEMPO.has_point(pos)):
             power_setting=(power_setting+1)%3
             return true
@@ -367,7 +389,13 @@ func input(c,e,tap:bool)->bool:
             else:pitch_id=(pitch_id+1)%10
         elif choice>=0:lane=choice-1
         elif action and side==1:deliver(c)
-    elif phase=="pitch" and action and side==0:c.fire()
+    elif phase=="pitch" and action and side==0 and c.swinging==INF:
+        if c.time<0:
+            pending_swing=true
+        elif c.time<c.meeting:
+            c.fire()
+        elif c.time<c.caught_at:
+            late_press=true
     elif phase=="field" and field.homer:return true
     elif phase=="field" and side==0:
         if key in [KEY_W,KEY_UP] or Rect2(842,586,212,62).has_point(pos):field.command_run(true)
@@ -411,6 +439,8 @@ func render(c):
             controls="GAME OVER"
         else:
             controls="THREE OUTS" if outs==3 else ("NEXT BATTER" if balls==0 and strikes==0 else "NEXT PITCH")
+        if late_press and not saved_field and side==0:
+            controls="AFTER THE PLATE   /   NO SWING     /     "+controls
     elif phase=="field":
         pitch_type="EXIT    %d km/h" % c.exit_speed
         message="BALL IN PLAY"
@@ -451,16 +481,45 @@ func render(c):
             else:
                 var timing:float=(c.meeting-c.swinging)/.6-.134
                 message="EARLY" if timing>.075 else "LATE" if timing<-.075 else "OFF CENTER"
-        controls=("SPACE   /   TAP TO SWING IN THE GREEN" if c.time<c.meeting else "AT THE PLATE") if side==0 else "CPU BATTING"
-        if side==0 and not show_meter:controls="SPACE / TAP   SWING     /     LET A BALL GO BY"
-        if side==0 and show_meter and c.time<c.meeting and c.swinging==INF:
-            var window:=.092*(.79 if power else 1.0)
-            var width:=510.0
-            var start:float=1-(.134+window)*.60/c.meeting
-            c.draw_rect(Rect2(385,630,width,16),Color("19324e"))
-            c.draw_rect(Rect2(385+width*start,630,width*window*1.2/c.meeting,16),Color("51eab4"))
-            c.draw_rect(Rect2(381+maxf(0,c.time/c.meeting)*width,625,8,26),Color.WHITE)
-    if side==0 and (phase=="ready" or (phase=="pitch" and c.time<-.15)):
+        controls="CPU BATTING"
+        if side==0:
+            var window:=guide_window(c.pitch.sample(c.meeting))
+            var waiting:bool=c.time<COMMIT_TIME
+            if late_press:
+                message="TOO LATE"
+                controls="BALL PASSED THE PLATE   /   NO SWING"
+            elif pending_swing:
+                message="COMMITTED"
+                controls="EARLY SWING   /   BAT STARTS AT RELEASE"
+            elif c.time>=c.meeting:
+                controls="AT THE PLATE"
+            elif c.swinging!=INF:
+                message="SWINGING"
+                controls="SWING IN PROGRESS"
+            elif waiting:
+                controls="WINDUP   /   SET YOUR STANCE AND WAIT FOR RELEASE"
+            elif c.time<0:
+                controls="RELEASE COMING   /   TAP NOW TO SWING EARLY"
+            elif not show_meter:
+                controls="SPACE / TAP   SWING     /     LET A BALL GO BY"
+            elif window<=0:
+                message="OUT OF REACH"
+                controls="OUT OF BAT RANGE   /   NO CONTACT WINDOW"
+            else:
+                controls="SPACE   /   TAP TO SWING IN THE GREEN"
+            if show_meter and c.time<c.meeting and not waiting:
+                var width:=510.0
+                var start:float=1-(.134+window)*.60/c.meeting
+                var bar:=Rect2(385,630,width,16)
+                c.draw_rect(bar,Color("19324e"))
+                if window>0:
+                    c.draw_rect(Rect2(385+width*start,630,width*window*1.2/c.meeting,16),Color("51eab4"))
+                elif c.time>=0:
+                    c.draw_rect(bar,Color("ee9957"),false,2)
+                var committed:bool=pending_swing or c.swinging!=INF
+                var mark:float=c.swinging if c.swinging!=INF else c.time
+                c.draw_rect(Rect2(381+maxf(0,mark/c.meeting)*width,625,8,26),c.GOLD if committed else Color.WHITE)
+    if side==0 and (phase=="ready" or (phase=="pitch" and c.time<COMMIT_TIME)):
         buttons(c,["LEFT","MID","RIGHT","POWER"],lane+1)
         c.draw_rect(METER,c.BLUE)
         book.centered(c,1062,551,212,"G    GUIDE "+("ON" if show_meter else "OFF"),18,c.GOLD)
