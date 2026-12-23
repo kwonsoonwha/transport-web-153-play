@@ -14,7 +14,6 @@ var shoe:Texture2D
 var side:Texture2D
 var face:Texture2D
 var front:Texture2D
-var plant:Texture2D
 var sleeve:Texture2D
 var camera:Transform2D
 var ready:Texture2D
@@ -84,7 +83,6 @@ func _init(contact:Image,miss:Image):
     var head := contact.get_region(Rect2i(6*256,0,256,256))
     side = D.cut(head,[Vector2(90,38),Vector2(155,38),Vector2(155,92),Vector2(121,92),Vector2(92,80)],false)
     face = D.cut(arm,[Vector2(90,34),Vector2(151,34),Vector2(151,81),Vector2(131,90),Vector2(125,92),Vector2(109,81),Vector2(90,77)],false)
-    plant = D.cut(arm,[Vector2(53,132),Vector2(140,132),Vector2(140,204),Vector2(50,204)],false)
     sleeve = D.cut(arm,[Vector2(87,103),Vector2(99,104),Vector2(112,114),Vector2(105,121),Vector2(85,114)],false)
     front = D.cut(arm,[Vector2(80,81),Vector2(109,80),Vector2(131,83),Vector2(147,82),Vector2(140,114),Vector2(131,115),Vector2(122,121),Vector2(106,116),Vector2(96,120),Vector2(78,113)],false)
     back.fill_rect(Rect2i(149,84,27,16),Color.TRANSPARENT)
@@ -163,35 +161,82 @@ static func leg_point(u:float,pt:Vector2,near_side:bool)->Vector2:
     var toe := Vector2(119,196)
     var shoe := toe+(pt-toe).rotated(.36*(1-a))+Vector2(-9,-1)*(1-a)
     if not near_side:
-        shoe=pt+Vector2(-8,7)*(1-b)-Vector2(0,4*sin(PI*b))
+        shoe=pt+Vector2(18,1)*(1-b)-Vector2(0,5*sin(PI*b))
     return (pt+support(u,156)).lerp(shoe,clampf((pt.y-156)/23,0,1))
 
-func pivot_body(c:Node2D,u:float):
+# The same cleat, sock and knee are used before and after the landing.
+# Bend around the knee first, then settle the heel in leg_point().
+const LIFT:=.60*TURN
+const LAND:=.406
+const KNEE:=Vector2(113,156)
+static func knee_offset(t:float)->Vector2:
+    return Vector2(-11,5)*(1.0-smoothstep(LIFT,LAND,t))
+
+static func landing_point(t:float,pt:Vector2,near_side:bool)->Vector2:
+    if t>=LAND:return leg_point((t-LAND)/.278,pt,near_side)
+    var high:=1.0-smoothstep(TURN,LAND,t)
+    var knee_shift:=knee_offset(t)
+    var base:=leg_point(0,pt,near_side)
+    # Give both trouser panels exactly the same hip seam.
+    if pt.y==147:
+        var weight:=clampf((pt.x-73)/93,0,1)
+        return base+knee_shift.lerp(Vector2(8,-2)*high,weight)*.52
+    if not near_side:
+        # Keep the ball of the supporting foot on the ground.
+        return base+Vector2(13,-2)*high*clampf(1-absf(pt.y-156)/23,0,1)
+    var center:=leg_point(0,KNEE,true)
+    return center+knee_shift+(base-center).rotated(1.36*high)
+
+func pivot_body(c:Node2D,t:float):
     var rows := [65,94,127,147,156,179,202]
     c.draw_set_transform_matrix(camera)
+    if t<LAND:
+        # Join the outside of the knee with a fan of existing PixelLab
+        # trouser fabric. The angular span shrinks to zero at landing.
+        var angle:=1.36*(1.0-smoothstep(TURN,LAND,t))
+        if angle>.0001:
+            var center:=landing_point(t,KNEE,true)
+            var cap:=PackedVector2Array([center])
+            var tex:=PackedVector2Array([KNEE/256])
+            for i in 9:
+                var a:=i/8.0
+                cap.append(center+Vector2.from_angle(lerpf(-.06,angle+.06,a))*14.3)
+                tex.append(Vector2(126.7-3.0*a,151+10*a)/256)
+            c.draw_colored_polygon(cap,Color.WHITE,tex,near_leg)
     for near_side in [false,true]:
-        for j in range(3 if near_side else 0,rows.size()-1):
+        for j in range(3 if near_side else (2 if t<TURN else 0),rows.size()-1):
             var y:float = rows[j]
             var end:float = rows[j+1]
             var orig := PackedVector2Array([Vector2(73,y),Vector2(166,y),Vector2(166,end),Vector2(73,end)])
             var pts := PackedVector2Array()
             var uv := PackedVector2Array()
             for pt in orig:
-                pts.append(leg_point(u,pt,near_side))
+                if t<LAND and near_side and j==3 and pt.y==156:
+                    pts.append(leg_point(0,pt,true)+knee_offset(t))
+                else:
+                    pts.append(landing_point(t,pt,near_side))
                 uv.append(pt/256)
             c.draw_colored_polygon(pts,Color.WHITE,uv,near_leg if near_side else ready)
 
-func return_to_stance(c:Node2D,u:float):
+func return_to_stance(c:Node2D,t:float):
+    # Decelerate and recover with the same torso and both wrist anchors.
+    var u:=maxf(0.0,(t-LAND)/.278)
+    var brake:=clampf((t-TURN)/(LAND-TURN),0,1)
     var turn := smoothstep(.06,.88,u)
     var lift := smoothstep(0,.9,u)
     var p := Vector2(116,113).lerp(REST,lift)+Vector2(6,1)*sin(PI*u)
     var angle := (-2.41-REST_ANGLE)*(1.0-smoothstep(0,1,u))
+    var frame:=bat_frame(p,REST_ANGLE+angle,.95+.05*lift)
+    if t<LAND:
+        frame=balance_bat(brake)
+        p=frame*REST
+        angle=frame.get_rotation()
     var lean := support(u,94)
     var neck := Vector2(118,79)+lean
     var look := smoothstep(.12,.8,u)
-    var nod := -.09*sin(PI*look)
+    var nod := -.09*sin(PI*look)+.10*sin(PI*brake)
     var pivot := Vector2(106,105)
-    var elbow := Vector2(95,103).lerp(pivot,turn)
+    var elbow := Vector2(95,103).lerp(pivot,turn)+Vector2(0,7)*(1-smoothstep(.20,.92,brake))
     var wrist := p+Vector2(-4,8).rotated(angle*.35)
     var axis := wrist-elbow
     # The far elbow follows the shoulder behind the jersey. Keep the
@@ -200,8 +245,8 @@ func return_to_stance(c:Node2D,u:float):
     var far_elbow := Vector2(134+10*turn,108)
     var far_axis := far_elbow-rear
     pose(c,far_sleeve,Vector2(142,102),far_elbow+Vector2(0,-4),.28*(1-turn))
-    pose(c,far_arm,Vector2(143,107),far_elbow,far_axis.angle(),clampf(far_axis.length()/12,.9,1.75))
-    pivot_body(c,u)
+    pose(c,far_arm,Vector2(143,107),far_elbow-far_axis*.46,far_axis.angle(),clampf(far_axis.length()/14,.9,1.65))
+    pivot_body(c,t)
     pose(c,collar,Vector2(118,79),neck)
     pose(c,chest,Vector2(113,91),neck+Vector2(-4+9*turn,17),-.07*turn,1.0-.65*turn)
     # Turn the head as the barrel passes the eye, separately from the hips.
@@ -212,8 +257,8 @@ func return_to_stance(c:Node2D,u:float):
         pose(c,glance,Vector2(118,56),eye,nod)
     else:
         pose(c,profile,Vector2(120,57),eye,nod)
-    pose(c,ready_arm,pivot,elbow,axis.angle()+.22,axis.length()/27.66)
-    hands(c,bat_frame(p,REST_ANGLE+angle,.95+.05*lift))
+    pose(c,ready_arm,pivot,elbow,axis.angle()+.22,minf(1.15,axis.length()/27.66))
+    hands(c,frame)
 
 func draw(c:Node2D,feet:Vector2,since:float,recovery:float):
     camera=Transform2D(0,Vector2.ONE*2.4,0,feet-D.PLANT*2.4)
@@ -228,17 +273,8 @@ func draw(c:Node2D,feet:Vector2,since:float,recovery:float):
         pose(c,c.motion.finish,D.PLANT,D.PLANT)
         c.draw_set_transform(Vector2.ZERO)
         return
-    if recovery>=.406:
-        return_to_stance(c,(recovery-.406)/.278)
-        return
     if recovery>=TURN:
-        var v:=(recovery-TURN)/(.406-TURN)
-        var frame:=balance_bat(v)
-        var rear:=frame*REST+Vector2(3,0)
-        var bridge:=Vector2(134,111)-rear
-        pose(c,far_arm,Vector2(143,107),rear+bridge*.5,bridge.angle(),maxf(1.0,bridge.length()/14))
-        c.motion.recover(c,feet,v,frame*REST)
-        hands(c,frame)
+        return_to_stance(c,recovery)
         return
     var u := recovery/TURN
     var bend := sin(PI*u)
@@ -246,12 +282,12 @@ func draw(c:Node2D,feet:Vector2,since:float,recovery:float):
     var step := smoothstep(.03,.88,u)
     var shift := Vector2(6*bend,2*bend)
     var shoulder := Vector2(6,4)*(1-turn)+shift
-    if u<.6:
+    if recovery<LIFT:
         var hinge := Vector2(96,163)
         pose(c,shoe,hinge,hinge+Vector2(6,-2)*step,.85*step)
-        pose(c,legs,Vector2(143,190),Vector2(143,190)+Vector2(-21,7)*step,.08*bend,1-.26*step)
+        pose(c,legs,Vector2(143,190),Vector2(143,190),.02*bend,1-.08*step)
     else:
-        pose(c,plant,BELT,BELT+Vector2(4,-2)*(1-step),-.05*(1-step))
+        pivot_body(c,recovery)
     if u>=.41:
         pose(c,waist,Vector2(111,123),Vector2(114,127),0,.91)
         pose(c,hem,Vector2(118,120),Vector2(114,121),0,1.05)

@@ -6,8 +6,28 @@ func _init():
     var ok := true
     var peak := 0.0
     var foot_peak := 0.0
-    var shaft := Vector2(-67,-15)
-    var seam := Vector2(0,8)
+    # Sample the actual transition, including both sides of the old cut.
+    var landing_peak:=0.0
+    var seam_peak:=0.0
+    var toe:=Vector2(118,196)
+    var heel:=Vector2(95,185)
+    var sole:=toe.distance_to(heel)
+    var last_toe:=U.landing_point(U.LIFT,toe,true)
+    for i in range(1,ceili((U.LAND-U.LIFT)*240)+2):
+        var at:=U.LIFT+i/240.0
+        var next:=U.landing_point(at,toe,true)
+        landing_peak=maxf(landing_peak,last_toe.distance_to(next))
+        last_toe=next
+        ok=ok and absf(sole-next.distance_to(U.landing_point(at,heel,true)))<.05
+        ok=ok and U.landing_point(at,Vector2(140,191),false).is_equal_approx(Vector2(158,192))
+        for x in [73,166]:
+            var p:=Vector2(x,147)
+            ok=ok and U.landing_point(at,p,true).is_equal_approx(U.landing_point(at,p,false))
+    for side in [true,false]:
+        for point in [heel,toe,U.KNEE,Vector2(140,191)]:
+            seam_peak=maxf(seam_peak,U.landing_point(U.LAND-.00001,point,side).distance_to(U.landing_point(U.LAND,point,side)))
+    print("landing peak=",landing_peak," handoff error=",seam_peak)
+    ok=ok and landing_peak<2.5 and seam_peak<.01
     var last := U.support(0,156)
     var ticks := ceili(.278*240)
     var old_tip:=U.drive_bat(0)*U.TIP
@@ -21,7 +41,7 @@ func _init():
             for foot in [Vector2(95,185),Vector2(118,196),Vector2(137,188)]:
                 var cleat := U.leg_point(t,foot,near_side)
                 if near_side and t>=.32 or not near_side and t<=.32:
-                    var planted:Vector2 = foot if near_side else foot+Vector2(-8,7)
+                    var planted:Vector2 = foot if near_side else foot+Vector2(18,1)
                     ok = ok and cleat.is_equal_approx(planted)
                 var preceding := U.leg_point(maxf(0,t-1.0/(.278*240)),foot,near_side)
                 foot_peak=maxf(foot_peak,cleat.distance_to(preceding))

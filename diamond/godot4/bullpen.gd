@@ -78,8 +78,7 @@ func _ready():
     grip = preload("res://release_grip.gd").new(strips["pitch"].get_image())
     unwind = preload("res://unwind.gd").new(strips["contact"].get_image(),strips["miss"].get_image())
     sweep = Barrel.new(strips["contact"].get_image())
-    motion = Delivery.new(strips["pitch"].get_image(),strips["miss"].get_image(),strips["contact"].get_image())
-    motion.fingers=fingers
+    motion = Delivery.new(strips["pitch"].get_image(),strips["contact"].get_image())
     wind=preload("res://wind_glove.gd").new(strips["pitch"].get_image())
     prepare(0)
 

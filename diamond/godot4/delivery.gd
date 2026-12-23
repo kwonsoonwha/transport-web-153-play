@@ -5,10 +5,6 @@ var upper: Texture2D
 var fore: Texture2D
 var torso_a: Texture2D
 var torso_b: Texture2D
-var forearm: Texture2D
-var cleat: Texture2D
-var fingers
-var balance: Texture2D
 var finish: Texture2D
 var back_foot: Texture2D
 var lead_a: Texture2D
@@ -47,7 +43,7 @@ static func cut(src:Image, points:PackedVector2Array, erase:bool) -> Texture2D:
                 if erase: src.set_pixel(x,y,Color.TRANSPARENT)
     return ImageTexture.create_from_image(part)
 
-func _init(p:Image,m:Image,bat:Image):
+func _init(p:Image,bat:Image):
     var first := p.get_region(Rect2i(8*256,0,256,256))
     var end := p.get_region(Rect2i(9*256,0,256,256))
     # Two dark rows from the painted ball sit outside the cleared region.
@@ -77,24 +73,6 @@ func _init(p:Image,m:Image,bat:Image):
     off_glove = PitchGlove.new(skin,CUFF,Vector2(146,128),1.0)
     torso_a = cut(first,[Vector2(88,32),Vector2(174,32),Vector2(174,130),Vector2(137,130),Vector2(100,116),Vector2(90,111)],false)
     torso_b = cut(end,[Vector2(94,42),Vector2(168,42),Vector2(168,113),Vector2(133,123),Vector2(112,123),Vector2(98,106)],false)
-    # Both gloves and the bat share one transform, including the knob.
-    var body := m.get_region(Rect2i(8*256,0,256,256))
-    var standing := m.get_region(Rect2i(3*256,0,256,256))
-    var belt := m.get_region(Rect2i(4*256,0,256,256))
-    forearm = cut(standing,[Vector2(84,99),Vector2(94,99),Vector2(108,103),Vector2(108,114),Vector2(84,114)],false)
-    cleat = cut(body,[Vector2(64,140),Vector2(94,140),Vector2(108,156),Vector2(110,173),Vector2(65,176)],true)
-    cut(body,[Vector2(30,93),Vector2(82,105),Vector2(100,111),Vector2(114,112),Vector2(121,109),Vector2(131,113),Vector2(198,122),Vector2(197,145),Vector2(131,129),Vector2(120,129),Vector2(97,124),Vector2(29,108)],true)
-    # The belt is occluded in the balance cel. Reuse the adjacent upright cel
-    # under the wrists, retaining both uniform outlines as the handle rises.
-    for y in range(112,130):
-        for x in range(96,131):
-            if y>=118 or body.get_pixel(x,y).a<.5:
-                body.set_pixel(x,y,belt.get_pixel(x,y))
-    for y in range(109,139):
-        for x in range(32,196):
-            if (x<96 and y<=125) or (x>130 and y>=114):
-                body.set_pixel(x,y,Color.TRANSPARENT)
-    balance = ImageTexture.create_from_image(body)
     var back := bat.get_region(Rect2i(8*256,0,256,256))
     back.fill_rect(Rect2i(149,85,25,13),Color.TRANSPARENT)
     cut(back,[Vector2(60,82),Vector2(92,82),Vector2(89,102),Vector2(103,113),Vector2(81,121),Vector2(62,107)],true)
@@ -167,20 +145,4 @@ func deliver(canvas:Node2D,t:float):
     var joint := elbow_path(t)
     limb(canvas,upper,SHOULDER,ELBOW,shoulder_path(t),joint)
     limb(canvas,fore,ELBOW,FIST,joint,wrist_path(t))
-    canvas.draw_set_transform(Vector2.ZERO)
-
-func recover(canvas:Node2D,feet:Vector2,u:float,center:Vector2):
-    # The rear foot is off the dirt. Brake the barrel, then lift it with the wrists.
-    var plant_knee := Vector2(106,158)
-    var bend := smoothstep(.29,.97,u)
-    var land := smoothstep(.69,1,u)
-    canvas.draw_set_transform(feet+(plant_knee-PLANT+Vector2(3,-1)*land)*2.4,-1.18*bend-.35*land,Vector2.ONE*2.4)
-    canvas.draw_texture(cleat,-plant_knee)
-    canvas.draw_set_transform(feet,0,Vector2.ONE*2.4)
-    canvas.draw_texture(balance,-PLANT)
-    var elbow := Vector2(89,103)
-    var wrist := center+Vector2(-8,-1)
-    var axis := wrist-elbow
-    canvas.draw_set_transform(feet+(elbow-PLANT)*2.4,axis.angle()-.32,Vector2(2.4*axis.length()/17,2.4))
-    canvas.draw_texture(forearm,Vector2(-89,-104))
     canvas.draw_set_transform(Vector2.ZERO)
