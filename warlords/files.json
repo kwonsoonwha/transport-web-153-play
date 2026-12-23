@@ -12,10 +12,10 @@
   "commit": "dc86ce2ff25ee8abba26daf459a00dd339e6b18e"
  },
  "game": {
-  "name": "game-7b026fc7b7.pck",
-  "size": 4723928,
-  "sha256": "7b026fc7b79bc6f240a3fad1d3359729f03b9c7e50172122b8f7c56260445dcc",
-  "commit": "4b4396bd801f8e62bf76a7624227735e0260f5a8"
+  "name": "game-2d42473651.pck",
+  "size": 4777684,
+  "sha256": "2d42473651f01c59fb57966bb6814d193ca8744e19651a189eeff3d9b05faae2",
+  "commit": "c7e94786721fca7991bfd5a62f054aabcbf8a5e1"
  },
  "packs": {
   "hero_sunshangxiang": {
@@ -43,10 +43,10 @@
    "commit": "1d7c744b22e957a2f2f2768debb6c716d443db25"
   },
   "region_changban": {
-   "name": "region_changban-d2dc7c0dae.pck",
-   "size": 1925824,
-   "sha256": "d2dc7c0dae466905c6851e9081956f01ff8a1402fb750a978e9614e852c0ad9b",
-   "commit": "d8e4f25dcc82d239bc1b576b73c79146777a8e42"
+   "name": "region_changban-9682b76cf2.pck",
+   "size": 2669776,
+   "sha256": "9682b76cf243751be5f00fb30d65e65c63b84e67d4db8a3f5a468e426aeaa2d8",
+   "commit": "c7e94786721fca7991bfd5a62f054aabcbf8a5e1"
   },
   "region_guandu": {
    "name": "region_guandu-7d022561fa.pck",
@@ -55,16 +55,16 @@
    "commit": "6f9bd2655e5337a3ee7228df54273cfd1a35e600"
   },
   "region_huangjin": {
-   "name": "region_huangjin-1c886939af.pck",
-   "size": 994864,
-   "sha256": "1c886939af59f943c8a5ed57a31d02a74c748d418dab7074d0f81e3564f104f0",
-   "commit": "0f02239cdaa8d17e0be9be19759159dd3cb04415"
+   "name": "region_huangjin-97f60e1fba.pck",
+   "size": 1343096,
+   "sha256": "97f60e1fba712b56d11873e4608c8d17cc80fd375352755aa5edeba2fda66ae6",
+   "commit": "c7e94786721fca7991bfd5a62f054aabcbf8a5e1"
   },
   "region_luoyang": {
-   "name": "region_luoyang-19fe23afde.pck",
-   "size": 1826704,
-   "sha256": "19fe23afde7601bfd109d3c3d77ca6883520122ccaf3a292a8cf570e9f3ae454",
-   "commit": "bcdec6598a80596c370a458c6da0d1ac1e352413"
+   "name": "region_luoyang-a4a870fc05.pck",
+   "size": 2113208,
+   "sha256": "a4a870fc05d8459962e951b37fa150048128c509c2fae60efe53655982c2d92e",
+   "commit": "c7e94786721fca7991bfd5a62f054aabcbf8a5e1"
   }
  }
 }
