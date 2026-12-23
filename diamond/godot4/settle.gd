@@ -19,7 +19,8 @@ var shin: Texture2D
 var shoe: Texture2D
 var thigh: Texture2D
 var fixed: Texture2D
-var glove: Texture2D
+var glove: D.PitchGlove
+var set_body: Texture2D
 var glove_arm: Texture2D
 var sleeve: Texture2D
 var front: Texture2D
@@ -54,10 +55,12 @@ func _init(sheet:Image):
         Vector2(112,68),Vector2(96,61)],true)
     # Keep the original cuff and leather together. The bare forearm turns
     # around the sleeve opening while the mitt turns around the cuff.
-    glove = D.cut(ready,[Vector2(107,90),Vector2(110,80),Vector2(112,80),
+    var skin := D.cut(ready,[Vector2(107,90),Vector2(110,80),Vector2(112,80),
         Vector2(113,75),Vector2(117,70),Vector2(124,70),Vector2(132,79),
         Vector2(137,89),Vector2(140,91),Vector2(135,100),Vector2(125,102),
         Vector2(110,95)],true)
+    glove = D.PitchGlove.new(skin,WRIST,Vector2(112,81),-1.0)
+    var initial := sheet.get_region(Rect2i(0,0,256,256))
     glove_arm = D.cut(ready,[Vector2(134,100),Vector2(139,91),Vector2(145,88),
         Vector2(150,85),Vector2(156,96),Vector2(152,107),Vector2(141,105)],true)
     sleeve = D.cut(ready,[Vector2(130,74),Vector2(142,73),Vector2(153,82),
@@ -67,12 +70,23 @@ func _init(sheet:Image):
         for x in range(107,131):
             if ready.get_pixel(x,y).a<.5:
                 ready.set_pixel(x,y,ready.get_pixel(102+(x-107)%5,y))
+    for y in range(69,103):
+        for x in range(106,141):
+            if ready.get_pixel(x,y).a>.5:
+                initial.set_pixel(x,y,ready.get_pixel(x,y))
+    set_body=ImageTexture.create_from_image(initial)
     front = D.cut(ready,[Vector2(60,25),Vector2(158,25),Vector2(158,115),
         Vector2(86,115),Vector2(86,138),Vector2(60,138)],false)
     left = D.cut(ready,[Vector2(96,108),Vector2(119,108),Vector2(113,133),
         Vector2(99,169),Vector2(99,192),Vector2(66,192),Vector2(87,131)],false)
     right = D.cut(ready,[Vector2(112,108),Vector2(131,108),Vector2(158,190),
         Vector2(115,190),Vector2(111,131)],false)
+
+func draw_set(c:Node2D,t:float):
+    D.pose(c,set_body,D.PIVOT,D.PIVOT,0)
+    c.draw_set_transform(D.MOUND+(WRIST-D.PIVOT)*D.SCALE,0,Vector2.ONE*D.SCALE)
+    glove.draw(c,t)
+    c.draw_set_transform(Vector2.ZERO)
 
 func draw_glove(c:Node2D,t:float,hip:Vector2,shift:Vector2):
     # Continue through the torso cel change. Rotation travels down the chain
@@ -95,7 +109,8 @@ func draw_glove(c:Node2D,t:float,hip:Vector2,shift:Vector2):
         var anchor := hip+Vector2(25-11*turn(t),-39)
         D.limb(c,sleeve,ELBOW,Vector2(132,74),elbow,anchor)
     D.pose(c,glove_arm,ELBOW,elbow,flex)
-    D.pose(c,glove,WRIST,wrist,roll)
+    c.draw_set_transform(D.MOUND+(wrist-D.PIVOT)*D.SCALE,roll,Vector2.ONE*D.SCALE)
+    glove.draw(c,t)
 
 static func knee(t:float)->Vector2:
     var step := smoothstep(.21,.64,t)

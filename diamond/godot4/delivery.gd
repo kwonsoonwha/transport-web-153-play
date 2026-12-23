@@ -19,7 +19,9 @@ var trail_a: Texture2D
 var trail_b: Texture2D
 var trail_sock: Texture2D
 var trail_boot: Texture2D
-var off_glove: Texture2D
+const PitchGlove = preload("res://pitch_glove.gd")
+const CUFF := Vector2(150,107)
+var off_glove: PitchGlove
 const HIP := Vector2(110,119)
 const KNEE := Vector2(82,145)
 const ANKLE := Vector2(61,123)
@@ -73,7 +75,8 @@ func _init(p:Image,m:Image,bat:Image):
     trail_b = cut(end,[Vector2(69,144),Vector2(93,112),Vector2(103,101),Vector2(130,117),Vector2(128,125),Vector2(109,135),Vector2(87,155),Vector2(73,154)],false)
     trail_sock = cut(end,[Vector2(58,121),Vector2(66,122),Vector2(82,127),Vector2(81,140),Vector2(73,145),Vector2(60,132)],false)
     trail_boot = cut(end,[Vector2(44,137),Vector2(44,123),Vector2(56,113),Vector2(67,114),Vector2(68,126),Vector2(62,130),Vector2(57,141)],false)
-    off_glove = cut(first,[Vector2(150,102),Vector2(164,111),Vector2(161,133),Vector2(137,130),Vector2(135,119),Vector2(143,110)],true)
+    var skin := cut(first,[Vector2(150,102),Vector2(164,111),Vector2(161,133),Vector2(137,130),Vector2(135,119),Vector2(143,110)],true)
+    off_glove = PitchGlove.new(skin,CUFF,Vector2(146,128),1.0)
     torso_a = cut(first,[Vector2(88,32),Vector2(174,32),Vector2(174,130),Vector2(137,130),Vector2(100,116),Vector2(90,111)],false)
     torso_b = cut(end,[Vector2(94,42),Vector2(168,42),Vector2(168,113),Vector2(133,123),Vector2(112,123),Vector2(98,106)],false)
     # Both gloves and the bat share one transform, including the knob.
@@ -154,7 +157,9 @@ func deliver(canvas:Node2D,t:float):
     var boot := smoothstep(.009,HANDOFF,t)
     # The glove tucks behind the rotating chest before the jersey changes.
     var tuck := smoothstep(.0,.061,t)
-    pose(canvas,off_glove,Vector2(148,117),Vector2(148,117)-Vector2(27,17)*tuck,-.48*tuck)
+    var wrist := Vector2(148,117)-Vector2(27,17)*tuck+(CUFF-Vector2(148,117)).rotated(-.48*tuck)
+    canvas.draw_set_transform(MOUND+(wrist-PIVOT)*SCALE,-.48*tuck,Vector2.ONE*SCALE)
+    off_glove.draw(canvas,t)
     pose(canvas,lead_a if hip<.45 else lead_b,PIVOT,PIVOT,0)
     limb(canvas,trail_sock,ANKLE,KNEE,ankle,knee)
     pose(canvas,trail_boot,ANKLE,ankle,-.56*(1.0-boot))

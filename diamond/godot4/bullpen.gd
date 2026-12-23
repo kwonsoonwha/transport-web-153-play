@@ -47,6 +47,8 @@ var glove_target := 0.0
 var loose := Flight.new()
 var slow := 1.0
 var rate_clock := 0.0
+const Drill = preload("res://field_practice.gd")
+var drill:Drill
 var strike_pos := Vector2.ZERO
 
 func _ready():
@@ -190,6 +192,20 @@ func step(d:float):
     queue_redraw()
 
 func _physics_process(d:float):
+    if drill:
+        if not drill.paused:
+            stands.advance(d,false)
+            if drill.running:
+                var rendered:=Engine.get_frames_drawn()
+                if rendered!=last_render:
+                    last_render=rendered
+                    rate_clock=0
+                if rate_clock>=.033 and DisplayServer.get_name()!="headless":return
+                rate_clock+=d
+                drill.advance(d*slow)
+            else:drill.aim=move_toward(drill.aim,drill.target,d*5.5)
+            queue_redraw()
+        return
     if not playing and not paused:
         stands.advance(d,time>=0)
     if not playing and glove_offset != glove_target:
@@ -231,6 +247,23 @@ func volume(amount:float):
     queue_redraw()
 
 func _input(event):
+    var tap:bool=(event is InputEventMouseButton and event.device!=-1 and event.pressed and event.button_index==1) or (event is InputEventScreenTouch and event.pressed)
+    var toggle:bool=event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_G
+    if drill:
+        var key:=drill.controls(event)
+        if key==KEY_G:
+            drill=null
+            ambience.pause_audio(paused)
+        elif key==KEY_S:slow=1.0 if slow<1 else .25
+        queue_redraw()
+        return
+    if toggle or (tap and event.position.x>1050 and event.position.y>=48 and event.position.y<110):
+        var img:Image=load("res://art/defense.webp").get_image()
+        if img.is_compressed():img.decompress()
+        drill=Drill.new(img)
+        ambience.pause_audio(true)
+        queue_redraw()
+        return
     if event is InputEventKey and event.pressed and not event.echo:
         ambience.unlock()
         match event.keycode:
@@ -321,6 +354,9 @@ func swing_pose(t:float) -> Dictionary:
     return {"sheet":"contact","frame":0}
 
 func _draw():
+    if drill:
+        drill.draw(self,slow)
+        return
     if strips.is_empty():return
     for pt in [Vector2(640,284),BAT,Vector2(770+glove_offset,612)]:
         draw_set_transform(pt,0,Vector2(1,.18))
@@ -331,6 +367,7 @@ func _draw():
         if time>=at:i+=1
     if time>=0 and time<Delivery.HANDOFF:
         motion.deliver(self,time)
+    elif i==0: settle.draw_set(self,time)
     elif i==10:
         settle.draw(self,time)
     else:
@@ -374,3 +411,6 @@ func _draw():
     draw_rect(Rect2(816,661,150,44),Color("1d4052"))
     label(829,690,"M   "+(("%d%%" % roundi(level*100)) if level>0 else "MUTE"),21,Color("a6f5d8") if level>0 else GOLD)
     label(1020,692,"S    SPEED   %s×" % slow,21,Color.WHITE)
+
+    draw_rect(Rect2(1056,52,215,47),BLUE)
+    label(1080,83,"G   FIELDING",22,GOLD)
