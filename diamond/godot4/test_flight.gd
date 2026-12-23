@@ -55,4 +55,43 @@ func drill():
                 quit(1)
                 return
     print("20/20 missed pockets, continued trajectory")
-    quit(0 if max_error<28 else 1)
+    quit(0 if max_error<28 and check_picker(g) else 1)
+
+func tap(g,x:float,y:float=82.0):
+    var event:=InputEventScreenTouch.new()
+    event.position=Vector2(x,y)
+    event.pressed=true
+    g._input(event)
+
+func check_picker(g)->bool:
+    g.volume(0) # Headless input test, no asynchronous audio playback.
+    var cases:=0
+    for side in [1,-1,0]:
+        for kind in 10:
+            g.prepare(kind)
+            tap(g,180+112*side)
+            if g.playing or g.glove_target!=70*side:return false
+            var start:float=g.glove_offset
+            g._physics_process(1.0/120)
+            if absf(g.glove_offset-start)>g.SHIFT_SPEED/120+.0001:return false
+            tap(g,430)
+            var frozen:float=g.glove_offset
+            g._physics_process(.1)
+            if not g.paused or g.glove_offset!=frozen:return false
+            tap(g,430)
+            tap(g,640,680)
+            if not g.playing or g.paused:return false
+            while g.time<.1:g.step(1.0/240)
+            tap(g,180-112*side)
+            if g.swinging!=INF or g.glove_target!=70*side:return false
+            tap(g,430)
+            var clock:float=g.time
+            g._physics_process(.1)
+            if not g.paused or g.time!=clock:return false
+            tap(g,430)
+            if g.paused:return false
+            while g.playing:g.step(1.0/240)
+            if g.secured!=(side==0) or g.result!="CALLED STRIKE":return false
+            cases+=1
+    print("touch picker: ",cases," trajectories, locked input, speed and pause OK")
+    return true

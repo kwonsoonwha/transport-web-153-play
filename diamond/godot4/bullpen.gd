@@ -216,7 +216,7 @@ func _physics_process(d:float):
             fingers.rest_time+=d
             queue_redraw()
         stands.advance(d,time>=0)
-    if not playing and glove_offset != glove_target:
+    if not playing and not paused and glove_offset != glove_target:
         glove_offset = move_toward(glove_offset,glove_target,d*SHIFT_SPEED)
         queue_redraw()
     if playing and not paused:
@@ -254,6 +254,35 @@ func volume(amount:float):
     ambience.set_level(level)
     queue_redraw()
 
+# Absolute touch targets and relative keyboard steps share the same
+# velocity-limited catcher. The pitch path never depends on this input.
+const MITT_PICKER := Rect2(12,52,336,60)
+const PAUSE_BUTTON := Rect2(356,52,148,60)
+
+func choose_mitt(side:int):
+    if playing or paused:return
+    if time!=-W:prepare(kind)
+    glove_target=70.0*clampi(side,-1,1)
+    queue_redraw()
+
+func toggle_pause():
+    paused=not paused
+    ambience.pause_audio(paused)
+    queue_redraw()
+
+func draw_controls():
+    var locked:=playing or paused
+    var titles:=["LEFT","MID","RIGHT"]
+    for i in 3:
+        var pos:=MITT_PICKER.position+Vector2(i*112,0)
+        var selected:=glove_target==(i-1)*70
+        var tint:=Color("226055") if selected else BLUE
+        draw_rect(Rect2(pos,Vector2(109,60)),tint)
+        label(pos.x+15,pos.y+38,titles[i],21,GOLD if selected else Color("91a6b5") if locked else Color.WHITE)
+        if selected:draw_rect(Rect2(pos+Vector2(0,56),Vector2(109,4)),GOLD)
+    draw_rect(PAUSE_BUTTON,BLUE)
+    label(370,90,"P   PLAY" if paused else "P   PAUSE",20,GOLD if paused else Color.WHITE)
+
 func _input(event):
     var tap:bool=(event is InputEventMouseButton and event.device!=-1 and event.pressed and event.button_index==1) or (event is InputEventScreenTouch and event.pressed)
     var toggle:bool=event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_G
@@ -264,6 +293,12 @@ func _input(event):
             ambience.pause_audio(paused)
         elif key==KEY_S:slow=1.0 if slow<1 else .25
         queue_redraw()
+        return
+    if tap and MITT_PICKER.has_point(event.position):
+        choose_mitt(floori((event.position.x-MITT_PICKER.position.x)/112.0)-1)
+        return
+    if tap and PAUSE_BUTTON.has_point(event.position):
+        toggle_pause()
         return
     if (tap and Rect2(1056,106,215,49).has_point(event.position)) or (event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_H):
         inspect_hands=not inspect_hands
@@ -284,12 +319,10 @@ func _input(event):
             KEY_EQUAL, KEY_PLUS, KEY_KP_ADD: volume(level+.1)
             KEY_SPACE,KEY_Z: fire()
             KEY_R: prepare(kind)
-            KEY_A: if not playing: glove_target=clampf(glove_target-70,-70,70)
-            KEY_D: if not playing: glove_target=clampf(glove_target+70,-70,70)
+            KEY_A: choose_mitt(roundi(glove_target/70)-1)
+            KEY_D: choose_mitt(roundi(glove_target/70)+1)
             KEY_C: if not playing: prepare((kind+1)%10)
-            KEY_P:
-                paused = not paused
-                ambience.pause_audio(paused)
+            KEY_P: toggle_pause()
             KEY_RIGHT: inspect_frame(1.0/120)
             KEY_DOWN: inspect_frame(.1)
             KEY_UP: inspect_frame(1.0/240)
@@ -417,8 +450,8 @@ func _draw():
         grip.draw(self,time)
     draw_rect(Rect2(0,0,1280,44),BLUE)
     label(28,31,"DIAMOND  RUSH",30,GOLD)
-    label(318,31,("T  %+.4f" % time) if paused else "BULLPEN    /    01",21,Color.WHITE)
-    var glove_status := "A / D   MITT"
+    label(318,31,("T  %+.4f" % time) if paused else "BULLPEN    /    %02d" % (kind+1),21,Color.WHITE)
+    var glove_status := "MITT  LOCKED" if playing else "A / D   MITT"
     if time>=caught_at and not contact:
         glove_status = "SECURED" if secured else "MISSED CATCH"
     label(560,31,glove_status,19,Color.WHITE if secured or time<caught_at else GOLD)
@@ -431,6 +464,7 @@ func _draw():
     label(829,690,"M   "+(("%d%%" % roundi(level*100)) if level>0 else "MUTE"),21,Color("a6f5d8") if level>0 else GOLD)
     label(1020,692,"S    SPEED   %s×" % slow,21,Color.WHITE)
 
+    draw_controls()
     draw_rect(Rect2(1056,52,215,47),BLUE)
     label(1080,83,"G   FIELDING",22,GOLD)
 
