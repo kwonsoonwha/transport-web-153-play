@@ -52,6 +52,15 @@ var trail:Array[Vector3]=[]
 var ground_out:=false
 var was_fly:=false
 var tag_started:=-1.0
+# A fly-ball tag-up and a defender applying a tag are separate events.
+var tag_bag:=0
+var tag_owner:=-1
+var secure_time:=-1.0
+var tag_contact:=false
+var incoming_tag:=false
+const REACH:=.55
+const CONTACT_RADIUS:=.17
+const SWEEP_SECONDS:=.185
 var fair_past_bag:=false
 var home_time:=0.0
 
@@ -364,6 +373,35 @@ func _target()->int:
             merit=value
     return best
 
+func _tag_play(bag:int)->bool:
+    if bag<2:return false
+    for r in race:
+        if r.out or r.scored or r.goal<bag or r.progress>=bag:continue
+        return not (bag==r.origin+1 and _force(r))
+    return false
+
+func tag_fraction(now:float)->float:
+    return smoothstep(.025,SWEEP_SECONDS,now-secure_time)
+
+# Local coordinates in the base path: distance back toward the incoming
+# runner, then height. The shoe leads a sliding shin by up to 60 cm.
+func glove_local(now:float)->Vector2:
+    var u:=tag_fraction(now)
+    return Vector2(REACH*u,lerpf(1.38,.14,u))
+
+func _touches_slide(r:Dictionary)->bool:
+    if thrown or owner!=receiving[towards] or players[owner].distance_to(BAG[towards])>=.05:return false
+    if tag_bag!=towards or tag_owner!=owner:
+        secure_time=clock
+        tag_bag=towards
+        tag_owner=owner
+        tag_contact=false
+    var glove:=glove_local(clock)
+    height=glove.y
+    var shoe:float=(towards-r.progress)*27.432
+    var leg:=Vector2(clampf(glove.x,shoe,shoe+.60),.14)
+    return shoe>0 and glove.distance_to(leg)<=CONTACT_RADIUS
+
 func _touch():
     # A foot on the bag only retires a forced runner. A non-force needs a tag.
     for r in race:
@@ -374,12 +412,14 @@ func _touch():
             ground_out=true
             if prior+outs>=3:runs=0
             break
-        if (towards-r.progress)*27.432<.72:
+        if _touches_slide(r):
+            tag_contact=true
             r.out=true
             outs+=1
             break
         # Stay on the bag with the ball until the arriving runner can be tagged.
         if (towards-r.progress)/r.pace<.56 or (was_fly and towards==4):return
+        tag_bag=0
     towards=0
     held=0.0
     if prior+outs>=3 or not _active():_finish()
@@ -393,6 +433,13 @@ func _relay(dt:float):
         if t>=1:
             assert(players[receiving[towards]].distance_to(BAG[towards])<.05)
             owner=receiving[towards]
+            if incoming_tag:
+                tag_bag=towards
+                tag_owner=owner
+                secure_time=clock
+                tag_contact=false
+            incoming_tag=false
+            held=0.0
             thrown=false
             _touch()
         return
@@ -410,6 +457,8 @@ func _relay(dt:float):
     if receiving[towards]==owner:
         if pos.distance_to(BAG[towards])<.05:_touch()
     elif held>.39 and players[receiving[towards]].distance_to(BAG[towards])<.05:
+        tag_bag=0
+        incoming_tag=_tag_play(towards)
         launch=pos
         flight_time=_throw_seconds(pos.distance_to(BAG[towards]))
         elapsed=0
@@ -567,8 +616,54 @@ func _sprite(c,atlas,region:Rect2,p:Vector2,h:float,flip:bool):
 func _first_lane(progress:float)->float:
     return 1.0-smoothstep(.01,.18,absf(progress-1.0))
 
+# Original defense.webp pocket centres in each 144px PixelLab cell.
+const POCKET:=[Vector2.ZERO,Vector2(85,79),Vector2(80,76),Vector2(77,115),Vector2(75,126)]
+const SOLE:=Vector2(72,134.64)
+func _catch_point(bag:int)->Vector2:
+    var h:float=67/(1+BAG[bag].y*.0055)
+    return screen(BAG[bag])+(POCKET[1]-SOLE)*h/144.0
+
+func _pocket_at(bag:int,now:float)->Vector2:
+    var u:=tag_fraction(now)
+    var lane:Vector2=(BAG[bag-1]-BAG[bag]).normalized()
+    return _catch_point(bag).lerp(screen(BAG[bag]+lane*REACH)-Vector2(0,5.8),u)
+
+# Bend the PixelLab glove arm around its pocket. Root the cleats even
+# between cells, then put only the leather in front of a sliding leg.
+func _tag_pose(c,foot:Vector2,h:float,u:float,center:Vector2):
+    var frame:=1 if u<.27 else 3 if u<.76 else 4
+    var pivot:Vector2=POCKET[frame]
+    var offset:=Vector2(144*frame,0)
+    var scale:=h/144.0
+    var shift:=center-(foot+(pivot-SOLE)*scale)
+    var vertices:=PackedVector2Array()
+    var uv:=PackedVector2Array()
+    var tris:=PackedInt32Array()
+    for y in range(0,145,6):
+        for x in range(0,145,6):
+            var pt:=Vector2(x,y)
+            var blend:=1.0-smoothstep(14,53,(pt-pivot).length())
+            vertices.append(foot+(pt-SOLE)*scale+shift*blend)
+            uv.append((offset+pt)/FIELD.get_size())
+            if x and y:
+                var j:=vertices.size()-1
+                tris.append_array(PackedInt32Array([j-26,j-25,j,j-26,j,j-1]))
+    Ground.patch(c,foot,Vector2(h*.33,h*.083),Color("041c2d85"))
+    RenderingServer.canvas_item_add_triangle_array(c.get_canvas_item(),tris,vertices,
+        PackedColorArray([Color.WHITE]),uv,PackedInt32Array(),PackedFloat32Array(),FIELD.get_rid())
+
+func _leather(c,bag:int,center:Vector2,u:float):
+    var frame:=1 if u<.27 else 3 if u<.76 else 4
+    var pivot:Vector2=POCKET[frame]+Vector2(144*frame,0)
+    var scale:float=67/(1+BAG[bag].y*.0055)/144
+    var box:=Vector2(18,16)
+    c.draw_texture_rect_region(FIELD,Rect2(center-box*scale*.5,box*scale),Rect2(pivot-box*.5,box))
+
 func draw(c):
     _park(c)
+    var show_tag:=tag_bag>0 and tag_owner==owner and not thrown and (towards==tag_bag or done or (towards==0 and held<.18))
+    var now:=clock+exit_clock
+    var sweep:=tag_fraction(now) if show_tag else 0.0
     var at_first:=0.0
     for r in race:
         at_first=maxf(at_first,_first_lane(r.progress))
@@ -600,6 +695,10 @@ func draw(c):
             var color:=Color("54ffd9") if steer.length_squared()>.001 else GOLD
             c.draw_colored_polygon(PackedVector2Array([cursor+Vector2(-10,-10),cursor+Vector2(10,-10),cursor+Vector2(0,2)]),color)
             c.draw_circle(p,24,color,false,2)
+        if show_tag and k==owner:
+            _tag_pose(c,p,h,sweep,_pocket_at(tag_bag,now))
+            continue
+        if thrown and incoming_tag and k==receiving[towards]:frame=1
         _sprite(c,FIELD,Rect2(frame%8*144,int(frame/8)*144,144,144),p,h,moving[k].x<-.005)
     for r in race:
         # Continue through the plate even after the live play ends. This
@@ -623,10 +722,15 @@ func draw(c):
             var index:=clampi(int((r.progress-r.goal+.14)*40),0,5)
             if r.arrived>=0:index=clampi(5+int((after_home if r.scored else clock-r.arrived)*7),5,7)
             var left:bool=BAG[r.goal].x<BAG[r.goal-1].x
-            _sprite(c,SLIDE,Rect2(index%4*256,int(index/4)*224,256,224),p+Vector2(1 if left else -1,0)*15,h,left)
+            # Ease into the slide instead of jumping 15 px. The lead cleat
+            # is at x=203, not the centre of the 256-pixel source cell.
+            var reach:=smoothstep(0,.072,r.progress-r.goal+.14)
+            var hip:=p+Vector2(1 if left else -1,0)*(203.0-130.0)*h/256.0*reach
+            _sprite(c,SLIDE,Rect2(index%4*256,int(index/4)*224,256,224),hip,h,left)
         else:
             var frame:=0 if r.progress==r.goal or r.out or (tag_started>=0 and clock-tag_started<.06) else 2+int(r.progress*48)%7
             _sprite(c,RUN,Rect2(frame*256,0,256,256),p,h,dir.x<0)
+    if show_tag:_leather(c,tag_bag,_pocket_at(tag_bag,now),sweep)
     if home_time<.7:
         Ground.patch(c,screen(pos),Vector2(7,3.5),Color("0008199a"))
         if owner<0 or thrown:
@@ -634,6 +738,10 @@ func draw(c):
                 var q:=trail[i]
                 c.draw_circle(screen(Vector2(q.x,q.y),q.z),1+i*.29,Color(1,.88,.45,i*.033))
         var center:=screen(pos,height)
+        if thrown and incoming_tag:
+            # Keep the true path and flight time. Project the final approach
+            # onto the enlarged fielder's pocket rather than knee height.
+            center+=(_catch_point(towards)-screen(BAG[towards],1.38))*smoothstep(.55,1,elapsed/flight_time)
         if center.y<101:
             c.draw_line(Vector2(center.x,105),Vector2(center.x,120),GOLD,3)
             center.y=109
@@ -647,7 +755,7 @@ func draw(c):
     if manual and owner<0 and handler>=0:
         state=TAG[handler]+("  /  MANUAL" if steer.length_squared()>.001 else "  /  AUTO")
     if owner>=0:state=TAG[owner]+"   /   "+("THROW %d" % towards if towards>0 else "FIELDING")
-    if was_fly and towards>0 and not thrown and receiving[towards]==owner:state=TAG[owner]+"  /  TAG"
+    if show_tag:state=TAG[owner]+"  /  TAG"
     if homer:state="HOME RUN"
     if done:state=result
     c.label(33,629,state,16 if state.length()>14 else 20,GOLD)
