@@ -39,8 +39,8 @@
   ],
   "cover": "../diamond/cover16.webp",
   "practice": {
-    "build": "d969bae",
-    "version": "3.0.0-preview.2",
+    "build": "53feb65",
+    "version": "3.0.0-preview.3",
     "genre": "야구 · Godot 4 연습판",
     "description": "최신 투구·타격·수비 연습판입니다. 타격 장갑을 확대해 보거나 일곱 포지션에서 공을 받아 보세요. 팀 선택과 6개 구단 경기는 상단의 정규 경기에서 이용할 수 있습니다.",
     "controls": [
@@ -50,7 +50,7 @@
       ],
       [
         "포수 위치",
-        "투구 전에 A·D 또는 왼쪽 위 LEFT·MID·RIGHT로 포수를 옮깁니다. 투구가 시작되면 위치가 고정됩니다."
+        "투구 전 A·D 또는 LEFT·MID·RIGHT로 포수의 무게중심과 미트 위치를 바꿉니다. 투구가 시작되면 선택이 잠깁니다."
       ],
       [
         "손동작",
