@@ -186,15 +186,19 @@
     "number": 8,
     "id": "diamond",
     "title": "다이아몬드 러시",
-    "version": "3.0.0-preview.1",
+    "version": "3.0.0-preview.2",
     "genre": "야구 · Godot 4 연습판",
     "players": "1인",
-    "url": "../diamond/practice/dbcd2e6/?v=3.0.0-preview.1",
+    "url": "../diamond/practice/d969bae/?v=3.0.0-preview.2",
     "description": "최신 투구·타격·수비 연습판입니다. 타격 장갑을 확대해 보거나 일곱 포지션에서 공을 받아 보세요. 팀 선택과 6개 구단 경기는 상단의 정규 경기에서 이용할 수 있습니다.",
     "controls": [
       [
         "타격 연습",
         "Space 또는 화면을 눌러 투구 시작 · 공이 손을 떠난 뒤 다시 눌러 스윙"
+      ],
+      [
+        "포수 위치",
+        "투구 전에 A·D 또는 왼쪽 위 LEFT·MID·RIGHT로 포수를 옮깁니다. 투구가 시작되면 위치가 고정됩니다."
       ],
       [
         "손동작",
@@ -206,7 +210,7 @@
       ],
       [
         "재생",
-        "S ¼배속 · P 일시 정지 · R 초기화 · → 한 단계 진행"
+        "S ¼배속 · P 또는 PAUSE/PLAY 일시 정지와 재개 · R 초기화 · → 한 단계 진행"
       ],
       [
         "정규 경기",
