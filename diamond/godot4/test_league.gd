@@ -15,6 +15,7 @@ func run():
     c.set_physics_process(false)
     var m=c.league
     m.rng.seed=298
+    m.length=1
     m.begin(c)
     m.bases=m.book.teams[0].roster.slice(1,4)
     var who=m.batter

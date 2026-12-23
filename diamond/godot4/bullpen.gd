@@ -87,6 +87,7 @@ const MODE_BUTTON:=Rect2(12,122,205,49)
 const GOAL:=5
 var challenge:=true
 var results:Array[int]=[]
+var pitch_speed:=151
 var exit_speed:=0
 
 func new_round(enabled:bool):
@@ -142,13 +143,14 @@ func prompt()->String:
     if swinging!=INF or time>=meeting:return "FOLLOW"
     return "SWING"
 
-func prepare(index: int, target:=Vector2(0,1)):
+func prepare(index: int, target:=Vector2(0,1), boost:=0.0):
     exit_speed=0
     kind = index
-    stands.reset_pitch(Flight.SPEED[kind])
+    pitch_speed=Flight.SPEED[kind]+roundi(boost)
+    stands.reset_pitch(pitch_speed)
     ambience.reset_pitch()
     ambience.pause_audio(false)
-    pitch.aim(kind,target)
+    pitch.aim(kind,target,Vector3(-.37,16.78,1.88),boost)
     meeting = pitch.duration
     # The ball traverses the additional depth between plate and pocket.
     var a := meeting
@@ -227,7 +229,7 @@ func step(d:float):
             q=league.miss_distance(ball,offset)
         if swinging!=INF and q<1:
             contact = true
-            var speed: float = (1.27*33.4+.207*Flight.SPEED[kind]/3.6)*(.36+.64*pow(1-q*q,.82))
+            var speed: float = (1.27*33.4+.207*pitch_speed/3.6)*(.36+.64*pow(1-q*q,.82))
             var angle := clampf(-offset*9.6,-1.38,1.38)
             hit.pos = ball
             hit.velocity = Vector3(sin(angle)*cos(.44),cos(angle)*cos(.44),sin(.44))*speed

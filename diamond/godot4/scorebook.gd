@@ -106,7 +106,7 @@ func menu(c,m):
     box(c,0,113,1280,509,Color("051729ee"))
     c.draw_ball(Vector2(90,59),29)
     c.label(138,79,"DIAMOND RUSH",55,LIGHT)
-    centered(c,866,70,353,"EXHIBITION  /  VS CPU",26,GOLD)
+    centered(c,866,70,353,"GAME DAY    /    VS CPU",26,GOLD)
     c.label(60,167,"CHOOSE YOUR TEAM",27,LIGHT)
     c.label(987,166,"LEFT / RIGHT  or  tap",22,MUTED)
     for i in teams.size():
@@ -130,18 +130,18 @@ func menu(c,m):
     centered(c,725,406,495,home.name.to_upper(),35,home.color)
     box(c,60,436,1160,2,EDGE)
     c.label(60,481,"INNINGS      UP / DOWN",21,MUTED)
-    c.label(450,481,"TRAINING     T",21,MUTED)
-    c.label(718,481,"ENTER   /   SPACE",21,MUTED)
+    c.label(450,481,"ENTER    /    SPACE",21,MUTED)
+    c.label(1010,481,"T   PRACTICE",18,MUTED)
     for i in 3:
         var n:int = [1,3,9][i]
         box(c,60+116*i,500,106,72,LIGHT if m.length==n else CARD)
         centered(c,60+116*i,548,106,str(n),33,INK if m.length==n else MUTED)
-    box(c,450,500,242,72,CARD)
-    centered(c,450,545,242,"10-PITCH CUP",24,LIGHT)
-    box(c,718,500,502,72,GOLD)
-    centered(c,718,547,502,"PLAY BALL   >",32,INK)
+    box(c,994,500,226,72,CARD)
+    centered(c,994,545,226,"10-PITCH CUP",19,MUTED)
+    box(c,450,500,522,72,GOLD)
+    centered(c,450,547,522,"PLAY   %d   INNING%s    >" % [m.length,"S" if m.length>1 else ""],29,INK)
     box(c,0,653,1280,67,Color("07182aec"))
-    centered(c,16,695,1248,"3 OUTS SWITCH SIDES      /      3 STRIKES OUT      /      4 BALLS WALK",21,LIGHT)
+    centered(c,16,695,1248,"BAT FIRST     /     THE PITCHER STARTS AUTOMATICALLY     /     SPACE OR TAP TO SWING",21,LIGHT)
 
 func hud(c,m):
     var a:Dictionary = teams[m.away]
@@ -206,3 +206,56 @@ func final(c,m):
         centered(c,868,y+55,130,str(m.hits[i]),30,LIGHT)
     box(c,330,534,620,68,GOLD)
     centered(c,330,578,620,"ENTER   /   TAP FOR TEAM SELECT",24,INK)
+
+
+func lines(c,m):
+    var start:=maxi(0,m.inning-9)
+    var count:=mini(9,maxi(m.length,m.inning))
+    box(c,180,267,920,195,INK)
+    box(c,180,267,920,5,GOLD)
+    c.label(210,313,"INNING",20,MUTED)
+    for i in count:
+        centered(c,372+57*i,313,56,str(start+i+1),20,GOLD if start+i+1==m.inning else MUTED)
+    centered(c,920,313,70,"R",21,GOLD)
+    centered(c,991,313,70,"H",21,MUTED)
+    for k in 2:
+        var team:Dictionary=teams[m.away if k==0 else m.home]
+        var y:=323+k*60
+        box(c,188,y,900,57,CARD if k==m.side else INK)
+        c.label(210,y+38,team.code,25,team.color)
+        for i in count:
+            var has_score:bool=start+i<m.line[k].size()
+            var live:bool=k==m.side and start+i==m.inning-1
+            var shown:String=str(m.line[k][start+i]) if has_score and not live else "-"
+            centered(c,372+57*i,y+38,56,shown,24,MUTED if shown=="-" else LIGHT)
+        centered(c,920,y+38,70,str(m.scores[k]),26,GOLD)
+        centered(c,991,y+38,70,str(m.hits[k]),24,LIGHT)
+    centered(c,120,530,1040,"UP NEXT     /     #%02d    %s" % [m.batter.no,m.batter.name],32,LIGHT)
+
+# Same original PixelLab uniforms as the overhead view. Use the base
+# landmarks of the cached home-plate camera and keep the release lane clear.
+const FIELDER=preload("res://art/defense.webp")
+const RUNNER=preload("res://art/run.png")
+const GRASS=preload("res://field.gd")
+const SET_POS=[Vector2(244,194),Vector2(703,178),Vector2(1036,194),Vector2(405,231),Vector2(875,231),Vector2(184,274),Vector2(1096,274)]
+const BAGS=[Vector2(1133,305),Vector2(640,226),Vector2(147,305)]
+
+func diamond(c,m):
+    var load_up:float=smoothstep(-.43,-.05,c.time)*(1.0-smoothstep(.5,.9,c.time))
+    for i in SET_POS.size():
+        var pos:Vector2=SET_POS[i]
+        var h:=42.0 if i<3 else 64.0 if i<5 else 82.0
+        var frame:=1 if load_up<.42 else 2
+        GRASS.patch(c,pos,Vector2(h*.27,h*.065),Color("08203776"))
+        c.draw_texture_rect_region(FIELDER,Rect2(pos-Vector2(.5,.936)*h,Vector2.ONE*h),Rect2(frame*144,0,144,144))
+    for i in 3:
+        if m.in_play_bases[i]==null:continue
+        var pos:Vector2=BAGS[i]
+        var delta:Vector2=[Vector2(-35,-8),Vector2(-58,7),Vector2(34,12)][i]
+        pos+=delta*(1.0 if i==1 else load_up)
+        var h:=85.0 if i==1 else 112.0
+        var frame:=2+int(load_up*5) if i!=1 and load_up>.01 and load_up<.99 else 0
+        GRASS.patch(c,pos,Vector2(h*.21,h*.05),Color("07162966"))
+        c.draw_set_transform(pos,0,Vector2(1 if i==2 else -1,1))
+        c.draw_texture_rect_region(RUNNER,Rect2(-h*.5,-h*.76,h,h),Rect2(frame*256,0,256,256))
+        c.draw_set_transform(Vector2.ZERO)

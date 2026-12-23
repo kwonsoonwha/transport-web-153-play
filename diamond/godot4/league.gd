@@ -12,7 +12,19 @@ var field
 var phase := "menu"
 var away := 0
 var home := 1
-var length := 1
+var length := 3
+var line:=[[],[]]
+var drag_id:=-1
+var drag_start:=Vector2.ZERO
+var drag_move:=Vector2.ZERO
+var pitch_delay:=2.0
+var power_setting:=1
+var show_meter:=true
+const SPEED_ADJ=[-7,0,4]
+const TEMPO=Rect2(842,514,212,57)
+const METER=Rect2(1062,514,212,57)
+const BASE_KEYS=Rect2(842,586,432,62)
+var in_play_bases:=[]
 var scores := [0,0]
 var hits := [0,0]
 var lineup := [0,0]
@@ -40,6 +52,10 @@ var saved_field := false
 var aim := Vector2.ZERO
 
 func transition(next:String):
+    drag_id=-1
+    drag_move=Vector2.ZERO
+    if next=="result":
+        line[side][inning-1]=scores[side]-line[side].slice(0,inning-1).reduce(func(total,v):return total+v,0)
     phase=next
     clock=0
     print("DR ",JSON.stringify([phase,inning,side,balls,strikes,outs,scores,hits,message]))
@@ -57,6 +73,8 @@ func open_menu(c):
     transition("menu")
 
 func begin(c):
+    line=[[0],[]]
+    power_setting=1
     scores=[0,0]
     hits=[0,0]
     lineup=[0,0]
@@ -76,6 +94,9 @@ func begin(c):
 
 func ready_pitch(c):
     field=null
+    if line[side].size()<inning:line[side].append(0)
+    pitch_delay=2.0 if balls==0 and strikes==0 else 1.1
+    in_play_bases=bases.duplicate()
     saved_field=false
     batter=book.teams[away if side==0 else home].roster[lineup[side]]
     message=""
@@ -101,7 +122,7 @@ func deliver(c):
         else:repeat_pitch=0
         last_pitch=k
     aim=Vector2(clampf(location,-.35,.35),1+rng.randf_range(-.071,.071))
-    c.prepare(k,aim)
+    c.prepare(k,aim,0.0 if side==0 else float(SPEED_ADJ[power_setting]))
     # The catcher sets up for the requested pitch. Actual entry must still
     # pass the existing pocket ellipse at the independently sampled crossing.
     var receiving:Vector2=c.ball_at(c.caught_at)-c.MITT
@@ -117,7 +138,7 @@ func deliver(c):
             ai_trigger=clampf(c.meeting-.60*lead,.035,c.meeting-.003)
     c.playing=true
     transition("pitch")
-    print("PITCH ",k," ",Flight.SPEED[k])
+    print("PITCH ",k," ",c.pitch_speed)
 
 func miss_distance(ball:Vector3,offset:float)->float:
     var range_x:=.218*float(batter.contact)
@@ -138,6 +159,7 @@ func launch(c,ball:Vector3,offset:float,q:float,speed:float):
 func live_ball(c):
     field=Play.new()
     field.start(c.hit,bases.duplicate(),outs,batter,book.teams[home if side==0 else away],side==1)
+    if side==1 and inning>=length:field.winning_run=scores[0]-scores[1]+1
 
 func finish_batter():
     lineup[side]=(lineup[side]+1)%9
@@ -201,6 +223,7 @@ func after_result(c):
         strikes=0
         side=1-side
         if side==0:inning+=1
+        line[side].append(0)
         batter=book.teams[away if side==0 else home].roster[lineup[side]]
         message=("EXTRA INNINGS" if inning>length else "CHANGE SIDES")+"    /    "+("YOUR AT BAT" if side==0 else "YOU PITCH")
         transition("change")
@@ -219,7 +242,7 @@ func advance(c,d:float):
         for i in 2:
             if side==1 and c.swinging==INF and c.time>=ai_trigger:c.fire()
             var dt:float=d*.5*c.pace()
-            if side==0 and c.time<-.40:bat_x=move_toward(bat_x,lane*34.0,dt*250)
+            if side==0 and c.time<-.15:bat_x=move_toward(bat_x,lane*34.0,dt*285)
             var previous:float=c.time
             c.step(dt)
             if c.contact:
@@ -232,6 +255,9 @@ func advance(c,d:float):
                 call_pitch(c)
                 break
     elif phase=="field":
+        if side==1:
+            var keys:=Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_W))-int(Input.is_key_pressed(KEY_S)))
+            field.steer=drag_move if drag_id>=0 else keys.normalized()
         field.step(d)
         if field.done:settle_field()
     else:
@@ -240,12 +266,22 @@ func advance(c,d:float):
         if phase=="ready":
             c.glove_offset=move_toward(c.glove_offset,0,d*225)
             bat_x=move_toward(bat_x,lane*34.0 if side==0 else 0.0,d*250)
-        elif phase=="result" and clock>=1.6:after_result(c)
+            if side==0 and clock>=pitch_delay:deliver(c)
+        elif phase=="result" and clock>=(1.40 if saved_field or (balls==0 and strikes==0) else .87):after_result(c)
         elif phase=="change" and clock>=1.85:ready_pitch(c)
     c.queue_redraw()
 
 func input(c,e,tap:bool)->bool:
     var key:int=e.keycode if e is InputEventKey and e.pressed and not e.echo else 0
+    if phase=="field" and side==1 and drag_id>=0:
+        if (e is InputEventScreenTouch and e.index==drag_id and not e.pressed) or (e is InputEventMouseButton and not e.pressed):
+            drag_id=-1
+            drag_move=Vector2.ZERO
+            return true
+        if (e is InputEventScreenDrag and e.index==drag_id) or (e is InputEventMouseMotion and e.button_mask&1):
+            var shift:Vector2=(e.position-drag_start)*Vector2(1,-1)
+            drag_move=shift.normalized() if shift.length()>10 else Vector2.ZERO
+            return true
     if not key and not tap:return phase!="training"
     var pos:Vector2=e.position if tap else Vector2(-1,-1)
     if phase=="training":
@@ -272,16 +308,17 @@ func input(c,e,tap:bool)->bool:
         if key==KEY_C or Rect2(725,344,495,86).has_point(pos):
             home=(home+1)%6
             if home==away:home=(home+1)%6
-        if key==KEY_T or Rect2(450,500,242,72).has_point(pos):
+        if key==KEY_T or Rect2(994,500,226,72).has_point(pos):
             c.stands.idle_text="BULLPEN"
             c.new_round(true)
             transition("training")
-        elif action or Rect2(718,500,502,72).has_point(pos):begin(c)
+        elif action or Rect2(450,500,522,72).has_point(pos):begin(c)
         return true
     if phase=="over":
         if (action or tap or key==KEY_ESCAPE) and clock>.3:open_menu(c)
         return true
     if key in [KEY_ESCAPE,KEY_P] or PAUSE.has_point(pos):
+        drag_id=-1
         c.toggle_pause()
         return true
     if c.paused:
@@ -292,7 +329,13 @@ func input(c,e,tap:bool)->bool:
         elif action or tap:c.toggle_pause()
         return true
     action=action or tap
-    if phase=="ready":
+    if phase=="ready" or (phase=="pitch" and side==0 and c.time<-.15):
+        if side==1 and (key==KEY_Q or TEMPO.has_point(pos)):
+            power_setting=(power_setting+1)%3
+            return true
+        if side==0 and (key==KEY_G or METER.has_point(pos)):
+            show_meter=not show_meter
+            return true
         var choice:=-1
         if Rect2(842,586,432,62).has_point(pos):choice=floori((pos.x-842)/108)
         if key==KEY_LEFT or key==KEY_A:choice=0
@@ -303,9 +346,16 @@ func input(c,e,tap:bool)->bool:
             if side==0:power=not power
             else:pitch_id=(pitch_id+1)%10
         elif choice>=0:lane=choice-1
-        elif action:deliver(c)
+        elif action and side==1:deliver(c)
     elif phase=="pitch" and action and side==0:c.fire()
+    elif phase=="field" and side==0:
+        if key in [KEY_W,KEY_UP] or Rect2(842,586,212,62).has_point(pos):field.command_run(true)
+        elif key in [KEY_S,KEY_DOWN] or Rect2(1062,586,212,62).has_point(pos):field.command_run(false)
     elif phase=="field" and side==1:
+        if tap and not BASE_KEYS.has_point(pos) and drag_id<0:
+            drag_id=e.index if e is InputEventScreenTouch else 0
+            drag_start=pos
+            drag_move=Vector2.ZERO
         var base:=[KEY_RIGHT,KEY_UP,KEY_LEFT,KEY_DOWN].find(key)+1
         if Rect2(842,586,432,62).has_point(pos):base=1+floori((pos.x-842)/108)
         if base:field.choose(base)
@@ -327,28 +377,48 @@ func render(c):
         book.final(c,self)
         return
     if phase=="field" or saved_field:field.draw(c)
-    elif phase!="change":c.draw_plate()
+    elif phase!="change":
+        book.diamond(c,self)
+        c.draw_plate()
     if phase=="change":
         pitch_type="NEXT HALF"
-        controls="SPACE   /   TAP TO CONTINUE"
+        controls="NEXT HALF   /   "+("GET READY TO HIT" if side==0 else "TAKE THE MOUND")
+        book.lines(c,self)
     elif phase=="result":
-        pitch_type=("EXIT    %d km/h" % c.exit_speed) if saved_field else ("%s    %d km/h" % [TYPES[c.kind],Flight.SPEED[c.kind]])
-        controls="SPACE   /   TAP TO CONTINUE"
+        pitch_type=("EXIT    %d km/h" % c.exit_speed) if saved_field else ("%s    %d km/h" % [TYPES[c.kind],c.pitch_speed])
+        if inning>=length and ((side==1 and scores[1]>scores[0]) or (outs==3 and scores[0]!=scores[1] and (side==1 or scores[1]>scores[0]))):
+            controls="GAME OVER"
+        else:
+            controls="THREE OUTS" if outs==3 else ("NEXT BATTER" if balls==0 and strikes==0 else "NEXT PITCH")
     elif phase=="field":
         pitch_type="EXIT    %d km/h" % c.exit_speed
         message="BALL IN PLAY"
         if field.tag_started>=0:
             message="TAG UP"
             if field.towards>0:message+="   /   "+["","1B","2B","3B","HOME"][field.towards]
-        controls="AUTO DEFENSE    /    ARROWS OR TAP A BASE TO THROW" if side==1 else "RUNNERS IN MOTION"
-        if side==1:buttons(c,["1B","2B","3B","HOME"],-1)
+        if side==1:
+            controls="WASD / DRAG   MOVE FIELDER      ARROWS / BASE   THROW"
+            buttons(c,["1B","2B","3B","HOME"],field.selected-1)
+            if drag_id>=0:
+                c.draw_circle(drag_start,41,Color("07162799"))
+                c.draw_circle(drag_start+drag_move*31,16,Color("64ffdddc"))
+        else:
+            controls="W   SEND RUNNERS     /     S   HOLD AT NEXT BASE"
+            for i in 2:
+                var x:=842+220*i
+                var selected:bool=field.run_order==[1,-1][i]
+                c.draw_rect(Rect2(x,586,212,62),book.GREEN if selected else c.BLUE)
+                book.centered(c,x,625,212,["W    ADVANCE","S    HOLD"][i],22,c.BLUE if selected else Color.WHITE)
     elif phase=="ready":
-        pitch_type="AT THE PLATE" if side==0 else "%s    %d km/h" % [TYPES[pitch_id],Flight.SPEED[pitch_id]]
-        message=("POWER" if power else "NORMAL") if side==0 else "PICK A SPOT"
-        buttons(c,["LEFT","MID","RIGHT","POWER" if side==0 else "TYPE"],lane+1)
-        controls="A S D   STANCE      X   POWER      SPACE / TAP   START PITCH" if side==0 else "A S D   AIM     C   PITCH TYPE     SPACE / TAP   THROW"
+        pitch_type="DUE UP  /  %d OF 9" % (lineup[side]+1) if side==0 else "%s    %d km/h" % [TYPES[pitch_id],Flight.SPEED[pitch_id]+SPEED_ADJ[power_setting]]
+        message=("POWER" if power else "NORMAL") if side==0 else "SET LOCATION"
+        controls="CPU PITCHING     A S D   STANCE     X   POWER     SPACE / TAP   SWING" if side==0 else "A S D   AIM     C   TYPE     Q   SPEED     SPACE / TAP   PITCH"
+        if side==1:
+            buttons(c,["LEFT","MID","RIGHT","TYPE"],lane+1)
+            c.draw_rect(TEMPO,c.BLUE)
+            book.centered(c,842,551,212,["Q    SLOW","Q    NORMAL","Q    FAST"][power_setting],20,c.GOLD)
     else:
-        pitch_type="%s    %d km/h" % [TYPES[c.kind],Flight.SPEED[c.kind]]
+        pitch_type="%s    %d km/h" % [TYPES[c.kind],c.pitch_speed]
         message="WINDUP" if c.time<0 else ("IN PLAY" if c.contact else "SWING" if side==0 and c.time<c.meeting and c.swinging==INF else "LIVE")
         if c.time>=c.caught_at and not c.contact:
             if c.swinging==INF:message="TAKEN"
@@ -356,13 +426,18 @@ func render(c):
                 var timing:float=(c.meeting-c.swinging)/.6-.134
                 message="EARLY" if timing>.075 else "LATE" if timing<-.075 else "OFF CENTER"
         controls=("SPACE   /   TAP TO SWING IN THE GREEN" if c.time<c.meeting else "AT THE PLATE") if side==0 else "CPU BATTING"
-        if side==0 and c.time<c.meeting and c.swinging==INF:
+        if side==0 and not show_meter:controls="SPACE / TAP   SWING     /     LET A BALL GO BY"
+        if side==0 and show_meter and c.time<c.meeting and c.swinging==INF:
             var window:=.092*(.79 if power else 1.0)
             var width:=510.0
             var start:float=1-(.134+window)*.60/c.meeting
             c.draw_rect(Rect2(385,630,width,16),Color("19324e"))
             c.draw_rect(Rect2(385+width*start,630,width*window*1.2/c.meeting,16),Color("51eab4"))
             c.draw_rect(Rect2(381+maxf(0,c.time/c.meeting)*width,625,8,26),Color.WHITE)
+    if side==0 and (phase=="ready" or (phase=="pitch" and c.time<-.15)):
+        buttons(c,["LEFT","MID","RIGHT","POWER"],lane+1)
+        c.draw_rect(METER,c.BLUE)
+        book.centered(c,1062,551,212,"G    GUIDE "+("ON" if show_meter else "OFF"),18,c.GOLD)
     book.hud(c,self)
     c.draw_rect(PAUSE,c.BLUE)
     book.centered(c,1190,132,76,"II",23,c.GOLD)

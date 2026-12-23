@@ -11,6 +11,8 @@ const TAG=["P","1B","2B","3B","SS","LF","CF","RF","C"]
 const GOLD=Color("ffcf61")
 var done:=false
 var runs:=0
+var winning_run:=0
+var walkoff:=false
 var outs:=0
 var bases:Array=[]
 var result:=""
@@ -19,6 +21,9 @@ var is_hit:=false
 var prior:=0
 var manual:=false
 var selected:=0
+var steer:=Vector2.ZERO
+var run_order:=0
+var backup:=-1
 var clock:=0.0
 var skill:=1.0
 var ball:=Flight.new()
@@ -71,6 +76,26 @@ func start(hit, runners:Array, prior_outs:int, batter:Dictionary, defense:Dictio
 
 func choose(base:int):
     if manual and not thrown and not done:selected=clampi(base,0,4)
+
+# The offense can commit before the bounce, but runners still wait on a fly.
+func command_run(push:bool):
+    if manual or done or homer or foul:return
+    run_order=1 if push else -1
+    if landed or was_fly:_order_bases()
+
+func _order_bases():
+    # Plan from the trailing runner forward. With two runners between the
+    # same bags, stopping the leader cannot strand the trailer on that bag.
+    var free:=1
+    for i in range(race.size()-1,-1,-1):
+        var r:Dictionary=race[i]
+        if r.out or r.scored:continue
+        var base:=maxi(free,ceili(r.progress))
+        if _force(r):base=maxi(base,r.origin+1)
+        if run_order>0:base=maxi(base,r.goal+1)
+        r.goal=mini(4,base)
+        if r.progress<r.goal:r.arrived=-1.0
+        free=r.goal+1
 
 func xy(obj)->Vector2:
     return Vector2(obj.pos.x,obj.pos.y)
@@ -135,10 +160,28 @@ func _move(k:int,target:Vector2,dt:float):
 
 func _defend(dt:float):
     if clock<.26:return
+    var directing:=manual and owner<0 and steer.length_squared()>.001
+    # In case the player runs away from a loose ball, send an outfielder
+    # to back up the play without pulling anybody off a covered bag.
+    if directing and backup<0:
+        var closest:=INF
+        for f in [5,6,7]:
+            if f==handler:continue
+            var dist:float=players[f].distance_to(pickup)
+            if dist<closest:
+                closest=dist
+                backup=f
     for k in 9:
         var aim:Vector2=players[k]
-        if k==handler and owner<0:
+        if k==handler and directing:
+            aim+=steer.limit_length(1.0)*speed(k)*dt
+            aim.y=maxf(-3.0,aim.y)
+            aim.x=clampf(aim.x,-aim.y-8,aim.y+8)
+            aim=aim.limit_length(maxf(wall(aim),players[k].length()))
+        elif k==handler and owner<0:
             aim=pickup if pickup.distance_to(pos)>2.0 and (ball.velocity.length()>1 and (pickup-pos).dot(Vector2(ball.velocity.x,ball.velocity.y))>0) else pos
+        elif k==backup and owner<0 and (clock>2.2 or landed):
+            aim=pos
         elif owner==k:
             if towards>0 and receiving[towards]==owner:aim=BAG[towards]
         else:
@@ -191,7 +234,7 @@ func _caught_fly():
         var run_time:float=.21+1.0/r.pace
         # Be aggressive going home, conservative when advancing to a bag.
         var risk:=.48 if next==4 else .18
-        if next<occupied and throw_time+risk>=run_time:
+        if next<occupied and (run_order>0 or (run_order==0 and throw_time+risk>=run_time)):
             r.goal=next
             tag_started=clock
         occupied=r.goal
@@ -256,6 +299,11 @@ func _target()->int:
     for r in race:
         if r.out or r.progress>=r.goal:continue
         var b:int=r.goal
+        # Asking for an extra base must never erase a force at the first one.
+        if run_order!=0 and r.progress<r.origin+1 and _force(r):
+            var bag:int=r.origin+1
+            var force_eta:=maxf(players[receiving[bag]].distance_to(BAG[bag])/speed(receiving[bag]),_throw_seconds(pos.distance_to(BAG[bag])))+.21
+            if force_eta<(bag-r.progress)/r.pace:b=bag
         var d:float=pos.distance_to(BAG[b])
         var eta:=maxf(players[receiving[b]].distance_to(BAG[b])/speed(receiving[b]),_throw_seconds(d))+.17
         var margin:float=(b-r.progress)/r.pace-eta
@@ -268,19 +316,19 @@ func _target()->int:
 func _touch():
     # A foot on the bag only retires a forced runner. A non-force needs a tag.
     for r in race:
-        if r.out or r.scored or r.goal!=towards or r.progress>=r.goal:continue
-        if r.goal==r.origin+1 and _force(r):
+        if r.out or r.scored or r.goal<towards or r.progress>=towards:continue
+        if towards==r.origin+1 and _force(r):
             r.out=true
             outs+=1
             ground_out=true
             if prior+outs>=3:runs=0
             break
-        if (r.goal-r.progress)*27.432<.72:
+        if (towards-r.progress)*27.432<.72:
             r.out=true
             outs+=1
             break
         # Stay on the bag with the ball until the arriving runner can be tagged.
-        if (r.goal-r.progress)/r.pace<.56 or (was_fly and towards==4):return
+        if (towards-r.progress)/r.pace<.56 or (was_fly and towards==4):return
     towards=0
     held=0.0
     if prior+outs>=3 or not _active():_finish()
@@ -320,6 +368,7 @@ func _live(dt:float):
     _advance(ball,dt)
     pos=xy(ball)
     height=ball.pos.z
+    var old_depth:=depth
     depth=maxf(depth,pos.length())
     var outside:=absf(pos.x)>pos.y
     if landed and depth>=27.432 and not outside:fair_past_bag=true
@@ -334,7 +383,11 @@ func _live(dt:float):
     if height<=.041 and not landed:
         landed=true
         _commit()
-    if landed and depth>78.0 and (race[-1].goal==1 or race[-1].goal==2 and depth>112.0 and clock>6.0):_commit()
+        if run_order!=0:_order_bases()
+    elif run_order==0 and landed:
+        # Re-evaluate the first advance when a grounder escapes the infield.
+        if (old_depth<=38.0 and depth>38.0) or (old_depth<=78.0 and depth>78.0) or (depth>112.0 and clock>6.0 and race[-1].goal==2):
+            _commit()
     if clock<.16 or height>2.12:return
     for k in 9:
         if players[k].distance_to(pos)>.75:continue
@@ -346,6 +399,20 @@ func _live(dt:float):
         if not landed:
             _caught_fly()
         return
+
+func _decided()->bool:
+    if winning_run<=0 or homer or runs<winning_run:return false
+    if not was_fly and (not landed or (not fair_past_bag and owner<0)):return false
+    # The run cannot stand if the defense can still complete a force third out.
+    for r in race:
+        if not r.out and not r.scored and r.progress<r.origin+1 and _force(r):return false
+    runs=winning_run
+    walkoff=true
+    done=true
+    bases=[null,null,null]
+    is_hit=not was_fly and not ground_out
+    result="WALK-OFF HIT" if is_hit else ("WALK-OFF SAC FLY" if was_fly else "WALK-OFF RUN")
+    return true
 
 func step(dt:float):
     while dt>.000001 and not done:
@@ -360,6 +427,7 @@ func step(dt:float):
         else:
             _defend(d)
         _run(d)
+        if _decided():return
         if homer:
             if not _active():_finish()
         elif owner<0:_live(d)
@@ -440,11 +508,21 @@ func _sprite(c,atlas,region:Rect2,p:Vector2,h:float,flip:bool):
     c.draw_texture_rect_region(atlas,Rect2(-anchor*h,Vector2(h,h)),region)
     c.draw_set_transform(Vector2.ZERO)
 
+# At first base, put the receiver's lead cleat on the infield edge
+# and the runner on the foul edge. The timing and bag coordinates stay
+# in world space. Ease into the two stances during the final strides.
+func _first_lane(progress:float)->float:
+    return 1.0-smoothstep(.01,.18,absf(progress-1.0))
+
 func draw(c):
     _park(c)
+    var at_first:=0.0
+    for r in race:
+        at_first=maxf(at_first,_first_lane(r.progress))
     for k in 9:
         var q:Vector2=players[k]
         var p:=screen(q)
+        p.x-=10.0*at_first*(1.0-smoothstep(.1,4.0,q.distance_to(BAG[1])))
         var h:=67/(1+q.y*.0055)
         var back:bool=moving[k].y>.01
         var frame:=0
@@ -464,6 +542,11 @@ func draw(c):
         elif towards>0 and k==receiving[towards]:frame=10
         if k==owner or k==handler and owner<0:
             Ground.patch(c,p,Vector2(h*.35,8),Color("ffc146bb"))
+        if manual and owner<0 and k==handler and not done and not homer:
+            var cursor:=p-Vector2(0,h*.96)
+            var color:=Color("54ffd9") if steer.length_squared()>.001 else GOLD
+            c.draw_colored_polygon(PackedVector2Array([cursor+Vector2(-10,-10),cursor+Vector2(10,-10),cursor+Vector2(0,2)]),color)
+            c.draw_circle(p,24,color,false,2)
         _sprite(c,FIELD,Rect2(frame%8*144,int(frame/8)*144,144,144),p,h,moving[k].x<-.005)
     for r in race:
         if r.scored and (tag_started<0 or clock-r.arrived>.8):continue
@@ -471,6 +554,7 @@ func draw(c):
         var u:float=r.progress-prev
         var dir:Vector2=BAG[prev+1]-BAG[prev]
         var p:=screen(BAG[prev].lerp(BAG[prev+1],u))
+        p.x+=10.0*_first_lane(r.progress)
         var h:=79.0
         if r.goal>=2 and r.progress>r.goal-.14 and r.goal>r.origin and not homer:
             var index:=clampi(int((r.progress-r.goal+.14)*40),0,5)
@@ -497,6 +581,8 @@ func draw(c):
     c.draw_rect(Rect2(22,565,210,81),Color("0c2334ec"))
     c.label(39,596,"%.0f m    /    %.1f s" % [depth,clock],22,Color.WHITE)
     var state:="IN FLIGHT" if not landed else "LIVE BALL"
+    if manual and owner<0 and handler>=0:
+        state=TAG[handler]+("  /  MANUAL" if steer.length_squared()>.001 else "  /  AUTO")
     if owner>=0:state=TAG[owner]+"   /   "+("THROW %d" % towards if towards>0 else "FIELDING")
     if was_fly and towards>0 and not thrown and receiving[towards]==owner:state=TAG[owner]+"  /  TAG"
     if homer:state="HOME RUN"
