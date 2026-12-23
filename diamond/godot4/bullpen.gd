@@ -1,6 +1,8 @@
 extends Node2D
 const Flight = preload("res://flight.gd")
 const Delivery = preload("res://delivery.gd")
+const Barrel = preload("res://barrel.gd")
+var sweep: Barrel
 var motion: Delivery
 const W := .86
 const ARM := Delivery.MOUND+(Delivery.RELEASE-Delivery.PIVOT)*Delivery.SCALE
@@ -58,6 +60,7 @@ func _ready():
             img.fill_rect(Rect2i(7*256+201,47,23,22),Color.TRANSPARENT)
             split_catcher(img.get_region(Rect2i(6*256,0,256,256)))
         strips[asset] = ImageTexture.create_from_image(img)
+    sweep = Barrel.new(strips["contact"].get_image())
     motion = Delivery.new(strips["pitch"].get_image(),strips["miss"].get_image(),strips["contact"].get_image())
     prepare(0)
 
@@ -264,9 +267,12 @@ func swing_pose(t:float) -> Dictionary:
     var timed := absf(lead-.134)<.092
     var span := lead if timed else .134
     var since := age-span
-    if since < .055:
-        var frame := clampi(4+int(age/span*3.5),4,7)
+    if since < -Barrel.ENTRY*span:
+        var frame := clampi(4+int(age/span*3.5),4,6)
         return {"sheet":"contact","frame":frame}
+    if since < Barrel.FINISH:
+        var phase := since/(span*Barrel.ENTRY if since<0 else Barrel.FINISH)
+        return {"sheet":"contact","frame":7,"phase":phase}
     # Stay clear of the catcher until the ball has passed. At an early swing
     # the batter holds the finish instead of swinging back into the oncoming pitch.
     var recovery := minf(since-(.32 if timed else .165),t-caught_at-.075)
@@ -308,7 +314,9 @@ func _draw():
         cel("contact",load_frame,BAT,Delivery.PLANT,2.4)
     else:
         var pose := swing_pose(time)
-        if pose.sheet=="reset":
+        if pose.sheet=="contact" and pose.frame==7:
+            sweep.draw(self,BAT,Delivery.PLANT,2.4,pose.phase)
+        elif pose.sheet=="reset":
             motion.reset_after_contact(self,BAT,pose.phase)
         elif pose.sheet=="balance":
             motion.recover(self,BAT,pose.phase)
