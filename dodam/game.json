@@ -1,6 +1,6 @@
 {
   "title": "도담과 잃어버린 새벽",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "genre": "액션 RPG",
   "players": "1인",
   "cover": "../dodam/cover.png?v=0.1.0",
@@ -14,7 +14,7 @@
     ["터치", "왼쪽을 끌어 이동 · 오른쪽 단추로 공격, 점프, 술법, 문 열기"],
     ["공통", "Esc 일시 정지 · 제목 화면과 일시 정지 메뉴의 설정에서 키, 감도, 소리, 화면, 언어 변경"]
   ],
-  "languages": ["ko", "en", "ja", "es", "pt-BR", "fr", "de", "ru"],
+  "languages": ["ko", "en", "ja", "zh-Hans", "zh-Hant", "es", "pt-BR", "fr", "de", "ru"],
   "i18n": {
     "en": {"title": "Dodam and the Lost Dawn", "genre": "Action RPG", "description": "In a land where the sun no longer rises, Dodam, a bell keeper's grandchild, sets out with a stub of a sword and a ball of fluff to find the Dawn Bell. Meet hidden shops and people who lost their names, and face each boss with a shield and six kinds of magic."},
     "ja": {"title": "ドダムと失われた夜明け", "genre": "アクションRPG", "description": "日が昇らない国で、鐘守りの孫ドダムが、ちびた剣と綿毛の友だちを連れて夜明けの鐘を探しに出ます。隠れた店や名前をなくした人々に出会い、盾と六つの術でボスを越えていきましょう。"},

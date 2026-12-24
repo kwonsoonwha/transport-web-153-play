@@ -565,10 +565,10 @@
     "number": 9,
     "id": "dodam",
     "title": "도담과 잃어버린 새벽",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "genre": "액션 RPG",
     "players": "1인",
-    "url": "../dodam/?v=0.2.0",
+    "url": "../dodam/?v=0.2.1",
     "description": "해가 뜨지 않는 나라, 종지기 손주 도담이 몽당검 한 자루와 솜뭉치 친구를 데리고 새벽종을 찾아 나섭니다. 땅마다 숨은 가게와 이름을 잃은 이들의 이야기를 만나고, 방패와 여섯 술법으로 우두머리를 넘어 가세요.",
     "controls": [
       [
@@ -600,6 +600,65 @@
         "Esc 일시 정지 · 제목 화면과 일시 정지 메뉴의 설정에서 키, 감도, 소리, 화면, 언어 변경"
       ]
     ],
-    "cover": "../dodam/cover.png?v=0.1.0"
+    "cover": "../dodam/cover.png?v=0.1.0",
+    "languages": [
+      "ko",
+      "en",
+      "ja",
+      "zh-Hans",
+      "zh-Hant",
+      "es",
+      "pt-BR",
+      "fr",
+      "de",
+      "ru"
+    ],
+    "i18n": {
+      "en": {
+        "title": "Dodam and the Lost Dawn",
+        "genre": "Action RPG",
+        "description": "In a land where the sun no longer rises, Dodam, a bell keeper's grandchild, sets out with a stub of a sword and a ball of fluff to find the Dawn Bell. Meet hidden shops and people who lost their names, and face each boss with a shield and six kinds of magic."
+      },
+      "ja": {
+        "title": "ドダムと失われた夜明け",
+        "genre": "アクションRPG",
+        "description": "日が昇らない国で、鐘守りの孫ドダムが、ちびた剣と綿毛の友だちを連れて夜明けの鐘を探しに出ます。隠れた店や名前をなくした人々に出会い、盾と六つの術でボスを越えていきましょう。"
+      },
+      "zh-Hans": {
+        "title": "安安与失落的黎明",
+        "genre": "动作角色扮演",
+        "description": "在太阳不再升起的国度，守钟人的孙辈安安带着一把短剑和毛团朋友，出发寻找黎明钟。走访隐藏的店铺，遇见失去名字的人，用盾牌和六种法术战胜首领。"
+      },
+      "zh-Hant": {
+        "title": "安安與失落的黎明",
+        "genre": "動作角色扮演",
+        "description": "在太陽不再升起的國度，守鐘人的孫輩安安帶著一把短劍和毛團朋友，出發尋找黎明鐘。走訪隱藏的店鋪，遇見失去名字的人，用盾牌和六種法術戰勝首領。"
+      },
+      "es": {
+        "title": "Dodam y el alba perdida",
+        "genre": "RPG de acción",
+        "description": "En una tierra donde ya no sale el sol, Dodam, de una familia de campaneros, parte con una espada mocha y una bolita de pelusa en busca de la Campana del Alba. Descubre tiendas ocultas y gente que perdió su nombre, y vence a los jefes con un escudo y seis magias."
+      },
+      "pt-BR": {
+        "title": "Dodam e a aurora perdida",
+        "genre": "RPG de ação",
+        "description": "Numa terra onde o sol não nasce mais, Dodam, de uma família de sineiros, parte com um toco de espada e uma bolinha de fiapo em busca do Sino da Aurora. Descubra lojas escondidas e pessoas que perderam o nome, e vença os chefes com um escudo e seis magias."
+      },
+      "fr": {
+        "title": "Dodam et l’aube perdue",
+        "genre": "RPG d’action",
+        "description": "Dans un pays où le soleil ne se lève plus, Dodam, d’une famille de sonneurs, part avec un bout d’épée et une petite pelote à la recherche de la Cloche de l’Aube. Trouvez des boutiques cachées, des gens qui ont perdu leur nom, et battez les boss avec un bouclier et six magies."
+      },
+      "de": {
+        "title": "Dodam und der verlorene Morgen",
+        "genre": "Action-RPG",
+        "description": "In einem Land, in dem die Sonne nicht mehr aufgeht, zieht Dodam, Enkelkind der Glöcknerin, mit einem Schwertstummel und einem Flauschball los, um die Morgenglocke zu finden. Entdecke versteckte Läden und Leute ohne Namen und besiege Bosse mit Schild und sechs Arten Magie."
+      },
+      "ru": {
+        "title": "Росток и потерянный рассвет",
+        "genre": "Ролевой боевик",
+        "description": "В стране, где больше не встаёт солнце, Росток из семьи звонарей отправляется с обломком меча и пушистым другом искать Колокол Рассвета. Находите тайные лавки и тех, кто потерял имя, и побеждайте боссов щитом и шестью видами магии."
+      }
+    }
   }
 ]

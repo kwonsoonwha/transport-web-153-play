@@ -12,10 +12,10 @@
   "commit": "d6f2c9a98f63fdfb5284e5061606086ea39cf303"
  },
  "game": {
-  "name": "game-40d9ba9e25.pck",
-  "size": 5491152,
-  "sha256": "40d9ba9e259321b7a8679ec038c394cb05d2a74a8b09558e2d9ed096a08a780e",
-  "commit": "de1bc6d7ca91340f2e8cfdac1713b2809397483c"
+  "name": "game-f32aa51c8c.pck",
+  "size": 5736188,
+  "sha256": "f32aa51c8ce89c8cd221007860b60fb21b4de6c805b0dc215c1ce68871f55d6b",
+  "commit": "664690b558bf2e30dd9898d17a96da5d23965274"
  },
  "packs": {
   "lang_de": {
@@ -59,6 +59,18 @@
    "size": 264464,
    "sha256": "d408d4e04ef98afc333b46a1d13e8167c167cc5858bd8ec1e309975cfa74dcb2",
    "commit": "d6f2c9a98f63fdfb5284e5061606086ea39cf303"
+  },
+  "lang_zh-Hans": {
+   "name": "lang_zh-Hans-ab320e5ed0.pck",
+   "size": 317140,
+   "sha256": "ab320e5ed062097ef1247e1335811a8720347cf9d1b3b73e459608b5fdec3fa7",
+   "commit": "664690b558bf2e30dd9898d17a96da5d23965274"
+  },
+  "lang_zh-Hant": {
+   "name": "lang_zh-Hant-e96381feb5.pck",
+   "size": 324564,
+   "sha256": "e96381feb5491d19649d0fa6042cd0d60d8f7f9c5cdf2b86d7658f45b15f7e3f",
+   "commit": "664690b558bf2e30dd9898d17a96da5d23965274"
   },
   "music": {
    "name": "music-48b679265c.pck",
