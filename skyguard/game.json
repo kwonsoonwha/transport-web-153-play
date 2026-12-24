@@ -1,0 +1,303 @@
+{
+ "title": "해풍 편대",
+ "version": "3.0.0",
+ "genre": "종스크롤 슈팅",
+ "players": "1~2인",
+ "description": "비취 해협에서 빙해 요새까지 여섯 해역을 돌파하세요. 기체와 난이도를 고르고, 작전마다 보급을 골라 강해집니다. 친구와 함께 기함의 포대를 공략할 수도 있습니다.",
+ "cover": "../skyguard/cover.webp?v=3.0.0",
+ "controls": [
+  [
+   "1번기",
+   "방향키 이동 · Z 사격 · X 폭탄 · C 회피"
+  ],
+  [
+   "2번기",
+   "W A S D 이동 · J 사격 · K 폭탄 · L 회피"
+  ],
+  [
+   "터치",
+   "화면을 끌면 이동하며 자동 사격 · 단추로 폭탄과 회피"
+  ],
+  [
+   "공통",
+   "Esc 일시 정지 · 사격을 쉬었다가 다시 쏘면 충전탄"
+  ],
+  [
+   "설정",
+   "첫 화면과 일시 정지 메뉴의 설정에서 키, 감도, 소리, 화면, 언어 변경"
+  ]
+ ],
+ "settings": {
+  "keys": true,
+  "sensitivity": true,
+  "sound": true,
+  "display": true,
+  "restore": true
+ },
+ "languages": [
+  "ko",
+  "en",
+  "ja",
+  "zh-Hans",
+  "zh-Hant",
+  "es",
+  "pt-BR",
+  "fr",
+  "de",
+  "ru"
+ ],
+ "i18n": {
+  "en": {
+   "title": "Sea Wind Squadron",
+   "genre": "Vertical shooter",
+   "players": "1–2 players",
+   "description": "Break through six sea zones, from the Jade Strait to the Ice Fortress. Pick your plane and difficulty, and choose one supply after each mission to grow stronger. Bring a friend and take on the flagships’ turrets together.",
+   "controls": [
+    [
+     "Player 1",
+     "Arrow keys move · Z fire · X bomb · C roll"
+    ],
+    [
+     "Player 2",
+     "W A S D move · J fire · K bomb · L roll"
+    ],
+    [
+     "Touch",
+     "Drag to move and fire · buttons for bomb and roll"
+    ],
+    [
+     "General",
+     "Esc pause · hold fire for a moment, then shoot for a charge shot"
+    ],
+    [
+     "Settings",
+     "Keys, feel, sound, display and language under Settings on the title and pause (Esc) menus"
+    ]
+   ]
+  },
+  "ja": {
+   "title": "海風飛行隊",
+   "genre": "縦スクロールシューティング",
+   "players": "1~2人",
+   "description": "翡翠の海峡から氷海の要塞まで、六つの海域を突破しましょう。機体と難易度を選び、作戦ごとに補給を選んで強くなります。友だちと一緒に旗艦の砲台を攻略することもできます。",
+   "controls": [
+    [
+     "1号機",
+     "方向キー 移動 · Z 射撃 · X 爆弾 · C 回避"
+    ],
+    [
+     "2号機",
+     "W A S D 移動 · J 射撃 · K 爆弾 · L 回避"
+    ],
+    [
+     "タッチ",
+     "画面をなぞると移動しながら自動射撃 · ボタンで爆弾と回避"
+    ],
+    [
+     "共通",
+     "Esc 一時停止 · 射撃を少し休んで撃つとチャージ弾"
+    ],
+    [
+     "設定",
+     "タイトルと一時停止（Esc）の設定でキー、感度、音、画面、言語を変更"
+    ]
+   ]
+  },
+  "zh-Hans": {
+   "title": "海风编队",
+   "genre": "纵版射击",
+   "players": "1~2人",
+   "description": "从翡翠海峡到冰海要塞，突破六片海域。选择战机和难度，每次任务后挑选补给变得更强。也可以和朋友一起攻破旗舰的炮台。",
+   "controls": [
+    [
+     "1号机",
+     "方向键移动 · Z 射击 · X 炸弹 · C 翻滚"
+    ],
+    [
+     "2号机",
+     "W A S D 移动 · J 射击 · K 炸弹 · L 翻滚"
+    ],
+    [
+     "触屏",
+     "拖动屏幕移动并自动射击 · 按钮使用炸弹和翻滚"
+    ],
+    [
+     "通用",
+     "Esc 暂停 · 停火片刻后再射击可发出蓄力弹"
+    ],
+    [
+     "设置",
+     "在标题和暂停（Esc）菜单的设置中更改按键、手感、声音、画面和语言"
+    ]
+   ]
+  },
+  "zh-Hant": {
+   "title": "海風編隊",
+   "genre": "縱向捲軸射擊",
+   "players": "1~2人",
+   "description": "從翡翠海峽到冰海要塞，突破六片海域。選擇戰機和難度，每次任務後挑選補給變得更強。也可以和朋友一起攻破旗艦的砲台。",
+   "controls": [
+    [
+     "1號機",
+     "方向鍵移動 · Z 射擊 · X 炸彈 · C 翻滾"
+    ],
+    [
+     "2號機",
+     "W A S D 移動 · J 射擊 · K 炸彈 · L 翻滾"
+    ],
+    [
+     "觸控",
+     "拖動畫面移動並自動射擊 · 按鈕使用炸彈和翻滾"
+    ],
+    [
+     "共通",
+     "Esc 暫停 · 停火片刻後再射擊可發出蓄力彈"
+    ],
+    [
+     "設定",
+     "在標題與暫停（Esc）選單的設定中變更按鍵、手感、聲音、畫面和語言"
+    ]
+   ]
+  },
+  "es": {
+   "title": "Escuadrón Brisa",
+   "genre": "Disparos vertical",
+   "players": "1-2 jugadores",
+   "description": "Atraviesa seis zonas de mar, del estrecho de Jade a la fortaleza de hielo. Elige avión y dificultad, y escoge un suministro tras cada misión para hacerte más fuerte. También podéis atacar juntos las torretas de los buques insignia.",
+   "controls": [
+    [
+     "Avión 1",
+     "Flechas mover · Z disparo · X bomba · C giro"
+    ],
+    [
+     "Avión 2",
+     "W A S D mover · J disparo · K bomba · L giro"
+    ],
+    [
+     "Táctil",
+     "Arrastra para moverte y disparar · botones para bomba y giro"
+    ],
+    [
+     "General",
+     "Esc pausa · deja de disparar un momento y dispara para un tiro cargado"
+    ],
+    [
+     "Ajustes",
+     "Teclas, sensibilidad, sonido, pantalla e idioma en Ajustes, desde el título o la pausa (Esc)"
+    ]
+   ]
+  },
+  "pt-BR": {
+   "title": "Esquadrão Brisa",
+   "genre": "Tiro vertical",
+   "players": "1–2 jogadores",
+   "description": "Atravesse seis zonas de mar, do Estreito de Jade à fortaleza de gelo. Escolha o avião e a dificuldade e pegue um suprimento após cada missão para ficar mais forte. Também dá para atacar com um amigo as torres das capitânias.",
+   "controls": [
+    [
+     "Avião 1",
+     "Setas mover · Z atirar · X bomba · C giro"
+    ],
+    [
+     "Avião 2",
+     "W A S D mover · J atirar · K bomba · L giro"
+    ],
+    [
+     "Toque",
+     "Arraste para mover e atirar · botões para bomba e giro"
+    ],
+    [
+     "Geral",
+     "Esc pausa · pare de atirar um instante e atire para um tiro carregado"
+    ],
+    [
+     "Configurações",
+     "Teclas, sensibilidade, som, tela e idioma nas Configurações, no título ou na pausa (Esc)"
+    ]
+   ]
+  },
+  "fr": {
+   "title": "Escadron du Vent",
+   "genre": "Tir à défilement vertical",
+   "players": "1-2 joueurs",
+   "description": "Traversez six zones maritimes, du détroit de Jade à la forteresse de glace. Choisissez votre avion et la difficulté, puis un ravitaillement après chaque mission pour devenir plus fort. À deux, attaquez ensemble les tourelles des navires amiraux.",
+   "controls": [
+    [
+     "Avion 1",
+     "Flèches déplacement · Z tir · X bombe · C tonneau"
+    ],
+    [
+     "Avion 2",
+     "W A S D déplacement · J tir · K bombe · L tonneau"
+    ],
+    [
+     "Tactile",
+     "Glissez pour bouger et tirer · boutons pour la bombe et le tonneau"
+    ],
+    [
+     "Général",
+     "Esc pause · cessez le feu un instant, puis tirez pour un tir chargé"
+    ],
+    [
+     "Réglages",
+     "Touches, sensibilité, son, affichage et langue dans les Réglages, au titre ou en pause (Esc)"
+    ]
+   ]
+  },
+  "de": {
+   "title": "Seewind-Staffel",
+   "genre": "Vertikaler Shooter",
+   "players": "1–2 Spieler",
+   "description": "Durchbrich sechs Seegebiete, von der Jadestraße bis zur Eisfestung. Wähle Flugzeug und Schwierigkeit und nach jedem Einsatz einen Nachschub, um stärker zu werden. Zu zweit greift ihr gemeinsam die Türme der Flaggschiffe an.",
+   "controls": [
+    [
+     "Flieger 1",
+     "Pfeiltasten bewegen · Z Feuer · X Bombe · C Rolle"
+    ],
+    [
+     "Flieger 2",
+     "W A S D bewegen · J Feuer · K Bombe · L Rolle"
+    ],
+    [
+     "Touch",
+     "Ziehen zum Bewegen und Feuern · Tasten für Bombe und Rolle"
+    ],
+    [
+     "Allgemein",
+     "Esc Pause · kurz nicht feuern, dann schießen: Ladeschuss"
+    ],
+    [
+     "Einstellungen",
+     "Tasten, Empfindlichkeit, Ton, Anzeige und Sprache in den Einstellungen im Titel- und Pausenmenü (Esc)"
+    ]
+   ]
+  },
+  "ru": {
+   "title": "Морской ветер",
+   "genre": "Вертикальный шутер",
+   "players": "1–2 игрока",
+   "description": "Прорвись через шесть морских зон — от Нефритового пролива до ледяной крепости. Выбери самолёт и сложность, а после каждого задания бери снабжение и становись сильнее. Вдвоём можно вместе громить башни флагманов.",
+   "controls": [
+    [
+     "Пилот 1",
+     "Стрелки движение · Z огонь · X бомба · C бочка"
+    ],
+    [
+     "Пилот 2",
+     "W A S D движение · J огонь · K бомба · L бочка"
+    ],
+    [
+     "Сенсор",
+     "Веди пальцем, чтобы лететь и стрелять · кнопки для бомбы и бочки"
+    ],
+    [
+     "Общее",
+     "Esc пауза · не стреляй секунду, и выстрел будет заряженным"
+    ],
+    [
+     "Настройки",
+     "Клавиши, чувствительность, звук, экран и язык — в настройках на титуле и в паузе (Esc)"
+    ]
+   ]
+  }
+ }
+}
