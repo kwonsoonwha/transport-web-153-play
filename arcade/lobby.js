@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   const $ = id => document.getElementById(id);
-  const history = window.LobbyHistory, shelf = $('shelf'), dialog = $('detail'), message = $('message');
+  const T = window.LobbyText, t = T.text, history = window.LobbyHistory, shelf = $('shelf'), dialog = $('detail'), message = $('message');
   const icons = {
     search:'M17 17l5 5M19 10.5a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0',
     cards:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
@@ -62,7 +62,7 @@
   }
   function poster(el,g) {
     function fallback() {
-      const title=make('span','',g.title);
+      const title=make('span','',T.game(g,'title'));
       title.style.cssText='display:grid;place-items:center;height:100%;padding:10%;font-size:clamp(15px,2vw,30px);font-weight:800;text-align:center';
       el.replaceChildren(title);
     }
@@ -87,9 +87,9 @@
     a.href=localURL(g.url);
     a.target='_blank';
     a.rel='noopener';
-    a.setAttribute('aria-label',g.title+' 시작 (새 탭)');
+    a.setAttribute('aria-label',t('startOf',T.game(g,'title')));
     if(cls==='poster')poster(a,g);
-    else {a.innerHTML=icon('play');a.append('시작');}
+    else {a.innerHTML=icon('play');a.append(t('start'));}
     function record(e) {
       if(e.type==='auxclick' && e.button!==1)return;
       history.launched(g.id);
@@ -102,7 +102,7 @@
   function syncStar(btn,g) {
     const yes=history.favorite(g.id);
     btn.setAttribute('aria-pressed',String(yes));
-    btn.title=g.title+' 즐겨찾기 '+(yes?'해제':'추가');
+    btn.title=t(yes?'dropStar':'addStar',T.game(g,'title'));
     btn.setAttribute('aria-label',btn.title);
   }
   function star(g){
@@ -114,24 +114,22 @@
   }
   function facts(g){
     const row=make('span','facts');
-    for(const text of [g.genre,g.players])if(text)row.append(make('span','',text));
+    for(const text of [T.game(g,'genre'),T.game(g,'players')])if(text)row.append(make('span','',text));
     return row;
   }
   function article(g){
     if(cache.has(g.id))return cache.get(g.id);
     const card=make('article'), info=make('div','info'), about=make('button','about');
     card.dataset.id=g.id;
-    const title=make('span','title'), details=make('span','detail','정보');
-    title.append(make('h2','',g.title),make('span','version',g.version?(/^\d/.test(g.version)?'v':'')+g.version:''));
+    const title=make('span','title'), details=make('span','detail',t('info'));
+    title.append(make('h2','',T.game(g,'title')),make('span','version',g.version?(/^\d/.test(g.version)?'v':'')+g.version:''));
     details.insertAdjacentHTML('beforeend',icon('more'));
     const row=facts(g);
     row.append(details);
     about.append(title,row);
-    about.setAttribute('aria-label',g.title+' 정보 및 조작 방법');
+    about.setAttribute('aria-label',t('infoOf',T.game(g,'title')));
     about.onclick=()=>{
       selected=g;
-      $('detailTitle').textContent=g.title;
-      $('actions').replaceChildren(star(g),launch(g));
       describe(g);
       dialog.showModal();
       dialog.scrollTop=0;
@@ -142,23 +140,25 @@
     return card;
   }
   function describe(g){
+    $('detailTitle').textContent=T.game(g,'title');
+    const shown=g.id+T.now;if($('actions').dataset.shown!==shown){$('actions').dataset.shown=shown;$('actions').replaceChildren(star(g),launch(g));}
+    syncStar($('actions').querySelector('.favorite'),g);
     const body=dialog.querySelector('#body'), row=facts(g), stats=make('div','stat');
-    if(g.version)row.append(make('span','','버전 '+g.version));
-    body.replaceChildren(row,make('p','',g.description),stats);
+    if(g.version)row.append(make('span','',t('version',g.version)));
+    body.replaceChildren(row,make('p','',T.game(g,'description')),stats);
     function stat(label,value){
       const item=make('span','',label);
       item.append(make('strong','',value));stats.append(item);
     }
     const score=history.score(g.id), last=history.last(g.id);
-    if(score!=null||['skyguard','tidebreak','emberfall'].includes(g.id))stat('최고 점수',score==null?'기록 없음':score.toLocaleString('ko-KR')+'점');
-    stat('실행',history.count(g.id)+'회');
-    if(last)stat('최근 실행',new Date(last).toLocaleString('ko-KR',{dateStyle:'short',timeStyle:'short'}));
+    if(score!=null||['skyguard','tidebreak','emberfall'].includes(g.id))stat(t('best'),score==null?t('none'):t('points',score.toLocaleString(T.locale)));
+    stat(t('runs'),t('times',history.count(g.id)));
+    if(last)stat(t('last'),new Date(last).toLocaleString(T.locale,{dateStyle:'short',timeStyle:'short'}));
     if(Array.isArray(g.controls)&&g.controls.length){
       const keys=make('dl');
-      for(const [label,text] of g.controls)keys.append(make('dt','',label),make('dd','',text));
-      body.append(make('h3','','조작 방법'),keys);
+      for(const [label,text] of T.game(g,'controls'))keys.append(make('dt','',label),make('dd','',text));
+      body.append(make('h3','',t('controls')),keys);
     }
-    syncStar($('actions').querySelector('.favorite'),g);
   }
   $('dismiss').onclick=()=>dialog.close();
   dialog.onclick=e=>{
@@ -170,18 +170,18 @@
   function refresh(){
     if(!games)return;
     const query=normalize($('search').value),recent=history.recent();
-    let rows=games.filter(g=>normalize([g.title,g.genre,g.id].join(' ')).includes(query));
+    let rows=games.filter(g=>normalize([g.title,g.genre,T.game(g,'title'),T.game(g,'genre'),g.i18n?.en?.title||'',g.id].join(' ')).includes(query));
     if(filter==='favorite')rows=rows.filter(g=>history.favorite(g.id));
     if(filter==='recent')rows=rows.filter(g=>recent.includes(g.id)).sort((a,b)=>recent.indexOf(a.id)-recent.indexOf(b.id));
-    $('count').textContent=rows.length+'개';
+    $('count').textContent=t('count',rows.length);
     const cards=rows.map(article);
     for(const [i,card] of cards.entries())syncStar(card.querySelector('.favorite'),rows[i]);
     if(cards.length!==shelf.childElementCount||cards.some((c,i)=>shelf.children[i]!==c))shelf.replaceChildren(...cards);
     message.hidden=!!cards.length;
     if(!cards.length){
-      message.textContent=query?'검색 결과가 없습니다.':filter==='favorite'?'게임 표지의 별을 눌러 즐겨찾기에 추가하세요.':filter==='recent'?'실행한 게임이 여기에 표시됩니다.':'등록된 게임이 없습니다.';
+      message.textContent=t(query?'noResult':filter==='favorite'?'noFavorite':filter==='recent'?'noRecent':'empty');
       if(filter!=='all'||query){
-        const reset=make('button','','전체 게임 보기');
+        const reset=make('button','',t('showAll'));
         reset.onclick=()=>{$('search').value='';document.querySelector('[data-filter="all"]').click();};
         message.append(reset);
       }
@@ -195,10 +195,14 @@
     refresh();
   };
   $('search').oninput=refresh;
-  window.addEventListener('pageshow',()=>{syncView();refresh();});
-  window.addEventListener('storage',e=>{if(!e.key||e.key===viewKey)syncView();refresh();});
+  window.addEventListener('pageshow',()=>{syncView();if(T.sync())relabel();refresh();});
+  window.addEventListener('storage',e=>{if(!e.key||e.key===viewKey)syncView();if(T.sync())relabel();refresh();});
+  function relabel(){$('lang').value=T.now;cache.clear();shelf.replaceChildren();if(!games)message.textContent=t('loading');}
+  for(const [id,name] of Object.entries(T.NAMES)){const o=make('option','',name);o.value=id;o.lang=id;$('lang').append(o);}
+  $('lang').onchange=()=>{T.pick($('lang').value);relabel();if(games)refresh();else load();};
+  T.apply();$('lang').value=T.now;
   async function load(){
-    message.textContent='게임 목록을 불러오는 중입니다.';
+    message.textContent=t('loading');
     try {
       const response=await fetch('games.json',{cache:'no-cache'});
       if(!response.ok)throw Error(response.status);
@@ -208,10 +212,10 @@
       refresh();
     }catch(error){
       console.warn(error);
-      const again=make('button','','다시 불러오기');
+      const again=make('button','',t('again'));
       again.onclick=load;
       message.hidden=false;
-      message.replaceChildren('게임 목록을 불러오지 못했습니다.',again);
+      message.replaceChildren(t('failed'),again);
     }
   }
   load();
