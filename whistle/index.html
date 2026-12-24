@@ -11,6 +11,19 @@ canvas{display:block;outline:none}#load{position:fixed;inset:0;display:flex;flex
 #load button{display:none;font:inherit;color:#f4ffd8;background:#23642f;border:2px solid #d8f26a;border-radius:8px;padding:10px 26px}</style></head>
 <body><canvas id="canvas" tabindex="0"></canvas>
 <div id="load"><img src="icon.png" alt=""><div id="bar"><i></i></div><div id="say"></div><button id="again"></button></div>
+<script>
+/* The engine asks for the bound framebuffer (FRAMEBUFFER_BINDING) and the scissor switch in every frame. The browser has to wait
+   for the graphics process to answer, so both are remembered here. */
+(()=>{const P=window.WebGL2RenderingContext&&WebGL2RenderingContext.prototype;if(!P)return;
+const w=(k,f)=>{const o=P[k];P[k]=function(...a){return f.call(this,o,a)}},F=0x8D40,D=0x8CA9,B=0x8CA6,S=0x0C11,m=new WeakMap(),
+at=g=>{let s=m.get(g);if(!s)m.set(g,s={});return s};
+w('bindFramebuffer',function(o,a){o.apply(this,a);if(a[0]===F||a[0]===D)at(this).fb=a[1]||null});
+w('deleteFramebuffer',function(o,a){o.apply(this,a);if(a[0]&&at(this).fb===a[0])at(this).fb=null});
+w('enable',function(o,a){o.apply(this,a);if(a[0]===S)at(this).sc=true});
+w('disable',function(o,a){o.apply(this,a);if(a[0]===S)at(this).sc=false});
+w('getParameter',function(o,a){const s=at(this);
+if(a[0]===B&&s.fb!==undefined)return s.fb;if(a[0]===S&&s.sc!==undefined)return s.sc;
+const r=o.apply(this,a);if(a[0]===B)s.fb=r;if(a[0]===S)s.sc=!!r;return r})})()</script>
 <script src="engine-ff9a6dd128/index.js"></script>
 <script>
 (()=>{const T={ko:['불러오는 중','게임을 열지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.','이 브라우저에서는 그림을 그릴 수 없습니다(WebGL 2 필요). 최신 크롬, 엣지, 사파리로 열어 주세요.','다시 열기'],
@@ -29,5 +42,5 @@ const $=i=>document.getElementById(i),say=s=>$('say').textContent=s,bar=document
 const stop=s=>{say(s);$('bar').style.display='none';$('again').textContent=t[3];$('again').style.display='block'};$('again').onclick=()=>location.reload();
 const gl=document.createElement('canvas').getContext('webgl2');if(!gl)return stop(t[2]);gl.getExtension('WEBGL_lose_context')?.loseContext();
 $('canvas').addEventListener('contextmenu',e=>e.preventDefault());$('canvas').addEventListener('webglcontextlost',()=>{$('load').style.display='flex';$('load').style.opacity=1;stop(t[1])});
-const engine=new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"engine-ff9a6dd128/index","mainPack":"game-7e5592ba61.pck","experimentalVK":false,"fileSizes":{"game-7e5592ba61.pck":5946284,"engine-ff9a6dd128/index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4});engine.startGame({onProgress:(a,b)=>{const k=b?a/b:0;bar.style.width=k*100+'%';say(t[0]+(b?' '+Math.round(k*100)+'%':''))}}).then(()=>{$('load').style.opacity=0;setTimeout(()=>$('load').style.display='none',420);$('canvas').focus()}).catch(e=>{console.error(e);stop(t[1])});
+const engine=new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"engine-ff9a6dd128/index","mainPack":"game-7d74b36a18.pck","experimentalVK":false,"fileSizes":{"game-7d74b36a18.pck":5948732,"engine-ff9a6dd128/index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4});engine.startGame({onProgress:(a,b)=>{const k=b?a/b:0;bar.style.width=k*100+'%';say(t[0]+(b?' '+Math.round(k*100)+'%':''))}}).then(()=>{$('load').style.opacity=0;setTimeout(()=>$('load').style.display='none',420);$('canvas').focus()}).catch(e=>{console.error(e);stop(t[1])});
 })()</script></body></html>
