@@ -403,30 +403,340 @@
     "number": 6,
     "id": "emberfall",
     "title": "잿불의 맹세",
-    "version": "1.4.0",
+    "version": "2.0.0",
     "genre": "횡스크롤 액션",
     "players": "1인",
-    "url": "../emberfall/?v=1.4.0",
-    "description": "마왕성이 무너지고 스무 해 뒤, 대장장이 연이 사라진 불씨를 찾아 나섭니다. 방패병을 강타로 돌파하고 네 보스의 연격을 피하세요.",
+    "url": "../emberfall/?v=2.0.0",
+    "description": "불꽃 도끼를 든 대장장이 연이 되어 여섯 장을 돌파하세요. 구르기로 흘리고, 빛나는 도끼로 보스의 약점을 내리칩니다. 장마다 축복을 고르고 숨은 불씨로 이야기 책을 채웁니다.",
     "controls": [
       [
         "이동",
-        "좌우 방향키 · 아래로 숙이기"
-      ],
-      [
-        "전투",
-        "Z 도끼 공격 · 쉬었다 치면 강타 · C 불꽃 마법"
+        "방향키 또는 A D · 아래로 숙이기"
       ],
       [
         "점프",
-        "X 또는 스페이스 · 아래와 함께 누르면 발판에서 내려오기"
+        "X 또는 스페이스 · 길게 누르면 높이"
       ],
       [
-        "공통",
-        "Esc 일시 정지 · 터치 버튼 지원"
+        "도끼",
+        "Z · 도끼날이 빛날 때 누르면 강타"
+      ],
+      [
+        "기술",
+        "V 구르기 · C 불꽃 마법 · 공중에서 아래와 Z로 내려찍기"
+      ],
+      [
+        "터치",
+        "화면 아래 단추 일곱 개"
+      ],
+      [
+        "설정",
+        "첫 화면과 일시 정지(Esc) 메뉴의 설정에서 키, 감도, 소리, 화면, 언어 변경"
       ]
     ],
-    "cover": "../emberfall/oath.jpg?v=110"
+    "cover": "../emberfall/cover.webp?v=2.0.0",
+    "languages": [
+      "ko",
+      "en",
+      "ja",
+      "zh-Hans",
+      "zh-Hant",
+      "es",
+      "pt-BR",
+      "fr",
+      "de",
+      "ru"
+    ],
+    "i18n": {
+      "en": {
+        "title": "Emberfall",
+        "genre": "Side-scrolling action",
+        "players": "1 player",
+        "description": "Play as Yeon, a smith with a flame axe, and fight through six chapters. Roll past attacks and bring the glowing axe down on each boss’s weak point. Choose a blessing every chapter and find hidden embers to fill the story book.",
+        "controls": [
+          [
+            "Move",
+            "Arrow keys or A D · down to duck"
+          ],
+          [
+            "Jump",
+            "X or Space · hold to jump higher"
+          ],
+          [
+            "Axe",
+            "Z · press while the blade glows for a heavy strike"
+          ],
+          [
+            "Skills",
+            "V roll · C flame magic · in the air, down and Z to plunge"
+          ],
+          [
+            "Touch",
+            "Seven buttons at the bottom"
+          ],
+          [
+            "Settings",
+            "Keys, feel, sound, display and language under Settings on the title and pause (Esc) menus"
+          ]
+        ]
+      },
+      "ja": {
+        "title": "残り火の誓い",
+        "genre": "横スクロールアクション",
+        "players": "1人",
+        "description": "炎の斧を持つ鍛冶師ヨンとなり、六つの章を突破しましょう。回避で攻撃をかわし、光る斧でボスの弱点を打ちます。章ごとに祝福を選び、隠れた火種で物語の本を埋めていきます。",
+        "controls": [
+          [
+            "移動",
+            "方向キーまたは A D · 下でしゃがむ"
+          ],
+          [
+            "ジャンプ",
+            "X またはスペース · 長押しで高く"
+          ],
+          [
+            "斧",
+            "Z · 刃が光るときに押すと強打"
+          ],
+          [
+            "技",
+            "V 回避 · C 炎の魔法 · 空中で下とZ 叩きつけ"
+          ],
+          [
+            "タッチ",
+            "画面下の七つのボタン"
+          ],
+          [
+            "設定",
+            "タイトルと一時停止（Esc）の設定でキー、感度、音、画面、言語を変更"
+          ]
+        ]
+      },
+      "zh-Hans": {
+        "title": "余烬之誓",
+        "genre": "横版动作",
+        "players": "1人",
+        "description": "化身手持烈焰战斧的铁匠妍，闯过六个章节。翻滚躲开攻击，用发光的战斧劈向首领的弱点。每章选择一项祝福，并用隐藏的火种填满故事书。",
+        "controls": [
+          [
+            "移动",
+            "方向键或 A D · 下键蹲下"
+          ],
+          [
+            "跳跃",
+            "X 或空格 · 长按跳得更高"
+          ],
+          [
+            "战斧",
+            "Z · 斧刃发光时按下为重击"
+          ],
+          [
+            "技能",
+            "V 翻滚 · C 火焰魔法 · 空中按下和 Z 下劈"
+          ],
+          [
+            "触屏",
+            "屏幕下方七个按钮"
+          ],
+          [
+            "设置",
+            "在标题和暂停（Esc）菜单的设置中更改按键、手感、声音、画面和语言"
+          ]
+        ]
+      },
+      "zh-Hant": {
+        "title": "餘燼之誓",
+        "genre": "橫向捲軸動作",
+        "players": "1人",
+        "description": "化身手持烈焰戰斧的鐵匠妍，闖過六個章節。翻滾躲開攻擊，用發光的戰斧劈向首領的弱點。每章選擇一項祝福，並用隱藏的火種填滿故事書。",
+        "controls": [
+          [
+            "移動",
+            "方向鍵或 A D · 下鍵蹲下"
+          ],
+          [
+            "跳躍",
+            "X 或空白鍵 · 長按跳得更高"
+          ],
+          [
+            "戰斧",
+            "Z · 斧刃發光時按下為重擊"
+          ],
+          [
+            "技能",
+            "V 翻滾 · C 火焰魔法 · 空中按下和 Z 下劈"
+          ],
+          [
+            "觸控",
+            "畫面下方七個按鈕"
+          ],
+          [
+            "設定",
+            "在標題與暫停（Esc）選單的設定中變更按鍵、手感、聲音、畫面和語言"
+          ]
+        ]
+      },
+      "es": {
+        "title": "Juramento de brasas",
+        "genre": "Acción lateral",
+        "players": "1 jugador",
+        "description": "Eres Yeon, una herrera con un hacha de fuego, y debes superar seis capítulos. Rueda para esquivar y golpea con el hacha brillante el punto débil de cada jefe. Elige una bendición por capítulo y halla las brasas ocultas para llenar el libro de historias.",
+        "controls": [
+          [
+            "Mover",
+            "Flechas o A D · abajo para agacharse"
+          ],
+          [
+            "Saltar",
+            "X o Espacio · mantén para saltar más alto"
+          ],
+          [
+            "Hacha",
+            "Z · con la hoja brillante, golpe fuerte"
+          ],
+          [
+            "Técnicas",
+            "V rodar · C magia ígnea · en el aire, abajo y Z: golpe en picado"
+          ],
+          [
+            "Táctil",
+            "Siete botones en la parte inferior"
+          ],
+          [
+            "Ajustes",
+            "Teclas, sensibilidad, sonido, pantalla e idioma en Ajustes, desde el título o la pausa (Esc)"
+          ]
+        ]
+      },
+      "pt-BR": {
+        "title": "Juramento das brasas",
+        "genre": "Ação lateral",
+        "players": "1 jogador",
+        "description": "Você é Yeon, uma ferreira com um machado de fogo, e precisa vencer seis capítulos. Role para escapar e acerte o ponto fraco dos chefes com o machado brilhante. Escolha uma bênção por capítulo e ache as brasas ocultas para preencher o livro de histórias.",
+        "controls": [
+          [
+            "Mover",
+            "Setas ou A D · para baixo para abaixar"
+          ],
+          [
+            "Pular",
+            "X ou Espaço · segure para pular mais alto"
+          ],
+          [
+            "Machado",
+            "Z · com a lâmina brilhando, golpe forte"
+          ],
+          [
+            "Técnicas",
+            "V rolar · C magia de fogo · no ar, baixo e Z: golpe em queda"
+          ],
+          [
+            "Toque",
+            "Sete botões na parte de baixo"
+          ],
+          [
+            "Configurações",
+            "Teclas, sensibilidade, som, tela e idioma nas Configurações, no título ou na pausa (Esc)"
+          ]
+        ]
+      },
+      "fr": {
+        "title": "Le serment des braises",
+        "genre": "Action à défilement",
+        "players": "1 joueur",
+        "description": "Incarnez Yeon, forgeronne à la hache de feu, et franchissez six chapitres. Roulez pour esquiver et frappez le point faible des boss quand la hache brille. Choisissez une bénédiction par chapitre et trouvez les braises cachées pour remplir le livre d’histoires.",
+        "controls": [
+          [
+            "Bouger",
+            "Flèches ou A D · bas pour s’accroupir"
+          ],
+          [
+            "Sauter",
+            "X ou Espace · maintenir pour sauter plus haut"
+          ],
+          [
+            "Hache",
+            "Z · quand la lame brille, coup puissant"
+          ],
+          [
+            "Techniques",
+            "V roulade · C magie de feu · en l’air, bas et Z : coup plongeant"
+          ],
+          [
+            "Tactile",
+            "Sept boutons en bas de l’écran"
+          ],
+          [
+            "Réglages",
+            "Touches, sensibilité, son, affichage et langue dans les Réglages, au titre ou en pause (Esc)"
+          ]
+        ]
+      },
+      "de": {
+        "title": "Schwur der Glut",
+        "genre": "Side-Scroll-Action",
+        "players": "1 Spieler",
+        "description": "Spiele Yeon, eine Schmiedin mit Flammenaxt, und kämpfe dich durch sechs Kapitel. Rolle an Angriffen vorbei und triff mit der glühenden Axt die Schwachstelle der Bosse. Wähle in jedem Kapitel einen Segen und fülle mit versteckter Glut das Geschichtenbuch.",
+        "controls": [
+          [
+            "Laufen",
+            "Pfeiltasten oder A D · unten zum Ducken"
+          ],
+          [
+            "Springen",
+            "X oder Leertaste · halten für höhere Sprünge"
+          ],
+          [
+            "Axt",
+            "Z · bei glühender Klinge: schwerer Schlag"
+          ],
+          [
+            "Techniken",
+            "V Rolle · C Flammenmagie · in der Luft unten und Z: Sturzschlag"
+          ],
+          [
+            "Touch",
+            "Sieben Tasten am unteren Rand"
+          ],
+          [
+            "Einstellungen",
+            "Tasten, Empfindlichkeit, Ton, Anzeige und Sprache in den Einstellungen im Titel- und Pausenmenü (Esc)"
+          ]
+        ]
+      },
+      "ru": {
+        "title": "Клятва углей",
+        "genre": "Сайд-скролл экшен",
+        "players": "1 игрок",
+        "description": "Ты — Ён, кузнец с огненным топором. Пройди шесть глав: уходи от ударов перекатом и бей сияющим топором в слабое место боссов. В каждой главе выбирай благословение и ищи скрытые угли, чтобы заполнить книгу историй.",
+        "controls": [
+          [
+            "Движение",
+            "Стрелки или A D · вниз — присесть"
+          ],
+          [
+            "Прыжок",
+            "X или Пробел · держи, чтобы прыгнуть выше"
+          ],
+          [
+            "Топор",
+            "Z · когда лезвие сияет — мощный удар"
+          ],
+          [
+            "Приёмы",
+            "V перекат · C магия огня · в воздухе вниз и Z — удар в падении"
+          ],
+          [
+            "Сенсор",
+            "Семь кнопок внизу экрана"
+          ],
+          [
+            "Настройки",
+            "Клавиши, чувствительность, звук, экран и язык — в настройках на титуле и в паузе (Esc)"
+          ]
+        ]
+      }
+    }
   },
   {
     "number": 7,

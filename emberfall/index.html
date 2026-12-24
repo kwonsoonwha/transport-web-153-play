@@ -1,134 +1,33 @@
-<!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<link rel="preload" href="oath.jpg?v=110" as="image"><link rel="preload" as="image" href="grove.webp?v=130"><link rel="preload" as="image" href="stone.webp?v=130"><title>잿불의 맹세 · 레트로 아케이드</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#05090e;color:#f5e9d1;font:600 15px "Malgun Gothic",sans-serif;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;user-select:none;overscroll-behavior:none}
-header{display:flex;align-items:center;height:48px;width:min(100vw,calc((100dvh - 48px)*16/9));gap:10px;padding:0 12px}
-header b{margin-right:auto;font:700 14px Batang,serif}button,a{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;text-decoration:none;background:#111921;border:1px solid #364250;border-radius:7px;padding:8px 14px}header>*{font-size:13px;padding:6px 10px}button:hover,a:hover,button:focus-visible{background:#253342;border-color:#ffca77}button:disabled{opacity:.5;cursor:default}header small{color:#8d9baa;padding:0}
-main{width:min(100vw,calc((100dvh - 48px)*16/9));position:relative;aspect-ratio:16/9;container-type:inline-size;touch-action:none}
-canvas{width:100%;height:100%;display:block}#veil{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#040813b8;text-align:center;gap:1.6cqw;padding:2cqw}
-#veil.home{background:linear-gradient(90deg,#040a13f5,#05111cdf 31%,transparent 73%);align-items:flex-start;padding-left:7%;text-align:left}
-[hidden]{display:none!important}h1,p{margin:0}h1{font:bold 6.6cqw Batang,"Nanum Myeongjo",serif;letter-spacing:-.055em;color:#ffebbd;text-shadow:0 .25cqw #6a351b,0 0 2.5cqw #ec4c2145}
-#kicker{font-size:1.45cqw;color:#ffb967;letter-spacing:.3em}p{font:500 1.72cqw/1.75 "Malgun Gothic",sans-serif;white-space:pre-line;color:#dbe5ea}#veil div{display:flex;gap:1cqw;margin-top:1.3cqw}#veil button{border-radius:.5cqw;padding:1.2cqw 2.8cqw;font-size:1.9cqw}
-#go{background:linear-gradient(#ffdf92,#e9a851);color:#291706;border-color:#ffdc98;font-weight:900}#go:hover{filter:brightness(1.15)}#best{color:#f1d099;font-size:1.4cqw;font-variant-numeric:tabular-nums}
-body{background:#060908;color:#ede6d7}header b{font-family:"Malgun Gothic",sans-serif;color:#f2d39c}header button,header a{background:#101413;border-color:#493d2b;border-radius:4px}
-#veil.home{background:linear-gradient(90deg,#04090b9e 0%,#0c161942 43%,transparent 68%);padding-left:6%;gap:1.9cqw}
-#veil.home h1{font-size:6.75cqw;letter-spacing:-.07em;color:#ffebc4;text-shadow:0 2px 2px #884521,0 5px 18px #110e0c}
-#veil.home p{font-size:1.52cqw;line-height:2;color:#f3e8d2;font-weight:500;text-shadow:0 2px 4px #000}
-#kicker{color:#efc587;font-size:1.5cqw;letter-spacing:.24em}
-#kicker:before{content:"";display:inline-block;background:currentColor;transform:rotate(45deg);width:.65cqw;height:.65cqw;margin:0 1.1cqw .18cqw .12cqw}
-#veil:not(.home){background:linear-gradient(#02070897,#070e11ee 41%,#080d12eb 65%,#0306088c)}
-#veil:not(.home) h1{font-size:4.85cqw}
-#veil button{background:#111919db;border:1px solid #a38a5a;border-radius:2px;font-weight:700;font-size:1.7cqw;min-width:12cqw}
-#veil #go{background:linear-gradient(#ffe4a2,#ca8e42);color:#261604;border:1px solid #ffe5a3;box-shadow:inset 0 0 0 3px #a463275c,0 6px 16px #1209067d}
-#veil button:hover{color:#ffda9c;filter:brightness(1.13)}#best{color:#e0c39d;font-size:1.36cqw}
-@media(max-width:740px){#veil.home p{font-size:1.94cqw}#veil button{font-size:2.55cqw}#veil p{font-size:2.14cqw}#kicker,#best{font-size:1.8cqw}}
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b1317"><title>잿불의 맹세 · Emberfall</title>
+<meta name="description" content="불꽃 도끼로 여섯 장을 돌파하는 액션 모험. 시작 메뉴와 일시 정지 메뉴의 설정에서 키, 감도, 소리, 화면, 언어를 바꿀 수 있습니다.">
+<link rel="icon" href="icon.png">
 
-#guide{display:grid;grid-template-columns:37% 1fr;gap:3cqw;width:80cqw;text-align:left;align-items:center}
-#moves{display:grid;gap:.38cqw}
-#guide #moves button{width:100%;display:flex;justify-content:space-between;align-items:center;border-radius:.3cqw;background:#111d22ec;border:1px solid #536065;font-size:1.57cqw;padding:.46cqw 1.24cqw;line-height:2.45cqw;color:#daeaef}
-#guide #moves button[aria-pressed=true]{border-color:#e4b066;color:#ffdd9a;background:linear-gradient(95deg,#50351d,#29261f);box-shadow:inset .32cqw 0 #ffd08a}
-#guide canvas{height:auto;border:1px solid #826640;border-radius:.45cqw;margin-bottom:1.2cqw}
-#guide strong,#guide small{display:block;line-height:1.75;font-size:1.68cqw;color:#ffe3a7}
-#guide small{font-size:1.44cqw;color:#d6e3e5}
-#veil.manual{gap:1cqw;background:#030a0eee}#veil.manual h1{font-size:3cqw}
-#veil.manual p,#veil.manual #best,#veil.manual #kicker{display:none}
-#veil.manual div{margin-top:.4cqw}
-#pad{display:none;position:absolute;inset:auto 0 0;pointer-events:none;justify-content:space-between;align-items:flex-end;padding:0 1.8% .65%;--key:clamp(44px,7.4cqw,82px);-webkit-tap-highlight-color:transparent}
-body.touch #pad{display:flex}
-#pad section{display:flex;align-items:center;gap:clamp(3px,.8cqw,12px)}
-#pad button{--rim:#e5b575;--glow:#f8c177;pointer-events:auto;touch-action:none;-webkit-touch-callout:none;position:relative;isolation:isolate;background:linear-gradient(140deg,#ffe4ac,#744e31 38%,#cb8f4e 69%,#61381d);border:0;border-radius:50%;padding:0;width:var(--key);height:var(--key);display:grid;place-items:center;box-shadow:0 0 0 1.5px #0c0908,0 2px 4px #000b;transition:box-shadow .12s}
-#pad button:before{content:"";position:absolute;inset:4%;border-radius:inherit;background:radial-gradient(ellipse at 50% 112%,var(--well,#544230),#171e22 52%,#080e12 83%);box-shadow:inset 0 0 0 2px #060b0e,inset 0 0 0 3px #ebc87a5c;z-index:-1}
-#pad svg:not(.wait){width:76%;height:76%;filter:drop-shadow(0 2px 1px #000a);pointer-events:none}
-#pad .left,#pad .right,#pad .down{border-radius:32%}
-#pad .fire{--well:#17669b;--glow:#67ecff;--rim:#82d7ec;background:linear-gradient(140deg,#c9f6ff,#36637a 45%,#76cce2 80%)}
-#pad .jump{--well:#966233}
-#pad .axe{width:calc(var(--key)*1.13);height:calc(var(--key)*1.13);--well:#ae4d1b;--glow:#ff9831}
-#pad .spent{filter:saturate(.25);opacity:.72}
-#pad .ready,#pad .suggest{box-shadow:0 0 0 1px var(--glow),0 0 12px color-mix(in srgb,var(--glow) 55%,transparent)}
-#pad button.held{box-shadow:0 0 0 2px var(--glow),0 0 18px var(--glow)}
-#pad button.held:before{background:radial-gradient(var(--well,#8d582b),#3b2720)}
-#pad .wait{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#9efaff;stroke-width:5;stroke-dasharray:0 100;transform:rotate(-90deg);pointer-events:none}
-#tip{position:absolute;bottom:2.5%;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:.65em;color:#ffefd0;background:linear-gradient(90deg,#060c10aa,#0b171df7 22%,#0b151afa 78%,#080f14af);padding:.45em 1.35em;border-block:1px solid #ba905b;font:600 clamp(13px,1.68cqw,26px)/1.35 'Malgun Gothic',sans-serif;letter-spacing:-.03em;white-space:nowrap;pointer-events:none;text-shadow:0 1px 3px #000;clip-path:polygon(0 0,100% 0,calc(100% - .5em) 50%,100% 100%,0 100%,.5em 50%)}
-#tip span{display:flex;align-items:center;gap:.24em}
-#tip svg,.sign{display:inline-block;width:1.65em;height:1.65em;vertical-align:middle;flex-shrink:0}
-#tip kbd,#guide kbd{display:inline-grid;place-items:center;color:#fff0cf;font:700 .95em/1 system-ui;background:linear-gradient(#3e4140,#171d20);height:1.65em;min-width:1.75em;border:1px solid #d3b578;border-radius:.3em;box-shadow:0 .13em #755b36}
-#tip kbd svg,#guide kbd svg{width:1.4em;height:1.4em}
-body.touch #tip{bottom:auto;top:28%}
-#moves button span:first-child{display:flex;align-items:center;gap:.6em}
-#guide .sign{width:1.45em;height:1.45em}
-#moves button span:last-child{display:flex;align-items:center;gap:.3em}
-body.touch #moves kbd{display:none}
-body.touch #moves button span:last-child{display:none}
-@media(max-aspect-ratio:1/1){
- header{gap:3px;padding:0 4px}header>*{padding:6px;font-size:12px}header small{display:none}
- #pad{top:106%;bottom:auto;--key:clamp(44px,13.5cqw,80px);padding:0 1.1%}
- #veil p{font-size:2.55cqw}#veil button{font-size:3.3cqw;padding:2cqw 3.4cqw}#best,#kicker{font-size:2.25cqw}
- body.touch #tip{top:140%;bottom:auto}
- body.touch:has(#pad:not([hidden])){padding-bottom:16vw}
- @media(max-width:340px){#pad{--key:42px}}
-}
-@media(max-height:500px) and (orientation:landscape){
- header{height:33px;width:100%}header>*{padding:4px 8px;font-size:12px}main{width:min(100vw,calc((100dvh - 33px)*16/9))}
- #pad{width:min(98vw,135cqw);left:50%;transform:translateX(-50%)}
-}
-@media(max-width:360px){header b{font-size:11px;padding:0}header>*{padding:5px 4px}}
-
-@media(max-aspect-ratio:1/1){
- body:has(.manual) main{container-type:normal}#veil.manual{position:fixed;inset:0;padding:12px;overflow-y:auto;justify-content:safe center;gap:10px;background:#061115;z-index:3}
- #guide{width:min(94vw,550px);display:flex;flex-direction:column-reverse;gap:10px}
- #guide article{width:100%}#guide canvas{max-height:31dvh;object-fit:contain;background:#101d21}
- #moves{width:100%;grid-template-columns:1fr 1fr;gap:5px}
- #guide #moves button{font-size:clamp(12px,3.3vw,17px);line-height:1.2;min-height:42px;padding:5px 9px}
- #guide #moves button span:last-child{font-size:.82em;gap:.15em}
- body.touch #guide #moves button span:last-child{display:none}
- #guide strong,#guide small{font-size:clamp(13px,3.55vw,17px);word-break:keep-all}
- #veil.manual h1{font-size:20px}#veil.manual>div button{min-height:40px;min-width:115px;font-size:15px}
-}
-@media(orientation:landscape) and (max-height:500px){
- body:has(.manual) main{container-type:normal}#veil.manual{position:fixed;inset:0;z-index:3;background:#061115;padding:4px;gap:1.4dvh}
- #guide{width:min(94vw,170dvh);grid-template-columns:40% 1fr;gap:4vw}#moves{gap:.4dvh}
- #guide #moves button{font-size:3.55dvh;height:8.5dvh;padding:0 1.6dvh}
- #veil.manual h1{font-size:4.7dvh}#guide strong,#guide small{font-size:3.4dvh;line-height:1.5}
- #veil.manual>div button{min-height:9dvh;padding:1dvh 4dvh;font-size:3.6dvh}
-}
-
-</style></head>
-<body>
-<svg aria-hidden="true" width="0" height="0" style="position:absolute;pointer-events:none">
-<defs>
- <linearGradient id="ivory" x2="0" y2="1"><stop stop-color="#fffce3"/><stop offset=".62" stop-color="#efca82"/><stop offset="1" stop-color="#ac692e"/></linearGradient>
- <linearGradient id="ice" x2=".2" y2="1"><stop stop-color="#eeffff"/><stop offset=".48" stop-color="#89faff"/><stop offset="1" stop-color="#1886d5"/></linearGradient>
- <linearGradient id="edge" x2=".5" y2="1"><stop stop-color="#fff"/><stop offset=".47" stop-color="#eec995"/><stop offset="1" stop-color="#ef7b26"/></linearGradient>
- <symbol id="ic-right" viewBox="0 0 64 64">
-  <path fill="url(#ivory)" stroke="#fff1b9" stroke-width="1.4" d="m22 10 30 22-30 22 10-22z"/>
-  <path fill="#8b582d" d="M32 32h18L25 50z"/><path fill="#fff4c6" d="M12 16 23 32 12 48l3-16z"/>
- </symbol>
- <symbol id="ic-left" viewBox="0 0 64 64"><use href="#ic-right" transform="translate(64 0) scale(-1 1)"/></symbol>
- <symbol id="ic-down" viewBox="0 0 64 64"><use href="#ic-right" transform="rotate(90 32 32)"/></symbol>
- <symbol id="ic-fire" viewBox="0 0 64 64">
-  <path fill="url(#ice)" stroke="#b5fbff" d="M32 4c3 17-15 20-12 33-5-4-6-9-6-13C0 48 23 60 32 60c15 0 31-14 17-38-1 9-4 10-6 12C47 19 35 8 32 4Z"/>
-  <path fill="#095280" d="M32 56c-14-4-10-15-6-21 0 6 2 7 3 8 4-8 8-11 6-19 16 19 9 28-3 32"/>
-  <path fill="#e2ffff" d="m33 36 5 11-6 9-5-8zM49 5l2 7 6 2-6 2-2 6-2-6-6-2 6-2Z"/>
- </symbol>
- <symbol id="ic-jump" viewBox="0 0 64 64">
-  <path fill="url(#ivory)" stroke="#fff6db" stroke-width="1" d="M32 6 8 32l18-7 6 29 6-29 18 7Z"/>
-  <path fill="#946133" d="M32 9v37l5-23 14 6Z"/>
-  <path fill="#fff4cf" d="M4 35l18-5 2 8-12 2Zm56 0-18-5-2 8 12 2ZM12 44l13-3 1 6-8 1Zm40 0-13-3-1 6 8 1Z"/>
-  <path fill="#edb76e" d="m21 52 6-2 2 9Zm22 0-6-2-2 9Z"/>
- </symbol>
- <symbol id="ic-axe" viewBox="0 0 64 64">
-  <g transform="rotate(36 32 32)" stroke-linejoin="round">
-   <path fill="#78351e" stroke="#ffe3a9" stroke-width="2" d="M29 4h6l-1 52-2 5-4-4Z"/>
-   <path fill="url(#edge)" stroke="#ffdea1" stroke-width="1.2" d="M9 9c9 6 18 6 25 2l8-9c14 6 19 22 11 36L38 28l-5-6c-9-3-16 0-24 5l6-9Z"/>
-   <path fill="#763319" d="M35 15 43 6q10 9 8 26L37 24l-2-5Z"/><path fill="#ffe997" d="M41 3q15 14 10 33l4 2Q63 16 41 3Z"/>
-   <path d="m26 17 6-7 6 7-6 7Z" fill="#ffc24b" stroke="#774019"/><path stroke="#ffb462" stroke-width="2" d="m29 39 6 3m-6 2 6 3m-6 2 6 3"/>
-  </g>
- </symbol>
-</defs></svg>
-<header><a href="../arcade/">‹ 로비</a><b>잿불의 맹세</b><small>1.4.0</small><button id="sound">소리 켜짐</button><button id="pause" disabled>일시 정지</button><button id="full">전체 화면</button></header>
-<main><canvas width="1280" height="720" aria-label="잿불의 맹세 전투 화면"></canvas>
-<section id="veil" class="home"><span id="kicker"></span><h1></h1><p></p><section id="guide" hidden><nav id="moves" aria-label="동작 선택"></nav><article><canvas id="sample" width="620" height="322" aria-label="동작 시범"></canvas><strong id="how"></strong><small id="why"></small></article></section><div><button id="go">모험 시작</button><button id="alt">조작법</button></div><span id="best"></span></section>
-<aside id="tip" hidden role="status"></aside><div id="pad" hidden><section><button data-k="ArrowLeft" class="left" aria-label="왼쪽 이동" title="왼쪽 이동"><svg aria-hidden="true" viewBox="0 0 64 64"><use href="#ic-left"/></svg></button><button data-k="ArrowDown" class="down" aria-label="숙이기" title="숙이기"><svg aria-hidden="true" viewBox="0 0 64 64"><use href="#ic-down"/></svg></button><button data-k="ArrowRight" class="right" aria-label="오른쪽 이동" title="오른쪽 이동"><svg aria-hidden="true" viewBox="0 0 64 64"><use href="#ic-right"/></svg></button></section><section><button data-k="KeyC" class="fire" aria-label="불꽃 마법" title="불꽃 마법"><svg aria-hidden="true" viewBox="0 0 64 64"><use href="#ic-fire"/></svg><svg class="wait" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="37" pathLength="100"/></svg></button><button data-k="KeyX" class="jump" aria-label="점프" title="점프"><svg aria-hidden="true" viewBox="0 0 64 64"><use href="#ic-jump"/></svg></button><button data-k="KeyZ" class="axe" aria-label="도끼 공격" title="도끼 공격"><svg aria-hidden="true" viewBox="0 0 64 64"><use href="#ic-axe"/></svg></button></section></div></main>
-<script src="realm.js?v=1.4.0"></script><script src="figures.js?v=1.4.0"></script><script src="battle.js?v=1.4.0"></script><script src="sound.js?v=1.4.0"></script><script src="game.js?v=1.4.0"></script>
-</body></html>
+<style>html,body{margin:0;height:100%;background:#0b1317;overflow:hidden;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+canvas{display:block;outline:none}#load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(circle at 50% 38%,#4a2413,#0b1317 72%);color:#f6ead2;font:600 16px system-ui,sans-serif;text-align:center;transition:opacity .4s}
+#load img{width:112px;image-rendering:auto}#bar{width:min(280px,70vw);height:8px;border-radius:4px;background:#2a201a;overflow:hidden}#bar i{display:block;height:100%;width:0;background:#efc57e}#say{padding:0 20px;max-width:520px;line-height:1.5}
+#load button{display:none;font:inherit;color:#fff3cf;background:#9b4a12;border:2px solid #efc57e;border-radius:8px;padding:10px 26px}</style></head>
+<body><canvas id="canvas" tabindex="0"></canvas>
+<div id="load"><img src="icon.png" alt=""><div id="bar"><i></i></div><div id="say"></div><button id="again"></button></div>
+<script src="engine-ff9a6dd128/index.js"></script>
+<script>
+(()=>{const T={ko:['불러오는 중','게임을 열지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.','이 브라우저에서는 그림을 그릴 수 없습니다(WebGL 2 필요). 최신 크롬, 엣지, 사파리로 열어 주세요.','다시 열기'],
+en:['Loading','The game could not be opened. Check your connection and try again.','This browser cannot draw the game (WebGL 2 is needed). Please use a recent Chrome, Edge or Safari.','Try again'],
+ja:['読み込み中','ゲームを開けませんでした。接続を確認してもう一度お試しください。','このブラウザでは表示できません(WebGL 2が必要)。最新のChrome、Edge、Safariをお使いください。','もう一度'],
+'zh-Hans':['加载中','无法打开游戏。请检查网络后重试。','此浏览器无法显示游戏(需要 WebGL 2)。请使用最新版 Chrome、Edge 或 Safari。','重试'],
+'zh-Hant':['載入中','無法開啟遊戲。請檢查網路後重試。','此瀏覽器無法顯示遊戲(需要 WebGL 2)。請使用最新版 Chrome、Edge 或 Safari。','重試'],
+es:['Cargando','No se pudo abrir el juego. Revisa la conexión e inténtalo de nuevo.','Este navegador no puede mostrar el juego (requiere WebGL 2). Usa Chrome, Edge o Safari recientes.','Reintentar'],
+pt:['Carregando','Não foi possível abrir o jogo. Verifique a conexão e tente de novo.','Este navegador não consegue mostrar o jogo (requer WebGL 2). Use Chrome, Edge ou Safari recentes.','Tentar de novo'],
+fr:['Chargement','Impossible d’ouvrir le jeu. Vérifiez la connexion et réessayez.','Ce navigateur ne peut pas afficher le jeu (WebGL 2 requis). Utilisez Chrome, Edge ou Safari récents.','Réessayer'],
+de:['Wird geladen','Das Spiel konnte nicht geöffnet werden. Prüfe die Verbindung und versuche es erneut.','Dieser Browser kann das Spiel nicht anzeigen (WebGL 2 nötig). Bitte Chrome, Edge oder Safari aktuell nutzen.','Erneut'],
+ru:['Загрузка','Не удалось открыть игру. Проверьте соединение и попробуйте снова.','Этот браузер не может показать игру (нужен WebGL 2). Откройте в новом Chrome, Edge или Safari.','Ещё раз']};
+let l='';try{l=JSON.parse(localStorage.getItem('emberfall:save')||'{}').lang||''}catch(e){}
+const n=(l||navigator.language||'en').toLowerCase(),t=T[n.startsWith('zh')?(/hant|tw|hk|mo/.test(n)?'zh-Hant':'zh-Hans'):n.split('-')[0]]||T.en;
+const $=i=>document.getElementById(i),say=s=>$('say').textContent=s,bar=document.querySelector('#bar i');say(t[0]);
+const stop=s=>{say(s);$('bar').style.display='none';$('again').textContent=t[3];$('again').style.display='block'};$('again').onclick=()=>location.reload();
+const gl=document.createElement('canvas').getContext('webgl2');if(!gl)return stop(t[2]);gl.getExtension('WEBGL_lose_context')?.loseContext();
+$('canvas').addEventListener('contextmenu',e=>e.preventDefault());$('canvas').addEventListener('webglcontextlost',()=>{$('load').style.display='flex';$('load').style.opacity=1;stop(t[1])});
+const engine=new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"engine-ff9a6dd128/index","mainPack":"game-ff0dcb0d63.pck","experimentalVK":false,"fileSizes":{"game-ff0dcb0d63.pck":23268360,"engine-ff9a6dd128/index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4});engine.startGame({onProgress:(a,b)=>{const k=b?a/b:0;bar.style.width=k*100+'%';say(t[0]+(b?' '+Math.round(k*100)+'%':''))}}).then(()=>{$('load').style.opacity=0;setTimeout(()=>$('load').style.display='none',420);$('canvas').focus()}).catch(e=>{console.error(e);stop(t[1])});
+})()</script></body></html>
