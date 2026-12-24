@@ -186,10 +186,10 @@
     "number": 8,
     "id": "warlords",
     "title": "천하격랑",
-    "version": "0.12.0",
+    "version": "0.13.0",
     "genre": "삼국지 벨트스크롤 액션",
     "players": "1~2인",
-    "url": "../warlords/?v=0.12.0",
+    "url": "../warlords/?v=0.13.0",
     "description": "184년 황건의 난부터 208년 적벽대전까지, 삼국지 난투 액션입니다. 관우, 장비, 조운, 손상향, 제갈량 가운데 골라 적을 띄우고, 받아치고, 내던지며 갈림길을 지나 스물일곱 곳의 싸움터를 돌파하세요. 둘이 함께 싸울 수 있습니다.",
     "controls": [
       [
@@ -218,10 +218,348 @@
       ],
       [
         "공통",
-        "Esc 일시 정지 · 제목 화면과 일시 정지 메뉴의 설정에서 키, 감도, 소리, 화면 변경"
+        "Esc 일시 정지 · 제목 화면과 일시 정지 메뉴의 설정에서 키, 감도, 소리, 화면, 언어 변경"
       ]
     ],
-    "cover": "../warlords/cover.png?v=0.1.1"
+    "cover": "../warlords/cover.png?v=0.1.1",
+    "languages": [
+      "ko",
+      "en",
+      "ja",
+      "zh-Hans",
+      "zh-Hant",
+      "es",
+      "pt-BR",
+      "fr",
+      "de",
+      "ru"
+    ],
+    "i18n": {
+      "en": {
+        "title": "Tides of the Realm",
+        "genre": "Three Kingdoms belt-scroll action",
+        "players": "1–2 players",
+        "description": "A Three Kingdoms brawler, from the Yellow Turban uprising of 184 to the Battle of Red Cliffs in 208. Choose Guan Yu, Zhang Fei, Zhao Yun, Sun Shangxiang or Zhuge Liang, launch, counter and throw your foes, and pick your road through twenty-seven battlefields. Two can fight side by side.",
+        "controls": [
+          [
+            "1P move",
+            "Arrow keys · press the same way twice to run"
+          ],
+          [
+            "1P attack",
+            "Z light · X heavy · Up+X launch · C jump"
+          ],
+          [
+            "1P Art",
+            "V Art (changes with direction) · with full Spirit, Up+V for the Ultimate"
+          ],
+          [
+            "1P guard",
+            "Direction+Space roll · Space alone guards (press as the hit lands to counter) · A item"
+          ],
+          [
+            "2P",
+            "Numpad 4 6 8 5 move · J K L attacks and jump · I Art · U dodge · O item"
+          ],
+          [
+            "Touch",
+            "Drag on the left to move · buttons on the right to attack"
+          ],
+          [
+            "General",
+            "Esc pause · keys, feel, sound, display and language under Settings on the title and pause menus"
+          ]
+        ]
+      },
+      "ja": {
+        "title": "天下激浪",
+        "genre": "三国志ベルトスクロールアクション",
+        "players": "1~2人",
+        "description": "184年の黄巾の乱から208年の赤壁の戦いまでを駆ける三国志乱闘アクション。関羽、張飛、趙雲、孫尚香、諸葛亮から選び、打ち上げ、反撃し、投げ飛ばしながら、分かれ道の先にある二十七の戦場を突破しよう。二人で一緒に戦えます。",
+        "controls": [
+          [
+            "1P 移動",
+            "方向キー · 同じ方向を2回で走る"
+          ],
+          [
+            "1P 攻撃",
+            "Z 弱攻撃 · X 強攻撃 · 上+X 打ち上げ · C ジャンプ"
+          ],
+          [
+            "1P 武芸",
+            "V 武芸(方向で技が変わる) · 気力満タンで上+V 奥義"
+          ],
+          [
+            "1P 防御",
+            "方向+Space 回避 · Spaceのみ 防御(当たる瞬間に押すと反撃) · A 道具"
+          ],
+          [
+            "2P",
+            "テンキー 4 6 8 5 移動 · J K L 攻撃とジャンプ · I 武芸 · U 回避 · O 道具"
+          ],
+          [
+            "タッチ",
+            "左側をドラッグで移動 · 右側のボタンで攻撃"
+          ],
+          [
+            "共通",
+            "Esc ポーズ · タイトルとポーズの設定でキー、感度、音、画面、言語を変更"
+          ]
+        ]
+      },
+      "zh-Hans": {
+        "title": "天下激浪",
+        "genre": "三国横版过关动作",
+        "players": "1~2人",
+        "description": "从184年黄巾之乱到208年赤壁之战的三国乱斗动作游戏。从关羽、张飞、赵云、孙尚香、诸葛亮中选择一人，挑空、反击、投掷敌人，在岔路中选择道路，闯过二十七处战场。支持双人并肩作战。",
+        "controls": [
+          [
+            "1P 移动",
+            "方向键 · 同方向按两次奔跑"
+          ],
+          [
+            "1P 攻击",
+            "Z 轻击 · X 重击 · 上+X 挑空 · C 跳跃"
+          ],
+          [
+            "1P 武艺",
+            "V 武艺（随方向变化）· 气力全满时 上+V 必杀"
+          ],
+          [
+            "1P 防御",
+            "方向+Space 翻滚 · 单按 Space 格挡（命中瞬间按下可反击）· A 道具"
+          ],
+          [
+            "2P",
+            "小键盘 4 6 8 5 移动 · J K L 攻击与跳跃 · I 武艺 · U 闪避 · O 道具"
+          ],
+          [
+            "触屏",
+            "拖动左侧移动 · 右侧按钮攻击"
+          ],
+          [
+            "通用",
+            "Esc 暂停 · 在标题和暂停菜单的设置中更改按键、手感、声音、画面和语言"
+          ]
+        ]
+      },
+      "zh-Hant": {
+        "title": "天下激浪",
+        "genre": "三國橫向捲軸動作",
+        "players": "1~2人",
+        "description": "從184年黃巾之亂到208年赤壁之戰的三國亂鬥動作遊戲。從關羽、張飛、趙雲、孫尚香、諸葛亮中選出一人，挑飛、反擊、投擲敵人，在岔路選擇去向，突破二十七處戰場。可雙人並肩作戰。",
+        "controls": [
+          [
+            "1P 移動",
+            "方向鍵 · 同方向按兩次奔跑"
+          ],
+          [
+            "1P 攻擊",
+            "Z 輕擊 · X 重擊 · 上+X 挑飛 · C 跳躍"
+          ],
+          [
+            "1P 武藝",
+            "V 武藝（依方向變化）· 氣力全滿時 上+V 必殺"
+          ],
+          [
+            "1P 防禦",
+            "方向+Space 翻滾 · 單按 Space 格擋（命中瞬間按下可反擊）· A 道具"
+          ],
+          [
+            "2P",
+            "數字鍵 4 6 8 5 移動 · J K L 攻擊與跳躍 · I 武藝 · U 閃避 · O 道具"
+          ],
+          [
+            "觸控",
+            "拖曳左側移動 · 右側按鈕攻擊"
+          ],
+          [
+            "共通",
+            "Esc 暫停 · 在標題與暫停選單的設定中變更按鍵、手感、音效、畫面和語言"
+          ]
+        ]
+      },
+      "es": {
+        "title": "Mareas del Reino",
+        "genre": "Acción de los Tres Reinos",
+        "players": "1-2 jugadores",
+        "description": "Acción a golpes en la época de los Tres Reinos, desde la rebelión de los Turbantes Amarillos de 184 hasta la batalla de los Acantilados Rojos de 208. Elige a Guan Yu, Zhang Fei, Zhao Yun, Sun Shangxiang o Zhuge Liang; eleva, contraataca y lanza a tus enemigos y abre tu camino por veintisiete campos de batalla. Pueden luchar dos juntos.",
+        "controls": [
+          [
+            "1P mover",
+            "Flechas · dos veces en la misma dirección para correr"
+          ],
+          [
+            "1P atacar",
+            "Z ligero · X fuerte · Arriba+X elevar · C saltar"
+          ],
+          [
+            "1P técnica",
+            "V técnica (cambia con la dirección) · con el Espíritu lleno, Arriba+V: Definitiva"
+          ],
+          [
+            "1P defensa",
+            "Dirección+Space rodar · solo Space bloquear (justo al recibir el golpe, contraataque) · A objeto"
+          ],
+          [
+            "2P",
+            "Numérico 4 6 8 5 mover · J K L ataques y salto · I técnica · U esquivar · O objeto"
+          ],
+          [
+            "Táctil",
+            "Arrastra a la izquierda para moverte · botones a la derecha para atacar"
+          ],
+          [
+            "General",
+            "Esc pausa · teclas, tacto, sonido, pantalla e idioma en Ajustes, desde el título o la pausa"
+          ]
+        ]
+      },
+      "pt-BR": {
+        "title": "Marés do Reino",
+        "genre": "Ação dos Três Reinos",
+        "players": "1–2 jogadores",
+        "description": "Pancadaria na era dos Três Reinos, da revolta dos Turbantes Amarelos em 184 à batalha dos Penhascos Vermelhos em 208. Escolha Guan Yu, Zhang Fei, Zhao Yun, Sun Shangxiang ou Zhuge Liang, lance, revide e arremesse os inimigos e abra caminho por vinte e sete campos de batalha. Dá para lutar em dupla.",
+        "controls": [
+          [
+            "1P mover",
+            "Setas · duas vezes na mesma direção para correr"
+          ],
+          [
+            "1P atacar",
+            "Z leve · X pesado · Cima+X lançar · C pular"
+          ],
+          [
+            "1P Técnica",
+            "V Técnica (muda com a direção) · com Espírito cheio, Cima+V: Suprema"
+          ],
+          [
+            "1P defesa",
+            "Direção+Space rolar · só Space bloquear (na hora do golpe, revida) · A item"
+          ],
+          [
+            "2P",
+            "Numérico 4 6 8 5 mover · J K L ataques e pulo · I Técnica · U esquivar · O item"
+          ],
+          [
+            "Toque",
+            "Arraste à esquerda para mover · botões à direita para atacar"
+          ],
+          [
+            "Geral",
+            "Esc pausa · teclas, resposta, som, tela e idioma nas Configurações, no título ou na pausa"
+          ]
+        ]
+      },
+      "fr": {
+        "title": "Les Marées du Royaume",
+        "genre": "Action des Trois Royaumes",
+        "players": "1-2 joueurs",
+        "description": "Un jeu de combat à défilement au temps des Trois Royaumes, de la révolte des Turbans Jaunes en 184 à la bataille de la Falaise Rouge en 208. Choisissez Guan Yu, Zhang Fei, Zhao Yun, Sun Shangxiang ou Zhuge Liang, projetez, contrez et lancez vos ennemis, et tracez votre route à travers vingt-sept champs de bataille. On peut se battre à deux.",
+        "controls": [
+          [
+            "1P bouger",
+            "Flèches · deux fois dans le même sens pour courir"
+          ],
+          [
+            "1P attaquer",
+            "Z légère · X forte · Haut+X projeter · C sauter"
+          ],
+          [
+            "1P Art",
+            "V Art (selon la direction) · Esprit plein : Haut+V, Ultime"
+          ],
+          [
+            "1P défense",
+            "Direction+Space rouler · Space seul parer (juste à l'impact pour contrer) · A objet"
+          ],
+          [
+            "2P",
+            "Pavé 4 6 8 5 bouger · J K L attaques et saut · I Art · U esquive · O objet"
+          ],
+          [
+            "Tactile",
+            "Glissez à gauche pour bouger · boutons à droite pour attaquer"
+          ],
+          [
+            "Général",
+            "Esc pause · touches, sensations, son, affichage et langue dans les Réglages, au titre ou en pause"
+          ]
+        ]
+      },
+      "de": {
+        "title": "Gezeiten des Reiches",
+        "genre": "Action aus der Zeit der Drei Reiche",
+        "players": "1–2 Spieler",
+        "description": "Prügel-Action aus der Zeit der Drei Reiche, vom Aufstand der Gelben Turbane 184 bis zur Schlacht an den Roten Klippen 208. Wähle Guan Yu, Zhang Fei, Zhao Yun, Sun Shangxiang oder Zhuge Liang, schleudere, kontere und wirf deine Feinde und bahne dir deinen Weg über siebenundzwanzig Schlachtfelder. Auch zu zweit spielbar.",
+        "controls": [
+          [
+            "1P laufen",
+            "Pfeiltasten · zweimal in eine Richtung: rennen"
+          ],
+          [
+            "1P angreifen",
+            "Z leicht · X schwer · Hoch+X hochschlagen · C springen"
+          ],
+          [
+            "1P Kunst",
+            "V Kunst (je nach Richtung) · bei vollem Geist Hoch+V: Ultimativ"
+          ],
+          [
+            "1P Abwehr",
+            "Richtung+Space Rolle · nur Space blocken (im Moment des Treffers: Konter) · A Item"
+          ],
+          [
+            "2P",
+            "Ziffernblock 4 6 8 5 laufen · J K L Angriffe und Sprung · I Kunst · U Rolle · O Item"
+          ],
+          [
+            "Touch",
+            "Links ziehen zum Laufen · Tasten rechts zum Angreifen"
+          ],
+          [
+            "Allgemein",
+            "Esc Pause · Tasten, Gefühl, Ton, Bild und Sprache in den Einstellungen im Titel- und Pausenmenü"
+          ]
+        ]
+      },
+      "ru": {
+        "title": "Волны Поднебесной",
+        "genre": "Экшен эпохи Троецарствия",
+        "players": "1–2 игрока",
+        "description": "Боевик об эпохе Троецарствия: от восстания Жёлтых повязок 184 года до битвы у Красных Утёсов 208 года. Выбери Гуань Юя, Чжан Фэя, Чжао Юня, Сунь Шансян или Чжугэ Ляна, подбрасывай врагов, отвечай контрударами, швыряй их и пройди своей дорогой через двадцать семь полей битв. Можно сражаться вдвоём.",
+        "controls": [
+          [
+            "1P движение",
+            "Стрелки · дважды в одну сторону — бег"
+          ],
+          [
+            "1P атака",
+            "Z лёгкий · X тяжёлый · Вверх+X подбросить · C прыжок"
+          ],
+          [
+            "1P приём",
+            "V приём (зависит от направления) · при полном Духе Вверх+V — ульта"
+          ],
+          [
+            "1P защита",
+            "Направление+Space кувырок · только Space блок (в миг удара — контрудар) · A предмет"
+          ],
+          [
+            "2P",
+            "Цифры 4 6 8 5 движение · J K L удары и прыжок · I приём · U уклон · O предмет"
+          ],
+          [
+            "Сенсор",
+            "Веди слева, чтобы двигаться · кнопки справа для атаки"
+          ],
+          [
+            "Общее",
+            "Esc пауза · клавиши, отклик, звук, экран и язык — в настройках на титуле и в паузе"
+          ]
+        ]
+      }
+    }
   },
   {
     "number": 9,
