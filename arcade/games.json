@@ -1420,26 +1420,26 @@
     "number": 9,
     "id": "dodam",
     "title": "도담과 잃어버린 새벽",
-    "version": "0.3.0",
+    "version": "0.3.1",
     "genre": "액션 RPG",
     "players": "1인",
-    "url": "../dodam/?v=0.3.0",
-    "description": "해가 뜨지 않는 나라, 종지기 손주 도담이 몽당검 한 자루와 솜뭉치 친구를 데리고 새벽종을 찾아 나섭니다. 땅마다 숨은 가게와 이름을 잃은 이들의 이야기를 만나고, 방패와 여섯 술법으로 우두머리를 넘어 가세요.",
+    "url": "../dodam/?v=0.3.1",
+    "description": "하루가 멈춘 나라에서 종지기의 손주 도담이 짧은 검 한 자루를 들고 모험을 떠납니다. 숨은 가게를 찾아 장비를 갖추고, 여섯 가지 마법과 방패로 보스를 물리치고, 이름을 잃은 사람들을 도와주세요.",
     "controls": [
       [
         "이동",
-        "방향키 · 위 문 열기와 말 걸기 · 아래 방패"
+        "방향키 · 위: 문 열기, 말 걸기 · 아래: 방패"
       ],
       [
         "공격",
-        "Z 칼(이어 누르면 세 번) · 위+Z 올려베기 · 뛰어서 아래+Z 내리찍기"
+        "Z 공격(연속으로 누르면 3연속) · 위+Z 올려베기 · 공중에서 아래+Z 내리찍기"
       ],
       [
         "점프",
-        "X · 길게 누르면 높이 · 아래+X 발판 내려가기"
+        "X · 길게 누르면 높이 점프 · 아래+X 발판 아래로 내려가기"
       ],
       [
-        "술법",
+        "마법",
         "C 쓰기 · A 바꾸기"
       ],
       [
@@ -1448,11 +1448,11 @@
       ],
       [
         "터치",
-        "왼쪽을 끌어 이동 · 오른쪽 단추로 공격, 점프, 술법, 문 열기"
+        "왼쪽을 드래그해 이동 · 오른쪽 버튼으로 공격, 점프, 마법, 문 열기"
       ],
       [
         "공통",
-        "Esc 일시 정지 · 제목 화면과 일시 정지 메뉴의 설정에서 키, 감도, 소리, 화면, 언어 변경"
+        "Esc 일시 정지 · 메인 메뉴와 일시 정지 메뉴의 설정에서 키, 감도, 소리, 화면, 언어 변경"
       ]
     ],
     "cover": "../dodam/cover.png?v=0.1.0",
@@ -1472,47 +1472,47 @@
       "en": {
         "title": "Dodam and the Lost Dawn",
         "genre": "Action RPG",
-        "description": "In a land where the sun no longer rises, Dodam, a bell keeper's grandchild, sets out with a stub of a sword and a ball of fluff to find the Dawn Bell. Meet hidden shops and people who lost their names, and face each boss with a shield and six kinds of magic."
+        "description": "In a land where the day has stopped, Dodam, the bell keeper's grandchild, sets out on an adventure with one short sword. Find hidden shops and gear up, defeat bosses with six kinds of magic and a shield, and help people who have lost their names."
       },
       "ja": {
         "title": "ドダムと失われた夜明け",
         "genre": "アクションRPG",
-        "description": "日が昇らない国で、鐘守りの孫ドダムが、ちびた剣と綿毛の友だちを連れて夜明けの鐘を探しに出ます。隠れた店や名前をなくした人々に出会い、盾と六つの術でボスを越えていきましょう。"
+        "description": "一日が止まった国で、鐘守りの孫ドダムが短い剣を一本持って冒険に出ます。隠れた店を見つけて装備をそろえ、六つの魔法と盾でボスを倒し、名前をなくした人々を助けましょう。"
       },
       "zh-Hans": {
         "title": "安安与失落的黎明",
         "genre": "动作角色扮演",
-        "description": "在太阳不再升起的国度，守钟人的孙辈安安带着一把短剑和毛团朋友，出发寻找黎明钟。走访隐藏的店铺，遇见失去名字的人，用盾牌和六种法术战胜首领。"
+        "description": "在时间停在同一天的国度，守钟人的孙辈安安带着一把短剑踏上冒险。寻找隐藏的店铺，备齐装备，用六种魔法和盾牌击败首领，帮助失去名字的人们。"
       },
       "zh-Hant": {
         "title": "安安與失落的黎明",
         "genre": "動作角色扮演",
-        "description": "在太陽不再升起的國度，守鐘人的孫輩安安帶著一把短劍和毛團朋友，出發尋找黎明鐘。走訪隱藏的店鋪，遇見失去名字的人，用盾牌和六種法術戰勝首領。"
+        "description": "在時間停在同一天的國度，守鐘人的孫輩安安帶著一把短劍踏上冒險。尋找隱藏的店鋪，備齊裝備，用六種魔法和盾牌擊敗頭目，幫助失去名字的人們。"
       },
       "es": {
         "title": "Dodam y el alba perdida",
         "genre": "RPG de acción",
-        "description": "En una tierra donde ya no sale el sol, Dodam, de una familia de campaneros, parte con una espada mocha y una bolita de pelusa en busca de la Campana del Alba. Descubre tiendas ocultas y gente que perdió su nombre, y vence a los jefes con un escudo y seis magias."
+        "description": "En un país donde el día se ha detenido, Dodam, de una familia de campaneros, sale de aventura con una espada corta. Encuentra tiendas ocultas y consigue equipo, vence a los jefes con seis magias y un escudo, y ayuda a la gente que ha perdido su nombre."
       },
       "pt-BR": {
         "title": "Dodam e a aurora perdida",
         "genre": "RPG de ação",
-        "description": "Numa terra onde o sol não nasce mais, Dodam, de uma família de sineiros, parte com um toco de espada e uma bolinha de fiapo em busca do Sino da Aurora. Descubra lojas escondidas e pessoas que perderam o nome, e vença os chefes com um escudo e seis magias."
+        "description": "Em um país onde o dia parou, Dodam, de uma família de sineiros, parte em uma aventura com uma espada curta. Encontre lojas escondidas e consiga equipamentos, vença os chefes com seis magias e um escudo e ajude as pessoas que perderam o nome."
       },
       "fr": {
         "title": "Dodam et l’aube perdue",
         "genre": "RPG d’action",
-        "description": "Dans un pays où le soleil ne se lève plus, Dodam, d’une famille de sonneurs, part avec un bout d’épée et une petite pelote à la recherche de la Cloche de l’Aube. Trouvez des boutiques cachées, des gens qui ont perdu leur nom, et battez les boss avec un bouclier et six magies."
+        "description": "Dans un pays où le jour s’est arrêté, Dodam, d’une famille de sonneurs, part à l’aventure avec une épée courte. Trouvez les boutiques cachées pour vous équiper, battez les boss avec six magies et un bouclier, et aidez ceux qui ont perdu leur nom."
       },
       "de": {
         "title": "Dodam und der verlorene Morgen",
         "genre": "Action-RPG",
-        "description": "In einem Land, in dem die Sonne nicht mehr aufgeht, zieht Dodam, Enkelkind der Glöcknerin, mit einem Schwertstummel und einem Flauschball los, um die Morgenglocke zu finden. Entdecke versteckte Läden und Leute ohne Namen und besiege Bosse mit Schild und sechs Arten Magie."
+        "description": "In einem Land, in dem der Tag stehen geblieben ist, zieht Dodam, Enkelkind der Glöcknerin, mit einem kurzen Schwert ins Abenteuer. Finde versteckte Läden, rüste dich aus, besiege Bosse mit sechs Arten von Magie und deinem Schild und hilf Menschen, die ihren Namen verloren haben."
       },
       "ru": {
         "title": "Росток и потерянный рассвет",
-        "genre": "Ролевой боевик",
-        "description": "В стране, где больше не встаёт солнце, Росток из семьи звонарей отправляется с обломком меча и пушистым другом искать Колокол Рассвета. Находите тайные лавки и тех, кто потерял имя, и побеждайте боссов щитом и шестью видами магии."
+        "genre": "Экшен-RPG",
+        "description": "В стране, где остановился день, Росток из семьи звонарей отправляется в приключение с одним коротким мечом. Находите тайные лавки и снаряжение, побеждайте боссов щитом и шестью видами магии и помогайте тем, кто потерял своё имя."
       }
     }
   }

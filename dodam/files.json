@@ -12,65 +12,65 @@
   "commit": "d6f2c9a98f63fdfb5284e5061606086ea39cf303"
  },
  "game": {
-  "name": "game-d525b650fa.pck",
-  "size": 5741500,
-  "sha256": "d525b650fa5d2d3905fbeffdc84ef33999571b675a3fdc3817830da619ea9cc7",
-  "commit": "7255ca2ec9e1f6bc7f27ab5c236ecd9a7c255296"
+  "name": "game-7c828027cf.pck",
+  "size": 6127472,
+  "sha256": "7c828027cfc1bcf069fa053f6b5670fb31dd8530428dc46c83678f2467870ecf",
+  "commit": "b00e979812188151572cbc18515a6fa9ce078c7f"
  },
  "packs": {
   "lang_de": {
-   "name": "lang_de-fce2934e17.pck",
-   "size": 220144,
-   "sha256": "fce2934e173c6637e59cb1daef4c65216b16f1a77ed859fade84ec4d0112fd74",
-   "commit": "7255ca2ec9e1f6bc7f27ab5c236ecd9a7c255296"
+   "name": "lang_de-ab4c05dbc3.pck",
+   "size": 220784,
+   "sha256": "ab4c05dbc3547c7bf90458998d0236c20e150fdaf70d067c4303ef30e22efad7",
+   "commit": "b00e979812188151572cbc18515a6fa9ce078c7f"
   },
   "lang_en": {
-   "name": "lang_en-0206a2e15d.pck",
-   "size": 214640,
-   "sha256": "0206a2e15ddd631e0f44c375d8fbd9db41c09e0c276e5177957cbcf25c46de7b",
-   "commit": "7255ca2ec9e1f6bc7f27ab5c236ecd9a7c255296"
+   "name": "lang_en-fb157cc08d.pck",
+   "size": 214864,
+   "sha256": "fb157cc08d57352559eebae4d07f87ccbe78c33805e5cebcf454fc459cbbc56a",
+   "commit": "b00e979812188151572cbc18515a6fa9ce078c7f"
   },
   "lang_es": {
-   "name": "lang_es-6b87c83ee5.pck",
-   "size": 215536,
-   "sha256": "6b87c83ee53838ce7cc51b1fb9197923bf44502defbc671c4f605d340224fcc0",
-   "commit": "7255ca2ec9e1f6bc7f27ab5c236ecd9a7c255296"
+   "name": "lang_es-29a3d41a0d.pck",
+   "size": 216528,
+   "sha256": "29a3d41a0d203d056509343d95588d98afdfa2f6fa4bd110ae6129690f236ef2",
+   "commit": "b00e979812188151572cbc18515a6fa9ce078c7f"
   },
   "lang_fr": {
-   "name": "lang_fr-71c35b34dc.pck",
-   "size": 225072,
-   "sha256": "71c35b34dc3d434e62c7dcb0f87ee0bfda8d36bc5c05720fbc9ab9745773a87b",
-   "commit": "7255ca2ec9e1f6bc7f27ab5c236ecd9a7c255296"
+   "name": "lang_fr-3474c2d8b1.pck",
+   "size": 226416,
+   "sha256": "3474c2d8b11d5992faa00dc3dbe0ca8b309fd914881b390edbc2b373cceb26ba",
+   "commit": "b00e979812188151572cbc18515a6fa9ce078c7f"
   },
   "lang_ja": {
-   "name": "lang_ja-f296e7dff5.pck",
-   "size": 318312,
-   "sha256": "f296e7dff52a5f37c90d0ec059215bc4dac7f9c1d2843c4cb9d86f1bdc1c94c7",
-   "commit": "7255ca2ec9e1f6bc7f27ab5c236ecd9a7c255296"
+   "name": "lang_ja-54852c9438.pck",
+   "size": 320872,
+   "sha256": "54852c9438a3322ad90a046156d0245b38514380d1e5315b035005266af7b901",
+   "commit": "b00e979812188151572cbc18515a6fa9ce078c7f"
   },
   "lang_pt-BR": {
-   "name": "lang_pt-BR-80baf3b255.pck",
-   "size": 212596,
-   "sha256": "80baf3b255e3ede24cc05ca075a856df4106c513ff3e8e3741f88a2c69f9e68f",
-   "commit": "7255ca2ec9e1f6bc7f27ab5c236ecd9a7c255296"
+   "name": "lang_pt-BR-911f85e1ae.pck",
+   "size": 213620,
+   "sha256": "911f85e1aebc78d96fa23ea10dc5ca9e6c548fcc80d7e3a37dc2a8284b36c047",
+   "commit": "b00e979812188151572cbc18515a6fa9ce078c7f"
   },
   "lang_ru": {
-   "name": "lang_ru-999caf08dc.pck",
-   "size": 264816,
-   "sha256": "999caf08dc31a8a8e656e647c23d0ed651d69f46d54d59ef098eefd2faedc8ce",
-   "commit": "7255ca2ec9e1f6bc7f27ab5c236ecd9a7c255296"
+   "name": "lang_ru-084c219450.pck",
+   "size": 266224,
+   "sha256": "084c2194504c192b72c8bbbe438808f8e8973ed817c3ffd3b290c755734cac97",
+   "commit": "b00e979812188151572cbc18515a6fa9ce078c7f"
   },
   "lang_zh-Hans": {
-   "name": "lang_zh-Hans-a3d5089ef7.pck",
-   "size": 317652,
-   "sha256": "a3d5089ef79f9c51cdbbc66611465035a1475d0421eeda285ee57d591ca12206",
-   "commit": "7255ca2ec9e1f6bc7f27ab5c236ecd9a7c255296"
+   "name": "lang_zh-Hans-463e9b011a.pck",
+   "size": 319444,
+   "sha256": "463e9b011affdfd37cb9b746ba5a7b5d8e1357fb111f6d9d454566579c37e56d",
+   "commit": "b00e979812188151572cbc18515a6fa9ce078c7f"
   },
   "lang_zh-Hant": {
-   "name": "lang_zh-Hant-a8fe74f4ea.pck",
-   "size": 324820,
-   "sha256": "a8fe74f4ea8989dc05a183ea81dea6e24e0df4b5ef9e4f41b9eee9e770e385f5",
-   "commit": "7255ca2ec9e1f6bc7f27ab5c236ecd9a7c255296"
+   "name": "lang_zh-Hant-7d6c5a7a58.pck",
+   "size": 326964,
+   "sha256": "7d6c5a7a5881dc5fb62913bdeb1c0d918e7f6180580f87791c915150b73cafcb",
+   "commit": "b00e979812188151572cbc18515a6fa9ce078c7f"
   },
   "music": {
    "name": "music-48b679265c.pck",
