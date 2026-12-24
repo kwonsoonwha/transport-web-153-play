@@ -12,10 +12,10 @@
   "commit": "dc86ce2ff25ee8abba26daf459a00dd339e6b18e"
  },
  "game": {
-  "name": "game-3c580691d2.pck",
-  "size": 5177684,
-  "sha256": "3c580691d2258ccc368ba37376a949e87d4c68dc07c713e6ac1feab57fd4295f",
-  "commit": "0ad5b29feb05e67a873c81f0d71902585bdf6019"
+  "name": "game-2bcf7fcd7b.pck",
+  "size": 5309988,
+  "sha256": "2bcf7fcd7bdcc43fc802b4436112503e94e914b70546c5f23ed9ad9a09594aa2",
+  "commit": "0a00c0f4ac9b821c968fc0717407fc1070e40039"
  },
  "packs": {
   "hero_zhangfei": {
@@ -37,34 +37,34 @@
    "commit": "1d7c744b22e957a2f2f2768debb6c716d443db25"
   },
   "region_changban": {
-   "name": "region_changban-9682b76cf2.pck",
-   "size": 2669776,
-   "sha256": "9682b76cf243751be5f00fb30d65e65c63b84e67d4db8a3f5a468e426aeaa2d8",
-   "commit": "c7e94786721fca7991bfd5a62f054aabcbf8a5e1"
+   "name": "region_changban-06c3d2020d.pck",
+   "size": 2686456,
+   "sha256": "06c3d2020d3b25ef7db95be8159fa9e49ce71aeb5b9fc92d40e4c0e58b7ec891",
+   "commit": "0a00c0f4ac9b821c968fc0717407fc1070e40039"
   },
   "region_chibi": {
-   "name": "region_chibi-3bac8bf968.pck",
-   "size": 3181176,
-   "sha256": "3bac8bf9682fcf652bc06bdbe7a935648f586fa049fca1e92c2dce35f9ba0960",
-   "commit": "cd3ced4f69dcd6a7fb324fc4fc64a225befc3ebf"
+   "name": "region_chibi-92e4fea05c.pck",
+   "size": 3461424,
+   "sha256": "92e4fea05c939da467b0bab73f6e7d922dd4d584882b9ed886aa4c5ce3ca1ed0",
+   "commit": "0a00c0f4ac9b821c968fc0717407fc1070e40039"
   },
   "region_guandu": {
-   "name": "region_guandu-7d022561fa.pck",
-   "size": 1037632,
-   "sha256": "7d022561fa8f3e696250b805a7b34cdae01b25496b61d35877c607c565c19753",
-   "commit": "6f9bd2655e5337a3ee7228df54273cfd1a35e600"
+   "name": "region_guandu-ff66170509.pck",
+   "size": 1048044,
+   "sha256": "ff661705092934c511b9b5443727786193f083d051750d09859b7cec133a8cf5",
+   "commit": "0a00c0f4ac9b821c968fc0717407fc1070e40039"
   },
   "region_huangjin": {
-   "name": "region_huangjin-f582404743.pck",
-   "size": 1541940,
-   "sha256": "f582404743abdd723f74d9d04e2a2cbde2d3ba85582594c89a91cb9006a06a63",
-   "commit": "cd3ced4f69dcd6a7fb324fc4fc64a225befc3ebf"
+   "name": "region_huangjin-ad25e87898.pck",
+   "size": 1880700,
+   "sha256": "ad25e87898e32bdb5e6911cb47974fe73671e7adf29bd2af21f74acf5bdb801e",
+   "commit": "0a00c0f4ac9b821c968fc0717407fc1070e40039"
   },
   "region_luoyang": {
-   "name": "region_luoyang-a4a870fc05.pck",
-   "size": 2113208,
-   "sha256": "a4a870fc05d8459962e951b37fa150048128c509c2fae60efe53655982c2d92e",
-   "commit": "c7e94786721fca7991bfd5a62f054aabcbf8a5e1"
+   "name": "region_luoyang-0e9701aabb.pck",
+   "size": 2301384,
+   "sha256": "0e9701aabb3fe0537ae6c690534c02f8084309f8c09ddc6a7cc1b13185aa0c16",
+   "commit": "0a00c0f4ac9b821c968fc0717407fc1070e40039"
   }
  }
 }
