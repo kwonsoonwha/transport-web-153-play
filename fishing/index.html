@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#081b21"><title>여울낚시 · Yeoul Fishing</title>
+<meta name="description" content="찌와 초릿대를 지켜보며 여덟 가지 물고기를 낚는 저수지 낚시. 시작 메뉴와 일시 정지 메뉴의 설정에서 키, 감도, 소리, 화면, 언어를 바꿀 수 있습니다.">
+<link rel="icon" href="icon.png">
+
+<style>html,body{margin:0;height:100%;background:#081b21;overflow:hidden;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+canvas{display:block;outline:none}#load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(circle at 50% 38%,#1d5560,#081b21 72%);color:#f6ead2;font:600 16px system-ui,sans-serif;text-align:center;transition:opacity .4s}
+#load img{width:112px;image-rendering:auto}#bar{width:min(280px,70vw);height:8px;border-radius:4px;background:#12333a;overflow:hidden}#bar i{display:block;height:100%;width:0;background:#efc57e}#say{padding:0 20px;max-width:520px;line-height:1.5}
+#load button{display:none;font:inherit;color:#fff3cf;background:#8a5a12;border:2px solid #efc57e;border-radius:8px;padding:10px 26px}</style></head>
+<body><canvas id="canvas" tabindex="0"></canvas>
+<div id="load"><img src="icon.png" alt=""><div id="bar"><i></i></div><div id="say"></div><button id="again"></button></div>
+<script src="engine-ff9a6dd128/index.js"></script>
+<script>
+(()=>{const T={ko:['불러오는 중','게임을 열지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.','이 브라우저에서는 그림을 그릴 수 없습니다(WebGL 2 필요). 최신 크롬, 엣지, 사파리로 열어 주세요.','다시 열기'],
+en:['Loading','The game could not be opened. Check your connection and try again.','This browser cannot draw the game (WebGL 2 is needed). Please use a recent Chrome, Edge or Safari.','Try again'],
+ja:['読み込み中','ゲームを開けませんでした。接続を確認してもう一度お試しください。','このブラウザでは表示できません(WebGL 2が必要)。最新のChrome、Edge、Safariをお使いください。','もう一度'],
+'zh-Hans':['加载中','无法打开游戏。请检查网络后重试。','此浏览器无法显示游戏(需要 WebGL 2)。请使用最新版 Chrome、Edge 或 Safari。','重试'],
+'zh-Hant':['載入中','無法開啟遊戲。請檢查網路後重試。','此瀏覽器無法顯示遊戲(需要 WebGL 2)。請使用最新版 Chrome、Edge 或 Safari。','重試'],
+es:['Cargando','No se pudo abrir el juego. Revisa la conexión e inténtalo de nuevo.','Este navegador no puede mostrar el juego (requiere WebGL 2). Usa Chrome, Edge o Safari recientes.','Reintentar'],
+pt:['Carregando','Não foi possível abrir o jogo. Verifique a conexão e tente de novo.','Este navegador não consegue mostrar o jogo (requer WebGL 2). Use Chrome, Edge ou Safari recentes.','Tentar de novo'],
+fr:['Chargement','Impossible d’ouvrir le jeu. Vérifiez la connexion et réessayez.','Ce navigateur ne peut pas afficher le jeu (WebGL 2 requis). Utilisez Chrome, Edge ou Safari récents.','Réessayer'],
+de:['Wird geladen','Das Spiel konnte nicht geöffnet werden. Prüfe die Verbindung und versuche es erneut.','Dieser Browser kann das Spiel nicht anzeigen (WebGL 2 nötig). Bitte Chrome, Edge oder Safari aktuell nutzen.','Erneut'],
+ru:['Загрузка','Не удалось открыть игру. Проверьте соединение и попробуйте снова.','Этот браузер не может показать игру (нужен WebGL 2). Откройте в новом Chrome, Edge или Safari.','Ещё раз']};
+let l='';try{l=JSON.parse(localStorage.getItem('fishing:save')||'{}').lang||''}catch(e){}
+const n=(l||navigator.language||'en').toLowerCase(),t=T[n.startsWith('zh')?(/hant|tw|hk|mo/.test(n)?'zh-Hant':'zh-Hans'):n.split('-')[0]]||T.en;
+const $=i=>document.getElementById(i),say=s=>$('say').textContent=s,bar=document.querySelector('#bar i');say(t[0]);
+const stop=s=>{say(s);$('bar').style.display='none';$('again').textContent=t[3];$('again').style.display='block'};$('again').onclick=()=>location.reload();
+const gl=document.createElement('canvas').getContext('webgl2');if(!gl)return stop(t[2]);gl.getExtension('WEBGL_lose_context')?.loseContext();
+$('canvas').addEventListener('contextmenu',e=>e.preventDefault());$('canvas').addEventListener('webglcontextlost',()=>{$('load').style.display='flex';$('load').style.opacity=1;stop(t[1])});
+const engine=new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"engine-ff9a6dd128/index","mainPack":"game-c48f6e13bf.pck","experimentalVK":false,"fileSizes":{"game-c48f6e13bf.pck":10266964,"engine-ff9a6dd128/index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4});engine.startGame({onProgress:(a,b)=>{const k=b?a/b:0;bar.style.width=k*100+'%';say(t[0]+(b?' '+Math.round(k*100)+'%':''))}}).then(()=>{$('load').style.opacity=0;setTimeout(()=>$('load').style.display='none',420);$('canvas').focus()}).catch(e=>{console.error(e);stop(t[1])});
+})()</script></body></html>

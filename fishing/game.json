@@ -1,0 +1,303 @@
+{
+ "title": "여울낚시",
+ "version": "3.0.0",
+ "genre": "낚시",
+ "players": "1인",
+ "description": "네 자리와 낮밤, 채비를 골라 여덟 가지 물고기를 낚으세요. 찌와 초릿대를 지켜보다가 순간에 챔질하고, 장력을 지키며 끌어옵니다. 낚시 대회 세 개, 과제 24개, 자리마다 숨은 대물이 기다립니다.",
+ "cover": "../fishing/cover.webp?v=3.0.0",
+ "controls": [
+  [
+   "던지기",
+   "스페이스 또는 클릭 · 릴은 길게 눌러 거리 조절 · 방향키로 던질 곳"
+  ],
+  [
+   "챔질과 감기",
+   "스페이스 · 누르면 당기고 놓으면 줄을 풉니다"
+  ],
+  [
+   "뜰채와 회수",
+   "X 뜰채 · C 회수 · Tab 채비 · B 도감"
+  ],
+  [
+   "터치",
+   "물을 눌러 던지고 아래 큰 단추로 챔질과 감기"
+  ],
+  [
+   "설정",
+   "첫 화면과 일시 정지(Esc) 메뉴의 설정에서 키, 감도, 소리, 화면, 언어 변경"
+  ]
+ ],
+ "settings": {
+  "keys": true,
+  "sensitivity": true,
+  "sound": true,
+  "display": true,
+  "restore": true
+ },
+ "languages": [
+  "ko",
+  "en",
+  "ja",
+  "zh-Hans",
+  "zh-Hant",
+  "es",
+  "pt-BR",
+  "fr",
+  "de",
+  "ru"
+ ],
+ "i18n": {
+  "en": {
+   "title": "Yeoul Fishing",
+   "genre": "Fishing",
+   "players": "1 player",
+   "description": "Pick from four spots, day or night, and your tackle to catch eight kinds of fish. Watch the float or rod tip, strike at the right moment and mind the tension as you bring it in. Three fishing cups, 24 goals and a hidden giant at every spot await.",
+   "controls": [
+    [
+     "Cast",
+     "Space or click · hold for distance with the reel · arrow keys to aim"
+    ],
+    [
+     "Strike and reel",
+     "Space · hold to pull, let go to give line"
+    ],
+    [
+     "Net and more",
+     "X net · C reel in · Tab tackle · B fish book"
+    ],
+    [
+     "Touch",
+     "Tap the water to cast, big button to strike and reel"
+    ],
+    [
+     "Settings",
+     "Keys, feel, sound, display and language under Settings on the title and pause (Esc) menus"
+    ]
+   ]
+  },
+  "ja": {
+   "title": "ヨウル釣り",
+   "genre": "釣り",
+   "players": "1人",
+   "description": "四つの釣り場、昼と夜、仕掛けを選んで8種類の魚を釣りましょう。ウキや竿先を見つめて一瞬で合わせ、テンションを保ちながら寄せます。三つの釣り大会、24の課題、釣り場ごとに潜む大物が待っています。",
+   "controls": [
+    [
+     "投げる",
+     "スペースまたはクリック · リールは長押しで距離調節 · 方向キーで狙い"
+    ],
+    [
+     "合わせと巻き",
+     "スペース · 押すと引き、離すと糸を出す"
+    ],
+    [
+     "タモと回収",
+     "X タモ網 · C 回収 · Tab 仕掛け · B 図鑑"
+    ],
+    [
+     "タッチ",
+     "水面を押して投げ、下の大きなボタンで合わせと巻き"
+    ],
+    [
+     "設定",
+     "タイトルと一時停止（Esc）の設定でキー、感度、音、画面、言語を変更"
+    ]
+   ]
+  },
+  "zh-Hans": {
+   "title": "滩边垂钓",
+   "genre": "钓鱼",
+   "players": "1人",
+   "description": "从四个钓点、白天黑夜和钓具中选择，钓起八种鱼。盯住浮漂或竿梢，在关键一刻扬竿，控制张力把鱼拉近。三场钓鱼大赛、24 个目标，还有藏在每个钓点的巨物等着你。",
+   "controls": [
+    [
+     "抛竿",
+     "空格或点击 · 海竿长按调节距离 · 方向键瞄准"
+    ],
+    [
+     "扬竿与收线",
+     "空格 · 按住拉，松开放线"
+    ],
+    [
+     "抄网与收回",
+     "X 抄网 · C 收回 · Tab 钓具 · B 图鉴"
+    ],
+    [
+     "触屏",
+     "点水面抛竿，下方大按钮扬竿和收线"
+    ],
+    [
+     "设置",
+     "在标题和暂停（Esc）菜单的设置中更改按键、手感、声音、画面和语言"
+    ]
+   ]
+  },
+  "zh-Hant": {
+   "title": "灘邊垂釣",
+   "genre": "釣魚",
+   "players": "1人",
+   "description": "從四個釣點、白天黑夜和釣具中選擇，釣起八種魚。盯住浮標或竿梢，在關鍵一刻揚竿，控制張力把魚拉近。三場釣魚大賽、24 個目標，還有藏在每個釣點的巨物等著你。",
+   "controls": [
+    [
+     "拋竿",
+     "空白鍵或點擊 · 海竿長按調節距離 · 方向鍵瞄準"
+    ],
+    [
+     "揚竿與收線",
+     "空白鍵 · 按住拉，放開放線"
+    ],
+    [
+     "抄網與收回",
+     "X 抄網 · C 收回 · Tab 釣具 · B 圖鑑"
+    ],
+    [
+     "觸控",
+     "點水面拋竿，下方大按鈕揚竿和收線"
+    ],
+    [
+     "設定",
+     "在標題與暫停（Esc）選單的設定中變更按鍵、手感、聲音、畫面和語言"
+    ]
+   ]
+  },
+  "es": {
+   "title": "Pesca en Yeoul",
+   "genre": "Pesca",
+   "players": "1 jugador",
+   "description": "Elige entre cuatro lugares, día o noche y tu aparejo para pescar ocho especies. Vigila el flotador o la puntera, clava en el momento justo y cuida la tensión al recoger. Te esperan tres copas, 24 metas y un gigante oculto en cada lugar.",
+   "controls": [
+    [
+     "Lanzar",
+     "Espacio o clic · con carrete, mantén para la distancia · flechas para apuntar"
+    ],
+    [
+     "Clavar y recoger",
+     "Espacio · mantén para tirar, suelta para dar hilo"
+    ],
+    [
+     "Salabre y más",
+     "X salabre · C recoger · Tab aparejo · B libro"
+    ],
+    [
+     "Táctil",
+     "Toca el agua para lanzar y el botón grande para clavar y recoger"
+    ],
+    [
+     "Ajustes",
+     "Teclas, sensibilidad, sonido, pantalla e idioma en Ajustes, desde el título o la pausa (Esc)"
+    ]
+   ]
+  },
+  "pt-BR": {
+   "title": "Pesca em Yeoul",
+   "genre": "Pesca",
+   "players": "1 jogador",
+   "description": "Escolha entre quatro locais, dia ou noite e seu equipamento para pescar oito espécies. Observe a boia ou a ponta da vara, fisgue na hora certa e cuide da tensão ao recolher. Três copas, 24 metas e um gigante escondido em cada local esperam por você.",
+   "controls": [
+    [
+     "Lançar",
+     "Espaço ou clique · com molinete, segure para a distância · setas para mirar"
+    ],
+    [
+     "Fisgar e recolher",
+     "Espaço · segure para puxar, solte para dar linha"
+    ],
+    [
+     "Puçá e mais",
+     "X puçá · C recolher · Tab equipamento · B livro"
+    ],
+    [
+     "Toque",
+     "Toque na água para lançar e no botão grande para fisgar e recolher"
+    ],
+    [
+     "Configurações",
+     "Teclas, sensibilidade, som, tela e idioma nas Configurações, no título ou na pausa (Esc)"
+    ]
+   ]
+  },
+  "fr": {
+   "title": "Pêche à Yeoul",
+   "genre": "Pêche",
+   "players": "1 joueur",
+   "description": "Choisissez parmi quatre postes, le jour ou la nuit et votre matériel pour attraper huit espèces. Surveillez le flotteur ou le scion, ferrez au bon moment et gérez la tension en ramenant. Trois concours, 24 objectifs et un géant caché à chaque poste vous attendent.",
+   "controls": [
+    [
+     "Lancer",
+     "Espace ou clic · au moulinet, maintenir pour la distance · flèches pour viser"
+    ],
+    [
+     "Ferrer et mouliner",
+     "Espace · maintenir pour tirer, relâcher pour rendre du fil"
+    ],
+    [
+     "Épuisette, etc.",
+     "X épuisette · C ramener · Tab matériel · B carnet"
+    ],
+    [
+     "Tactile",
+     "Touchez l’eau pour lancer, le grand bouton pour ferrer et mouliner"
+    ],
+    [
+     "Réglages",
+     "Touches, sensibilité, son, affichage et langue dans les Réglages, au titre ou en pause (Esc)"
+    ]
+   ]
+  },
+  "de": {
+   "title": "Angeln am Yeoul",
+   "genre": "Angeln",
+   "players": "1 Spieler",
+   "description": "Wähle aus vier Plätzen, Tag oder Nacht und dein Gerät, um acht Fischarten zu fangen. Beobachte Pose oder Rutenspitze, schlage im richtigen Moment an und achte beim Einholen auf die Spannung. Drei Pokale, 24 Ziele und ein versteckter Riese an jedem Platz warten.",
+   "controls": [
+    [
+     "Werfen",
+     "Leertaste oder Klick · mit Rolle für Weite halten · Pfeiltasten zielen"
+    ],
+    [
+     "Anschlag und Kurbeln",
+     "Leertaste · halten zieht, loslassen gibt Schnur"
+    ],
+    [
+     "Kescher und mehr",
+     "X Kescher · C einholen · Tab Gerät · B Fischbuch"
+    ],
+    [
+     "Touch",
+     "Aufs Wasser tippen zum Werfen, große Taste für Anschlag und Kurbeln"
+    ],
+    [
+     "Einstellungen",
+     "Tasten, Empfindlichkeit, Ton, Anzeige und Sprache in den Einstellungen im Titel- und Pausenmenü (Esc)"
+    ]
+   ]
+  },
+  "ru": {
+   "title": "Рыбалка на Ёуль",
+   "genre": "Рыбалка",
+   "players": "1 игрок",
+   "description": "Выбирай из четырёх мест, дня или ночи и снастей, чтобы поймать восемь видов рыб. Следи за поплавком или кончиком удилища, подсекай вовремя и береги натяжение. Тебя ждут три кубка, 24 цели и гигант, скрытый на каждом месте.",
+   "controls": [
+    [
+     "Заброс",
+     "Пробел или клик · с катушкой удерживай для дальности · стрелки — прицел"
+    ],
+    [
+     "Подсечка и катушка",
+     "Пробел · держи, чтобы тянуть, отпусти, чтобы дать леску"
+    ],
+    [
+     "Подсак и прочее",
+     "X подсак · C смотать · Tab снасти · B альбом"
+    ],
+    [
+     "Сенсор",
+     "Коснись воды для заброса, большая кнопка — подсечка и катушка"
+    ],
+    [
+     "Настройки",
+     "Клавиши, чувствительность, звук, экран и язык — в настройках на титуле и в паузе (Esc)"
+    ]
+   ]
+  }
+ }
+}
