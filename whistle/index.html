@@ -24,6 +24,19 @@ w('disable',function(o,a){o.apply(this,a);if(a[0]===S)at(this).sc=false});
 w('getParameter',function(o,a){const s=at(this);
 if(a[0]===B&&s.fb!==undefined)return s.fb;if(a[0]===S&&s.sc!==undefined)return s.sc;
 const r=o.apply(this,a);if(a[0]===B)s.fb=r;if(a[0]===S)s.sc=!!r;return r})})()</script>
+<script>
+/* The server gives each file only a small share of the line, so the engine and the game come in pieces (gzip) at the same time and
+   are joined here. work/whistle-release/tools/pack.cjs fills in the list; without it, or if a piece cannot be fetched, the page opens again with the whole files. */
+(()=>{const list={"engine-ff9a6dd128/index.wasm":{"dir":"engine-ff9a6dd128/parts","parts":[1068912,1068912,1068912,1068912,1068912,1068912,1068912,1068912,1068911]},"game-7f0e39c786.pck":{"dir":"game-7f0e39c786-parts","parts":[1006178,1006178,1006178,1006178,1006178,1006173]}};const F=window.fetch.bind(window),st=window.lwGot={n:0,all:0,on:false},jobs={};
+if(!window.DecompressionStream||!Object.keys(list).length||/[?&]whole=1/.test(location.search))return;
+const nap=t=>new Promise(r=>setTimeout(r,t));
+const get=async(u,size,k=0)=>{let n=0;try{const r=await F(u);if(!r.ok)throw new Error(u+' '+r.status);
+const out=new Uint8Array(size),rd=r.body.getReader();for(;;){const {done,value}=await rd.read();if(done)break;out.set(value,n);n+=value.length;st.n+=value.length}
+if(n!==size)throw new Error(u+' is short');return out}catch(e){st.n-=n;if(k>=5)throw e;await nap(400*2**k);return get(u,size,k+1)}};
+for(const f in list){st.on=true;jobs[f]=list[f].parts.map((s,i)=>{st.all+=s;const p=get(list[f].dir+'/'+i+'.bin',s);p.catch(()=>{});return p})}
+window.fetch=(u,o)=>{const f=typeof u==='string'?u:'',j=jobs[f];if(!j)return F(u,o);delete jobs[f];let i=0;
+const body=new ReadableStream({async pull(c){if(i>=j.length)return c.close();try{const b=await j[i];j[i++]=null;c.enqueue(b)}catch(e){console.error(e);location.replace(location.pathname+'?whole=1')/* the engine cannot recover from a broken stream */}}});
+return Promise.resolve(new Response(body.pipeThrough(new DecompressionStream('gzip')),{headers:{'content-type':f.endsWith('.wasm')?'application/wasm':'application/octet-stream'}}))}})()</script>
 <script src="engine-ff9a6dd128/index.js"></script>
 <script>
 (()=>{const T={ko:['불러오는 중','게임을 열지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.','이 브라우저에서는 그림을 그릴 수 없습니다(WebGL 2 필요). 최신 크롬, 엣지, 사파리로 열어 주세요.','다시 열기'],
@@ -44,5 +57,5 @@ const gl=document.createElement('canvas').getContext('webgl2');if(!gl)return sto
 $('canvas').addEventListener('contextmenu',e=>e.preventDefault());$('canvas').addEventListener('webglcontextlost',()=>{$('load').style.display='flex';$('load').style.opacity=1;stop(t[1])});
 let opened=0;const open=()=>{if(opened)return;opened=1;$('load').style.opacity=0;setTimeout(()=>$('load').style.display='none',420);$('canvas').focus()};
 window.lwReady=k=>{const p=Math.min(1,.7+k*.3);bar.style.width=p*100+'%';say(t[0]+' '+Math.round(p*100)+'%');if(k>=1)open()};
-const engine=new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"engine-ff9a6dd128/index","mainPack":"game-7f0e39c786.pck","experimentalVK":false,"fileSizes":{"game-7f0e39c786.pck":6367316,"engine-ff9a6dd128/index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4});engine.startGame({onProgress:(a,b)=>{const k=b?a/b*.7:0;bar.style.width=k*100+'%';say(t[0]+(b?' '+Math.round(k*100)+'%':''))}}).then(()=>{/* a covered tab draws nothing: count only seconds with pictures and without progress */let f=0,idle=0;const tick=()=>{f++;if(!opened)requestAnimationFrame(tick)};tick();const iv=setInterval(()=>{if(opened)return clearInterval(iv);if(f)idle++;f=0;if(idle>=30)open()},1000);const was=window.lwReady;window.lwReady=k=>{idle=0;was(k)}}).catch(e=>{console.error(e);stop(t[1])});
+const engine=new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"engine-ff9a6dd128/index","mainPack":"game-7f0e39c786.pck","experimentalVK":false,"fileSizes":{"game-7f0e39c786.pck":6367316,"engine-ff9a6dd128/index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4});engine.startGame({onProgress:(a,b)=>{const q=window.lwGot;if(q&&q.on){a=q.n;b=q.all}const k=b?a/b*.7:0;bar.style.width=k*100+'%';say(t[0]+(b?' '+Math.round(k*100)+'%':''))}}).then(()=>{/* a covered tab draws nothing: count only seconds with pictures and without progress */let f=0,idle=0;const tick=()=>{f++;if(!opened)requestAnimationFrame(tick)};tick();const iv=setInterval(()=>{if(opened)return clearInterval(iv);if(f)idle++;f=0;if(idle>=30)open()},1000);const was=window.lwReady;window.lwReady=k=>{idle=0;was(k)}}).catch(e=>{console.error(e);stop(t[1])});
 })()</script></body></html>
