@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
+<title>도담과 잃어버린 새벽</title>
+<!-- page.cjs 가 골뱅이 두 개로 묶은 자리를 채워 index.html 로 만든다. 큰 파일의 주소·크기·SHA-256과 열 언어의 글(text.json)이 여기에 들어간다. -->
+<style>
+html,body,#canvas{margin:0;padding:0;border:0}
+body{color:#fff3dc;background:#0b0a18;overflow:hidden;touch-action:none;font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR","Yu Gothic UI","Hiragino Sans","Microsoft YaHei","PingFang SC","Noto Sans CJK SC",system-ui,sans-serif}
+#canvas{display:block}#canvas:focus{outline:none}
+/* --p 는 0(한밤)에서 1(새벽)까지. 받은 만큼 하늘이 밝아지고 해가 오른다 */
+#boot{--p:0;position:fixed;inset:0;z-index:2;overflow:hidden;background:linear-gradient(#15112e,#3b3270 62%,#54407c);transition:opacity .4s}
+#dawn{position:absolute;inset:0;background:linear-gradient(#4b61b8,#c98aa6 55%,#ffc58a);opacity:var(--p);transition:opacity .6s}
+#sun{position:absolute;left:72%;bottom:calc(6% + 24% * var(--p));width:min(22vw,150px);aspect-ratio:1;margin-left:-60px;border-radius:50%;background:radial-gradient(#fff6d0 0 45%,#ffd166 46% 60%,#ffd16600 72%);opacity:calc(.15 + .85 * var(--p));transition:bottom .6s,opacity .6s}
+#boot svg.land{position:absolute;left:0;right:0;bottom:0;width:100%;height:34%}
+#inner{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:clamp(10px,3.2vh,28px);padding:34px 20px 18px;box-sizing:border-box;overflow:auto}
+#boot.out{opacity:0;pointer-events:none}
+h1{margin:0;max-width:94vw;text-align:center;font-size:clamp(26px,6.4vw,58px);line-height:1.2;font-weight:800;color:#ffd166;text-shadow:0 3px 0 #2a1840,0 0 26px #0b0a1899;word-break:keep-all;overflow-wrap:anywhere}
+#panel{width:min(88vw,540px);box-sizing:border-box;padding:16px 18px;background:#1b1535e0;border:1px solid #9a83c4;border-radius:6px}
+#bar{height:12px;border-radius:6px;background:#0f0c20;overflow:hidden}
+#fill{height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#9a83c4,#ff9d7a 55%,#ffd166)}
+#say{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 12px;margin-top:8px;font-size:14px;font-variant-numeric:tabular-nums}#say span:last-child{color:#c0b3d8}
+#fail{display:none;text-align:center;font-size:15px;line-height:1.6}#fail small{display:block;color:#c0b3d8;font-size:12px}
+#fail button{margin-top:10px;padding:11px 26px;font:700 16px/1.2 inherit;font-family:inherit;color:#fff3dc;background:#8a4a3a;border:1px solid #ffd166;border-radius:4px;cursor:pointer}
+#fail button:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+#boot.bad #fail{display:block}#boot.bad #bar,#boot.bad #say{display:none}
+#keys{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:14px 0 0;font-size:13px;line-height:1.45;color:#e2d8f0}
+#keys dt{text-align:right;color:#86e0b4}#keys dd{margin:0}
+#keys .touch{display:none}@media (pointer:coarse){#keys .key{display:none}#keys .touch{display:block}}
+#lobby{position:fixed;z-index:3;left:50%;top:0;transform:translateX(-50%);padding:5px 14px;font-weight:600;font-size:12px;color:#e2d8f0;background:#1b1535cc;text-decoration:none;border-radius:0 0 8px 8px;opacity:.22}
+#lobby:hover,#lobby:focus,#lobby.on,#lobby.sure{opacity:1}#lobby.away,#lobby.hold{display:none}
+#pad{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;display:none}
+#turn{display:none;position:fixed;z-index:1;left:50%;top:calc(50% + 28.2vw + 26px);transform:translateX(-50%);max-width:92vw;padding:13px 22px;font:700 15px/1.3 inherit;font-family:inherit;color:#fff3dc;background:#231b3c;border:1px solid #9a83c4;border-radius:4px}
+@media (orientation:portrait) and (any-pointer:coarse) and (min-aspect-ratio:1/4) and (max-aspect-ratio:7/10){#turn.on{display:block}}
+@media (prefers-reduced-motion:reduce){#boot,#dawn,#sun{transition:none}}
+#safe{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<canvas id="pad" aria-hidden="true"></canvas><div id="safe"></div><button id="turn" type="button"></button>
+<div id="boot">
+<div id="dawn"></div><div id="sun"></div>
+<svg class="land" viewBox="0 0 640 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<path fill="#2b2350" d="M0 120V62Q70 30 150 54T320 46T480 58T640 38V120Z"/><path fill="#1b1638" d="M0 120V88Q90 62 190 82T380 78T540 86T640 72V120Z"/>
+<g fill="#0f0c20"><path d="M92 88V38h5v50zM139 88V38h5v50zM74 41L118 14L162 41Z"/></g><path fill="#b8893a" d="M111 41h14l5 27h-24z"/><circle cx="118" cy="71" r="3" fill="#ffd166"/>
+</svg>
+<div id="inner">
+<h1 id="name">도담과 잃어버린 새벽</h1>
+<div id="panel">
+<div id="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div id="fill"></div></div>
+<div id="say"><span id="what" aria-live="polite"></span><span id="much"></span></div>
+<div id="fail" role="alert"><div id="why"></div><small id="more"></small><button id="again" type="button"></button></div>
+<dl id="keys"></dl>
+</div>
+</div>
+</div>
+<a id="lobby" class="on" href="../arcade/"></a>
+<noscript>자바스크립트를 켜야 게임을 할 수 있습니다. JavaScript is required.</noscript>
+<script id="worker" type="text/plain">
+'use strict';
+// 큰 파일을 받는 일꾼(Web Worker). index.html 안에 글로 들어가 Blob으로 실행된다.
+// 받는 말  {id, item, cdn, site}  item = {size, sha256, raw?: {size, sha256}, pack?: "lzma" | "gz"}
+// 보내는 말 {id, got} {id, note} {id, buf} {id, fail} {id, retry: 몇 번째, offline}
+// 순서: 지난번에 저장한 것 → CDN → 우리 사이트. 크기와 SHA-256이 맞는 것만 넘긴다.
+const STORE = 'dodam-files', SLOW = 40 * 1024, SLOW_MS = 6000, DEAD_MS = 20000, TRIES = 4;
+const jobs = {}; let cdnOff = false; let line = Promise.resolve();
+const hex = b => Array.from(new Uint8Array(b), v => v.toString(16).padStart(2, '0')).join('');
+const digest = async b => { if (!self.crypto || !crypto.subtle) throw Object.assign(Error('https required'), { stop: true }); return hex(await crypto.subtle.digest('SHA-256', b)); };
+const nap = ms => new Promise(r => setTimeout(r, ms));
+const key = h => new URL('/dodam-files/' + h, self.origin && self.origin !== 'null' ? self.origin : 'https://dodam.invalid').href;
+
+onmessage = e => { const m = e.data; if (m.keep) { sweep(m.keep); return; } if (m.again) cdnOff = false; const j = jobs[m.id] || (jobs[m.id] = m); Object.assign(j, m, { cdnBad: false }); line = line.then(() => run(j)); };
+
+async function run(j) {
+  const it = j.item, end = it.raw || it;
+  try {
+    const old = await recall(end); if (old) { postMessage({ id: j.id, got: it.size, cached: true }); return finish(j, old, false); }
+    if (!j.buf) reset(j);
+    if (j.cdn && !cdnOff && !j.cdnBad) {
+      try { await pull(j, j.cdn, true); await check(j); }
+      catch (err) { if (err.stop) throw err; j.cdnBad = true; if (!err.bad && !err.gone) cdnOff = true; // 막힌 CDN을 파일마다 다시 기다리지 않는다
+        postMessage({ id: j.id, note: 'site', why: String(err.message || err) }); if (err.bad) reset(j); }
+    }
+    for (let n = 1; !j.good; n++) {
+      try { await pull(j, j.site, false); await check(j); }
+      catch (err) { if (err.stop) throw err; if (err.bad) reset(j); if (n >= TRIES || err.gone) throw err; postMessage({ id: j.id, retry: n, offline: navigator.onLine === false }); await nap(700 * n * n); }
+    }
+    let raw = j.buf;
+    if (it.pack === 'lzma') { j.lz.feed(it.size, true); raw = j.lz.out; }
+    else if (it.pack === 'gz') raw = new Uint8Array(await new Response(new Blob([j.buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    if (it.raw && (raw.length !== it.raw.size || await digest(raw) !== it.raw.sha256)) { reset(j); throw Error('unpacked file mismatch'); }
+    await finish(j, raw, true);
+  } catch (err) { postMessage({ id: j.id, fail: String(err.message || err), gone: !!err.gone, offline: navigator.onLine === false }); }
+}
+function reset(j) { j.buf = new Uint8Array(j.item.size); j.at = 0; j.good = false; j.lz = j.item.pack === 'lzma' ? new Lzma(j.buf, j.item.raw.size) : null; postMessage({ id: j.id, got: 0 }); }
+async function check(j) { if (await digest(j.buf) !== j.item.sha256) throw Object.assign(Error('file mismatch'), { bad: true }); j.good = true; }
+async function finish(j, raw, fresh) {
+  if (fresh) await store(j.item.raw || j.item, raw);
+  const b = raw.byteLength === raw.buffer.byteLength ? raw.buffer : raw.slice().buffer; delete jobs[j.id]; postMessage({ id: j.id, buf: b }, [b]);
+}
+
+async function pull(j, url, picky) {
+  if (j.at >= j.item.size) return;
+  const stop = new AbortController(); let last = performance.now(), why = ''; const seen = [[last, j.at]];
+  const watch = setInterval(() => { // CDN은 6초 평균이 40KB/s보다 느리면, 우리 사이트는 20초 동안 아무것도 안 오면 끊는다
+    const now = performance.now(); seen.push([now, j.at]); while (seen.length > 2 && now - seen[1][0] >= SLOW_MS) seen.shift();
+    const dt = now - seen[0][0]; if (picky ? dt >= SLOW_MS && (j.at - seen[0][1]) / dt * 1000 < SLOW : now - last > DEAD_MS) { why = 'too slow'; stop.abort(); }
+  }, 500);
+  try {
+    const from = j.at, r = await fetch(url, { signal: stop.signal, credentials: 'omit', headers: from ? { Range: `bytes=${from}-` } : {} });
+    if (!r.ok) throw Object.assign(Error(`HTTP ${r.status}`), { gone: r.status === 404 || r.status === 410 });
+    let skip = 0; if (from) { const m = /^bytes (\d+)-/.exec(r.headers.get('content-range') || ''); if (r.status === 206) { if (!m || +m[1] !== from) throw Error('bad range'); } else skip = from; }
+    const rd = r.body.getReader(); let said = 0;
+    for (;;) {
+      const { done, value } = await rd.read(); if (done) break; last = performance.now(); let v = value;
+      if (skip) { const s = Math.min(skip, v.length); skip -= s; v = v.subarray(s); if (!v.length) continue; }
+      if (j.at + v.length > j.item.size) { stop.abort(); throw Object.assign(Error('file too large'), { bad: true }); }
+      j.buf.set(v, j.at); j.at += v.length;
+      if (last - said > 80) { said = last; postMessage({ id: j.id, got: j.at }); }
+      if (j.lz) j.lz.feed(j.at, false);
+    }
+    if (j.at < j.item.size) throw Error('connection closed'); postMessage({ id: j.id, got: j.at });
+  } catch (err) { throw why ? Error(why) : err; } finally { clearInterval(watch); stop.abort(); }
+}
+
+// 저장소: 푼 파일을 SHA-256 이름으로 둔다. 쓸 때마다 다시 확인한다. 저장이 안 돼도 게임은 된다.
+async function recall(end) {
+  try {
+    if (!self.caches) return null; const c = await caches.open(STORE), r = await c.match(key(end.sha256)); if (!r) return null;
+    const b = new Uint8Array(await r.arrayBuffer()); if (b.length === end.size && await digest(b) === end.sha256) return b; await c.delete(key(end.sha256));
+  } catch (err) { if (err.stop) throw err; } return null;
+}
+async function store(end, raw) { try { if (self.caches) await (await caches.open(STORE)).put(key(end.sha256), new Response(raw, { headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': raw.length } })); } catch (e) { /* 자리 부족 등 */ } }
+async function sweep(keep) { try { if (!self.caches) return; const c = await caches.open(STORE), ok = new Set(keep.map(key)); for (const r of await c.keys()) if (!ok.has(r.url)) await c.delete(r); } catch (e) { /* 무시 */ } }
+
+// LZMA(.lzma, 크기를 아는 것) 풀기. 받는 대로 조금씩 푼다: feed(지금까지 받은 바이트, 끝인가)
+class Lzma {
+  constructor(src, size) { this.src = src; this.out = new Uint8Array(size); this.size = size; this.pos = 0; this.ip = 0; this.ready = false; }
+  start() {
+    const s = this.src, d = s[0]; if (d >= 225) throw Error('bad archive'); this.lc = d % 9; const r = (d / 9) | 0; this.lp = r % 5; this.pb = (r / 5) | 0;
+    this.range = -1; this.code = ((s[14] << 24) | (s[15] << 16) | (s[16] << 8) | s[17]); this.ip = 18; this.state = 0; this.r0 = this.r1 = this.r2 = this.r3 = 0;
+    // 확률표 한 장: 아래 자리(M..)는 decode와 같은 이름
+    this.p = new Uint16Array(1984 + (0x300 << (this.lc + this.lp))).fill(1024); this.ready = true;
+  }
+  feed(avail, last) {
+    if (this.pos >= this.size) return; if (!this.ready) { if (avail < 18) return; this.start(); }
+    // 기호 하나는 많아야 20바이트쯤 쓴다. 그만큼 없으면 다음 조각을 기다린다.
+    const lim = last ? avail + 8 : avail - 32; if (this.ip >= lim) return; try { this.decode(lim); } catch (e) { e.bad = true; throw e; } if (last && this.pos < this.size) throw Error('archive cut short');
+  }
+  decode(lim) {
+    const src = this.src, out = this.out, p = this.p, size = this.size, lc = this.lc, lpm = (1 << this.lp) - 1, pbm = (1 << this.pb) - 1;
+    let pos = this.pos, ip = this.ip, range = this.range, code = this.code, state = this.state, r0 = this.r0, r1 = this.r1, r2 = this.r2, r3 = this.r3;
+    // 자리: 0 isMatch[12*16] 192 isRep 204 isRepG0 216 G1 228 G2 240 isRep0Long[12*16] 432 posSlot[4*64] 688 spec[128] 816 align[16] 832 len 1346 repLen 1984 literal
+    const bit = i => { const v = p[i], b = (range >>> 11) * v; if ((code >>> 0) < b) { range = b | 0; p[i] = v + ((2048 - v) >> 5); if (range >>> 0 < 0x1000000) { range <<= 8; code = (code << 8) | src[ip++]; } return 0; } range = (range - b) | 0; code = (code - b) | 0; p[i] = v - (v >> 5); if (range >>> 0 < 0x1000000) { range <<= 8; code = (code << 8) | src[ip++]; } return 1; };
+    const tree = (base, n) => { let m = 1; for (let k = n; k; k--) m = (m << 1) | bit(base + m); return m - (1 << n); };
+    const rtree = (base, n) => { let m = 1, s = 0; for (let k = 0; k < n; k++) { const b = bit(base + m); m = (m << 1) | b; s |= b << k; } return s; };
+    const length = (b, ps) => !bit(b) ? tree(b + 2 + (ps << 3), 3) : !bit(b + 1) ? 8 + tree(b + 130 + (ps << 3), 3) : 16 + tree(b + 258, 8);
+    while (pos < size && ip < lim) {
+      const ps = pos & pbm; let len;
+      // 가장 자주 도는 곳(낱글자)은 bit()를 펼쳐 쓴다
+      let i, v, b, is; i = (state << 4) + ps; v = p[i]; b = (range >>> 11) * v; if ((code >>> 0) < b) { range = b | 0; p[i] = v + ((2048 - v) >> 5); is = 0; } else { range = (range - b) | 0; code = (code - b) | 0; p[i] = v - (v >> 5); is = 1; } if (range >>> 0 < 0x1000000) { range <<= 8; code = (code << 8) | src[ip++]; }
+      if (!is) {
+        const prev = pos ? out[pos - 1] : 0, base = 1984 + 0x300 * (((pos & lpm) << lc) + (prev >> (8 - lc))); let m = 1;
+        if (state >= 7) { let mb = out[pos - r0 - 1], h; do { h = (mb >> 7) & 1; mb <<= 1; i = base + ((1 + h) << 8) + m; v = p[i]; b = (range >>> 11) * v; if ((code >>> 0) < b) { range = b | 0; p[i] = v + ((2048 - v) >> 5); m <<= 1; } else { range = (range - b) | 0; code = (code - b) | 0; p[i] = v - (v >> 5); m = (m << 1) | 1; } if (range >>> 0 < 0x1000000) { range <<= 8; code = (code << 8) | src[ip++]; } } while ((m & 1) === h && m < 256); }
+        while (m < 256) { i = base + m; v = p[i]; b = (range >>> 11) * v; if ((code >>> 0) < b) { range = b | 0; p[i] = v + ((2048 - v) >> 5); m <<= 1; } else { range = (range - b) | 0; code = (code - b) | 0; p[i] = v - (v >> 5); m = (m << 1) | 1; } if (range >>> 0 < 0x1000000) { range <<= 8; code = (code << 8) | src[ip++]; } }
+        out[pos++] = m; state = state < 4 ? 0 : state < 10 ? state - 3 : state - 6; continue;
+      }
+      if (bit(192 + state)) {
+        if (!bit(204 + state)) { if (!bit(240 + (state << 4) + ps)) { state = state < 7 ? 9 : 11; out[pos] = out[pos - r0 - 1]; pos++; continue; } }
+        else { let d; if (!bit(216 + state)) d = r1; else { if (!bit(228 + state)) d = r2; else { d = r3; r3 = r2; } r2 = r1; } r1 = r0; r0 = d; }
+        len = length(1346, ps); state = state < 7 ? 8 : 11;
+      } else {
+        r3 = r2; r2 = r1; r1 = r0; len = length(832, ps); state = state < 7 ? 7 : 10;
+        const slot = tree(432 + (Math.min(len, 3) << 6), 6);
+        if (slot < 4) r0 = slot; else {
+          const n = (slot >> 1) - 1; r0 = (2 | (slot & 1)) << n;
+          if (slot < 14) r0 += rtree(688 + r0 - slot, n);
+          else { let d = 0; for (let k = n - 4; k; k--) { range >>>= 1; code -= range; const t = code >> 31; code += range & t; d = (d << 1) + t + 1; if (range >>> 0 < 0x1000000) { range <<= 8; code = (code << 8) | src[ip++]; } } r0 += (d << 4) + rtree(816, 4); }
+        }
+        if (r0 === -1) break;
+      }
+      len += 2; const from = pos - r0 - 1; if (from < 0 || r0 < 0 || pos + len > size) throw Error('archive damaged');
+      if (len <= r0 + 1) out.copyWithin(pos, from, from + len), pos += len; else for (let k = 0; k < len; k++) out[pos++] = out[from + k];
+    }
+    Object.assign(this, { pos, ip, range, code, state, r0, r1, r2, r3 });
+  }
+}
+
+</script>
+<script src="index.js?v=c430d0e8fb"></script>
+<script>
+'use strict';
+(() => {
+  const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5353232,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+  const FILES = {"cdn":"https://cdn.jsdelivr.net/gh/kwonsoonwha/transport-web-153-play","engine":{"name":"engine-882762a373.bin","size":6420923,"sha256":"882762a3739df23348c5e8bd500f4c8d34ae13f11f05e8c509900e95a21e07ac","pack":"lzma","raw":{"size":32012415,"sha256":"ff9a6dd128625680e56144c68144397c3ae8118f7b4af23ade85e5adee4446e0"},"commit":"d6f2c9a98f63fdfb5284e5061606086ea39cf303"},"game":{"name":"game-aaed8b8be5.pck","size":5353232,"sha256":"aaed8b8be50fd82c6e1b9ec2e153716c11f838a12fd711b59bb259d28b9312e3","commit":"d6f2c9a98f63fdfb5284e5061606086ea39cf303"},"packs":{"lang_de":{"name":"lang_de-74a03a2987.pck","size":219888,"sha256":"74a03a2987550ad81705e7ea28a3c610be7947074235d928720419970abbe5ee","commit":"d6f2c9a98f63fdfb5284e5061606086ea39cf303"},"lang_en":{"name":"lang_en-62b4943fcf.pck","size":214384,"sha256":"62b4943fcf61c8d482e1c30bc5de800a0c6136c582e6afe3635fe630eaddea70","commit":"d6f2c9a98f63fdfb5284e5061606086ea39cf303"},"lang_es":{"name":"lang_es-3cdf6f015d.pck","size":215248,"sha256":"3cdf6f015d46be7a8da14579090e7c372d1eac239d99b8d5a65ebfa360fd1c81","commit":"d6f2c9a98f63fdfb5284e5061606086ea39cf303"},"lang_fr":{"name":"lang_fr-0e82000c48.pck","size":224816,"sha256":"0e82000c486dcac415f04ff5e6e6e76181d8cf3ebc6cba985662223adc01348e","commit":"d6f2c9a98f63fdfb5284e5061606086ea39cf303"},"lang_ja":{"name":"lang_ja-b1eb91ac0e.pck","size":317960,"sha256":"b1eb91ac0ead53859e4f195c383e2206c9847dfe2f241819248217bd886b31f2","commit":"d6f2c9a98f63fdfb5284e5061606086ea39cf303"},"lang_pt-BR":{"name":"lang_pt-BR-442a17458b.pck","size":212340,"sha256":"442a17458b88ff091f72ca576f9739f1d19aced2ac7d80e4ccc4d2577f26a647","commit":"d6f2c9a98f63fdfb5284e5061606086ea39cf303"},"lang_ru":{"name":"lang_ru-d408d4e04e.pck","size":264464,"sha256":"d408d4e04ef98afc333b46a1d13e8167c167cc5858bd8ec1e309975cfa74dcb2","commit":"d6f2c9a98f63fdfb5284e5061606086ea39cf303"},"music":{"name":"music-48b679265c.pck","size":4204744,"sha256":"48b679265cecc4d6debacb1eb1138bb31ccd2c2c56011c3df0cb72f799e88db4","commit":"d6f2c9a98f63fdfb5284e5061606086ea39cf303"}}};
+  const TEXT = {"ko":{"ready":"준비하는 중","load":"게임을 내려받는 중","cached":"저장된 파일을 여는 중","open":"게임을 여는 중","offline":"인터넷 연결을 기다리는 중","retry":"연결이 고르지 않아 다시 잇는 중","cut":"인터넷 연결이 끊겼습니다.","gone":"새 판이 올라왔습니다. 새로고침해 주세요.","part":"게임 파일을 다 받지 못했습니다. 받은 만큼은 남아 있습니다.","stuck":"내려받기가 멈췄습니다.","one":"게임 파일 하나를 받지 못했습니다. 연결을 확인하고 새로고침해 주세요.","old":"이 브라우저에서는 게임을 열지 못했습니다. 크롬, 엣지, 사파리의 최신 판으로 열어 주세요.","noopen":"게임을 열지 못했습니다.","again":"다시 받기","refresh":"새로고침","auto":"15초 뒤 저절로 다시 받습니다.","min":"약 %d분","sec":"약 %d초","turn":"가로로 돌리면 크게 보입니다","turn2":"전화기를 가로로 돌려 주세요","lobby":"로비","lobby_long":"로비로 돌아가기","lobby2":"한 번 더: 로비로","keys":[["key","이동","방향키 · 위 문 열기 · 아래 방패"],["key","공격","Z 칼 · X 점프 · C 술법"],["key","멈춤","Esc · 키와 소리, 언어는 게임 안 설정에서 변경"],["touch","이동","화면 왼쪽을 끌기"],["touch","공격","화면 오른쪽 단추"],["touch","멈춤","오른쪽 위 단추 · 설정도 여기에서"]],"name":"도담과 잃어버린 새벽"},"en":{"ready":"Getting ready","load":"Downloading the game","cached":"Opening saved files","open":"Opening the game","offline":"Waiting for the internet","retry":"Unstable connection, reconnecting","cut":"The internet connection was lost.","gone":"A new version is out. Please refresh.","part":"Not all game files arrived. What you have so far is kept.","stuck":"The download has stopped.","one":"A game file did not arrive. Check your connection and refresh.","old":"This browser cannot open the game. Please use the latest Chrome, Edge or Safari.","noopen":"The game could not be opened.","again":"Download again","refresh":"Refresh","auto":"Trying again in 15 seconds.","min":"about %d min","sec":"about %d s","turn":"Turn sideways for a bigger view","turn2":"Please turn your phone sideways","lobby":"Lobby","lobby_long":"Back to the lobby","lobby2":"Tap again to leave","keys":[["key","Move","Arrow keys · Up opens doors · Down raises the shield"],["key","Fight","Z sword · X jump · C magic"],["key","Pause","Esc · change keys, sound and language in Settings"],["touch","Move","Drag on the left side"],["touch","Fight","Buttons on the right side"],["touch","Pause","Top right button · Settings are there too"]],"name":"Dodam and the Lost Dawn"},"ja":{"ready":"準備中","load":"ゲームを受信中","cached":"保存したファイルを開いています","open":"ゲームを開いています","offline":"インターネット接続を待っています","retry":"接続が不安定なため、つなぎ直しています","cut":"インターネット接続が切れました。","gone":"新しい版があります。再読み込みしてください。","part":"ファイルをすべて受信できませんでした。受信した分は残っています。","stuck":"受信が止まりました。","one":"ファイルを一つ受信できませんでした。接続を確かめて再読み込みしてください。","old":"このブラウザではゲームを開けません。最新のChrome、Edge、Safariで開いてください。","noopen":"ゲームを開けませんでした。","again":"もう一度受信","refresh":"再読み込み","auto":"15秒後に自動でやり直します。","min":"約%d分","sec":"約%d秒","turn":"横にすると大きく表示されます","turn2":"スマートフォンを横にしてください","lobby":"ロビー","lobby_long":"ロビーに戻る","lobby2":"もう一度押すとロビーへ","keys":[["key","移動","方向キー・上で扉・下で盾"],["key","攻撃","Z 剣・X ジャンプ・C 術"],["key","停止","Esc・キー、音、言語はゲーム内の設定で変更"],["touch","移動","画面の左側をドラッグ"],["touch","攻撃","画面の右側のボタン"],["touch","停止","右上のボタン・設定もここから"]],"name":"ドダムと失われた夜明け"},"zh-Hans":{"ready":"正在准备","load":"正在下载游戏","cached":"正在打开已保存的文件","open":"正在打开游戏","offline":"正在等待网络连接","retry":"连接不稳定，正在重新连接","cut":"网络连接已断开。","gone":"有新版本了。请刷新页面。","part":"游戏文件没有全部下载。已下载的部分会保留。","stuck":"下载已停止。","one":"有一个游戏文件没有下载。请检查网络并刷新。","old":"此浏览器无法打开游戏。请使用最新版的 Chrome、Edge 或 Safari。","noopen":"无法打开游戏。","again":"重新下载","refresh":"刷新","auto":"15秒后自动重试。","min":"约%d分钟","sec":"约%d秒","turn":"横过来看得更大","turn2":"请把手机横过来","lobby":"大厅","lobby_long":"返回大厅","lobby2":"再按一次返回大厅","keys":[["key","移动","方向键 · 上开门 · 下举盾"],["key","战斗","Z 剑 · X 跳跃 · C 法术"],["key","暂停","Esc · 在游戏内的设置中更改按键、声音和语言"],["touch","移动","拖动屏幕左侧"],["touch","战斗","屏幕右侧的按钮"],["touch","暂停","右上角按钮 · 设置也在这里"]],"name":"安安与失落的黎明"},"zh-Hant":{"ready":"正在準備","load":"正在下載遊戲","cached":"正在開啟已儲存的檔案","open":"正在開啟遊戲","offline":"正在等待網路連線","retry":"連線不穩定，正在重新連線","cut":"網路連線已中斷。","gone":"有新版本了。請重新整理頁面。","part":"遊戲檔案沒有全部下載。已下載的部分會保留。","stuck":"下載已停止。","one":"有一個遊戲檔案沒有下載。請檢查網路並重新整理。","old":"此瀏覽器無法開啟遊戲。請使用最新版的 Chrome、Edge 或 Safari。","noopen":"無法開啟遊戲。","again":"重新下載","refresh":"重新整理","auto":"15秒後自動重試。","min":"約%d分鐘","sec":"約%d秒","turn":"橫過來看得更大","turn2":"請把手機橫過來","lobby":"大廳","lobby_long":"返回大廳","lobby2":"再按一次返回大廳","keys":[["key","移動","方向鍵 · 上開門 · 下舉盾"],["key","戰鬥","Z 劍 · X 跳躍 · C 法術"],["key","暫停","Esc · 在遊戲內的設定中更改按鍵、聲音和語言"],["touch","移動","拖動螢幕左側"],["touch","戰鬥","螢幕右側的按鈕"],["touch","暫停","右上角按鈕 · 設定也在這裡"]],"name":"安安與失落的黎明"},"es":{"ready":"Preparando","load":"Descargando el juego","cached":"Abriendo archivos guardados","open":"Abriendo el juego","offline":"Esperando la conexión","retry":"Conexión inestable, reconectando","cut":"Se perdió la conexión a internet.","gone":"Hay una versión nueva. Recarga la página.","part":"No llegaron todos los archivos. Lo descargado se conserva.","stuck":"La descarga se detuvo.","one":"Falta un archivo del juego. Revisa la conexión y recarga.","old":"Este navegador no puede abrir el juego. Usa la última versión de Chrome, Edge o Safari.","noopen":"No se pudo abrir el juego.","again":"Descargar otra vez","refresh":"Recargar","auto":"Nuevo intento en 15 segundos.","min":"unos %d min","sec":"unos %d s","turn":"Gira el móvil para verlo más grande","turn2":"Pon el móvil en horizontal","lobby":"Sala","lobby_long":"Volver a la sala de juegos","lobby2":"Toca otra vez para salir","keys":[["key","Mover","Flechas · arriba abre puertas · abajo alza el escudo"],["key","Luchar","Z espada · X saltar · C magia"],["key","Pausa","Esc · teclas, sonido e idioma en Ajustes"],["touch","Mover","Arrastra en el lado izquierdo"],["touch","Luchar","Botones del lado derecho"],["touch","Pausa","Botón de arriba a la derecha · ahí están los Ajustes"]],"name":"Dodam y el alba perdida"},"pt-BR":{"ready":"Preparando","load":"Baixando o jogo","cached":"Abrindo arquivos salvos","open":"Abrindo o jogo","offline":"Aguardando a internet","retry":"Conexão instável, reconectando","cut":"A conexão com a internet caiu.","gone":"Há uma versão nova. Recarregue a página.","part":"Nem todos os arquivos chegaram. O que já veio foi guardado.","stuck":"O download parou.","one":"Faltou um arquivo do jogo. Verifique a conexão e recarregue.","old":"Este navegador não consegue abrir o jogo. Use a versão mais nova do Chrome, Edge ou Safari.","noopen":"Não foi possível abrir o jogo.","again":"Baixar de novo","refresh":"Recarregar","auto":"Nova tentativa em 15 segundos.","min":"cerca de %d min","sec":"cerca de %d s","turn":"Vire o celular para ver maior","turn2":"Deixe o celular na horizontal","lobby":"Saguão","lobby_long":"Voltar ao saguão de jogos","lobby2":"Toque de novo para sair","keys":[["key","Mover","Setas · cima abre portas · baixo ergue o escudo"],["key","Lutar","Z espada · X pular · C magia"],["key","Pausa","Esc · teclas, som e idioma em Configurações"],["touch","Mover","Arraste no lado esquerdo"],["touch","Lutar","Botões do lado direito"],["touch","Pausa","Botão no alto à direita · as Configurações ficam ali"]],"name":"Dodam e a aurora perdida"},"fr":{"ready":"Préparation","load":"Téléchargement du jeu","cached":"Ouverture des fichiers enregistrés","open":"Ouverture du jeu","offline":"En attente de connexion","retry":"Connexion instable, reconnexion","cut":"La connexion internet est coupée.","gone":"Une nouvelle version est là. Actualisez la page.","part":"Tous les fichiers ne sont pas arrivés. Le reste est conservé.","stuck":"Le téléchargement s’est arrêté.","one":"Il manque un fichier du jeu. Vérifiez la connexion et actualisez.","old":"Ce navigateur ne peut pas ouvrir le jeu. Utilisez la dernière version de Chrome, Edge ou Safari.","noopen":"Impossible d’ouvrir le jeu.","again":"Télécharger à nouveau","refresh":"Actualiser","auto":"Nouvel essai dans 15 secondes.","min":"environ %d min","sec":"environ %d s","turn":"Tournez l’appareil pour voir en grand","turn2":"Mettez le téléphone à l’horizontale","lobby":"Accueil","lobby_long":"Retour à l’accueil des jeux","lobby2":"Touchez encore pour sortir","keys":[["key","Bouger","Flèches · haut : portes · bas : bouclier"],["key","Combat","Z épée · X saut · C magie"],["key","Pause","Échap · touches, son et langue dans les Réglages"],["touch","Bouger","Glissez à gauche de l’écran"],["touch","Combat","Boutons à droite de l’écran"],["touch","Pause","Bouton en haut à droite · les Réglages y sont aussi"]],"name":"Dodam et l’aube perdue"},"de":{"ready":"Wird vorbereitet","load":"Spiel wird geladen","cached":"Gespeicherte Dateien werden geöffnet","open":"Spiel wird geöffnet","offline":"Warten auf Internet","retry":"Verbindung instabil, neuer Versuch","cut":"Die Internetverbindung ist weg.","gone":"Es gibt eine neue Version. Bitte neu laden.","part":"Nicht alle Dateien sind da. Das Geladene bleibt erhalten.","stuck":"Der Download steht still.","one":"Eine Spieldatei fehlt. Bitte Verbindung prüfen und neu laden.","old":"Dieser Browser kann das Spiel nicht öffnen. Bitte aktuelles Chrome, Edge oder Safari nutzen.","noopen":"Das Spiel ließ sich nicht öffnen.","again":"Erneut laden","refresh":"Neu laden","auto":"Neuer Versuch in 15 Sekunden.","min":"etwa %d Min.","sec":"etwa %d Sek.","turn":"Quer halten für ein größeres Bild","turn2":"Bitte das Handy quer halten","lobby":"Lobby","lobby_long":"Zurück zur Lobby","lobby2":"Nochmal tippen: zur Lobby","keys":[["key","Laufen","Pfeiltasten · hoch: Tür · runter: Schild"],["key","Kampf","Z Schwert · X Sprung · C Magie"],["key","Pause","Esc · Tasten, Ton und Sprache in den Einstellungen"],["touch","Laufen","Links auf dem Bildschirm ziehen"],["touch","Kampf","Tasten rechts auf dem Bildschirm"],["touch","Pause","Taste oben rechts · dort sind auch die Einstellungen"]],"name":"Dodam und der verlorene Morgen"},"ru":{"ready":"Подготовка","load":"Загружается игра","cached":"Открываем сохранённые файлы","open":"Открываем игру","offline":"Ждём интернет","retry":"Связь неустойчива, подключаемся снова","cut":"Пропал интернет.","gone":"Вышла новая версия. Обновите страницу.","part":"Загрузились не все файлы. Загруженное сохранено.","stuck":"Загрузка остановилась.","one":"Не хватает файла игры. Проверьте связь и обновите страницу.","old":"Этот браузер не может открыть игру. Нужен свежий Chrome, Edge или Safari.","noopen":"Не удалось открыть игру.","again":"Загрузить снова","refresh":"Обновить","auto":"Повтор через 15 секунд.","min":"около %d мин","sec":"около %d с","turn":"Поверните экран, будет крупнее","turn2":"Поверните телефон набок","lobby":"Лобби","lobby_long":"Назад к списку игр","lobby2":"Ещё раз, чтобы выйти","keys":[["key","Ходьба","Стрелки · вверх: дверь · вниз: щит"],["key","Бой","Z меч · X прыжок · C магия"],["key","Пауза","Esc · клавиши, звук и язык в настройках"],["touch","Ходьба","Ведите пальцем слева"],["touch","Бой","Кнопки справа"],["touch","Пауза","Кнопка справа вверху · там и настройки"]],"name":"Росток и потерянный рассвет"}};
+  const $ = id => document.getElementById(id), boot = $('boot'), MB = 1048576;
+
+  // ---------- 언어: 게임에서 고른 것(dodam_lang) → 기기 언어 → 영어. 꾸러미가 있는 언어만 쓴다. 게임의 Lang.match_device 와 같은 규칙 ----------
+  const has = c => c === 'ko' || !!FILES.packs['lang_' + c];
+  const match = list => { for (const raw of list) { const s = String(raw || '').toLowerCase().replace(/_/g, '-'); if (!s) continue; if (s.startsWith('zh')) return /hant|-tw|-hk|-mo/.test(s) ? 'zh-Hant' : 'zh-Hans'; if (s.startsWith('pt')) return 'pt-BR'; const two = s.split('-')[0]; if (TEXT[two]) return two; } return 'en'; };
+  let lang = ''; try { lang = localStorage.getItem('dodam_lang') || ''; } catch (e) { /* 저장소를 막은 창 */ }
+  if (!TEXT[lang]) lang = match(navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]);
+  if (!has(lang)) lang = has('en') ? 'en' : 'ko';
+  const T = TEXT[lang], say = (k, n) => T[k].replace('%d', n);
+  document.documentElement.lang = lang; document.title = $('name').textContent = T.name; $('turn').textContent = T.turn; $('lobby').textContent = T.lobby; $('lobby').setAttribute('aria-label', T.lobby_long); $('what').textContent = T.ready; $('bar').setAttribute('aria-label', T.load); $('canvas').setAttribute('aria-label', T.name);
+  for (const [kind, name, how] of T.keys) { const a = document.createElement('dt'), b = document.createElement('dd'); a.className = b.className = kind; a.textContent = name; b.textContent = how; $('keys').append(a, b); }
+
+  const flag = new URLSearchParams(location.search).get('cdn'), here = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  const cdnOn = flag === '1' || (flag !== '0' && !here); // 내 컴퓨터에서는 옆 파일을 쓴다. ?cdn=1 이면 CDN부터
+  let worker, heard = 0;
+  const hire = () => { if (worker) worker.terminate(); worker = new Worker(URL.createObjectURL(new Blob([$('worker').textContent], { type: 'text/javascript' }))); worker.onmessage = news; worker.onerror = e => dead(e.message); heard = performance.now(); };
+  // 첫 화면 전에 받을 것: 엔진, 게임, 그리고 한국어가 아니면 그 언어와 영어(빠진 번역을 채운다)
+  const main = ['engine', 'game', ...new Set(lang === 'ko' ? [] : ['lang_en', 'lang_' + lang])].filter(id => FILES[id] || FILES.packs[id]);
+  const wait = {}, got = {}, why = {}, early = {}, file = id => FILES[id] || FILES.packs[id]; let failed = [], first = null, reload = false, soon = 0;
+  const total = main.reduce((n, id) => n + file(id).size, 0);
+  function ask(id, again) {
+    const f = file(id); why[id] = ''; heard = performance.now();
+    worker.postMessage({ id, again, item: f, site: new URL(f.name, location.href).href, cdn: cdnOn && f.commit ? `${FILES.cdn}@${f.commit}/dodam/${f.name}` : null });
+  }
+  const get = id => new Promise((ok, no) => { wait[id] = { ok, no }; ask(id); });
+  const news = e => {
+    const m = e.data, w = wait[m.id]; heard = performance.now(); if (!w) return;
+    if (m.note) { console.info(`dodam: ${m.id} from site. ${m.why}`); return; }
+    if (m.retry) { why[m.id] = m.offline ? 'offline' : 'retry'; if (!got.open && main.includes(m.id)) $('what').textContent = m.offline ? T.offline : T.retry; return; }
+    if ('got' in m) { if (m.got > (got[m.id] || 0)) why[m.id] = ''; got[m.id] = m.got; if (!got.open && main.includes(m.id)) show(m.cached); return; }
+    if (m.buf) { delete wait[m.id]; w.ok(m.buf); return; }
+    why[m.id] = m.gone ? 'gone' : m.offline ? 'offline' : 'fail';
+    if (!got.open && main.includes(m.id)) { failed.push(m.id); bad(m.offline ? T.cut : m.gone ? T.gone : T.part, m.fail, m.gone); return; }
+    delete wait[m.id]; w.no(Error(m.fail));
+  };
+  // 일꾼이 멈췄다: 게임을 열기 전이면 알리고, 게임 안에서 부른 것은 실패로 돌려주어 나중에 새 일꾼으로 다시 받게 한다
+  function dead(text) {
+    if (main.some(id => wait[id] && !got.open)) { bad(T.stuck, text, true); return; }
+    hire(); for (const id in wait) { const w = wait[id]; delete wait[id]; why[id] = 'fail'; w.no(Error(text || 'stopped')); }
+  }
+  setInterval(() => { if (Object.keys(wait).length && !failed.length && performance.now() - heard > 75000) dead('75 s'); }, 5000);
+  function show(cached) {
+    const n = main.reduce((s, k) => s + (got[k] || 0), 0), now = performance.now(), p = Math.min(1, n / total);
+    if (!first && n) first = [now, n];
+    boot.style.setProperty('--p', p.toFixed(3)); $('fill').style.width = p * 100 + '%'; $('bar').setAttribute('aria-valuenow', Math.floor(p * 100));
+    let left = ''; if (first && now - first[0] > 3000 && n > first[1] && n < total) { const s = (total - n) / ((n - first[1]) / (now - first[0])) / 1000; left = ' · ' + (s > 90 ? say('min', Math.round(s / 60)) : say('sec', Math.max(1, Math.round(s)))); }
+    $('what').textContent = n >= total ? T.open : cached ? T.cached : T.load;
+    $('much').textContent = `${(n / MB).toFixed(1)} / ${(total / MB).toFixed(1)} MB${left}`;
+  }
+  function bad(text, more, fresh) { reload = !!fresh; $('why').textContent = text; $('more').textContent = more || ''; boot.className = 'bad'; $('again').textContent = fresh ? T.refresh : T.again; $('again').focus(); clearTimeout(soon); if (!fresh) { $('more').textContent += ' · ' + T.auto; soon = setTimeout(() => { if (failed.length) $('again').click(); }, 15000); } }
+  $('again').onclick = () => { if (reload) { location.reload(); return; } const list = failed; failed = []; first = null; boot.className = ''; show(); list.forEach(id => ask(id, true)); };
+  let back = null; addEventListener('online', () => { if (failed.length && !reload) $('again').click(); if (back) back(); });
+  hire();
+
+  // 게임이 나중에 부르는 꾸러미(음악, 언어). bring(이름, 받는 함수): 받는 함수(이름, ArrayBuffer 또는 null, 까닭). now(이름): 쪽이 먼저 받아 둔 것(한 번만 준다)
+  window.dodamPacks = { why: id => why[id] || '', online: f => { back = f; }, now: id => { const b = early[id] || null; delete early[id]; return b; }, part: id => (got[id] || 0) / ((FILES.packs[id] || {}).size || 1),
+    bring: (id, done) => { if (FILES.packs[id]) get(id).then(b => done(id, b, ''), e => done(id, null, e.message)); else done(id, null, 'unknown pack'); } };
+
+  // 게임의 저장은 브라우저 저장소(IndexedDB /userfs)로 나간다. 거기서 실패하면 게임에 알려 사람이 보게 한다.
+  let diskNews = null, disk = ''; const tell = s => { if (s === disk) return; disk = s; if (diskNews) diskNews(s); };
+  window.dodamDisk = { listen: f => { diskNews = f; if (disk && disk !== 'ok') f(disk); } };
+  if (!window.indexedDB) disk = 'none'; else {
+    const make = IDBDatabase.prototype.transaction, open = IDBFactory.prototype.open;
+    IDBDatabase.prototype.transaction = function (...a) {
+      const t = make.apply(this, a); if (this.name === '/userfs' && t.mode === 'readwrite') { let no = false; const f = () => { no = true; tell('bad'); }; t.addEventListener('abort', f); t.addEventListener('error', f); t.addEventListener('complete', () => { if (!no && disk) tell('ok'); }); } return t;
+    };
+    IDBFactory.prototype.open = function (...a) { const r = open.apply(this, a); if (a[0] === '/userfs') r.addEventListener('error', () => tell('none')); return r; };
+  }
+
+  // 세로로 든 전화: 누르면 되는 기기에서는 가로 전체 화면으로 바꾼다.
+  $('turn').onclick = async () => { $('canvas').focus(); try { await document.documentElement.requestFullscreen(); await screen.orientation.lock('landscape'); } catch (e) { if (document.fullscreenElement) document.exitFullscreen(); $('turn').textContent = T.turn2; } };
+  // 링크나 단추를 누른 뒤에도 자판이 게임으로 가게 한다
+  addEventListener('pointerdown', e => { if (got.open && !e.target.closest('a,button')) $('canvas').focus({ preventScroll: true }); }, true);
+
+  // 손가락으로는 로비 링크를 두 번 눌러야 나간다.
+  { const link = $('lobby'); let t = 0;
+    link.addEventListener('click', e => {
+      if (!matchMedia('(pointer:coarse)').matches || link.classList.contains('sure') || !got.open) return;
+      e.preventDefault(); link.classList.add('sure'); link.textContent = T.lobby2;
+      clearTimeout(t); t = setTimeout(() => { link.classList.remove('sure'); link.textContent = T.lobby; }, 3000);
+    }); }
+
+  // 터치 단추. 게임 그림 바깥의 검은 띠까지 쓰려고 여기서 그린다(system/touch.gd 가 부른다). 누름은 게임이 직접 받는다.
+  const pad = $('pad'), pen = pad.getContext('2d');
+  window.dodamPad = {
+    lobby: on => { $('lobby').classList.toggle('hold', !on); },
+    insets: () => { const s = getComputedStyle($('safe')); return ['Left', 'Top', 'Right', 'Bottom'].map(k => parseFloat(s['padding' + k]) || 0).join(); },
+    // '' 지우기, '-' 게임 안에 그리는 중, 그 밖에는 {a 진하기, s 스틱 [x,y,r,기울기x,y,무반응,진하기], b 단추 [[x,y,r,그림(꺾은선들),눌림,바탕 진하기]]}
+    draw: text => {
+      $('turn').classList.toggle('on', text === ''); $('lobby').classList.toggle('away', text !== ''); // 놀이 중 엄지에 눌리지 않게
+      if (text.length < 2) { pad.style.display = 'none'; return; }
+      const c = $('canvas'), t = JSON.parse(text), A = v => Math.min(1, v), dot = (x, y, r, col, al) => { pen.globalAlpha = A(al); pen.fillStyle = col; pen.beginPath(); pen.arc(x, y, r, 0, 7); pen.fill(); }, ring = (x, y, r, col, al, w) => { pen.globalAlpha = A(al); pen.strokeStyle = col; pen.lineWidth = w; pen.beginPath(); pen.arc(x, y, r, 0, 7); pen.stroke(); };
+      if (pad.width !== c.width || pad.height !== c.height) { pad.width = c.width; pad.height = c.height; } else pen.clearRect(0, 0, pad.width, pad.height);
+      const [x, y, r, sx, sy, dead, k0 = 1] = t.s, w = r / 23, a = t.a * Math.sqrt(k0);
+      dot(x, y, r, '#141024', .55 * a); ring(x, y, r - w / 2, '#ffd166', a, w);
+      pen.fillStyle = '#fff3dc'; pen.globalAlpha = A(a);
+      for (let i = 0; i < 4; i++) { const dx = [1, 0, -1, 0][i], dy = [0, 1, 0, -1][i]; pen.beginPath(); pen.moveTo(x + dx * r * .9, y + dy * r * .9); pen.lineTo(x + (dx * .72 + dy * .12) * r, y + (dy * .72 - dx * .12) * r); pen.lineTo(x + (dx * .72 - dy * .12) * r, y + (dy * .72 + dx * .12) * r); pen.fill(); }
+      dot(x + sx * r * .6, y + sy * r * .6, r * .42, '#fff3dc', a + .1); dot(x + sx * r * .6, y + sy * r * .6, r * .34, '#9a83c4', a + .1); ring(x, y, r * dead * .8, '#ff7a6b', a + .2, w * .75);
+      pen.lineJoin = pen.lineCap = 'round';
+      for (const [bx, by, br, icon, on, k = 1] of t.b) {
+        const e = Math.sqrt(k); // 바탕은 k 만큼, 테두리와 그림은 덜 옅게
+        dot(bx, by, br, on ? '#9c5644' : '#141024', t.a * k * (on ? 1.2 : .75)); ring(bx, by, br - w / 2, on ? '#ffd166' : '#9a83c4', A(t.a + .15) * e, w);
+        for (const [thick, col, al] of [[.3, '#141024', .1], [.14, '#fff3dc', .35]]) { pen.globalAlpha = A(t.a + al) * e; pen.strokeStyle = col; pen.lineWidth = br * thick; for (const line of icon) { pen.beginPath(); line.forEach((p, i) => pen[i ? 'lineTo' : 'moveTo'](bx + p[0] * br * .9, by + p[1] * br * .9)); pen.stroke(); } }
+      }
+      pad.style.display = 'block';
+    }
+  };
+
+  const missing = typeof Engine === 'undefined' ? ['index.js'] : Engine.getMissingFeatures({ threads: false });
+  if (missing[0] === 'index.js') { bad(T.one, 'index.js', true); return; }
+  if (missing.length) { bad(T.old, missing.join(' · '), true); return; }
+  show();
+  Promise.all(main.map(get)).then(([wasm, pck, ...packs]) => {
+    packs.forEach((b, i) => { early[main[i + 2]] = b; });
+    // 확인이 끝난 내용만 엔진에 넘긴다. 엔진이 스스로 받으러 나가지 않게 두 이름을 가로챈다.
+    const real = window.fetch, give = { 'index.wasm': [wasm, 'application/wasm'], 'index.pck': [pck, 'application/octet-stream'] };
+    window.fetch = function (u, o) { const g = typeof u === 'string' && give[u]; if (!g) return real.call(window, u, o); delete give[u]; if (!Object.keys(give).length) window.fetch = real; return Promise.resolve(new Response(g[0], { headers: { 'Content-Type': g[1] } })); };
+    got.open = 1; performance.mark('dodam-loaded'); boot.style.setProperty('--p', 1); $('what').textContent = T.open; $('fill').style.width = '100%';
+    return new Engine(CONFIG).startGame();
+  }).then(() => {
+    let done = false; const open = () => { if (done) return; done = true; performance.mark('dodam-open'); boot.classList.add('out'); $('turn').classList.add('on'); $('lobby').classList.remove('on'); $('canvas').focus({ preventScroll: true }); setTimeout(() => boot.remove(), 450); worker.postMessage({ keep: [FILES.engine, FILES.game, ...Object.values(FILES.packs)].map(p => (p.raw || p).sha256) }); };
+    requestAnimationFrame(() => requestAnimationFrame(open)); setTimeout(open, 1500); // 가려진 탭에서는 화면 갱신이 멈춘다
+  }).catch(e => { console.error(e); bad(T.noopen, String((e && e.message) || e), true); });
+})();
+</script>
+</body>
+</html>

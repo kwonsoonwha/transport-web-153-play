@@ -1,0 +1,70 @@
+{
+ "cdn": "https://cdn.jsdelivr.net/gh/kwonsoonwha/transport-web-153-play",
+ "engine": {
+  "name": "engine-882762a373.bin",
+  "size": 6420923,
+  "sha256": "882762a3739df23348c5e8bd500f4c8d34ae13f11f05e8c509900e95a21e07ac",
+  "pack": "lzma",
+  "raw": {
+   "size": 32012415,
+   "sha256": "ff9a6dd128625680e56144c68144397c3ae8118f7b4af23ade85e5adee4446e0"
+  },
+  "commit": "d6f2c9a98f63fdfb5284e5061606086ea39cf303"
+ },
+ "game": {
+  "name": "game-aaed8b8be5.pck",
+  "size": 5353232,
+  "sha256": "aaed8b8be50fd82c6e1b9ec2e153716c11f838a12fd711b59bb259d28b9312e3",
+  "commit": "d6f2c9a98f63fdfb5284e5061606086ea39cf303"
+ },
+ "packs": {
+  "lang_de": {
+   "name": "lang_de-74a03a2987.pck",
+   "size": 219888,
+   "sha256": "74a03a2987550ad81705e7ea28a3c610be7947074235d928720419970abbe5ee",
+   "commit": "d6f2c9a98f63fdfb5284e5061606086ea39cf303"
+  },
+  "lang_en": {
+   "name": "lang_en-62b4943fcf.pck",
+   "size": 214384,
+   "sha256": "62b4943fcf61c8d482e1c30bc5de800a0c6136c582e6afe3635fe630eaddea70",
+   "commit": "d6f2c9a98f63fdfb5284e5061606086ea39cf303"
+  },
+  "lang_es": {
+   "name": "lang_es-3cdf6f015d.pck",
+   "size": 215248,
+   "sha256": "3cdf6f015d46be7a8da14579090e7c372d1eac239d99b8d5a65ebfa360fd1c81",
+   "commit": "d6f2c9a98f63fdfb5284e5061606086ea39cf303"
+  },
+  "lang_fr": {
+   "name": "lang_fr-0e82000c48.pck",
+   "size": 224816,
+   "sha256": "0e82000c486dcac415f04ff5e6e6e76181d8cf3ebc6cba985662223adc01348e",
+   "commit": "d6f2c9a98f63fdfb5284e5061606086ea39cf303"
+  },
+  "lang_ja": {
+   "name": "lang_ja-b1eb91ac0e.pck",
+   "size": 317960,
+   "sha256": "b1eb91ac0ead53859e4f195c383e2206c9847dfe2f241819248217bd886b31f2",
+   "commit": "d6f2c9a98f63fdfb5284e5061606086ea39cf303"
+  },
+  "lang_pt-BR": {
+   "name": "lang_pt-BR-442a17458b.pck",
+   "size": 212340,
+   "sha256": "442a17458b88ff091f72ca576f9739f1d19aced2ac7d80e4ccc4d2577f26a647",
+   "commit": "d6f2c9a98f63fdfb5284e5061606086ea39cf303"
+  },
+  "lang_ru": {
+   "name": "lang_ru-d408d4e04e.pck",
+   "size": 264464,
+   "sha256": "d408d4e04ef98afc333b46a1d13e8167c167cc5858bd8ec1e309975cfa74dcb2",
+   "commit": "d6f2c9a98f63fdfb5284e5061606086ea39cf303"
+  },
+  "music": {
+   "name": "music-48b679265c.pck",
+   "size": 4204744,
+   "sha256": "48b679265cecc4d6debacb1eb1138bb31ccd2c2c56011c3df0cb72f799e88db4",
+   "commit": "d6f2c9a98f63fdfb5284e5061606086ea39cf303"
+  }
+ }
+}
