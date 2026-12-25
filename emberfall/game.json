@@ -1,10 +1,10 @@
 {
  "title": "잿불의 맹세",
- "version": "2.0.0",
+ "version": "2.1.0",
  "genre": "횡스크롤 액션",
- "players": "1인",
- "description": "불꽃 도끼를 든 대장장이 연이 되어 여섯 장을 돌파하세요. 구르기로 흘리고, 빛나는 도끼로 보스의 약점을 내리칩니다. 장마다 축복을 고르고 숨은 불씨로 이야기 책을 채웁니다.",
- "cover": "../emberfall/cover.webp?v=2.0.0",
+ "players": "1~2인",
+ "description": "불꽃 도끼를 든 대장장이 연이 되어 여섯 장을 돌파하세요. 구르기로 흘리고, 빛나는 도끼로 보스의 약점을 내리칩니다. 장마다 축복을 고르고 숨은 불씨로 이야기 책을 채웁니다. 온라인에서는 두 용사가 함께 나아갑니다.",
+ "cover": "../emberfall/cover.webp?v=2.1.0",
  "controls": [
   [
    "이동",
@@ -25,6 +25,10 @@
   [
    "터치",
    "화면 아래 단추 일곱 개"
+  ],
+  [
+   "온라인",
+   "둘이 모험 (온라인) · 방 만들기, 목록에서 고르기, 번호로 들어가기"
   ],
   [
    "설정",
@@ -54,8 +58,8 @@
   "en": {
    "title": "Emberfall",
    "genre": "Side-scrolling action",
-   "players": "1 player",
-   "description": "Play as Yeon, a smith with a flame axe, and fight through six chapters. Roll past attacks and bring the glowing axe down on each boss’s weak point. Choose a blessing every chapter and find hidden embers to fill the story book.",
+   "players": "1–2 players",
+   "description": "Play as Yeon, a smith with a flame axe, and fight through six chapters. Roll past attacks and bring the glowing axe down on each boss’s weak point. Choose a blessing every chapter and find hidden embers to fill the story book. Online, two heroes take on the journey together.",
    "controls": [
     [
      "Move",
@@ -78,6 +82,10 @@
      "Seven buttons at the bottom"
     ],
     [
+     "Online",
+     "Adventure for two (online) · make a room, pick one or enter a number"
+    ],
+    [
      "Settings",
      "Keys, feel, sound, display and language under Settings on the title and pause (Esc) menus"
     ]
@@ -86,8 +94,8 @@
   "ja": {
    "title": "残り火の誓い",
    "genre": "横スクロールアクション",
-   "players": "1人",
-   "description": "炎の斧を持つ鍛冶師ヨンとなり、六つの章を突破しましょう。回避で攻撃をかわし、光る斧でボスの弱点を打ちます。章ごとに祝福を選び、隠れた火種で物語の本を埋めていきます。",
+   "players": "1~2人",
+   "description": "炎の斧を持つ鍛冶師ヨンとなり、六つの章を突破しましょう。回避で攻撃をかわし、光る斧でボスの弱点を打ちます。章ごとに祝福を選び、隠れた火種で物語の本を埋めていきます。オンラインでは二人の勇者が共に進みます。",
    "controls": [
     [
      "移動",
@@ -110,6 +118,10 @@
      "画面下の七つのボタン"
     ],
     [
+     "オンライン",
+     "ふたりで冒険 (オンライン) · 部屋を作る、選ぶ、番号で入る"
+    ],
+    [
      "設定",
      "タイトルと一時停止（Esc）の設定でキー、感度、音、画面、言語を変更"
     ]
@@ -118,8 +130,8 @@
   "zh-Hans": {
    "title": "余烬之誓",
    "genre": "横版动作",
-   "players": "1人",
-   "description": "化身手持烈焰战斧的铁匠妍，闯过六个章节。翻滚躲开攻击，用发光的战斧劈向首领的弱点。每章选择一项祝福，并用隐藏的火种填满故事书。",
+   "players": "1~2人",
+   "description": "化身手持烈焰战斧的铁匠妍，闯过六个章节。翻滚躲开攻击，用发光的战斧劈向首领的弱点。每章选择一项祝福，并用隐藏的火种填满故事书。联机时两位勇士并肩前行。",
    "controls": [
     [
      "移动",
@@ -142,6 +154,10 @@
      "屏幕下方七个按钮"
     ],
     [
+     "联机",
+     "双人冒险（在线） · 创建、挑选或输入房间号"
+    ],
+    [
      "设置",
      "在标题和暂停（Esc）菜单的设置中更改按键、手感、声音、画面和语言"
     ]
@@ -150,8 +166,8 @@
   "zh-Hant": {
    "title": "餘燼之誓",
    "genre": "橫向捲軸動作",
-   "players": "1人",
-   "description": "化身手持烈焰戰斧的鐵匠妍，闖過六個章節。翻滾躲開攻擊，用發光的戰斧劈向首領的弱點。每章選擇一項祝福，並用隱藏的火種填滿故事書。",
+   "players": "1~2人",
+   "description": "化身手持烈焰戰斧的鐵匠妍，闖過六個章節。翻滾躲開攻擊，用發光的戰斧劈向首領的弱點。每章選擇一項祝福，並用隱藏的火種填滿故事書。連線時兩位勇士並肩前行。",
    "controls": [
     [
      "移動",
@@ -174,6 +190,10 @@
      "畫面下方七個按鈕"
     ],
     [
+     "連線",
+     "雙人冒險（線上） · 建立、挑選或輸入房間號"
+    ],
+    [
      "設定",
      "在標題與暫停（Esc）選單的設定中變更按鍵、手感、聲音、畫面和語言"
     ]
@@ -182,8 +202,8 @@
   "es": {
    "title": "Juramento de brasas",
    "genre": "Acción lateral",
-   "players": "1 jugador",
-   "description": "Eres Yeon, una herrera con un hacha de fuego, y debes superar seis capítulos. Rueda para esquivar y golpea con el hacha brillante el punto débil de cada jefe. Elige una bendición por capítulo y halla las brasas ocultas para llenar el libro de historias.",
+   "players": "1-2 jugadores",
+   "description": "Eres Yeon, una herrera con un hacha de fuego, y debes superar seis capítulos. Rueda para esquivar y golpea con el hacha brillante el punto débil de cada jefe. Elige una bendición por capítulo y halla las brasas ocultas para llenar el libro de historias. En línea, dos héroes avanzan juntos.",
    "controls": [
     [
      "Mover",
@@ -206,6 +226,10 @@
      "Siete botones en la parte inferior"
     ],
     [
+     "En línea",
+     "Aventura a dos (en línea) · crea una sala, elige una o escribe el número"
+    ],
+    [
      "Ajustes",
      "Teclas, sensibilidad, sonido, pantalla e idioma en Ajustes, desde el título o la pausa (Esc)"
     ]
@@ -214,8 +238,8 @@
   "pt-BR": {
    "title": "Juramento das brasas",
    "genre": "Ação lateral",
-   "players": "1 jogador",
-   "description": "Você é Yeon, uma ferreira com um machado de fogo, e precisa vencer seis capítulos. Role para escapar e acerte o ponto fraco dos chefes com o machado brilhante. Escolha uma bênção por capítulo e ache as brasas ocultas para preencher o livro de histórias.",
+   "players": "1–2 jogadores",
+   "description": "Você é Yeon, uma ferreira com um machado de fogo, e precisa vencer seis capítulos. Role para escapar e acerte o ponto fraco dos chefes com o machado brilhante. Escolha uma bênção por capítulo e ache as brasas ocultas para preencher o livro de histórias. On-line, dois heróis avançam juntos.",
    "controls": [
     [
      "Mover",
@@ -238,6 +262,10 @@
      "Sete botões na parte de baixo"
     ],
     [
+     "On-line",
+     "Aventura a dois (online) · crie uma sala, escolha uma ou digite o número"
+    ],
+    [
      "Configurações",
      "Teclas, sensibilidade, som, tela e idioma nas Configurações, no título ou na pausa (Esc)"
     ]
@@ -246,8 +274,8 @@
   "fr": {
    "title": "Le serment des braises",
    "genre": "Action à défilement",
-   "players": "1 joueur",
-   "description": "Incarnez Yeon, forgeronne à la hache de feu, et franchissez six chapitres. Roulez pour esquiver et frappez le point faible des boss quand la hache brille. Choisissez une bénédiction par chapitre et trouvez les braises cachées pour remplir le livre d’histoires.",
+   "players": "1-2 joueurs",
+   "description": "Incarnez Yeon, forgeronne à la hache de feu, et franchissez six chapitres. Roulez pour esquiver et frappez le point faible des boss quand la hache brille. Choisissez une bénédiction par chapitre et trouvez les braises cachées pour remplir le livre d’histoires. En ligne, deux héros avancent ensemble.",
    "controls": [
     [
      "Bouger",
@@ -270,6 +298,10 @@
      "Sept boutons en bas de l’écran"
     ],
     [
+     "En ligne",
+     "Aventure à deux (en ligne) · créez une salle, choisissez-en une ou entrez un numéro"
+    ],
+    [
      "Réglages",
      "Touches, sensibilité, son, affichage et langue dans les Réglages, au titre ou en pause (Esc)"
     ]
@@ -278,8 +310,8 @@
   "de": {
    "title": "Schwur der Glut",
    "genre": "Side-Scroll-Action",
-   "players": "1 Spieler",
-   "description": "Spiele Yeon, eine Schmiedin mit Flammenaxt, und kämpfe dich durch sechs Kapitel. Rolle an Angriffen vorbei und triff mit der glühenden Axt die Schwachstelle der Bosse. Wähle in jedem Kapitel einen Segen und fülle mit versteckter Glut das Geschichtenbuch.",
+   "players": "1–2 Spieler",
+   "description": "Spiele Yeon, eine Schmiedin mit Flammenaxt, und kämpfe dich durch sechs Kapitel. Rolle an Angriffen vorbei und triff mit der glühenden Axt die Schwachstelle der Bosse. Wähle in jedem Kapitel einen Segen und fülle mit versteckter Glut das Geschichtenbuch. Online ziehen zwei Helden gemeinsam los.",
    "controls": [
     [
      "Laufen",
@@ -302,6 +334,10 @@
      "Sieben Tasten am unteren Rand"
     ],
     [
+     "Online",
+     "Abenteuer zu zweit (online) · Raum erstellen, wählen oder Nummer eingeben"
+    ],
+    [
      "Einstellungen",
      "Tasten, Empfindlichkeit, Ton, Anzeige und Sprache in den Einstellungen im Titel- und Pausenmenü (Esc)"
     ]
@@ -310,8 +346,8 @@
   "ru": {
    "title": "Клятва углей",
    "genre": "Сайд-скролл экшен",
-   "players": "1 игрок",
-   "description": "Ты — Ён, кузнец с огненным топором. Пройди шесть глав: уходи от ударов перекатом и бей сияющим топором в слабое место боссов. В каждой главе выбирай благословение и ищи скрытые угли, чтобы заполнить книгу историй.",
+   "players": "1–2 игрока",
+   "description": "Ты — Ён, кузнец с огненным топором. Пройди шесть глав: уходи от ударов перекатом и бей сияющим топором в слабое место боссов. В каждой главе выбирай благословение и ищи скрытые угли, чтобы заполнить книгу историй. По сети в путь идут два героя.",
    "controls": [
     [
      "Движение",
@@ -334,10 +370,15 @@
      "Семь кнопок внизу экрана"
     ],
     [
+     "По сети",
+     "Вдвоём (онлайн) · создай комнату, выбери или введи номер"
+    ],
+    [
      "Настройки",
      "Клавиши, чувствительность, звук, экран и язык — в настройках на титуле и в паузе (Esc)"
     ]
    ]
   }
- }
+ },
+ "online": true
 }

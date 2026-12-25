@@ -11,6 +11,52 @@ canvas{display:block;outline:none}#load{position:fixed;inset:0;display:flex;flex
 #load button{display:none;font:inherit;color:#fff3cf;background:#9b4a12;border:2px solid #efc57e;border-radius:8px;padding:10px 26px}</style></head>
 <body><canvas id="canvas" tabindex="0"></canvas>
 <div id="load"><img src="icon.png" alt=""><div id="bar"><i></i></div><div id="say"></div><button id="again"></button></div>
+<!--lazygl--><script>// 쓰이지 않는 셰이더를 준비하느라 첫 화면이 늦어지지 않게 한다. Godot 4 웹판은 켜질 때 수십 개를 미리 잇지만 대부분 한 번도 그리지 않는다.
+// 엔진에는 "다 되었다"고 답하고, 그 셰이더로 처음 그릴 때 진짜로 준비한다. 잘못되면 그 기기에서는 끄고 한 번 다시 연다.
+(()=>{const OFF='bada:lazygl.off';try{if(localStorage[OFF]||/[?&]lazygl=0/.test(location.search))return}catch(e){}
+const P=window.WebGL2RenderingContext&&WebGL2RenderingContext.prototype;if(!P)return;
+const N={},S=new WeakMap,G=new WeakMap;let cur=null,made=0,asked=0;
+N.deleteShader=P.deleteShader;
+const put=(f,g)=>{N[f]=P[f];if(N[f])P[f]=g};
+// 셰이더 글에서 밖에서 넣는 값의 이름을 모은다. 실제로 안 쓰이는 이름이 섞여도 괜찮다(넣을 때 무시된다)
+const names=src=>{const out=new Map,s=src.replace(/\/\*[\s\S]*?\*\//g,'').replace(/\/\/[^\n]*/g,'');
+ for(const m of s.matchAll(/\buniform\s+(?:(?:lowp|mediump|highp)\s+)?\w+\s+([^;{}]+);/g))for(const v of m[1].split(',')){const a=/^\s*(\w+)\s*(?:\[\s*([^\]]*)\])?/.exec(v);if(a)out.set(a[1],a[2]===undefined?0:(+a[2]||128))}
+ return out};
+const info=p=>G.get(p);
+function real(i,gl){if(i.done)return;i.done=true;made++;
+ const kids=i.src.map(([t,s])=>{const h=N.createShader.call(gl,t);N.shaderSource.call(gl,h,s);N.compileShader.call(gl,h);N.attachShader.call(gl,i.p,h);return h});
+ if(i.feed)N.transformFeedbackVaryings.call(gl,i.p,...i.feed);N.linkProgram.call(gl,i.p);
+ if(!N.getProgramParameter.call(gl,i.p,35714)&&!gl.isContextLost()){console.error('lazygl',N.getProgramInfoLog.call(gl,i.p),kids.map(h=>N.getShaderInfoLog.call(gl,h)).join('\n'));try{localStorage[OFF]='1';location.reload()}catch(e){}}
+ kids.forEach(h=>N.deleteShader.call(gl,h));
+ for(const [n,b] of i.bind)bindBlock(i,gl,n,b);
+ N.useProgram.call(gl,i.p);for(const [n,[f,a]] of i.sets)N[f].call(gl,N.getUniformLocation.call(gl,i.p,n),...a);i.sets.clear();i.src=null;
+ if(cur!==i&&cur&&cur.done)N.useProgram.call(gl,cur.p)}
+const bindBlock=(i,gl,n,b)=>{const k=N.getUniformBlockIndex.call(gl,i.p,n);if(k!==4294967295)N.uniformBlockBinding.call(gl,i.p,k,b)};
+put('createProgram',function(){const p=N.createProgram.call(this);if(p)G.set(p,{p,src:[],sets:new Map,bind:new Map,blocks:[],feed:null,done:false,list:null});return p});
+put('createShader',function(t){const h=N.createShader.call(this,t);if(h)S.set(h,[t,'']);return h});
+put('shaderSource',function(h,s){S.get(h)[1]=s});
+put('compileShader',function(){});
+put('getShaderParameter',function(h,k){return k===35713?true:N.getShaderParameter.call(this,h,k)});
+put('getShaderInfoLog',function(){return ''});
+put('getShaderSource',function(h){return S.get(h)[1]});
+put('attachShader',function(p,h){info(p).src.push(S.get(h))});
+put('detachShader',function(){});
+put('transformFeedbackVaryings',function(p,...a){info(p).feed=a});
+put('linkProgram',function(){asked++});
+put('getProgramInfoLog',function(p){return info(p).done?N.getProgramInfoLog.call(this,p):''});
+const list=i=>i.list||(i.list=[...names(i.src?i.src.map(s=>s[1]).join('\n'):'')].map(([n,z])=>({name:z?n+'[0]':n,size:z||1,type:5126})));
+put('getProgramParameter',function(p,k){const i=info(p);if(k===35714)return true;if(k===35718)return list(i).length;real(i,this);return N.getProgramParameter.call(this,p,k)});
+put('getActiveUniform',function(p,k){return list(info(p))[k]});
+put('getUniformLocation',function(p,n){return {i:info(p),n,r:undefined}});
+put('getUniformBlockIndex',function(p,n){const b=info(p).blocks;let k=b.indexOf(n);if(k<0)k=b.push(n)-1;return k});
+put('uniformBlockBinding',function(p,k,b){const i=info(p),n=i.blocks[k];if(n===undefined)return;if(i.done)bindBlock(i,this,n,b);else i.bind.set(n,b)});
+put('useProgram',function(p){cur=p?info(p):null;if(!cur||cur.done)N.useProgram.call(this,p)});
+put('deleteProgram',function(p){if(cur&&cur.p===p)cur=null;N.deleteProgram.call(this,p)});
+for(const f of Object.getOwnPropertyNames(P).filter(f=>/^uniform(Matrix)?\d/.test(f)))put(f,function(l,...a){if(!l)return;const i=l.i;
+ if(i.done){if(l.r===undefined)l.r=N.getUniformLocation.call(this,i.p,l.n);return N[f].call(this,l.r,...a)}
+ const v=a.findIndex(x=>ArrayBuffer.isView(x));if(v>=0){const at=a[v+1]||0,n=a[v+2]||a[v].length-at;a=[...a.slice(0,v),a[v].slice(at,at+n)]}i.sets.set(l.n,[f,a])});
+for(const f of ['drawArrays','drawArraysInstanced','drawElements','drawElementsInstanced','drawRangeElements','beginTransformFeedback'])put(f,function(...a){if(cur&&!cur.done)real(cur,this);return N[f].apply(this,a)});
+window.lazygl=()=>({asked,made})})();</script><!--/lazygl-->
 <script src="engine-ff9a6dd128/index.js"></script>
 <script>
 (()=>{const T={ko:['불러오는 중','게임을 열지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.','이 브라우저에서는 그림을 그릴 수 없습니다(WebGL 2 필요). 최신 크롬, 엣지, 사파리로 열어 주세요.','다시 열기'],
@@ -29,5 +75,5 @@ const $=i=>document.getElementById(i),say=s=>$('say').textContent=s,bar=document
 const stop=s=>{say(s);$('bar').style.display='none';$('again').textContent=t[3];$('again').style.display='block'};$('again').onclick=()=>location.reload();
 const gl=document.createElement('canvas').getContext('webgl2');if(!gl)return stop(t[2]);gl.getExtension('WEBGL_lose_context')?.loseContext();
 $('canvas').addEventListener('contextmenu',e=>e.preventDefault());$('canvas').addEventListener('webglcontextlost',()=>{$('load').style.display='flex';$('load').style.opacity=1;stop(t[1])});
-const engine=new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"engine-ff9a6dd128/index","mainPack":"game-ff0dcb0d63.pck","experimentalVK":false,"fileSizes":{"game-ff0dcb0d63.pck":23268360,"engine-ff9a6dd128/index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4});engine.startGame({onProgress:(a,b)=>{const k=b?a/b:0;bar.style.width=k*100+'%';say(t[0]+(b?' '+Math.round(k*100)+'%':''))}}).then(()=>{$('load').style.opacity=0;setTimeout(()=>$('load').style.display='none',420);$('canvas').focus()}).catch(e=>{console.error(e);stop(t[1])});
+const engine=new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"engine-ff9a6dd128/index","mainPack":"game-6940d6d44f.pck","experimentalVK":false,"fileSizes":{"game-6940d6d44f.pck":21139840,"engine-ff9a6dd128/index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4});engine.startGame({onProgress:(a,b)=>{const k=b?a/b:0;bar.style.width=k*100+'%';say(t[0]+(b?' '+Math.round(k*100)+'%':''))}}).then(()=>{$('load').style.opacity=0;setTimeout(()=>$('load').style.display='none',420);$('canvas').focus()}).catch(e=>{console.error(e);stop(t[1])});
 })()</script></body></html>
