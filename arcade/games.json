@@ -1447,11 +1447,11 @@
     "number": 7,
     "id": "hornet",
     "title": "호넷 드라이브",
-    "version": "3.0.0",
+    "version": "3.1.0",
     "genre": "횡스크롤 슈팅",
-    "players": "1인",
-    "url": "../hornet/?v=3.0.0",
-    "description": "48개 작전, 보스 16명, 무기 4종. 조준선을 피하고 코어가 열리는 순간 집중 사격하세요. 돌진으로 탄을 뚫고, 구역마다 기체를 개조하고, 숨은 기록 장치를 찾습니다.",
+    "players": "1~2인",
+    "url": "../hornet/?v=3.1.0",
+    "description": "48개 작전, 보스 16명, 무기 4종. 조준선을 피하고 코어가 열리는 순간 집중 사격하세요. 돌진으로 탄을 뚫고, 구역마다 기체를 개조하고, 숨은 기록 장치를 찾습니다. 온라인에서는 둘이 함께 출격합니다.",
     "controls": [
       [
         "이동",
@@ -1470,11 +1470,15 @@
         "왼쪽 스틱과 오른쪽 단추 네 개"
       ],
       [
+        "온라인",
+        "함께 출격 (온라인) · 방 만들기, 목록에서 고르기, 번호로 들어가기"
+      ],
+      [
         "설정",
         "첫 화면과 일시 정지(Esc) 메뉴의 설정에서 키, 감도, 소리, 화면, 언어 변경"
       ]
     ],
-    "cover": "../hornet/cover.webp?v=3.0.0",
+    "cover": "../hornet/cover.webp?v=3.1.0",
     "languages": [
       "ko",
       "en",
@@ -1491,8 +1495,8 @@
       "en": {
         "title": "Hornet Drive",
         "genre": "Side-scrolling shooter",
-        "players": "1 player",
-        "description": "48 missions, 16 bosses, 4 weapons. Dodge the lock-on and pour fire in the moment the core opens. Dash through shots, refit your suit in every sector and find the hidden data chips.",
+        "players": "1–2 players",
+        "description": "48 missions, 16 bosses, 4 weapons. Dodge the lock-on and pour fire in the moment the core opens. Dash through shots, refit your suit in every sector and find the hidden data chips. Online, two pilots fly each mission together.",
         "controls": [
           [
             "Move",
@@ -1511,6 +1515,10 @@
             "Stick on the left, four buttons on the right"
           ],
           [
+            "Online",
+            "Fly together (online) · make a room, pick one or enter a number"
+          ],
+          [
             "Settings",
             "Keys, feel, sound, display and language under Settings on the title and pause (Esc) menus"
           ]
@@ -1519,8 +1527,8 @@
       "ja": {
         "title": "ホーネットドライブ",
         "genre": "横スクロールシューティング",
-        "players": "1人",
-        "description": "48の作戦、16体のボス、4種の武器。照準線を避け、コアが開いた瞬間に集中射撃しましょう。ダッシュで弾を抜け、区域ごとに機体を改造し、隠れた記録装置を探します。",
+        "players": "1~2人",
+        "description": "48の作戦、16体のボス、4種の武器。照準線を避け、コアが開いた瞬間に集中射撃しましょう。ダッシュで弾を抜け、区域ごとに機体を改造し、隠れた記録装置を探します。オンラインでは二人で一緒に出撃できます。",
         "controls": [
           [
             "移動",
@@ -1539,6 +1547,10 @@
             "左のスティックと右の四つのボタン"
           ],
           [
+            "オンライン",
+            "いっしょに出撃 (オンライン) · 部屋を作る、選ぶ、番号で入る"
+          ],
+          [
             "設定",
             "タイトルと一時停止（Esc）の設定でキー、感度、音、画面、言語を変更"
           ]
@@ -1547,8 +1559,8 @@
       "zh-Hans": {
         "title": "大黄蜂突击",
         "genre": "横版射击",
-        "players": "1人",
-        "description": "48 个任务、16 名首领、4 种武器。避开瞄准线，在核心打开的瞬间集中射击。用冲刺穿过弹幕，在每个区域改装机体，并寻找隐藏的记录装置。",
+        "players": "1~2人",
+        "description": "48 个任务、16 名首领、4 种武器。避开瞄准线，在核心打开的瞬间集中射击。用冲刺穿过弹幕，在每个区域改装机体，并寻找隐藏的记录装置。联机时可两人一起出击。",
         "controls": [
           [
             "移动",
@@ -1567,6 +1579,10 @@
             "左侧摇杆和右侧四个按钮"
           ],
           [
+            "联机",
+            "双人出击（在线） · 创建、挑选或输入房间号"
+          ],
+          [
             "设置",
             "在标题和暂停（Esc）菜单的设置中更改按键、手感、声音、画面和语言"
           ]
@@ -1575,8 +1591,8 @@
       "zh-Hant": {
         "title": "大黃蜂突擊",
         "genre": "橫向捲軸射擊",
-        "players": "1人",
-        "description": "48 個任務、16 名首領、4 種武器。避開瞄準線，在核心打開的瞬間集中射擊。用衝刺穿過彈幕，在每個區域改裝機體，並尋找隱藏的記錄裝置。",
+        "players": "1~2人",
+        "description": "48 個任務、16 名首領、4 種武器。避開瞄準線，在核心打開的瞬間集中射擊。用衝刺穿過彈幕，在每個區域改裝機體，並尋找隱藏的記錄裝置。連線時可兩人一起出擊。",
         "controls": [
           [
             "移動",
@@ -1595,6 +1611,10 @@
             "左側搖桿和右側四個按鈕"
           ],
           [
+            "連線",
+            "雙人出擊（線上） · 建立、挑選或輸入房間號"
+          ],
+          [
             "設定",
             "在標題與暫停（Esc）選單的設定中變更按鍵、手感、聲音、畫面和語言"
           ]
@@ -1603,8 +1623,8 @@
       "es": {
         "title": "Hornet Drive",
         "genre": "Disparos lateral",
-        "players": "1 jugador",
-        "description": "48 misiones, 16 jefes y 4 armas. Esquiva la mira y dispara con todo cuando se abra el núcleo. Embiste entre los disparos, mejora tu traje en cada sector y encuentra los chips de datos ocultos.",
+        "players": "1-2 jugadores",
+        "description": "48 misiones, 16 jefes y 4 armas. Esquiva la mira y dispara con todo cuando se abra el núcleo. Embiste entre los disparos, mejora tu traje en cada sector y encuentra los chips de datos ocultos. En línea, dos pilotos vuelan juntos cada misión.",
         "controls": [
           [
             "Mover",
@@ -1623,6 +1643,10 @@
             "Stick a la izquierda y cuatro botones a la derecha"
           ],
           [
+            "En línea",
+            "Volar juntos (en línea) · crea una sala, elige una o escribe el número"
+          ],
+          [
             "Ajustes",
             "Teclas, sensibilidad, sonido, pantalla e idioma en Ajustes, desde el título o la pausa (Esc)"
           ]
@@ -1631,8 +1655,8 @@
       "pt-BR": {
         "title": "Hornet Drive",
         "genre": "Tiro lateral",
-        "players": "1 jogador",
-        "description": "48 missões, 16 chefes e 4 armas. Desvie da mira e atire com tudo quando o núcleo abrir. Avance através dos tiros, melhore o traje em cada setor e ache os chips de dados escondidos.",
+        "players": "1–2 jogadores",
+        "description": "48 missões, 16 chefes e 4 armas. Desvie da mira e atire com tudo quando o núcleo abrir. Avance através dos tiros, melhore o traje em cada setor e ache os chips de dados escondidos. On-line, dois pilotos voam juntos em cada missão.",
         "controls": [
           [
             "Mover",
@@ -1651,6 +1675,10 @@
             "Direcional à esquerda e quatro botões à direita"
           ],
           [
+            "On-line",
+            "Voar juntos (online) · crie uma sala, escolha uma ou digite o número"
+          ],
+          [
             "Configurações",
             "Teclas, sensibilidade, som, tela e idioma nas Configurações, no título ou na pausa (Esc)"
           ]
@@ -1659,8 +1687,8 @@
       "fr": {
         "title": "Hornet Drive",
         "genre": "Tir à défilement horizontal",
-        "players": "1 joueur",
-        "description": "48 missions, 16 boss et 4 armes. Esquivez la visée et concentrez le tir dès que le noyau s’ouvre. Foncez à travers les tirs, améliorez votre armure à chaque secteur et trouvez les puces de données cachées.",
+        "players": "1-2 joueurs",
+        "description": "48 missions, 16 boss et 4 armes. Esquivez la visée et concentrez le tir dès que le noyau s’ouvre. Foncez à travers les tirs, améliorez votre armure à chaque secteur et trouvez les puces de données cachées. En ligne, deux pilotes font chaque mission ensemble.",
         "controls": [
           [
             "Bouger",
@@ -1679,6 +1707,10 @@
             "Stick à gauche, quatre boutons à droite"
           ],
           [
+            "En ligne",
+            "Voler à deux (en ligne) · créez une salle, choisissez-en une ou entrez un numéro"
+          ],
+          [
             "Réglages",
             "Touches, sensibilité, son, affichage et langue dans les Réglages, au titre ou en pause (Esc)"
           ]
@@ -1687,8 +1719,8 @@
       "de": {
         "title": "Hornet Drive",
         "genre": "Side-Scroll-Shooter",
-        "players": "1 Spieler",
-        "description": "48 Einsätze, 16 Bosse, 4 Waffen. Weiche der Zielerfassung aus und feuere, sobald sich der Kern öffnet. Presche durch Schüsse, rüste deinen Anzug in jedem Sektor um und finde die versteckten Datenchips.",
+        "players": "1–2 Spieler",
+        "description": "48 Einsätze, 16 Bosse, 4 Waffen. Weiche der Zielerfassung aus und feuere, sobald sich der Kern öffnet. Presche durch Schüsse, rüste deinen Anzug in jedem Sektor um und finde die versteckten Datenchips. Online fliegen zwei Piloten jeden Einsatz gemeinsam.",
         "controls": [
           [
             "Bewegen",
@@ -1707,6 +1739,10 @@
             "Stick links, vier Tasten rechts"
           ],
           [
+            "Online",
+            "Zu zweit fliegen (online) · Raum erstellen, wählen oder Nummer eingeben"
+          ],
+          [
             "Einstellungen",
             "Tasten, Empfindlichkeit, Ton, Anzeige und Sprache in den Einstellungen im Titel- und Pausenmenü (Esc)"
           ]
@@ -1715,8 +1751,8 @@
       "ru": {
         "title": "Hornet Drive",
         "genre": "Горизонтальный шутер",
-        "players": "1 игрок",
-        "description": "48 заданий, 16 боссов, 4 вида оружия. Уходи от прицела и бей, как только откроется ядро. Проносись рывком сквозь пули, улучшай костюм в каждом секторе и ищи скрытые чипы данных.",
+        "players": "1–2 игрока",
+        "description": "48 заданий, 16 боссов, 4 вида оружия. Уходи от прицела и бей, как только откроется ядро. Проносись рывком сквозь пули, улучшай костюм в каждом секторе и ищи скрытые чипы данных. По сети задания выполняют два пилота.",
         "controls": [
           [
             "Движение",
@@ -1733,6 +1769,10 @@
           [
             "Сенсор",
             "Стик слева и четыре кнопки справа"
+          ],
+          [
+            "По сети",
+            "Лететь вдвоём (онлайн) · создай комнату, выбери или введи номер"
           ],
           [
             "Настройки",
