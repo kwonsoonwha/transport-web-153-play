@@ -1,29 +1,31 @@
 {
   "title": "라스트 휘슬",
-  "version": "0.5.2",
+  "version": "0.6.0",
   "genre": "축구",
   "players": "1~2인",
-  "cover": "../whistle/cover.webp?v=0.5.2",
-  "description": "짧고 빠른 11 대 11 축구입니다. 아케이드 모드에서는 지역 예선부터 결승까지 연달아 이겨 우승하고, 리그 모드에서는 선수를 사고팔아 팀을 꾸리며 한 시즌을 치릅니다. 기세를 모으면 필살 슛을 쓸 수 있습니다.",
+  "cover": "../whistle/cover.webp?v=0.6.0",
+  "description": "짧고 빠른 11 대 11 축구입니다. 아케이드 모드에서는 지역 예선부터 결승까지 연달아 이겨 우승하고, 리그 모드에서는 선수를 사고팔아 팀을 꾸리며 한 시즌을 치릅니다. 기세를 모으면 필살 슛을 쓸 수 있습니다. 온라인에서는 다른 기기에 있는 사람과 겨루거나 한 팀이 되어 함께 뜁니다.",
   "controls": [
     ["이동", "WASD"],
     ["공격", "J 정확한 패스 · I 흘리는 패스 · L 롱 패스 · K 슛 · U 개인기 (짧게 누르면 약하게, 길게 누르면 세게)"],
     ["수비", "J 선수 바꾸기 · K 슬라이딩 태클 · L 몸싸움 · I 골키퍼 나오기 · U 동료 압박 · Space 전력 질주"],
     ["2인", "2P는 방향키로 이동, 숫자판으로 공격과 수비"],
+    ["온라인", "메인 메뉴의 온라인에서 방 만들기, 방 목록에서 고르기, 번호로 들어가기 · 1대1과 협동"],
     ["터치", "왼쪽을 드래그해 이동 · 오른쪽 버튼으로 패스, 슛, 태클"],
     ["공통", "Esc 일시 정지 · 메인 메뉴와 일시 정지 메뉴의 설정에서 키, 감도, 소리, 화면, 언어 변경"]
   ],
+  "online": true,
   "languages": ["ko", "en", "ja", "zh-Hans", "zh-Hant", "es", "pt-BR", "fr", "de", "ru"],
   "i18n": {
-    "en": {"title": "Last Whistle", "genre": "Football", "description": "Short, fast 11-a-side football. In Arcade mode, win match after match from the qualifiers to the final. In League mode, buy and sell players, build your squad and play a whole season. Build up momentum to unleash a power shot."},
-    "ja": {"title": "ラストホイッスル", "genre": "サッカー", "description": "短時間で遊べるスピーディーな11対11のサッカーです。アーケードモードでは地区予選から決勝まで勝ち抜き、リーグモードでは選手を売買してチームを作り、1シーズンを戦います。勢いをためると必殺シュートが撃てます。"},
-    "zh-Hans": {"title": "终场哨", "genre": "足球", "description": "节奏明快的11对11足球。街机模式从预选赛一路赢到决赛；联赛模式买卖球员、组建球队，打完整个赛季。积攒气势后可以使出必杀射门。"},
-    "zh-Hant": {"title": "終場哨", "genre": "足球", "description": "節奏明快的11對11足球。街機模式從預選賽一路贏到決賽；聯賽模式買賣球員、組建球隊，打完整個賽季。累積氣勢後可以使出必殺射門。"},
-    "es": {"title": "Last Whistle", "genre": "Fútbol", "description": "Fútbol 11 contra 11, corto y rápido. En el modo arcade, gana partido tras partido desde la fase previa hasta la final. En el modo liga, compra y vende jugadores, arma tu plantilla y juega una temporada entera. Acumula impulso para lanzar un superdisparo."},
-    "pt-BR": {"title": "Last Whistle", "genre": "Futebol", "description": "Futebol 11 contra 11, curto e rápido. No modo arcade, vença um jogo após o outro, das eliminatórias à final. No modo liga, compre e venda jogadores, monte seu elenco e dispute uma temporada inteira. Acumule embalo para soltar um superchute."},
-    "fr": {"title": "Last Whistle", "genre": "Football", "description": "Du football à 11 contre 11, court et rapide. En mode arcade, enchaînez les victoires des qualifications à la finale. En mode championnat, achetez et vendez des joueurs, bâtissez votre effectif et jouez toute une saison. Prenez l’élan pour déclencher une frappe surpuissante."},
-    "de": {"title": "Last Whistle", "genre": "Fußball", "description": "Kurzer, schneller Fußball elf gegen elf. Im Arcade-Modus gewinnst du Spiel um Spiel von der Qualifikation bis zum Finale. Im Ligamodus kaufst und verkaufst du Spieler, baust deinen Kader auf und spielst eine ganze Saison. Mit genug Schwung gelingt dir ein Spezialschuss."},
-    "ru": {"title": "Last Whistle", "genre": "Футбол", "description": "Быстрый футбол 11 на 11 с короткими матчами. В аркадном режиме побеждайте матч за матчем от отбора до финала. В режиме лиги покупайте и продавайте игроков, собирайте состав и проведите целый сезон. Наберите кураж, чтобы нанести суперудар."}
+    "en": {"title": "Last Whistle", "genre": "Football", "description": "Short, fast 11-a-side football. In Arcade mode, win match after match from the qualifiers to the final. In League mode, buy and sell players, build your squad and play a whole season. Build up momentum to unleash a power shot. Online, play against someone on another device or team up with them."},
+    "ja": {"title": "ラストホイッスル", "genre": "サッカー", "description": "短時間で遊べるスピーディーな11対11のサッカーです。アーケードモードでは地区予選から決勝まで勝ち抜き、リーグモードでは選手を売買してチームを作り、1シーズンを戦います。勢いをためると必殺シュートが撃てます。オンラインでは、別の端末の人と対戦したり、同じチームで協力したりできます。"},
+    "zh-Hans": {"title": "终场哨", "genre": "足球", "description": "节奏明快的11对11足球。街机模式从预选赛一路赢到决赛；联赛模式买卖球员、组建球队，打完整个赛季。积攒气势后可以使出必杀射门。在线模式可以与其他设备上的玩家对战，或同队合作。"},
+    "zh-Hant": {"title": "終場哨", "genre": "足球", "description": "節奏明快的11對11足球。街機模式從預選賽一路贏到決賽；聯賽模式買賣球員、組建球隊，打完整個賽季。累積氣勢後可以使出必殺射門。線上模式可以與其他裝置上的玩家對戰，或同隊合作。"},
+    "es": {"title": "Last Whistle", "genre": "Fútbol", "description": "Fútbol 11 contra 11, corto y rápido. En el modo arcade, gana partido tras partido desde la fase previa hasta la final. En el modo liga, compra y vende jugadores, arma tu plantilla y juega una temporada entera. Acumula impulso para lanzar un superdisparo. En línea, juega contra alguien de otro dispositivo o en su mismo equipo."},
+    "pt-BR": {"title": "Last Whistle", "genre": "Futebol", "description": "Futebol 11 contra 11, curto e rápido. No modo arcade, vença um jogo após o outro, das eliminatórias à final. No modo liga, compre e venda jogadores, monte seu elenco e dispute uma temporada inteira. Acumule embalo para soltar um superchute. Online, jogue contra alguém em outro aparelho ou no mesmo time."},
+    "fr": {"title": "Last Whistle", "genre": "Football", "description": "Du football à 11 contre 11, court et rapide. En mode arcade, enchaînez les victoires des qualifications à la finale. En mode championnat, achetez et vendez des joueurs, bâtissez votre effectif et jouez toute une saison. Prenez l’élan pour déclencher une frappe surpuissante. En ligne, affrontez quelqu’un sur un autre appareil ou faites équipe avec lui."},
+    "de": {"title": "Last Whistle", "genre": "Fußball", "description": "Kurzer, schneller Fußball elf gegen elf. Im Arcade-Modus gewinnst du Spiel um Spiel von der Qualifikation bis zum Finale. Im Ligamodus kaufst und verkaufst du Spieler, baust deinen Kader auf und spielst eine ganze Saison. Mit genug Schwung gelingt dir ein Spezialschuss. Online spielst du gegen jemanden an einem anderen Gerät oder mit ihm in einem Team."},
+    "ru": {"title": "Last Whistle", "genre": "Футбол", "description": "Быстрый футбол 11 на 11 с короткими матчами. В аркадном режиме побеждайте матч за матчем от отбора до финала. В режиме лиги покупайте и продавайте игроков, собирайте состав и проведите целый сезон. Наберите кураж, чтобы нанести суперудар. По сети играйте против человека на другом устройстве или в одной команде с ним."}
   },
   "settings": {"keys": true, "sensitivity": true, "sound": true, "display": true, "restore": true}
 }
