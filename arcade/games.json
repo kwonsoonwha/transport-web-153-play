@@ -342,10 +342,10 @@
     "number": 2,
     "id": "tidebreak",
     "title": "창공 돌파",
-    "version": "2.1.1",
+    "version": "2.1.2",
     "genre": "3D 공중전",
     "players": "1~2인",
-    "url": "../tidebreak/?v=2.1.1",
+    "url": "../tidebreak/?v=2.1.2",
     "description": "섬 사이를 낮게 날며 여섯 해역의 적기를 요격하세요. 표적을 한꺼번에 조준해 미사일을 쏘고, 아슬아슬한 순간에 회피하면 반격 기회가 옵니다. 해역마다 강화를 고르고, 지휘기 격파전과 끝없는 출격에도 도전하세요. 온라인에서는 둘이 편대를 이뤄 함께 막아 냅니다.",
     "controls": [
       [
@@ -373,7 +373,7 @@
         "첫 화면과 일시 정지(Esc) 메뉴의 설정에서 키, 감도, 소리, 화면, 언어 변경"
       ]
     ],
-    "cover": "../tidebreak/cover.webp?v=2.1.1",
+    "cover": "../tidebreak/cover.webp?v=2.1.2",
     "languages": [
       "ko",
       "en",
