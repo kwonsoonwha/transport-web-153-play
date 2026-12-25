@@ -1,11 +1,11 @@
 {
  "title": "창공 돌파",
- "version": "2.0.0",
+ "version": "2.1.0",
  "genre": "3D 공중전",
- "players": "1인",
- "online": false,
- "description": "섬 사이를 낮게 날며 여섯 해역의 적기를 요격하세요. 표적을 한꺼번에 조준해 미사일을 쏘고, 아슬아슬한 순간에 회피하면 반격 기회가 옵니다. 해역마다 강화를 고르고, 지휘기 격파전과 끝없는 출격에도 도전하세요.",
- "cover": "../tidebreak/cover.webp?v=2.0.0",
+ "players": "1~2인",
+ "online": true,
+ "description": "섬 사이를 낮게 날며 여섯 해역의 적기를 요격하세요. 표적을 한꺼번에 조준해 미사일을 쏘고, 아슬아슬한 순간에 회피하면 반격 기회가 옵니다. 해역마다 강화를 고르고, 지휘기 격파전과 끝없는 출격에도 도전하세요. 온라인에서는 둘이 편대를 이뤄 함께 막아 냅니다.",
+ "cover": "../tidebreak/cover.webp?v=2.1.0",
  "controls": [
   [
    "비행",
@@ -22,6 +22,10 @@
   [
    "터치",
    "화면을 끌어 조종과 사격 · 단추로 미사일, 회피, 가속"
+  ],
+  [
+   "온라인",
+   "함께 출격 (온라인) · 방 만들기, 목록에서 고르기, 번호로 들어가기"
   ],
   [
    "설정",
@@ -51,8 +55,8 @@
   "en": {
    "title": "Sky Breaker",
    "genre": "3D air combat",
-   "players": "1 player",
-   "description": "Fly low between the islands and intercept enemy jets over six areas. Lock several targets at once, launch missiles, and dodge at the last moment to open a counterattack. Pick an upgrade after each area, then try Boss rush and Endless.",
+   "players": "1–2 players",
+   "description": "Fly low between the islands and intercept enemy jets over six areas. Lock several targets at once, launch missiles, and dodge at the last moment to open a counterattack. Pick an upgrade after each area, then try Boss rush and Endless. Online, two pilots fly the defense together.",
    "controls": [
     [
      "Fly",
@@ -71,6 +75,10 @@
      "Drag to steer and fire · buttons for missile, dodge and boost"
     ],
     [
+     "Online",
+     "Fly together (online) · make a room, pick one or enter a number"
+    ],
+    [
      "Settings",
      "Keys, feel, sound, display and language under Settings on the title and pause (Esc) menus"
     ]
@@ -79,8 +87,8 @@
   "ja": {
    "title": "蒼空突破",
    "genre": "3D空中戦",
-   "players": "1人",
-   "description": "島々の間を低く飛び、六つの海域で敵機を迎撃しましょう。複数の標的を同時に捉えてミサイルを撃ち、直前の回避で反撃の機会を作ります。海域ごとに強化を選び、指揮機連戦と無限出撃にも挑戦できます。",
+   "players": "1~2人",
+   "description": "島々の間を低く飛び、六つの海域で敵機を迎撃しましょう。複数の標的を同時に捉えてミサイルを撃ち、直前の回避で反撃の機会を作ります。海域ごとに強化を選び、指揮機連戦と無限出撃にも挑戦できます。オンラインでは二人で編隊を組んで守れます。",
    "controls": [
     [
      "飛行",
@@ -99,6 +107,10 @@
      "ドラッグで操縦と射撃 · ボタンでミサイル、回避、加速"
     ],
     [
+     "オンライン",
+     "いっしょに出撃 (オンライン) · 部屋を作る、選ぶ、番号で入る"
+    ],
+    [
      "設定",
      "タイトルと一時停止（Esc）の設定でキー、感度、音、画面、言語を変更"
     ]
@@ -107,8 +119,8 @@
   "zh-Hans": {
    "title": "突破苍穹",
    "genre": "3D空战",
-   "players": "1人",
-   "description": "在群岛间低空飞行，拦截六个海域的敌机。同时锁定多个目标发射导弹，在最后一刻闪避即可反击。每个海域后选择强化，还可挑战指挥机连战和无尽出击。",
+   "players": "1~2人",
+   "description": "在群岛间低空飞行，拦截六个海域的敌机。同时锁定多个目标发射导弹，在最后一刻闪避即可反击。每个海域后选择强化，还可挑战指挥机连战和无尽出击。联机时可两人编队共同防守。",
    "controls": [
     [
      "飞行",
@@ -127,6 +139,10 @@
      "拖动驾驶并射击 · 按钮发射导弹、闪避、加速"
     ],
     [
+     "联机",
+     "一起出击（在线） · 创建、挑选或输入房间号"
+    ],
+    [
      "设置",
      "在标题和暂停（Esc）菜单的设置中更改按键、手感、声音、画面和语言"
     ]
@@ -135,8 +151,8 @@
   "zh-Hant": {
    "title": "突破蒼穹",
    "genre": "3D空戰",
-   "players": "1人",
-   "description": "在群島間低空飛行，攔截六個海域的敵機。同時鎖定多個目標發射飛彈，在最後一刻閃避即可反擊。每個海域後選擇強化，還可挑戰指揮機連戰和無盡出擊。",
+   "players": "1~2人",
+   "description": "在群島間低空飛行，攔截六個海域的敵機。同時鎖定多個目標發射飛彈，在最後一刻閃避即可反擊。每個海域後選擇強化，還可挑戰指揮機連戰和無盡出擊。連線時可兩人編隊共同防守。",
    "controls": [
     [
      "飛行",
@@ -155,6 +171,10 @@
      "拖動駕駛並射擊 · 按鈕發射飛彈、閃避、加速"
     ],
     [
+     "連線",
+     "一起出擊（線上） · 建立、挑選或輸入房間號"
+    ],
+    [
      "設定",
      "在標題與暫停（Esc）選單的設定中變更按鍵、手感、聲音、畫面和語言"
     ]
@@ -163,8 +183,8 @@
   "es": {
    "title": "Rompecielos",
    "genre": "Combate aéreo 3D",
-   "players": "1 jugador",
-   "description": "Vuela bajo entre las islas e intercepta cazas en seis zonas. Fija varios blancos a la vez, lanza misiles y esquiva en el último instante para contraatacar. Elige una mejora tras cada zona y prueba Solo jefes y Sin fin.",
+   "players": "1-2 jugadores",
+   "description": "Vuela bajo entre las islas e intercepta cazas en seis zonas. Fija varios blancos a la vez, lanza misiles y esquiva en el último instante para contraatacar. Elige una mejora tras cada zona y prueba Solo jefes y Sin fin. En línea, dos pilotos defienden juntos.",
    "controls": [
     [
      "Volar",
@@ -183,6 +203,10 @@
      "Arrastra para pilotar y disparar · botones de misil, esquiva y turbo"
     ],
     [
+     "En línea",
+     "Volar juntos (en línea) · crea una sala, elige una o escribe el número"
+    ],
+    [
      "Ajustes",
      "Teclas, sensibilidad, sonido, pantalla e idioma en Ajustes, desde el título o la pausa (Esc)"
     ]
@@ -191,8 +215,8 @@
   "pt-BR": {
    "title": "Rompe-Céus",
    "genre": "Combate aéreo 3D",
-   "players": "1 jogador",
-   "description": "Voe baixo entre as ilhas e intercepte caças em seis áreas. Trave vários alvos de uma vez, lance mísseis e desvie no último instante para contra-atacar. Escolha uma melhoria após cada área e encare Só chefes e Sem fim.",
+   "players": "1–2 jogadores",
+   "description": "Voe baixo entre as ilhas e intercepte caças em seis áreas. Trave vários alvos de uma vez, lance mísseis e desvie no último instante para contra-atacar. Escolha uma melhoria após cada área e encare Só chefes e Sem fim. On-line, dois pilotos defendem juntos.",
    "controls": [
     [
      "Voar",
@@ -211,6 +235,10 @@
      "Arraste para pilotar e atirar · botões de míssil, desvio e turbo"
     ],
     [
+     "On-line",
+     "Voar juntos (online) · crie uma sala, escolha uma ou digite o número"
+    ],
+    [
      "Configurações",
      "Teclas, sensibilidade, som, tela e idioma nas Configurações, no título ou na pausa (Esc)"
     ]
@@ -219,8 +247,8 @@
   "fr": {
    "title": "Perce-Ciel",
    "genre": "Combat aérien 3D",
-   "players": "1 joueur",
-   "description": "Volez bas entre les îles et interceptez les avions ennemis dans six zones. Verrouillez plusieurs cibles, tirez vos missiles et esquivez au dernier moment pour riposter. Une amélioration par zone, plus les modes Chefs à la suite et Sans fin.",
+   "players": "1-2 joueurs",
+   "description": "Volez bas entre les îles et interceptez les avions ennemis dans six zones. Verrouillez plusieurs cibles, tirez vos missiles et esquivez au dernier moment pour riposter. Une amélioration par zone, plus les modes Chefs à la suite et Sans fin. En ligne, deux pilotes défendent ensemble.",
    "controls": [
     [
      "Voler",
@@ -239,6 +267,10 @@
      "Glissez pour piloter et tirer · boutons missile, esquive et boost"
     ],
     [
+     "En ligne",
+     "Voler ensemble (en ligne) · créez une salle, choisissez-en une ou entrez un numéro"
+    ],
+    [
      "Réglages",
      "Touches, sensibilité, son, affichage et langue dans les Réglages, au titre ou en pause (Esc)"
     ]
@@ -247,8 +279,8 @@
   "de": {
    "title": "Himmelsbrecher",
    "genre": "3D-Luftkampf",
-   "players": "1 Spieler",
-   "description": "Flieg tief zwischen den Inseln und fang Jäger in sechs Gebieten ab. Erfasse mehrere Ziele zugleich, feuere Raketen und weiche im letzten Moment aus, um zu kontern. Nach jedem Gebiet wählst du ein Upgrade, dazu Boss-Serie und Endlos.",
+   "players": "1–2 Spieler",
+   "description": "Flieg tief zwischen den Inseln und fang Jäger in sechs Gebieten ab. Erfasse mehrere Ziele zugleich, feuere Raketen und weiche im letzten Moment aus, um zu kontern. Nach jedem Gebiet wählst du ein Upgrade, dazu Boss-Serie und Endlos. Online verteidigen zwei Piloten gemeinsam.",
    "controls": [
     [
      "Fliegen",
@@ -267,6 +299,10 @@
      "Ziehen steuert und feuert · Tasten für Rakete, Ausweichen, Schub"
     ],
     [
+     "Online",
+     "Gemeinsam fliegen (online) · Raum erstellen, wählen oder Nummer eingeben"
+    ],
+    [
      "Einstellungen",
      "Tasten, Empfindlichkeit, Ton, Anzeige und Sprache in den Einstellungen im Titel- und Pausenmenü (Esc)"
     ]
@@ -275,8 +311,8 @@
   "ru": {
    "title": "Прорыв в небе",
    "genre": "3D воздушный бой",
-   "players": "1 игрок",
-   "description": "Летайте низко между островами и перехватывайте врагов в шести районах. Захватывайте несколько целей сразу, пускайте ракеты и уклоняйтесь в последний миг, чтобы контратаковать. После каждого района — улучшение, а ещё битва с боссами и режим без конца.",
+   "players": "1–2 игрока",
+   "description": "Летайте низко между островами и перехватывайте врагов в шести районах. Захватывайте несколько целей сразу, пускайте ракеты и уклоняйтесь в последний миг, чтобы контратаковать. После каждого района — улучшение, а ещё битва с боссами и режим без конца. По сети оборону держат два пилота.",
    "controls": [
     [
      "Полёт",
@@ -293,6 +329,10 @@
     [
      "Сенсор",
      "Ведите пальцем — полёт и огонь · кнопки ракет, уклонения и форсажа"
+    ],
+    [
+     "По сети",
+     "Лететь вместе (онлайн) · создай комнату, выбери или введи номер"
     ],
     [
      "Настройки",
