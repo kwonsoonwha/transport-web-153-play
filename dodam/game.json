@@ -1,10 +1,10 @@
 {
   "title": "도담과 잃어버린 새벽",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "genre": "액션 RPG",
-  "players": "1인",
+  "players": "1~2인",
   "cover": "../dodam/cover.png?v=0.1.0",
-  "description": "하루가 멈춘 나라에서 종지기의 손주 도담이 짧은 검 한 자루를 들고 모험을 떠납니다. 숨은 가게를 찾아 장비를 갖추고, 여섯 가지 마법과 방패로 보스를 물리치고, 이름을 잃은 사람들을 도와주세요.",
+  "description": "하루가 멈춘 나라에서 종지기의 손주 도담이 짧은 검 한 자루를 들고 모험을 떠납니다. 숨은 가게를 찾아 장비를 갖추고, 여섯 가지 마법과 방패로 보스를 물리치고, 이름을 잃은 사람들을 도와주세요. 둘이 함께 모험할 수 있습니다.",
   "controls": [
     ["이동", "방향키 · 위: 문 열기, 말 걸기 · 아래: 방패"],
     ["공격", "Z 공격(연속으로 누르면 3연속) · 위+Z 올려베기 · 공중에서 아래+Z 내리찍기"],
@@ -12,19 +12,84 @@
     ["마법", "C 쓰기 · A 바꾸기"],
     ["수첩", "S"],
     ["터치", "왼쪽을 드래그해 이동 · 오른쪽 버튼으로 공격, 점프, 마법, 문 열기"],
+    ["둘이 하기", "메인 메뉴의 둘이 하기 · 온라인: 방 만들기, 빠른 입장, 번호로 들어가기 · 쓰러진 동료 곁에서 아래를 길게 누르면 일으키기"],
+    ["한 기기에서 둘", "1P: WASD 이동, F 공격, G 점프, H 마법 · 2P: 방향키 이동, 숫자판 1 또는 마침표 공격, 숫자판 2 또는 / 점프, 숫자판 3 또는 쉼표 마법 · 게임패드 가능"],
     ["공통", "Esc 일시 정지 · 메인 메뉴와 일시 정지 메뉴의 설정에서 키, 감도, 소리, 화면, 언어 변경"]
   ],
-  "languages": ["ko", "en", "ja", "zh-Hans", "zh-Hant", "es", "pt-BR", "fr", "de", "ru"],
+  "languages": [
+    "ko",
+    "en",
+    "ja",
+    "zh-Hans",
+    "zh-Hant",
+    "es",
+    "pt-BR",
+    "fr",
+    "de",
+    "ru"
+  ],
   "i18n": {
-    "en": {"title": "Dodam and the Lost Dawn", "genre": "Action RPG", "description": "In a land where the day has stopped, Dodam, the bell keeper's grandchild, sets out on an adventure with one short sword. Find hidden shops and gear up, defeat bosses with six kinds of magic and a shield, and help people who have lost their names."},
-    "ja": {"title": "ドダムと失われた夜明け", "genre": "アクションRPG", "description": "一日が止まった国で、鐘守りの孫ドダムが短い剣を一本持って冒険に出ます。隠れた店を見つけて装備をそろえ、六つの魔法と盾でボスを倒し、名前をなくした人々を助けましょう。"},
-    "zh-Hans": {"title": "安安与失落的黎明", "genre": "动作角色扮演", "description": "在时间停在同一天的国度，守钟人的孙辈安安带着一把短剑踏上冒险。寻找隐藏的店铺，备齐装备，用六种魔法和盾牌击败首领，帮助失去名字的人们。"},
-    "zh-Hant": {"title": "安安與失落的黎明", "genre": "動作角色扮演", "description": "在時間停在同一天的國度，守鐘人的孫輩安安帶著一把短劍踏上冒險。尋找隱藏的店鋪，備齊裝備，用六種魔法和盾牌擊敗頭目，幫助失去名字的人們。"},
-    "es": {"title": "Dodam y el alba perdida", "genre": "RPG de acción", "description": "En un país donde el día se ha detenido, Dodam, de una familia de campaneros, sale de aventura con una espada corta. Encuentra tiendas ocultas y consigue equipo, vence a los jefes con seis magias y un escudo, y ayuda a la gente que ha perdido su nombre."},
-    "pt-BR": {"title": "Dodam e a aurora perdida", "genre": "RPG de ação", "description": "Em um país onde o dia parou, Dodam, de uma família de sineiros, parte em uma aventura com uma espada curta. Encontre lojas escondidas e consiga equipamentos, vença os chefes com seis magias e um escudo e ajude as pessoas que perderam o nome."},
-    "fr": {"title": "Dodam et l’aube perdue", "genre": "RPG d’action", "description": "Dans un pays où le jour s’est arrêté, Dodam, d’une famille de sonneurs, part à l’aventure avec une épée courte. Trouvez les boutiques cachées pour vous équiper, battez les boss avec six magies et un bouclier, et aidez ceux qui ont perdu leur nom."},
-    "de": {"title": "Dodam und der verlorene Morgen", "genre": "Action-RPG", "description": "In einem Land, in dem der Tag stehen geblieben ist, zieht Dodam, Enkelkind der Glöcknerin, mit einem kurzen Schwert ins Abenteuer. Finde versteckte Läden, rüste dich aus, besiege Bosse mit sechs Arten von Magie und deinem Schild und hilf Menschen, die ihren Namen verloren haben."},
-    "ru": {"title": "Росток и потерянный рассвет", "genre": "Экшен-RPG", "description": "В стране, где остановился день, Росток из семьи звонарей отправляется в приключение с одним коротким мечом. Находите тайные лавки и снаряжение, побеждайте боссов щитом и шестью видами магии и помогайте тем, кто потерял своё имя."}
+    "en": {
+      "title": "Dodam and the Lost Dawn",
+      "genre": "Action RPG",
+      "description": "In a land where the day has stopped, Dodam, the bell keeper's grandchild, sets out on an adventure with one short sword. Find hidden shops and gear up, defeat bosses with six kinds of magic and a shield, and help people who have lost their names. Two players can adventure together.",
+      "players": "1–2 players"
+    },
+    "ja": {
+      "title": "ドダムと失われた夜明け",
+      "genre": "アクションRPG",
+      "description": "一日が止まった国で、鐘守りの孫ドダムが短い剣を一本持って冒険に出ます。隠れた店を見つけて装備をそろえ、六つの魔法と盾でボスを倒し、名前をなくした人々を助けましょう。2人で一緒に冒険できます。",
+      "players": "1~2人"
+    },
+    "zh-Hans": {
+      "title": "安安与失落的黎明",
+      "genre": "动作角色扮演",
+      "description": "在时间停在同一天的国度，守钟人的孙辈安安带着一把短剑踏上冒险。寻找隐藏的店铺，备齐装备，用六种魔法和盾牌击败首领，帮助失去名字的人们。可双人一起冒险。",
+      "players": "1~2人"
+    },
+    "zh-Hant": {
+      "title": "安安與失落的黎明",
+      "genre": "動作角色扮演",
+      "description": "在時間停在同一天的國度，守鐘人的孫輩安安帶著一把短劍踏上冒險。尋找隱藏的店鋪，備齊裝備，用六種魔法和盾牌擊敗頭目，幫助失去名字的人們。可雙人一起冒險。",
+      "players": "1~2人"
+    },
+    "es": {
+      "title": "Dodam y el alba perdida",
+      "genre": "RPG de acción",
+      "description": "En un país donde el día se ha detenido, Dodam, de una familia de campaneros, sale de aventura con una espada corta. Encuentra tiendas ocultas y consigue equipo, vence a los jefes con seis magias y un escudo, y ayuda a la gente que ha perdido su nombre. Se puede jugar entre dos.",
+      "players": "1-2 jugadores"
+    },
+    "pt-BR": {
+      "title": "Dodam e a aurora perdida",
+      "genre": "RPG de ação",
+      "description": "Em um país onde o dia parou, Dodam, de uma família de sineiros, parte em uma aventura com uma espada curta. Encontre lojas escondidas e consiga equipamentos, vença os chefes com seis magias e um escudo e ajude as pessoas que perderam o nome. Dá para se aventurar em dupla.",
+      "players": "1–2 jogadores"
+    },
+    "fr": {
+      "title": "Dodam et l’aube perdue",
+      "genre": "RPG d’action",
+      "description": "Dans un pays où le jour s’est arrêté, Dodam, d’une famille de sonneurs, part à l’aventure avec une épée courte. Trouvez les boutiques cachées pour vous équiper, battez les boss avec six magies et un bouclier, et aidez ceux qui ont perdu leur nom. L’aventure se joue aussi à deux.",
+      "players": "1-2 joueurs"
+    },
+    "de": {
+      "title": "Dodam und der verlorene Morgen",
+      "genre": "Action-RPG",
+      "description": "In einem Land, in dem der Tag stehen geblieben ist, zieht Dodam, Enkelkind der Glöcknerin, mit einem kurzen Schwert ins Abenteuer. Finde versteckte Läden, rüste dich aus, besiege Bosse mit sechs Arten von Magie und deinem Schild und hilf Menschen, die ihren Namen verloren haben. Das Abenteuer ist auch zu zweit spielbar.",
+      "players": "1–2 Spieler"
+    },
+    "ru": {
+      "title": "Росток и потерянный рассвет",
+      "genre": "Экшен-RPG",
+      "description": "В стране, где остановился день, Росток из семьи звонарей отправляется в приключение с одним коротким мечом. Находите тайные лавки и снаряжение, побеждайте боссов щитом и шестью видами магии и помогайте тем, кто потерял своё имя. Можно играть вдвоём.",
+      "players": "1–2 игрока"
+    }
   },
-  "settings": {"keys": true, "sensitivity": true, "sound": true, "display": true, "restore": true}
+  "settings": {
+    "keys": true,
+    "sensitivity": true,
+    "sound": true,
+    "display": true,
+    "restore": true
+  },
+  "online": true
 }
