@@ -1,10 +1,10 @@
 {
  "title": "잿불의 맹세",
- "version": "2.1.1",
+ "version": "2.1.2",
  "genre": "횡스크롤 액션",
  "players": "1~2인",
  "description": "불꽃 도끼를 든 대장장이 연이 되어 여섯 장을 돌파하세요. 구르기로 흘리고, 빛나는 도끼로 보스의 약점을 내리칩니다. 장마다 축복을 고르고 숨은 불씨로 이야기 책을 채웁니다. 온라인에서는 두 용사가 함께 나아갑니다.",
- "cover": "../emberfall/cover.webp?v=2.1.1",
+ "cover": "../emberfall/cover.webp?v=2.1.2",
  "controls": [
   [
    "이동",
