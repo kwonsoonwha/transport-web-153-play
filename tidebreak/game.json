@@ -1,0 +1,304 @@
+{
+ "title": "창공 돌파",
+ "version": "2.0.0",
+ "genre": "3D 공중전",
+ "players": "1인",
+ "online": false,
+ "description": "섬 사이를 낮게 날며 여섯 해역의 적기를 요격하세요. 표적을 한꺼번에 조준해 미사일을 쏘고, 아슬아슬한 순간에 회피하면 반격 기회가 옵니다. 해역마다 강화를 고르고, 지휘기 격파전과 끝없는 출격에도 도전하세요.",
+ "cover": "../tidebreak/cover.webp?v=2.0.0",
+ "controls": [
+  [
+   "비행",
+   "방향키로 조종 · Shift 가속 · C 회피"
+  ],
+  [
+   "공격",
+   "Z 또는 스페이스 기관포 · X 추적 미사일"
+  ],
+  [
+   "마우스",
+   "움직여 조종 · 왼쪽 버튼 기관포 · 오른쪽 버튼 미사일"
+  ],
+  [
+   "터치",
+   "화면을 끌어 조종과 사격 · 단추로 미사일, 회피, 가속"
+  ],
+  [
+   "설정",
+   "첫 화면과 일시 정지(Esc) 메뉴의 설정에서 키, 감도, 소리, 화면, 언어 변경"
+  ]
+ ],
+ "settings": {
+  "keys": true,
+  "sensitivity": true,
+  "sound": true,
+  "display": true,
+  "restore": true
+ },
+ "languages": [
+  "ko",
+  "en",
+  "ja",
+  "zh-Hans",
+  "zh-Hant",
+  "es",
+  "pt-BR",
+  "fr",
+  "de",
+  "ru"
+ ],
+ "i18n": {
+  "en": {
+   "title": "Sky Breaker",
+   "genre": "3D air combat",
+   "players": "1 player",
+   "description": "Fly low between the islands and intercept enemy jets over six areas. Lock several targets at once, launch missiles, and dodge at the last moment to open a counterattack. Pick an upgrade after each area, then try Boss rush and Endless.",
+   "controls": [
+    [
+     "Fly",
+     "Arrow keys steer · Shift boost · C dodge"
+    ],
+    [
+     "Attack",
+     "Z or Space gun · X homing missiles"
+    ],
+    [
+     "Mouse",
+     "Move to steer · left button gun · right button missiles"
+    ],
+    [
+     "Touch",
+     "Drag to steer and fire · buttons for missile, dodge and boost"
+    ],
+    [
+     "Settings",
+     "Keys, feel, sound, display and language under Settings on the title and pause (Esc) menus"
+    ]
+   ]
+  },
+  "ja": {
+   "title": "蒼空突破",
+   "genre": "3D空中戦",
+   "players": "1人",
+   "description": "島々の間を低く飛び、六つの海域で敵機を迎撃しましょう。複数の標的を同時に捉えてミサイルを撃ち、直前の回避で反撃の機会を作ります。海域ごとに強化を選び、指揮機連戦と無限出撃にも挑戦できます。",
+   "controls": [
+    [
+     "飛行",
+     "方向キーで操縦 · Shift 加速 · C 回避"
+    ],
+    [
+     "攻撃",
+     "Z またはスペース 機関砲 · X 追尾ミサイル"
+    ],
+    [
+     "マウス",
+     "動かして操縦 · 左ボタン 機関砲 · 右ボタン ミサイル"
+    ],
+    [
+     "タッチ",
+     "ドラッグで操縦と射撃 · ボタンでミサイル、回避、加速"
+    ],
+    [
+     "設定",
+     "タイトルと一時停止（Esc）の設定でキー、感度、音、画面、言語を変更"
+    ]
+   ]
+  },
+  "zh-Hans": {
+   "title": "突破苍穹",
+   "genre": "3D空战",
+   "players": "1人",
+   "description": "在群岛间低空飞行，拦截六个海域的敌机。同时锁定多个目标发射导弹，在最后一刻闪避即可反击。每个海域后选择强化，还可挑战指挥机连战和无尽出击。",
+   "controls": [
+    [
+     "飞行",
+     "方向键驾驶 · Shift 加速 · C 闪避"
+    ],
+    [
+     "攻击",
+     "Z 或空格 机炮 · X 追踪导弹"
+    ],
+    [
+     "鼠标",
+     "移动驾驶 · 左键机炮 · 右键导弹"
+    ],
+    [
+     "触屏",
+     "拖动驾驶并射击 · 按钮发射导弹、闪避、加速"
+    ],
+    [
+     "设置",
+     "在标题和暂停（Esc）菜单的设置中更改按键、手感、声音、画面和语言"
+    ]
+   ]
+  },
+  "zh-Hant": {
+   "title": "突破蒼穹",
+   "genre": "3D空戰",
+   "players": "1人",
+   "description": "在群島間低空飛行，攔截六個海域的敵機。同時鎖定多個目標發射飛彈，在最後一刻閃避即可反擊。每個海域後選擇強化，還可挑戰指揮機連戰和無盡出擊。",
+   "controls": [
+    [
+     "飛行",
+     "方向鍵駕駛 · Shift 加速 · C 閃避"
+    ],
+    [
+     "攻擊",
+     "Z 或空白鍵 機砲 · X 追蹤飛彈"
+    ],
+    [
+     "滑鼠",
+     "移動駕駛 · 左鍵機砲 · 右鍵飛彈"
+    ],
+    [
+     "觸控",
+     "拖動駕駛並射擊 · 按鈕發射飛彈、閃避、加速"
+    ],
+    [
+     "設定",
+     "在標題與暫停（Esc）選單的設定中變更按鍵、手感、聲音、畫面和語言"
+    ]
+   ]
+  },
+  "es": {
+   "title": "Rompecielos",
+   "genre": "Combate aéreo 3D",
+   "players": "1 jugador",
+   "description": "Vuela bajo entre las islas e intercepta cazas en seis zonas. Fija varios blancos a la vez, lanza misiles y esquiva en el último instante para contraatacar. Elige una mejora tras cada zona y prueba Solo jefes y Sin fin.",
+   "controls": [
+    [
+     "Volar",
+     "Flechas pilotar · Shift turbo · C esquivar"
+    ],
+    [
+     "Atacar",
+     "Z o Espacio cañón · X misiles guiados"
+    ],
+    [
+     "Ratón",
+     "Mover para pilotar · izquierdo cañón · derecho misiles"
+    ],
+    [
+     "Táctil",
+     "Arrastra para pilotar y disparar · botones de misil, esquiva y turbo"
+    ],
+    [
+     "Ajustes",
+     "Teclas, sensibilidad, sonido, pantalla e idioma en Ajustes, desde el título o la pausa (Esc)"
+    ]
+   ]
+  },
+  "pt-BR": {
+   "title": "Rompe-Céus",
+   "genre": "Combate aéreo 3D",
+   "players": "1 jogador",
+   "description": "Voe baixo entre as ilhas e intercepte caças em seis áreas. Trave vários alvos de uma vez, lance mísseis e desvie no último instante para contra-atacar. Escolha uma melhoria após cada área e encare Só chefes e Sem fim.",
+   "controls": [
+    [
+     "Voar",
+     "Setas pilotar · Shift turbo · C desviar"
+    ],
+    [
+     "Atacar",
+     "Z ou Espaço canhão · X mísseis guiados"
+    ],
+    [
+     "Mouse",
+     "Mova para pilotar · esquerdo canhão · direito mísseis"
+    ],
+    [
+     "Toque",
+     "Arraste para pilotar e atirar · botões de míssil, desvio e turbo"
+    ],
+    [
+     "Configurações",
+     "Teclas, sensibilidade, som, tela e idioma nas Configurações, no título ou na pausa (Esc)"
+    ]
+   ]
+  },
+  "fr": {
+   "title": "Perce-Ciel",
+   "genre": "Combat aérien 3D",
+   "players": "1 joueur",
+   "description": "Volez bas entre les îles et interceptez les avions ennemis dans six zones. Verrouillez plusieurs cibles, tirez vos missiles et esquivez au dernier moment pour riposter. Une amélioration par zone, plus les modes Chefs à la suite et Sans fin.",
+   "controls": [
+    [
+     "Voler",
+     "Flèches piloter · Shift boost · C esquive"
+    ],
+    [
+     "Attaquer",
+     "Z ou Espace canon · X missiles guidés"
+    ],
+    [
+     "Souris",
+     "Bouger pour piloter · gauche canon · droit missiles"
+    ],
+    [
+     "Tactile",
+     "Glissez pour piloter et tirer · boutons missile, esquive et boost"
+    ],
+    [
+     "Réglages",
+     "Touches, sensibilité, son, affichage et langue dans les Réglages, au titre ou en pause (Esc)"
+    ]
+   ]
+  },
+  "de": {
+   "title": "Himmelsbrecher",
+   "genre": "3D-Luftkampf",
+   "players": "1 Spieler",
+   "description": "Flieg tief zwischen den Inseln und fang Jäger in sechs Gebieten ab. Erfasse mehrere Ziele zugleich, feuere Raketen und weiche im letzten Moment aus, um zu kontern. Nach jedem Gebiet wählst du ein Upgrade, dazu Boss-Serie und Endlos.",
+   "controls": [
+    [
+     "Fliegen",
+     "Pfeiltasten steuern · Shift Schub · C Ausweichen"
+    ],
+    [
+     "Angriff",
+     "Z oder Leertaste Kanone · X Lenkraketen"
+    ],
+    [
+     "Maus",
+     "Bewegen steuert · links Kanone · rechts Raketen"
+    ],
+    [
+     "Touch",
+     "Ziehen steuert und feuert · Tasten für Rakete, Ausweichen, Schub"
+    ],
+    [
+     "Einstellungen",
+     "Tasten, Empfindlichkeit, Ton, Anzeige und Sprache in den Einstellungen im Titel- und Pausenmenü (Esc)"
+    ]
+   ]
+  },
+  "ru": {
+   "title": "Прорыв в небе",
+   "genre": "3D воздушный бой",
+   "players": "1 игрок",
+   "description": "Летайте низко между островами и перехватывайте врагов в шести районах. Захватывайте несколько целей сразу, пускайте ракеты и уклоняйтесь в последний миг, чтобы контратаковать. После каждого района — улучшение, а ещё битва с боссами и режим без конца.",
+   "controls": [
+    [
+     "Полёт",
+     "Стрелки · Shift форсаж · C уклонение"
+    ],
+    [
+     "Атака",
+     "Z или Пробел пушка · X самонаводящиеся ракеты"
+    ],
+    [
+     "Мышь",
+     "Движение — полёт · левая пушка · правая ракеты"
+    ],
+    [
+     "Сенсор",
+     "Ведите пальцем — полёт и огонь · кнопки ракет, уклонения и форсажа"
+    ],
+    [
+     "Настройки",
+     "Клавиши, чувствительность, звук, экран и язык — в настройках на титуле и в паузе (Esc)"
+    ]
+   ]
+  }
+ }
+}
