@@ -705,10 +705,10 @@
     "number": 4,
     "id": "fishing",
     "title": "여울낚시",
-    "version": "3.1.1",
+    "version": "3.2.0",
     "genre": "낚시",
     "players": "1~2인",
-    "url": "../fishing/?v=3.1.1",
+    "url": "../fishing/?v=3.2.0",
     "description": "네 자리와 낮밤, 채비를 골라 여덟 가지 물고기를 낚으세요. 찌와 초릿대를 지켜보다가 순간에 챔질하고, 장력을 지키며 끌어옵니다. 낚시 대회 세 개, 과제 24개, 자리마다 숨은 대물이 기다립니다. 온라인에서는 같은 물에서 상대와 조과를 겨룹니다.",
     "controls": [
       [
@@ -736,7 +736,7 @@
         "첫 화면과 일시 정지(Esc) 메뉴의 설정에서 키, 감도, 소리, 화면, 언어 변경"
       ]
     ],
-    "cover": "../fishing/cover.webp?v=3.1.1",
+    "cover": "../fishing/cover.webp?v=3.2.0",
     "languages": [
       "ko",
       "en",
