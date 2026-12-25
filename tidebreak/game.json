@@ -1,11 +1,11 @@
 {
  "title": "창공 돌파",
- "version": "2.1.0",
+ "version": "2.1.1",
  "genre": "3D 공중전",
  "players": "1~2인",
  "online": true,
  "description": "섬 사이를 낮게 날며 여섯 해역의 적기를 요격하세요. 표적을 한꺼번에 조준해 미사일을 쏘고, 아슬아슬한 순간에 회피하면 반격 기회가 옵니다. 해역마다 강화를 고르고, 지휘기 격파전과 끝없는 출격에도 도전하세요. 온라인에서는 둘이 편대를 이뤄 함께 막아 냅니다.",
- "cover": "../tidebreak/cover.webp?v=2.1.0",
+ "cover": "../tidebreak/cover.webp?v=2.1.1",
  "controls": [
   [
    "비행",
