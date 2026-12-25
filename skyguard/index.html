@@ -57,6 +57,25 @@ for(const f of Object.getOwnPropertyNames(P).filter(f=>/^uniform(Matrix)?\d/.tes
  const v=a.findIndex(x=>ArrayBuffer.isView(x));if(v>=0){const at=a[v+1]||0,n=a[v+2]||a[v].length-at;a=[...a.slice(0,v),a[v].slice(at,at+n)]}i.sets.set(l.n,[f,a])});
 for(const f of ['drawArrays','drawArraysInstanced','drawElements','drawElementsInstanced','drawRangeElements','beginTransformFeedback'])put(f,function(...a){if(cur&&!cur.done)real(cur,this);return N[f].apply(this,a)});
 window.lazygl=()=>({asked,made})})();</script><!--/lazygl-->
+<!--keep--><script>// 한 번 받은 큰 파일을 브라우저 보관함(Cache Storage)에 두고 다시 쓴다. 엔진은 내용이 같으면 다른 게임이 받아 둔 것도 함께 쓴다.
+// 이름에 내용 표시가 붙은 파일만 다룬다. 보관함을 못 쓰는 브라우저에서는 평소처럼 받는다.
+(()=>{const BOX='bada:files.1',plain=window.fetch;if(!window.caches||!window.isSecureContext||/[?&]keep=0/.test(location.search))return;
+const box=()=>caches.open(BOX),ENGINES=2;let used=false;
+// [보관 이름, 새것을 넣을 때 지울 옛것을 고르는 규칙]
+const known=url=>{const u=new URL(url,location.href);if(u.origin!==location.origin)return null;
+ const m=/^(.*\/)(?:(engine-[0-9a-f]{10})\/index\.wasm|(game)-[0-9a-f]{10}\.pck|(song-\w+)-[0-9a-f]{10}\.pck)$/.exec(u.pathname);if(!m)return null;
+ if(m[2])return[location.origin+'/_bada/'+m[2],p=>p.startsWith('/_bada/engine-'),ENGINES];
+ const head=m[1]+(m[3]||m[4])+'-';return[location.origin+u.pathname,p=>p.startsWith(head)&&/^[0-9a-f]{10}\.pck$/.test(p.slice(head.length)),1]};
+const save=async(key,old,most,r)=>{try{const c=await box();await c.put(key,r);
+ const same=(await c.keys()).filter(q=>q.url!==key&&old(new URL(q.url).pathname));for(const q of same.slice(0,Math.max(0,same.length-most+1)))await c.delete(q)}catch(e){/* 자리가 모자라거나 중간에 끊김. 다음에 다시 받는다 */}};
+window.fetch=async function(what,opt){const url=typeof what==='string'?what:what&&what.url,k=url&&(!opt||!opt.method||opt.method==='GET')&&known(url);
+ if(!k)return plain.apply(this,arguments);
+ try{const hit=await(await box()).match(k[0]);if(hit){used=true;return hit}}catch(e){return plain.apply(this,arguments)}
+ const r=await plain.apply(this,arguments);if(r.status===200&&r.body)save(...k,r.clone());return r};
+window.unkeep=()=>caches.delete(BOX).catch(()=>{});
+// 보관한 엔진이 망가졌으면 비우고 한 번만 새로 연다
+const heal=e=>{const m=String(e.reason||e.message||'');if(!used||!/WebAssembly|CompileError|wasm/i.test(m))return;used=false;try{if(sessionStorage['bada:heal'])return;sessionStorage['bada:heal']='1'}catch(x){return}window.unkeep().then(()=>location.reload())};
+addEventListener('unhandledrejection',heal);addEventListener('error',heal)})();</script><!--/keep-->
 <script src="engine-ff9a6dd128/index.js"></script>
 <script>
 (()=>{const T={ko:['불러오는 중','게임을 열지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.','이 브라우저에서는 그림을 그릴 수 없습니다(WebGL 2 필요). 최신 크롬, 엣지, 사파리로 열어 주세요.','다시 열기'],
@@ -75,5 +94,5 @@ const $=i=>document.getElementById(i),say=s=>$('say').textContent=s,bar=document
 const stop=s=>{say(s);$('bar').style.display='none';$('again').textContent=t[3];$('again').style.display='block'};$('again').onclick=()=>location.reload();
 const gl=document.createElement('canvas').getContext('webgl2');if(!gl)return stop(t[2]);gl.getExtension('WEBGL_lose_context')?.loseContext();
 $('canvas').addEventListener('contextmenu',e=>e.preventDefault());$('canvas').addEventListener('webglcontextlost',()=>{$('load').style.display='flex';$('load').style.opacity=1;stop(t[1])});
-const engine=new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"engine-ff9a6dd128/index","mainPack":"game-ce8c4e0647.pck","experimentalVK":false,"fileSizes":{"game-ce8c4e0647.pck":5536284,"engine-ff9a6dd128/index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4});engine.startGame({onProgress:(a,b)=>{const k=b?a/b:0;bar.style.width=k*100+'%';say(t[0]+(b?' '+Math.round(k*100)+'%':''))}}).then(()=>{$('load').style.opacity=0;setTimeout(()=>$('load').style.display='none',420);$('canvas').focus()}).catch(e=>{console.error(e);stop(t[1])});
+const engine=new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"engine-ff9a6dd128/index","mainPack":"game-1ed07aa914.pck","experimentalVK":false,"fileSizes":{"game-1ed07aa914.pck":5536284,"engine-ff9a6dd128/index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4});engine.startGame({onProgress:(a,b)=>{const k=b?a/b:0;bar.style.width=k*100+'%';say(t[0]+(b?' '+Math.round(k*100)+'%':''))}}).then(()=>{$('load').style.opacity=0;setTimeout(()=>$('load').style.display='none',420);$('canvas').focus()}).catch(e=>{console.error(e);window.unkeep&&unkeep();stop(t[1])});
 })()</script></body></html>
