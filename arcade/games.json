@@ -3,10 +3,10 @@
     "number": 1,
     "id": "skyguard",
     "title": "해풍 편대",
-    "version": "3.1.2",
+    "version": "3.2.0",
     "genre": "종스크롤 슈팅",
     "players": "1~2인",
-    "url": "../skyguard/?v=3.1.2",
+    "url": "../skyguard/?v=3.2.0",
     "description": "비취 해협에서 빙해 요새까지 여섯 해역을 돌파하세요. 기체와 난이도를 고르고, 작전마다 보급을 골라 강해집니다. 친구와 함께 기함의 포대를 공략할 수도 있습니다. 온라인으로도 둘이 함께 납니다.",
     "controls": [
       [
@@ -34,7 +34,7 @@
         "첫 화면과 일시 정지 메뉴의 설정에서 키, 감도, 소리, 화면, 언어 변경"
       ]
     ],
-    "cover": "../skyguard/cover.webp?v=3.1.2",
+    "cover": "../skyguard/cover.webp?v=3.2.0",
     "languages": [
       "ko",
       "en",
