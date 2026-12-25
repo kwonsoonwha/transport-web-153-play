@@ -1,10 +1,10 @@
 {
  "title": "해풍 편대",
- "version": "3.0.0",
+ "version": "3.1.0",
  "genre": "종스크롤 슈팅",
  "players": "1~2인",
- "description": "비취 해협에서 빙해 요새까지 여섯 해역을 돌파하세요. 기체와 난이도를 고르고, 작전마다 보급을 골라 강해집니다. 친구와 함께 기함의 포대를 공략할 수도 있습니다.",
- "cover": "../skyguard/cover.webp?v=3.0.0",
+ "description": "비취 해협에서 빙해 요새까지 여섯 해역을 돌파하세요. 기체와 난이도를 고르고, 작전마다 보급을 골라 강해집니다. 친구와 함께 기함의 포대를 공략할 수도 있습니다. 온라인으로도 둘이 함께 납니다.",
+ "cover": "../skyguard/cover.webp?v=3.1.0",
  "controls": [
   [
    "1번기",
@@ -21,6 +21,10 @@
   [
    "공통",
    "Esc 일시 정지 · 사격을 쉬었다가 다시 쏘면 충전탄"
+  ],
+  [
+   "온라인",
+   "함께 출격 (온라인) · 방 만들기, 목록에서 고르기, 번호로 들어가기"
   ],
   [
    "설정",
@@ -51,7 +55,7 @@
    "title": "Sea Wind Squadron",
    "genre": "Vertical shooter",
    "players": "1–2 players",
-   "description": "Break through six sea zones, from the Jade Strait to the Ice Fortress. Pick your plane and difficulty, and choose one supply after each mission to grow stronger. Bring a friend and take on the flagships’ turrets together.",
+   "description": "Break through six sea zones, from the Jade Strait to the Ice Fortress. Pick your plane and difficulty, and choose one supply after each mission to grow stronger. Bring a friend and take on the flagships’ turrets together. You can also fly together online.",
    "controls": [
     [
      "Player 1",
@@ -70,6 +74,10 @@
      "Esc pause · hold fire for a moment, then shoot for a charge shot"
     ],
     [
+     "Online",
+     "Fly together (online) · make a room, pick one or enter a number"
+    ],
+    [
      "Settings",
      "Keys, feel, sound, display and language under Settings on the title and pause (Esc) menus"
     ]
@@ -79,7 +87,7 @@
    "title": "海風飛行隊",
    "genre": "縦スクロールシューティング",
    "players": "1~2人",
-   "description": "翡翠の海峡から氷海の要塞まで、六つの海域を突破しましょう。機体と難易度を選び、作戦ごとに補給を選んで強くなります。友だちと一緒に旗艦の砲台を攻略することもできます。",
+   "description": "翡翠の海峡から氷海の要塞まで、六つの海域を突破しましょう。機体と難易度を選び、作戦ごとに補給を選んで強くなります。友だちと一緒に旗艦の砲台を攻略することもできます。オンラインでも二人で飛べます。",
    "controls": [
     [
      "1号機",
@@ -98,6 +106,10 @@
      "Esc 一時停止 · 射撃を少し休んで撃つとチャージ弾"
     ],
     [
+     "オンライン",
+     "いっしょに出撃 (オンライン) · 部屋を作る、選ぶ、番号で入る"
+    ],
+    [
      "設定",
      "タイトルと一時停止（Esc）の設定でキー、感度、音、画面、言語を変更"
     ]
@@ -107,7 +119,7 @@
    "title": "海风编队",
    "genre": "纵版射击",
    "players": "1~2人",
-   "description": "从翡翠海峡到冰海要塞，突破六片海域。选择战机和难度，每次任务后挑选补给变得更强。也可以和朋友一起攻破旗舰的炮台。",
+   "description": "从翡翠海峡到冰海要塞，突破六片海域。选择战机和难度，每次任务后挑选补给变得更强。也可以和朋友一起攻破旗舰的炮台。也可以联机双人出击。",
    "controls": [
     [
      "1号机",
@@ -126,6 +138,10 @@
      "Esc 暂停 · 停火片刻后再射击可发出蓄力弹"
     ],
     [
+     "联机",
+     "一起出击（在线） · 创建、挑选或输入房间号"
+    ],
+    [
      "设置",
      "在标题和暂停（Esc）菜单的设置中更改按键、手感、声音、画面和语言"
     ]
@@ -135,7 +151,7 @@
    "title": "海風編隊",
    "genre": "縱向捲軸射擊",
    "players": "1~2人",
-   "description": "從翡翠海峽到冰海要塞，突破六片海域。選擇戰機和難度，每次任務後挑選補給變得更強。也可以和朋友一起攻破旗艦的砲台。",
+   "description": "從翡翠海峽到冰海要塞，突破六片海域。選擇戰機和難度，每次任務後挑選補給變得更強。也可以和朋友一起攻破旗艦的砲台。也可以連線雙人出擊。",
    "controls": [
     [
      "1號機",
@@ -154,6 +170,10 @@
      "Esc 暫停 · 停火片刻後再射擊可發出蓄力彈"
     ],
     [
+     "連線",
+     "一起出擊（線上） · 建立、挑選或輸入房間號"
+    ],
+    [
      "設定",
      "在標題與暫停（Esc）選單的設定中變更按鍵、手感、聲音、畫面和語言"
     ]
@@ -163,7 +183,7 @@
    "title": "Escuadrón Brisa",
    "genre": "Disparos vertical",
    "players": "1-2 jugadores",
-   "description": "Atraviesa seis zonas de mar, del estrecho de Jade a la fortaleza de hielo. Elige avión y dificultad, y escoge un suministro tras cada misión para hacerte más fuerte. También podéis atacar juntos las torretas de los buques insignia.",
+   "description": "Atraviesa seis zonas de mar, del estrecho de Jade a la fortaleza de hielo. Elige avión y dificultad, y escoge un suministro tras cada misión para hacerte más fuerte. También podéis atacar juntos las torretas de los buques insignia. También podéis volar juntos en línea.",
    "controls": [
     [
      "Avión 1",
@@ -182,6 +202,10 @@
      "Esc pausa · deja de disparar un momento y dispara para un tiro cargado"
     ],
     [
+     "En línea",
+     "Volar juntos (en línea) · crea una sala, elige una o escribe el número"
+    ],
+    [
      "Ajustes",
      "Teclas, sensibilidad, sonido, pantalla e idioma en Ajustes, desde el título o la pausa (Esc)"
     ]
@@ -191,7 +215,7 @@
    "title": "Esquadrão Brisa",
    "genre": "Tiro vertical",
    "players": "1–2 jogadores",
-   "description": "Atravesse seis zonas de mar, do Estreito de Jade à fortaleza de gelo. Escolha o avião e a dificuldade e pegue um suprimento após cada missão para ficar mais forte. Também dá para atacar com um amigo as torres das capitânias.",
+   "description": "Atravesse seis zonas de mar, do Estreito de Jade à fortaleza de gelo. Escolha o avião e a dificuldade e pegue um suprimento após cada missão para ficar mais forte. Também dá para atacar com um amigo as torres das capitânias. Também dá para voar juntos on-line.",
    "controls": [
     [
      "Avião 1",
@@ -210,6 +234,10 @@
      "Esc pausa · pare de atirar um instante e atire para um tiro carregado"
     ],
     [
+     "On-line",
+     "Voar juntos (online) · crie uma sala, escolha uma ou digite o número"
+    ],
+    [
      "Configurações",
      "Teclas, sensibilidade, som, tela e idioma nas Configurações, no título ou na pausa (Esc)"
     ]
@@ -219,7 +247,7 @@
    "title": "Escadron du Vent",
    "genre": "Tir à défilement vertical",
    "players": "1-2 joueurs",
-   "description": "Traversez six zones maritimes, du détroit de Jade à la forteresse de glace. Choisissez votre avion et la difficulté, puis un ravitaillement après chaque mission pour devenir plus fort. À deux, attaquez ensemble les tourelles des navires amiraux.",
+   "description": "Traversez six zones maritimes, du détroit de Jade à la forteresse de glace. Choisissez votre avion et la difficulté, puis un ravitaillement après chaque mission pour devenir plus fort. À deux, attaquez ensemble les tourelles des navires amiraux. Vous pouvez aussi voler à deux en ligne.",
    "controls": [
     [
      "Avion 1",
@@ -238,6 +266,10 @@
      "Esc pause · cessez le feu un instant, puis tirez pour un tir chargé"
     ],
     [
+     "En ligne",
+     "Voler ensemble (en ligne) · créez une salle, choisissez-en une ou entrez un numéro"
+    ],
+    [
      "Réglages",
      "Touches, sensibilité, son, affichage et langue dans les Réglages, au titre ou en pause (Esc)"
     ]
@@ -247,7 +279,7 @@
    "title": "Seewind-Staffel",
    "genre": "Vertikaler Shooter",
    "players": "1–2 Spieler",
-   "description": "Durchbrich sechs Seegebiete, von der Jadestraße bis zur Eisfestung. Wähle Flugzeug und Schwierigkeit und nach jedem Einsatz einen Nachschub, um stärker zu werden. Zu zweit greift ihr gemeinsam die Türme der Flaggschiffe an.",
+   "description": "Durchbrich sechs Seegebiete, von der Jadestraße bis zur Eisfestung. Wähle Flugzeug und Schwierigkeit und nach jedem Einsatz einen Nachschub, um stärker zu werden. Zu zweit greift ihr gemeinsam die Türme der Flaggschiffe an. Auch online könnt ihr zu zweit fliegen.",
    "controls": [
     [
      "Flieger 1",
@@ -266,6 +298,10 @@
      "Esc Pause · kurz nicht feuern, dann schießen: Ladeschuss"
     ],
     [
+     "Online",
+     "Gemeinsam fliegen (online) · Raum erstellen, wählen oder Nummer eingeben"
+    ],
+    [
      "Einstellungen",
      "Tasten, Empfindlichkeit, Ton, Anzeige und Sprache in den Einstellungen im Titel- und Pausenmenü (Esc)"
     ]
@@ -275,7 +311,7 @@
    "title": "Морской ветер",
    "genre": "Вертикальный шутер",
    "players": "1–2 игрока",
-   "description": "Прорвись через шесть морских зон — от Нефритового пролива до ледяной крепости. Выбери самолёт и сложность, а после каждого задания бери снабжение и становись сильнее. Вдвоём можно вместе громить башни флагманов.",
+   "description": "Прорвись через шесть морских зон — от Нефритового пролива до ледяной крепости. Выбери самолёт и сложность, а после каждого задания бери снабжение и становись сильнее. Вдвоём можно вместе громить башни флагманов. Летать вдвоём можно и по сети.",
    "controls": [
     [
      "Пилот 1",
@@ -294,10 +330,15 @@
      "Esc пауза · не стреляй секунду, и выстрел будет заряженным"
     ],
     [
+     "По сети",
+     "Лететь вместе (онлайн) · создай комнату, выбери или введи номер"
+    ],
+    [
      "Настройки",
      "Клавиши, чувствительность, звук, экран и язык — в настройках на титуле и в паузе (Esc)"
     ]
    ]
   }
- }
+ },
+ "online": true
 }
