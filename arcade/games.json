@@ -2358,10 +2358,10 @@
     "number": 11,
     "id": "gunline",
     "title": "건라인",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "genre": "1인칭 레일 슈팅",
     "players": "1~2인",
-    "url": "../gunline/?v=0.2.0",
+    "url": "../gunline/?v=0.2.1",
     "description": "무장한 은행 강도를 쫓아 거리와 은행, 새벽 부두와 바다를 지나 보스와 맞붙습니다. 총 든 손을 맞혀 무장 해제하고, 시민은 피하고, 갈림길에서 길을 고르세요. 혼자, 한 기기에서 둘이, 온라인으로 함께 할 수 있습니다.",
     "controls": [
       [
@@ -2385,7 +2385,7 @@
         "첫 화면과 일시 정지(Esc) 메뉴에서 키, 감도, 소리, 화면, 언어 변경"
       ]
     ],
-    "cover": "../gunline/cover.webp?v=0.2.0",
+    "cover": "../gunline/cover.webp?v=0.2.1",
     "languages": [
       "ko",
       "en",
