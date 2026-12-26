@@ -1,0 +1,304 @@
+{
+ "title": "건라인",
+ "version": "0.1.0",
+ "genre": "1인칭 레일 슈팅",
+ "players": "1~2인",
+ "description": "무장한 은행 강도를 쫓아 거리와 은행, 뒷골목, 도로를 지나 보스와 맞붙습니다. 총 든 손을 맞혀 무장 해제하고, 시민은 피하고, 갈림길에서 길을 고르세요. 혼자, 한 기기에서 둘이, 온라인으로 함께 할 수 있습니다.",
+ "cover": "../gunline/cover.webp?v=0.1.0",
+ "controls": [
+  [
+   "마우스",
+   "움직여 조준 · 왼쪽 단추 발사 · 오른쪽 단추 재장전"
+  ],
+  [
+   "키보드",
+   "1P 방향키 조준, Space 발사, R 재장전 · 2P W A S D 조준, F 발사, G 재장전"
+  ],
+  [
+   "터치",
+   "쏠 곳을 누르면 발사 · 오른쪽 아래 단추 재장전"
+  ],
+  [
+   "온라인",
+   "온라인 협동 · 방 만들기, 목록에서 고르기, 번호로 들어가기"
+  ],
+  [
+   "설정",
+   "첫 화면과 일시 정지(Esc) 메뉴에서 키, 감도, 소리, 화면, 언어 변경"
+  ]
+ ],
+ "settings": {
+  "keys": true,
+  "sensitivity": true,
+  "sound": true,
+  "display": true,
+  "restore": true
+ },
+ "languages": [
+  "ko",
+  "en",
+  "ja",
+  "zh-Hans",
+  "zh-Hant",
+  "es",
+  "pt-BR",
+  "fr",
+  "de",
+  "ru"
+ ],
+ "i18n": {
+  "en": {
+   "title": "GUNLINE",
+   "genre": "First-person rail shooter",
+   "players": "1–2 players",
+   "description": "Chase armed bank robbers through the street, the bank, the back alley and the road to a boss fight. Hit the gun hand to disarm, spare civilians and pick your route at the fork. Play solo, with two on one device, or online.",
+   "controls": [
+    [
+     "Mouse",
+     "Move to aim · left button fire · right button reload"
+    ],
+    [
+     "Keyboard",
+     "1P arrow keys aim, Space fire, R reload · 2P W A S D aim, F fire, G reload"
+    ],
+    [
+     "Touch",
+     "Tap to shoot · lower-right button to reload"
+    ],
+    [
+     "Online",
+     "Online co-op · make a room, pick one or enter a number"
+    ],
+    [
+     "Settings",
+     "Keys, sensitivity, sound, display and language from the title and pause (Esc) menus"
+    ]
+   ]
+  },
+  "ja": {
+   "title": "ガンライン",
+   "genre": "一人称レールシューティング",
+   "players": "1~2人",
+   "description": "武装した銀行強盗を追い、通り、銀行、裏路地、道路を抜けてボスと戦います。銃を持つ手を撃って武装解除し、市民は避け、分かれ道で進む先を選びましょう。1人でも、同じ端末で2人でも、オンラインでも遊べます。",
+   "controls": [
+    [
+     "マウス",
+     "動かして照準 · 左ボタン 発射 · 右ボタン リロード"
+    ],
+    [
+     "キーボード",
+     "1P 方向キー 照準、Space 発射、R リロード · 2P W A S D 照準、F 発射、G リロード"
+    ],
+    [
+     "タッチ",
+     "撃ちたい場所を押して発射 · 右下のボタンでリロード"
+    ],
+    [
+     "オンライン",
+     "オンライン協力 · 部屋を作る、選ぶ、番号で入る"
+    ],
+    [
+     "設定",
+     "タイトルと一時停止（Esc）のメニューでキー、感度、音、画面、言語を変更"
+    ]
+   ]
+  },
+  "zh-Hans": {
+   "title": "枪线",
+   "genre": "第一人称轨道射击",
+   "players": "1~2人",
+   "description": "追捕武装银行劫匪，穿过街道、银行、后巷和公路，与首领交战。击中持枪的手可缴械，避开市民，在岔路选择路线。可单人、同机双人或在线合作。",
+   "controls": [
+    [
+     "鼠标",
+     "移动瞄准 · 左键射击 · 右键换弹"
+    ],
+    [
+     "键盘",
+     "1P 方向键瞄准，Space 射击，R 换弹 · 2P W A S D 瞄准，F 射击，G 换弹"
+    ],
+    [
+     "触屏",
+     "点击目标射击 · 右下按钮换弹"
+    ],
+    [
+     "在线",
+     "在线合作 · 创建、挑选或输入房间号"
+    ],
+    [
+     "设置",
+     "在标题和暂停（Esc）菜单中更改按键、灵敏度、声音、画面和语言"
+    ]
+   ]
+  },
+  "zh-Hant": {
+   "title": "槍線",
+   "genre": "第一人稱軌道射擊",
+   "players": "1~2人",
+   "description": "追捕武裝銀行搶匪，穿過街道、銀行、後巷和公路，與首領交戰。擊中持槍的手可繳械，避開市民，在岔路選擇路線。可單人、同機雙人或線上合作。",
+   "controls": [
+    [
+     "滑鼠",
+     "移動瞄準 · 左鍵射擊 · 右鍵換彈"
+    ],
+    [
+     "鍵盤",
+     "1P 方向鍵瞄準，Space 射擊，R 換彈 · 2P W A S D 瞄準，F 射擊，G 換彈"
+    ],
+    [
+     "觸控",
+     "點擊目標射擊 · 右下按鈕換彈"
+    ],
+    [
+     "線上",
+     "線上合作 · 建立、挑選或輸入房間號"
+    ],
+    [
+     "設定",
+     "在標題與暫停（Esc）選單中變更按鍵、靈敏度、聲音、畫面和語言"
+    ]
+   ]
+  },
+  "es": {
+   "title": "GUNLINE",
+   "genre": "Shooter sobre raíles en primera persona",
+   "players": "1-2 jugadores",
+   "description": "Persigue a los atracadores por la calle, el banco, el callejón y la avenida hasta el jefe. Acierta en la mano del arma para desarmar, evita a los civiles y elige camino. En solitario, dos en un dispositivo o en línea.",
+   "controls": [
+    [
+     "Ratón",
+     "Mover: apuntar · botón izquierdo: disparar · derecho: recargar"
+    ],
+    [
+     "Teclado",
+     "1P flechas, Space disparar, R recargar · 2P W A S D, F disparar, G recargar"
+    ],
+    [
+     "Táctil",
+     "Toca para disparar · botón inferior derecho para recargar"
+    ],
+    [
+     "En línea",
+     "Cooperativo en línea · crea una sala, elige una o escribe el número"
+    ],
+    [
+     "Ajustes",
+     "Teclas, sensibilidad, sonido, pantalla e idioma desde el título o la pausa (Esc)"
+    ]
+   ]
+  },
+  "pt-BR": {
+   "title": "GUNLINE",
+   "genre": "Tiro sobre trilhos em primeira pessoa",
+   "players": "1–2 jogadores",
+   "description": "Persiga os assaltantes pela rua, pelo banco, pelo beco e pela avenida até o chefe. Acerte a mão da arma para desarmar, poupe os civis e escolha o caminho. Sozinho, em dois no mesmo aparelho ou online.",
+   "controls": [
+    [
+     "Mouse",
+     "Mover: mirar · botão esquerdo: atirar · direito: recarregar"
+    ],
+    [
+     "Teclado",
+     "1P setas, Space atirar, R recarregar · 2P W A S D, F atirar, G recarregar"
+    ],
+    [
+     "Toque",
+     "Toque para atirar · botão inferior direito recarrega"
+    ],
+    [
+     "Online",
+     "Cooperativo online · crie uma sala, escolha uma ou digite o número"
+    ],
+    [
+     "Configurações",
+     "Teclas, sensibilidade, som, tela e idioma no título ou na pausa (Esc)"
+    ]
+   ]
+  },
+  "fr": {
+   "title": "GUNLINE",
+   "genre": "Jeu de tir sur rails à la première personne",
+   "players": "1-2 joueurs",
+   "description": "Poursuivez les braqueurs dans la rue, la banque, la ruelle et sur la route jusqu’au boss. Touchez la main armée pour désarmer, épargnez les civils et choisissez votre route. Seul, à deux sur un appareil ou en ligne.",
+   "controls": [
+    [
+     "Souris",
+     "Bouger : viser · bouton gauche : tirer · droit : recharger"
+    ],
+    [
+     "Clavier",
+     "1P flèches, Space tirer, R recharger · 2P W A S D, F tirer, G recharger"
+    ],
+    [
+     "Tactile",
+     "Touchez pour tirer · bouton en bas à droite pour recharger"
+    ],
+    [
+     "En ligne",
+     "Coopération en ligne · créez une salle, choisissez-en une ou entrez un numéro"
+    ],
+    [
+     "Réglages",
+     "Touches, sensibilité, son, affichage et langue depuis le titre ou la pause (Esc)"
+    ]
+   ]
+  },
+  "de": {
+   "title": "GUNLINE",
+   "genre": "Railshooter aus der Ego-Perspektive",
+   "players": "1–2 Spieler",
+   "description": "Verfolge bewaffnete Bankräuber durch Straße, Bank, Gasse und Verkehr bis zum Boss. Triff die Waffenhand, schone Zivilisten und wähle an der Gabelung den Weg. Allein, zu zweit an einem Gerät oder online.",
+   "controls": [
+    [
+     "Maus",
+     "Bewegen: zielen · links: schießen · rechts: nachladen"
+    ],
+    [
+     "Tastatur",
+     "1P Pfeiltasten, Space schießen, R nachladen · 2P W A S D, F schießen, G nachladen"
+    ],
+    [
+     "Touch",
+     "Tippen zum Schießen · Knopf unten rechts lädt nach"
+    ],
+    [
+     "Online",
+     "Online-Koop · Raum erstellen, wählen oder Nummer eingeben"
+    ],
+    [
+     "Einstellungen",
+     "Tasten, Empfindlichkeit, Ton, Anzeige und Sprache im Titel- und Pausenmenü (Esc)"
+    ]
+   ]
+  },
+  "ru": {
+   "title": "GUNLINE",
+   "genre": "Рельсовый шутер от первого лица",
+   "players": "1–2 игрока",
+   "description": "Преследуйте вооружённых грабителей по улице, банку, переулку и дороге до боя с боссом. Стреляйте в руку с оружием, берегите людей и выбирайте путь на развилке. В одиночку, вдвоём на одном устройстве или по сети.",
+   "controls": [
+    [
+     "Мышь",
+     "Движение — прицел · левая кнопка — огонь · правая — перезарядка"
+    ],
+    [
+     "Клавиатура",
+     "1P стрелки, Space огонь, R перезарядка · 2P W A S D, F огонь, G перезарядка"
+    ],
+    [
+     "Сенсор",
+     "Касание — выстрел · кнопка справа внизу — перезарядка"
+    ],
+    [
+     "По сети",
+     "Онлайн-кооператив · создайте комнату, выберите или введите номер"
+    ],
+    [
+     "Настройки",
+     "Клавиши, чувствительность, звук, экран и язык — в главном меню и в паузе (Esc)"
+    ]
+   ]
+  }
+ },
+ "online": true
+}
