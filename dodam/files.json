@@ -12,65 +12,65 @@
   "commit": "d6f2c9a98f63fdfb5284e5061606086ea39cf303"
  },
  "game": {
-  "name": "game-95fdbb6fc0.pck",
-  "size": 6919072,
-  "sha256": "95fdbb6fc0441078fb552eb39b06136c8b49fcd0c8216bda3b0f23ccf3882142",
-  "commit": "81634e6dcb9800ee696230e1fc1646c19f84a6c5"
+  "name": "game-cc8aed68ac.pck",
+  "size": 6919040,
+  "sha256": "cc8aed68ac6201e20c78448f28e6b05cd15825407348341c5bf4f5d439a5208f",
+  "commit": "d9995913d9741c80d6a1b359a3af3344aeec981b"
  },
  "packs": {
   "lang_de": {
-   "name": "lang_de-2af2ab605e.pck",
+   "name": "lang_de-dddc66250a.pck",
    "size": 243472,
-   "sha256": "2af2ab605eb5bdd6f699bb26dcdde534755bda52fdd8e2bebe837651c6377038",
-   "commit": "81634e6dcb9800ee696230e1fc1646c19f84a6c5"
+   "sha256": "dddc66250a6f41a16c1d458af4180001ea9cfa6b6cea3886bd34424fee56b7f7",
+   "commit": "d9995913d9741c80d6a1b359a3af3344aeec981b"
   },
   "lang_en": {
-   "name": "lang_en-055902f6b3.pck",
+   "name": "lang_en-1c56f90eea.pck",
    "size": 236848,
-   "sha256": "055902f6b393af775df2de0c149d12264a88bc889f6f18f14154d3610fd86e08",
-   "commit": "81634e6dcb9800ee696230e1fc1646c19f84a6c5"
+   "sha256": "1c56f90eea1548e9724b736f35295da3eef785c42fb6099af19f84b53bb395d7",
+   "commit": "d9995913d9741c80d6a1b359a3af3344aeec981b"
   },
   "lang_es": {
-   "name": "lang_es-28ac0e85d1.pck",
+   "name": "lang_es-51a67bde5c.pck",
    "size": 239184,
-   "sha256": "28ac0e85d1cf72d9f558f07f539c600d60e297f07047195f6191d16487deac45",
-   "commit": "81634e6dcb9800ee696230e1fc1646c19f84a6c5"
+   "sha256": "51a67bde5c77fd613caca544df41ab3b18395f2d63c55a5b660df801246913a0",
+   "commit": "d9995913d9741c80d6a1b359a3af3344aeec981b"
   },
   "lang_fr": {
-   "name": "lang_fr-7b91af06d8.pck",
+   "name": "lang_fr-3a33785744.pck",
    "size": 249872,
-   "sha256": "7b91af06d869095bd498912cabf5c8ec930afc7aec129474fe3e395be9835736",
-   "commit": "81634e6dcb9800ee696230e1fc1646c19f84a6c5"
+   "sha256": "3a3378574401609562dd65eafb6242435f464b34298c40f2dcbe48724d35e0e2",
+   "commit": "d9995913d9741c80d6a1b359a3af3344aeec981b"
   },
   "lang_ja": {
-   "name": "lang_ja-4920ebe94e.pck",
+   "name": "lang_ja-c1bd994908.pck",
    "size": 348936,
-   "sha256": "4920ebe94e6435b0519ec3725d74a704af71c2ce29ab80af617dfb1ae550694d",
-   "commit": "81634e6dcb9800ee696230e1fc1646c19f84a6c5"
+   "sha256": "c1bd994908c08ad78392c5a3effe4c6042af41755c133f2592dbedaa2d3b0b6a",
+   "commit": "d9995913d9741c80d6a1b359a3af3344aeec981b"
   },
   "lang_pt-BR": {
-   "name": "lang_pt-BR-5301c19878.pck",
+   "name": "lang_pt-BR-5472eff8fd.pck",
    "size": 235988,
-   "sha256": "5301c19878a3da2b445eade5dade17b7e9d3f867506738057d946e6bf57ea718",
-   "commit": "81634e6dcb9800ee696230e1fc1646c19f84a6c5"
+   "sha256": "5472eff8fdc22cb698921dca2efe16cad7fec5a18d818ce811b6119bcdd3580e",
+   "commit": "d9995913d9741c80d6a1b359a3af3344aeec981b"
   },
   "lang_ru": {
-   "name": "lang_ru-e610db42c1.pck",
+   "name": "lang_ru-b13aaa1a0f.pck",
    "size": 294512,
-   "sha256": "e610db42c1f9e28e3540ace8b6c8d0836d22c0c86b987dbc4c1d2d694ded48a6",
-   "commit": "81634e6dcb9800ee696230e1fc1646c19f84a6c5"
+   "sha256": "b13aaa1a0f4692609b9e081fd3eec844366f5dcc3ffad4327193d4dc227a3952",
+   "commit": "d9995913d9741c80d6a1b359a3af3344aeec981b"
   },
   "lang_zh-Hans": {
-   "name": "lang_zh-Hans-25151f9143.pck",
+   "name": "lang_zh-Hans-dfb3762fa9.pck",
    "size": 343700,
-   "sha256": "25151f9143797aaf6149c125da02e5f1aaea2586e8693a889dabf7b527357013",
-   "commit": "81634e6dcb9800ee696230e1fc1646c19f84a6c5"
+   "sha256": "dfb3762fa950662271423aaf7a3a26ef302966aa03731b51c6183a0ceecef725",
+   "commit": "d9995913d9741c80d6a1b359a3af3344aeec981b"
   },
   "lang_zh-Hant": {
-   "name": "lang_zh-Hant-501da85a20.pck",
+   "name": "lang_zh-Hant-819793ac41.pck",
    "size": 351700,
-   "sha256": "501da85a20f9283a76d1730b45da5651dc31a9fad2b6655a3aa480cab14949d7",
-   "commit": "81634e6dcb9800ee696230e1fc1646c19f84a6c5"
+   "sha256": "819793ac41beadf412daade50332d221c31e72212a32483352ce2a6b254bc552",
+   "commit": "d9995913d9741c80d6a1b359a3af3344aeec981b"
   },
   "music": {
    "name": "music-48b679265c.pck",
